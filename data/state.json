@@ -14,7 +14,7 @@
    "ever_parsed": true,
    "failures": 0,
    "last_note": "12 headlines matched",
-   "last_ok": "2026-11-29"
+   "last_ok": "2026-11-30"
   },
   "ipoplatform": {
    "down_alerted": false,
@@ -22,13 +22,13 @@
    "ever_parsed": true,
    "failures": 0,
    "last_note": "846 items",
-   "last_ok": "2026-11-29"
+   "last_ok": "2026-11-30"
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 199,
+   "empty_streak": 200,
    "ever_parsed": true,
-   "failures": 184,
+   "failures": 185,
    "last_note": "0 items matched",
    "last_ok": "2026-11-26"
   },
@@ -38,7 +38,7 @@
    "ever_parsed": true,
    "failures": 0,
    "last_note": "24 entries parsed",
-   "last_ok": "2026-11-29"
+   "last_ok": "2026-11-30"
   }
  },
  "last_heartbeat": "2026-11-29",
@@ -218,7 +218,7 @@
     }
    ]
   },
-  "updated": "29 Nov 2026, 11:56 PM IST"
+  "updated": "30 Nov 2026, 12:57 AM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
