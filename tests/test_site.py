@@ -218,7 +218,7 @@ def test_merchant_bankers_replace_lead_managers_and_join_ipo_platform_to_the_fil
     assert re.search(r"const DEF = \{[^}]*\bbw: \"all\"", code) and re.search(r"const DEF = \{[^}]*\bbz: \"i\"", code)
     assert 'data-v="bankers">Merchant bankers</button>' in html and ">Lead managers</button>" not in html
     assert 'data-v="anchors">Anchor investors</button>' in html
-    assert 'id="b-wall"' in html and ">All time</button>" in html
+    assert 'id="b-wall"' not in html and 'id="b-w"' in html          # one "Filed in" control; its list already ends with All time
     assert '["365", "Last year"], ["all", "All time"]]' in code      # one name for the open window in Filings and the directories
     assert "for (const e of DMB) { const r = BKEY.get(e.k) || bankEntry(e.n); r.ipr = e; }" in code   # joined on the cleaned firm name
     assert "Match Filings" in code and "Desk-only" not in code
@@ -232,7 +232,7 @@ def test_the_page_never_speaks_in_lakhs_and_shows_the_two_crore_figures_for_anch
     assert "lakh" not in html.lower()
     assert '"Invested (₹ Cr)"' in code and '"Current value (₹ Cr)"' in code and '"Gain (₹ Cr)"' in code
     assert "a.v > 0 ? (a.cv / a.v - 1) * 100 : null" in code          # nothing invested: no return is shown, never a division by zero
-    assert "safeUrl(r.u)" in code and "safeUrl(ipr.u)" in code        # IPO Platform links are only followed when they are web links
+    assert "safeUrl(r.u)" in code and "safeUrl(r.ipr.u)" in code        # IPO Platform links are only followed when they are web links
     assert 'id="a-split"' in html and 'id="a-main"' in html
 
 
