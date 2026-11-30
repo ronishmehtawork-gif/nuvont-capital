@@ -65,8 +65,8 @@
    "ls": "2026-12-03",
    "o": "2026-11-26",
    "seen": "2026-11-30",
-   "gmp": 2.0,
-   "gmp_pct": 1.05
+   "gmp": 1.0,
+   "gmp_pct": 0.52
   },
   {
    "n": "Airpro Technology",
@@ -79,8 +79,8 @@
    "ls": "2026-12-04",
    "o": "2026-11-27",
    "seen": "2026-11-30",
-   "gmp": 1.0,
-   "gmp_pct": 1.01
+   "gmp": 3.0,
+   "gmp_pct": 3.03
   },
   {
    "n": "A J Packaging",
@@ -107,8 +107,8 @@
    "ls": "2026-12-08",
    "o": "2026-12-01",
    "seen": "2026-11-30",
-   "gmp": 26.0,
-   "gmp_pct": 15.12
+   "gmp": 29.0,
+   "gmp_pct": 16.86
   },
   {
    "n": "Monomark Engineering",
@@ -151,9 +151,9 @@
    "ls": "2026-12-10",
    "o": "2026-12-03",
    "seen": "2026-11-30",
-   "gmp": 157.0,
+   "gmp": 167.0,
    "ip": 657.0,
-   "gmp_pct": 23.9
+   "gmp_pct": 25.42
   },
   {
    "n": "Vishwas Refoils & Consumer",
@@ -183,6 +183,19 @@
    "gmp": 84.0,
    "ip": 473.0,
    "gmp_pct": 17.76
+  },
+  {
+   "n": "Tmc Transformers",
+   "sg": "M",
+   "bk": [
+    "Anand Rathi Advisors",
+    "Intensive Fiscal Services"
+   ],
+   "sz": 550.0,
+   "ls": "2026-12-11",
+   "o": "2026-12-04",
+   "gmp": 0.0,
+   "seen": "2026-11-30"
   }
  ]
 }
