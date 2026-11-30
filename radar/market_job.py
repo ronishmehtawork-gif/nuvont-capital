@@ -30,7 +30,7 @@ def main() -> None:
             tg.send_admin(f"<b>Market data problem</b>\n{esc(info['note'])[:400]}")
 
     flows_path = os.getenv("RADAR_FLOWS", "data/flows.json")
-    _, flow_info = flows.refresh(Fetcher(), flows_path, now)
+    _, flow_info = flows.refresh(Fetcher(), flows_path, now, os.getenv("RADAR_FLOWS_SEED", "data/flows_seed.csv"))
     diag.record("flows", flow_info)
     print("flows:", flow_info)
 

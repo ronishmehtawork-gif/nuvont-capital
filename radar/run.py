@@ -341,7 +341,7 @@ def main() -> None:
     diag.record("ipo_pipeline", ipo_info)
     print("ipo pipeline:", ipo_info)
     flows_path = os.getenv("RADAR_FLOWS", "data/flows.json")
-    _, flow_info = flows.refresh(fetcher, flows_path, now)
+    _, flow_info = flows.refresh(fetcher, flows_path, now, os.getenv("RADAR_FLOWS_SEED", "data/flows_seed.csv"))
     diag.record("flows", flow_info)
     print("flows:", flow_info)
     dir_path = os.getenv("RADAR_DIRECTORIES", "data/directories.json")

@@ -5,9 +5,15 @@ Source: the combined MSE, NSE and BSE report that MSE publishes after each sessi
 own history in data/flows.json, one row per day, and the Sector Outlook page draws from that. The exchanges call the
 figures provisional; a later run replaces a day's row if the report is revised.
 
+History is kept for good: every session the radar has saved stays in the file, and the page gets the newest SHOW_DAYS
+sessions plus a month-by-month roll-up of all of them for its "All time" view. The report cannot be asked for an older
+day, so earlier history can only come from an optional file, data/flows_seed.csv (see read_seed), which fills in dates
+the radar has no row for; a date the radar saved itself is never overwritten by the file.
+
 A page that does not parse, or numbers that do not add up, leave the saved history as it was."""
 from __future__ import annotations
 
+import csv
 import html
 import json
 import re
@@ -15,7 +21,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
 URL = "https://www.msei.in/downloads/equity-reports/fii-dii-activities"
-KEEP_DAYS = 400       # rows kept in the file
+KEEP_DAYS = 12000     # rows kept in the file: no real limit (about 40 years of sessions), so "all time" never loses a day
 SHOW_DAYS = 90        # rows sent to the page
 REFRESH_MINUTES = 60  # the report changes once a day, so there is no need to ask more often
 EVENING_REFRESH_MINUTES = 15  # but on a weekday evening, until that day's report is saved, look more often
@@ -24,6 +30,9 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 _NUM = r"(-?[\d,]+(?:\.\d+)?)"
 _DATE = r"(\d{1,2}-[A-Za-z]{3}-\d{4})"
+
+
+SEED_COLUMNS = ["date", "fii_buy_cr", "fii_sell_cr", "fii_net_cr", "dii_buy_cr", "dii_sell_cr", "dii_net_cr"]
 
 
 class FlowsError(Exception):
@@ -75,6 +84,75 @@ def merge(days: list[dict], row: dict) -> list[dict]:
     return [out[k] for k in sorted(out)][-KEEP_DAYS:]
 
 
+def _check(row: dict) -> dict:
+    """The same sanity checks for a day from the report or from the seed file."""
+    for key in ("fb", "fs", "db", "ds"):
+        if not (0 <= row[key] <= 1e7):
+            raise FlowsError("a buy or sell value is outside any sensible range")
+    for buy, sell, net in (("fb", "fs", "fn"), ("db", "ds", "dn")):
+        if abs((row[buy] - row[sell]) - row[net]) > 0.5:
+            raise FlowsError("net value does not equal buy minus sell")
+    return {k: (v if k == "d" else round(v, 2)) for k, v in row.items()}
+
+
+def read_seed(path: str | None, today: date | None = None) -> tuple[list[dict], int]:
+    """Days from an optional CSV the user supplies, in Rs crore (columns in SEED_COLUMNS; the date as 2024-03-28 or
+    28-Mar-2024). Returns (rows, how many lines were skipped). A line that is unreadable, future-dated, or whose net is not
+    buy minus sell is skipped, never guessed at; a missing file is simply no seed."""
+    if not path or not Path(path).exists():
+        return [], 0
+    rows, skipped = [], 0
+    try:
+        with open(path, newline="", encoding="utf-8-sig") as f:
+            reader = csv.DictReader(f)
+            if not set(SEED_COLUMNS) <= set(reader.fieldnames or []):
+                return [], 1
+            for line in reader:
+                try:
+                    raw = (line["date"] or "").strip()
+                    try:
+                        d = date.fromisoformat(raw)
+                    except ValueError:
+                        d = _day(raw)
+                    if today and d > today:
+                        raise FlowsError("a future date")
+                    vals = [_number((line[c] or "").strip()) for c in SEED_COLUMNS[1:]]
+                    rows.append(_check({"d": d.isoformat(), "fb": vals[0], "fs": vals[1], "fn": vals[2],
+                                        "db": vals[3], "ds": vals[4], "dn": vals[5]}))
+                except (FlowsError, ValueError, TypeError, KeyError):
+                    skipped += 1
+    except (OSError, csv.Error, UnicodeDecodeError):
+        return [], 1
+    return rows, skipped
+
+
+def add_missing(days: list[dict], seed: list[dict]) -> tuple[list[dict], int]:
+    """Seed days for dates the history does not have. The radar's own rows are never replaced."""
+    have = {d["d"] for d in days if isinstance(d, dict) and d.get("d")}
+    fresh = {r["d"]: r for r in seed if r["d"] not in have}
+    if not fresh:
+        return days, 0
+    out = {d["d"]: d for d in days if isinstance(d, dict) and d.get("d")}
+    out.update(fresh)
+    return [out[k] for k in sorted(out)][-KEEP_DAYS:], len(fresh)
+
+
+def rollup(days: list[dict]) -> dict | None:
+    """Every saved session added up by month: {since, sessions, months: [{m, n, fb, fs, fn, db, ds, dn}]}. Sums are
+    exact; a month the history only partly covers shows its session count n, so nothing looks more complete than it is."""
+    rows = [d for d in days if isinstance(d, dict) and d.get("d")]
+    if not rows:
+        return None
+    months: dict[str, dict] = {}
+    for d in rows:
+        m = months.setdefault(d["d"][:7], {"m": d["d"][:7], "n": 0, "fb": 0.0, "fs": 0.0, "fn": 0.0, "db": 0.0, "ds": 0.0, "dn": 0.0})
+        m["n"] += 1
+        for k in ("fb", "fs", "fn", "db", "ds", "dn"):
+            m[k] += d[k]
+    out = [{k: (round(v, 2) if isinstance(v, float) else v) for k, v in months[key].items()} for key in sorted(months)]
+    return {"since": min(d["d"] for d in rows), "sessions": len(rows), "months": out}
+
+
 def _waiting_for_today(now: datetime, saved: dict) -> bool:
     """A weekday evening when today's report is not saved yet: it should appear any time now."""
     t = now.astimezone(IST)
@@ -111,11 +189,32 @@ def _write(path: str, data: dict) -> None:
     target.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
-def refresh(fetcher, path: str, now: datetime) -> tuple[dict | None, dict]:
+def _seeded(path: str, saved: dict | None, seed_path: str | None, now: datetime) -> tuple[dict | None, int]:
+    """Fold the optional seed file into the saved history when it brings dates the history lacks; saves if it did."""
+    rows, _ = read_seed(seed_path, now.astimezone(IST).date())
+    if not rows:
+        return saved, 0
+    days, added = add_missing((saved or {}).get("days", []), rows)
+    if not added:
+        return saved, 0
+    data = dict(saved or {"source": "MSE, NSE and BSE combined FII/FPI and DII cash-market report", "unit": "Rs crore"})
+    data["days"] = days   # no "updated" stamp is added here: only a fetch of the report earns one, so the first fetch is not delayed
+    _write(path, data)
+    return data, added
+
+
+def refresh(fetcher, path: str, now: datetime, seed_path: str | None = None) -> tuple[dict | None, dict]:
     """Fetch the report when it is due, add the day to the history and save it. Never raises."""
     saved = _read(path)
+    try:
+        saved, seeded = _seeded(path, saved, seed_path, now)
+    except Exception:  # noqa: BLE001 - a bad seed file must never stop the report from being saved
+        seeded = 0
     if not due(now, saved):
-        return saved, {"ok": True, "skipped": True, "days": len(saved["days"]), "asof": saved["days"][-1]["d"]}
+        info = {"ok": True, "skipped": True, "days": len(saved["days"]), "asof": saved["days"][-1]["d"]}
+        if seeded:
+            info["seeded"] = seeded
+        return saved, info
     try:
         res = fetcher.get("flows_msei", URL)
         if not res.ok:
@@ -131,7 +230,10 @@ def refresh(fetcher, path: str, now: datetime) -> tuple[dict | None, dict]:
     data = {"source": "MSE, NSE and BSE combined FII/FPI and DII cash-market report", "unit": "Rs crore",
             "updated": now.isoformat(timespec="seconds"), "days": days}
     _write(path, data)
-    return data, {"ok": True, "days": len(days), "asof": days[-1]["d"]}
+    info = {"ok": True, "days": len(days), "asof": days[-1]["d"]}
+    if seeded:
+        info["seeded"] = seeded
+    return data, info
 
 
 def load(path: str) -> dict | None:
@@ -139,4 +241,5 @@ def load(path: str) -> dict | None:
     data = _read(path)
     if not data or not data["days"]:
         return None
-    return {"asof": data["days"][-1]["d"], "updated": data.get("updated", ""), "days": data["days"][-SHOW_DAYS:]}
+    return {"asof": data["days"][-1]["d"], "updated": data.get("updated", ""), "days": data["days"][-SHOW_DAYS:],
+            "all": rollup(data["days"])}

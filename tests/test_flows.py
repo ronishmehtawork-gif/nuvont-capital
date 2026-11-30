@@ -1,6 +1,6 @@
 """FII/FPI and DII daily activity: reading the report, keeping a history, never replacing good data with bad."""
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -63,7 +63,8 @@ def test_a_day_is_replaced_not_duplicated_and_history_is_kept_in_order():
     days = flows.merge(days, row("2026-11-23"))
     assert [d["d"] for d in days][0] == "2026-11-23"
     many = [row("2025-%02d-%02d" % (1 + i // 28, 1 + i % 28)) for i in range(450)]
-    assert len(flows.merge(many[:-1], many[-1])) == flows.KEEP_DAYS
+    assert len(flows.merge(many[:-1], many[-1])) == 450   # history is kept for good: "all time" never loses a day
+    assert flows.KEEP_DAYS >= 10000
 
 
 def test_first_fetch_saves_a_history_file_and_the_page_gets_it(tmp_path):
@@ -139,3 +140,68 @@ def test_the_page_gets_only_the_newest_rows(tmp_path):
     path.write_text(json.dumps({"updated": NOW.isoformat(), "days": days}))
     page = flows.load(str(path))
     assert len(page["days"]) == flows.SHOW_DAYS and page["days"][-1] == days[-1]
+
+
+def test_the_page_gets_a_month_by_month_roll_up_of_every_saved_session(tmp_path):
+    path = tmp_path / "flows.json"
+    days = [row("2026-10-30", fn=100.0, dn=-40.0), row("2026-10-31", fn=-30.0, dn=10.5), row("2026-11-02", fn=5.0, dn=5.0)]
+    path.write_text(json.dumps({"updated": NOW.isoformat(), "days": days}))
+    page = flows.load(str(path))
+    allt = page["all"]
+    assert allt["since"] == "2026-10-30" and allt["sessions"] == 3
+    assert allt["months"] == [
+        {"m": "2026-10", "n": 2, "fb": 20.0, "fs": 18.0, "fn": 70.0, "db": 24.0, "ds": 20.0, "dn": -29.5},
+        {"m": "2026-11", "n": 1, "fb": 10.0, "fs": 9.0, "fn": 5.0, "db": 12.0, "ds": 10.0, "dn": 5.0}]
+
+
+def test_the_roll_up_covers_more_than_the_ninety_days_the_page_draws_daily(tmp_path):
+    path = tmp_path / "flows.json"
+    days = [row("2025-%02d-%02d" % (1 + i // 25, 1 + i % 25)) for i in range(250)]   # ten 25-session "months"
+    path.write_text(json.dumps({"updated": NOW.isoformat(), "days": days}))
+    page = flows.load(str(path))
+    assert len(page["days"]) == flows.SHOW_DAYS and page["all"]["sessions"] == 250
+    assert sum(m["n"] for m in page["all"]["months"]) == 250
+
+
+SEED = ("date,fii_buy_cr,fii_sell_cr,fii_net_cr,dii_buy_cr,dii_sell_cr,dii_net_cr\n"
+        "2026-11-20,100.00,60.00,40.00,80.00,90.50,-10.50\n"
+        "21-Nov-2026,\"1,000.50\",900.50,100.00,50.00,20.00,30.00\n"
+        "2026-11-24,10,5,99,1,1,0\n"        # net is not buy minus sell: skipped, never guessed
+        "2099-01-01,10,5,5,1,1,0\n"          # a date in the future: skipped
+        "not a date,10,5,5,1,1,0\n")
+
+
+def test_a_seed_file_in_crore_brings_older_days_and_skips_lines_it_cannot_trust(tmp_path):
+    seed = tmp_path / "seed.csv"
+    seed.write_text(SEED)
+    rows, skipped = flows.read_seed(str(seed), today=date(2026, 11, 30))
+    assert [r["d"] for r in rows] == ["2026-11-20", "2026-11-21"] and skipped == 3
+    assert rows[1]["fb"] == 1000.5 and rows[0]["dn"] == -10.5
+    assert flows.read_seed(str(tmp_path / "missing.csv")) == ([], 0)
+    (tmp_path / "wrong.csv").write_text("date,fii_buy,fii_sell\n2026-11-20,1,2\n")
+    assert flows.read_seed(str(tmp_path / "wrong.csv"))[0] == []   # columns must say they are crore
+
+
+def test_the_seed_fills_dates_the_radar_lacks_and_never_replaces_a_row_the_radar_saved(tmp_path):
+    mine = row("2026-11-21", fn=7.0)
+    days, added = flows.add_missing([mine, row("2026-11-25")], [row("2026-11-21", fn=999.0), row("2026-11-20")])
+    assert added == 1 and [d["d"] for d in days] == ["2026-11-20", "2026-11-21", "2026-11-25"]
+    assert [d for d in days if d["d"] == "2026-11-21"][0]["fn"] == 7.0
+
+
+def test_refresh_folds_the_seed_in_without_a_fetch_and_does_it_only_once(tmp_path):
+    path, seed = tmp_path / "flows.json", tmp_path / "seed.csv"
+    seed.write_text(SEED)
+    first = Fake(REPORT)
+    data, info = flows.refresh(first, str(path), NOW, str(seed))
+    assert info["ok"] and info["seeded"] == 2 and [d["d"] for d in data["days"]] == ["2026-11-20", "2026-11-21", "2026-11-25"]
+    again = Fake(REPORT)
+    _, info2 = flows.refresh(again, str(path), NOW, str(seed))
+    assert "seeded" not in info2 and again.calls == 0            # nothing new, and the hour has not passed
+
+
+def test_a_broken_seed_file_never_stops_the_report_being_saved(tmp_path):
+    seed = tmp_path / "seed.csv"
+    seed.write_bytes(b"\xff\xfe not even text \x00")
+    data, info = flows.refresh(Fake(REPORT), str(tmp_path / "flows.json"), NOW, str(seed))
+    assert info["ok"] and [d["d"] for d in data["days"]] == ["2026-11-25"]
