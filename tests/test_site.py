@@ -249,3 +249,25 @@ def test_ipo_platform_tables_travel_inside_the_page_and_stay_under_the_csp_hash(
     assert f"'sha256-{digest}'" in html
     build_site({"seen": {}}, str(out), datetime(2026, 11, 30, 12, 0, tzinfo=IST))
     assert '"directories":null' in out.read_text().replace('"directories": null', '"directories":null')
+
+
+def test_the_fii_dii_panel_has_an_all_time_view_built_from_the_saved_months_and_says_where_it_starts(tmp_path):
+    days = [{"d": d, "fb": 10.0, "fs": 9.0, "fn": 1.0, "db": 12.0, "ds": 10.0, "dn": 2.0} for d in ("2026-10-30", "2026-11-02")]
+    flows = {"asof": "2026-11-02", "updated": "x", "days": days,
+             "all": {"since": "2026-10-30", "sessions": 2, "months": [
+                 {"m": "2026-10", "n": 1, "fb": 10.0, "fs": 9.0, "fn": 1.0, "db": 12.0, "ds": 10.0, "dn": 2.0},
+                 {"m": "2026-11", "n": 1, "fb": 10.0, "fs": 9.0, "fn": 1.0, "db": 12.0, "ds": 10.0, "dn": 2.0}]}}
+    out = tmp_path / "index.html"
+    build_site({"seen": {}}, str(out), datetime(2026, 11, 30, 12, 0, tzinfo=IST), flows=flows)
+    html = out.read_text()
+    assert '"all":{"since":"2026-10-30","sessions":2' in html
+    assert 'data-v="20">Last 20 sessions</button><button type="button" data-v="all">All time</button>' in html
+    code = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
+    assert "nothing earlier is included or estimated" in code            # the start date is stated, never implied away
+    assert '"Sessions"' in code and "plural(d.n, \"session\")" in code    # a part-covered month shows how many sessions it holds
+    assert "lakh" not in html.lower()
+    digest = base64.b64encode(hashlib.sha256(code.encode("utf-8")).digest()).decode()
+    assert f"'sha256-{digest}'" in html
+    flows.pop("all")                                                      # an older saved file without the roll-up still renders
+    build_site({"seen": {}}, str(out), datetime(2026, 11, 30, 12, 0, tzinfo=IST), flows=flows)
+    assert "FLX.all && FLX.all.months.length" in out.read_text()

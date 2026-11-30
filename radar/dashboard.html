@@ -200,6 +200,8 @@ table.t{border-collapse:collapse;width:100%;min-width:980px}
 .tbl-view th,.tbl-view td{padding:5px 8px;border-bottom:1px solid var(--line-2);text-align:right;font-variant-numeric:tabular-nums}
 .tbl-view th:first-child,.tbl-view td:first-child{text-align:left}
 .tbl-view th{color:var(--muted);font-weight:600}
+.tbl-view.nt td:first-child,.tbl-view.nt th:first-child{white-space:nowrap}
+@media(max-width:560px){.tbl-view.nt{font-size:12px}.tbl-view.nt th,.tbl-view.nt td{padding:6px 4px}}
 
 [hidden]{display:none!important}
 /* pages */
@@ -800,7 +802,8 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
     </section>
 
     <section class="panel" aria-labelledby="h-in">
-      <div class="ph"><div><h2 id="h-in">FII and DII activity</h2><p id="in-sub">Cash market, all exchanges, in ₹ crore.</p></div></div>
+      <div class="ph"><div><h2 id="h-in">FII and DII activity</h2><p id="in-sub">Cash market, all exchanges, in ₹ crore.</p></div>
+        <div class="tools"><div class="seg sm" id="in-w" role="group" aria-label="Period"><button type="button" data-v="20">Last 20 sessions</button><button type="button" data-v="all">All time</button></div></div></div>
       <div class="bs" id="in-break"></div>
       <div class="chart" id="in-chart"></div>
       <div class="in-sum" id="in-sum"></div>
@@ -1310,14 +1313,17 @@ function renderTiles() {
   }
 }
 
-function flowChart(days) {
-  const W = 620, H = 196, L = 46, R = 8, T = 12, B = 26, n = days.length, half = (H - T - B) / 2;
+function flowChart(days, kind) {
+  const monthly = kind === "month", name = d => monthly ? monthName(d.m) : fmt(d.d), tick = d => monthly ? monthShort(d.m) : shortDate(d.d);
   const nice = niceFlowMax(Math.max(1, ...days.flatMap(d => [Math.abs(d.fn), Math.abs(d.dn)])));
+  const axis = v => (v > 0 ? "+" : v < 0 ? "−" : "") + crp(Math.abs(v), 0);
+  const W = 620, H = 196, R = 8, T = 12, B = 26, n = days.length, half = (H - T - B) / 2;
+  const L = Math.max(46, Math.ceil(14 + 6.3 * axis(-nice).length));   // the axis labels grow with the numbers, so a month's totals are not clipped
   const y = v => T + half - v / nice * half;
-  const s = svg("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Daily net buying and selling by FII and DII, last " + n + " sessions" });
+  const s = svg("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": monthly ? "Net buying and selling by FII and DII, by month, " + n + " months" : "Daily net buying and selling by FII and DII, last " + n + " sessions" });
   for (const v of [nice, nice / 2, 0, -nice / 2, -nice]) {
     s.appendChild(svg("line", { x1: String(L), x2: String(W - R), y1: String(y(v)), y2: String(y(v)), stroke: v === 0 ? "#cdc3b3" : "#ece6dc", "stroke-width": "1" }));
-    const tx = svg("text", { x: String(L - 6), y: String(y(v) + 4), "text-anchor": "end", "font-size": "11", fill: "#5e6a66" }); tx.textContent = (v > 0 ? "+" : v < 0 ? "−" : "") + crp(Math.abs(v), 0); s.appendChild(tx);
+    const tx = svg("text", { x: String(L - 6), y: String(y(v) + 4), "text-anchor": "end", "font-size": "11", fill: "#5e6a66" }); tx.textContent = axis(v); s.appendChild(tx);
   }
   const gw = (W - L - R) / n, bw = Math.min(16, gw * 0.36), every = Math.ceil(n / 7);
   days.forEach((d, i) => {
@@ -1327,9 +1333,9 @@ function flowChart(days) {
       s.appendChild(svg("rect", { x: x.toFixed(1), y: (v >= 0 ? y(0) - h : y(0)).toFixed(1), width: bw.toFixed(1), height: h.toFixed(1), fill: col, rx: "2" }));
     }
     const hit = svg("rect", { x: (L + i * gw).toFixed(1), y: String(T), width: gw.toFixed(1), height: String(H - T - B), fill: "transparent" });
-    hover(hit, fmt(d.d), [{ k: "FII / FPI net", v: crs(d.fn, 0) + " Cr", cls: "" }, { k: "DII net", v: crs(d.dn, 0) + " Cr", cls: "" }, { k: "Combined", v: crs(d.fn + d.dn, 0) + " Cr", cls: "" }]);
+    hover(hit, name(d) + (monthly ? ", " + plural(d.n, "session") : ""), [{ k: "FII / FPI net", v: crs(d.fn, 0) + " Cr", cls: "" }, { k: "DII net", v: crs(d.dn, 0) + " Cr", cls: "" }, { k: "Combined", v: crs(d.fn + d.dn, 0) + " Cr", cls: "" }]);
     s.appendChild(hit);
-    if (i % every === 0 || i === n - 1) { const tx = svg("text", { x: cx.toFixed(1), y: String(H - 8), "text-anchor": "middle", "font-size": "11", fill: "#5e6a66" }); tx.textContent = shortDate(d.d); s.appendChild(tx); }
+    if (i % every === 0 || i === n - 1) { const tx = svg("text", { x: cx.toFixed(1), y: String(H - 8), "text-anchor": "middle", "font-size": "11", fill: "#5e6a66" }); tx.textContent = tick(d); s.appendChild(tx); }
   });
   return s;
 }
@@ -1338,9 +1344,40 @@ function legendLine() {
   for (const [c, t] of [[C_FII, "FII / FPI net"], [C_DII, "DII net"]]) { const sp = el("span"); const sw = el("i", "sw"); sw.style.background = c; sp.appendChild(sw); sp.appendChild(document.createTextNode(t)); l.appendChild(sp); }
   return l;
 }
+let instAll = false;
+const monthName = m => { const [y, mo] = m.split("-"); return MON[mo - 1] + " " + y; };
+const monthShort = m => { const [y, mo] = m.split("-"); return MON[mo - 1] + " " + y.slice(2); };
+$("#in-w").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; instAll = b.dataset.v === "all"; renderInst(); });
+// A small net-flow table: a period label, how many sessions it holds, and FII, DII and combined net in ₹ crore.
+function netTable(first, rows) {
+  const t = el("table", "tbl-view nt"), th = el("thead"), hr = el("tr");
+  for (const h of [first, "Sessions", "FII / FPI net", "DII net", "Combined"]) hr.appendChild(el("th", null, h)); th.appendChild(hr); t.appendChild(th);
+  const tb = el("tbody");
+  for (const r of rows) {
+    const tr = el("tr"); tr.appendChild(el("td", null, r.label)); tr.appendChild(el("td", null, String(r.n)));
+    for (const v of [r.fn, r.dn, r.fn + r.dn]) tr.appendChild(el("td", dirOf(v), crs(v, 0)));
+    tb.appendChild(tr);
+  }
+  t.appendChild(tb); return t;
+}
+// Every session the radar has saved, by month and by year. Nothing before the first saved day is shown or implied.
+function renderInstAll(A, chart, sum, tbl, note) {
+  const months = A.months, tot = k => months.reduce((x, m) => x + m[k], 0), f = tot("fn"), d = tot("dn");
+  $("#in-sub").textContent = "Cash market, all exchanges. Latest session " + fmt(lastDay().d) + "; totals since " + fmt(A.since) + ". Amounts in ₹ crore.";
+  if (months.length >= 2) { chart.appendChild(legendLine()); chart.appendChild(flowChart(months.slice(-36), "month")); }
+  for (const [t, v] of [["FII / FPI, all time", f], ["DII, all time", d], ["Combined", f + d]]) { const sp = el("span", null, t + ": "); sp.appendChild(el("b", dirOf(v), crs(v, 0) + " Cr")); sum.appendChild(sp); }
+  const years = new Map();
+  for (const m of months) { const y = m.m.slice(0, 4), e = years.get(y) || { label: y, n: 0, fn: 0, dn: 0 }; e.n += m.n; e.fn += m.fn; e.dn += m.dn; years.set(y, e); }
+  const yearly = netTable("Year", [...years.values()].reverse()), monthly = netTable("Month", months.slice(-12).reverse().map(m => ({ label: monthName(m.m), n: m.n, fn: m.fn, dn: m.dn })));
+  monthly.style.marginTop = "14px";
+  tbl.appendChild(yearly); tbl.appendChild(monthly); tbl.style.padding = "0 16px 14px";
+  note.textContent = "Totals cover every session saved from " + fmt(A.since) + " (" + plural(A.sessions, "session") + "); nothing earlier is included or estimated. " + (months.length < 2 ? "The monthly chart appears once a second month has been saved. " : months.length > 36 ? "The chart shows the latest 36 months. " : "") + "Each row shows its session count, so a part-covered month is not read as a full one. Provisional figures from the exchanges; net is buy minus sell, and a plus means net buying.";
+  note.style.paddingTop = "0";
+}
 function renderInst() {
   const brk = $("#in-break"), chart = $("#in-chart"), sum = $("#in-sum"), tbl = $("#in-table"), note = $("#in-note");
   brk.textContent = ""; chart.textContent = ""; sum.textContent = ""; tbl.textContent = ""; note.textContent = "";
+  for (const b of $("#in-w").children) b.setAttribute("aria-pressed", String(b.dataset.v === (instAll ? "all" : "20")));
   const L = lastDay();
   if (!L) { brk.appendChild(el("div", "empty", "FII and DII figures appear after the radar saves the first exchange report. The report covers one day at a time, so a history builds up from there.")); return; }
   $("#in-sub").textContent = "Cash market, all exchanges, " + fmt(L.d) + ". Amounts in ₹ crore.";
@@ -1354,6 +1391,7 @@ function renderInst() {
     }
     brk.appendChild(box);
   }
+  if (instAll && FLX.all && FLX.all.months.length) { renderInstAll(FLX.all, chart, sum, tbl, note); return; }
   const days = FLX.days.slice(-20);
   if (days.length >= 2) {
     chart.appendChild(legendLine()); chart.appendChild(flowChart(days));
