@@ -78,6 +78,9 @@
     "universe": 495,
     "universe_note": "universe fetched from nsearchives.nseindia.com"
   },
+  "push": {
+    "configured": false
+  },
   "whatsapp": {
     "configured": false,
     "recipients": 0,
