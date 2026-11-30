@@ -576,8 +576,14 @@ body:not(.home) #gate{display:none}
 .l-trk-h{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:4px}
 .l-trk svg{display:block;width:100%;height:auto}
 .l-wait{border-radius:8px;padding:12px;background:var(--bg);font-size:13px;color:var(--muted)}
+.l-wait.note{border:1px dashed var(--line);padding:9px 11px;font-size:12.5px;line-height:1.45}
+.l-facts dd[title],.l-m .s[title]{cursor:help}
+.f-row{display:flex;gap:8px;align-items:center}
+.l-trk-h span:last-child{text-align:right}
+.b-grp td{background:var(--bg);font-size:12px;font-weight:600;color:var(--muted);padding:9px 12px;border-top:1px solid var(--line)}
+.b-sync{margin:0;padding:0 16px 10px;font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 @media (max-width:960px){.l-cards{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:600px){.l-band{grid-template-columns:minmax(0,1fr);gap:8px}.l-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.l-band{grid-template-columns:minmax(0,1fr);gap:8px}.l-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.l-trk-h{flex-direction:column;gap:1px}.l-trk-h span:last-child{text-align:left}}
 /* Lead Managers — full-width institutional directory & tear-sheet */
 .b-wrap{padding:20px 0 8px}
 .b-bar .search{flex:1 1 200px;max-width:300px}
@@ -592,7 +598,7 @@ body:not(.home) #gate{display:none}
 .bd-head h2{margin:10px 0 0;font:400 32px/1.08 var(--serif);color:var(--brand)}
 .bd-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .b-note{padding:0 16px 14px;font-size:12px;color:var(--muted)}
-@media (max-width:720px){.mix-bar{display:none}.lg td.rk-n{display:none}}
+@media (max-width:720px){.mix-bar{display:none}.lg td.rk-n{display:none}.b-bar .f-row select{width:auto;flex:1 1 auto;min-width:0}.b-grp td{display:block}}
 </style>
 </head>
 <body class="home">
@@ -684,7 +690,7 @@ body:not(.home) #gate{display:none}
     <section class="panel dfilters b-bar" id="b-bar" role="region" aria-label="Lead manager filters">
       <div class="f-in">
         <div class="f"><span class="l" id="l-bg">Segment</span><div class="seg" id="b-g" role="group" aria-labelledby="l-bg"><button type="button" data-v="all">All</button><button type="button" data-v="M">Mainboard</button><button type="button" data-v="S">SME</button></div></div>
-        <div class="f"><label for="b-w">Filed in</label><select id="b-w"></select></div>
+        <div class="f"><label for="b-w">Filed in</label><div class="f-row"><select id="b-w"></select><div class="seg" id="b-wall" role="group" aria-label="Show all time"><button type="button" data-v="all">All time</button></div></div></div>
         <div class="f"><label for="b-z">Rank by</label><select id="b-z"></select></div>
         <div class="f search"><label for="b-q">Search</label><input id="b-q" type="search" placeholder="Lead manager name" autocomplete="off"></div>
         <div class="f-end"><button class="btn" id="b-reset" type="button">Reset</button></div>
@@ -929,7 +935,7 @@ function fillSelect(id, options, current) {
 }
 function countBy(list, f) { const m = new Map(); for (const c of list) { const k = f(c); if (k) m.set(k, (m.get(k) || 0) + 1); } return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); }
 const LISTING = [["all", "All listings"], ["g:M", "Mainboard"], ["g:S", "SME"]];
-const PERIODS = [["7", "Last 7 days"], ["30", "Last 30 days"], ["90", "Last 90 days"], ["365", "Last year"], ["all", "Any time"]];
+const PERIODS = [["7", "Last 7 days"], ["30", "Last 30 days"], ["90", "Last 90 days"], ["365", "Last year"], ["all", "All time"]];
 const DOCF = [["all", "Any documents"], ["doc", "Has a DRHP file"], ["page", "Has a SEBI or exchange page"], ["none", "No link yet"]];
 const listingValue = () => S.x !== "all" ? "x:" + S.x : S.g !== "all" ? "g:" + S.g : "all";
 function setSel(id, v) { const s = $(id); s.value = [...s.options].some(o => o.value === v) ? v : "all"; }
@@ -1616,12 +1622,19 @@ function deskTable(list) {
 }
 const STATE_WORD = { open: "Open", upcoming: "Upcoming", closed: "Closed" };
 const LORDER = [["date", "Listing date"], ["gain", "Total gain vs issue"], ["drift", "Open-to-LTP conviction"], ["churn", "Highest issue churn"]];
+const VERDICT = {
+  "Holding above open": ["up", "Trading at or above both its opening price and its issue price"],
+  "Fading from pop": ["warn", "Above its issue price, but below where it opened"],
+  "Recovering below issue": ["warn", "Below its issue price, but at or above where it opened"],
+  "Broken issue price": ["dn", "Below both its opening price and its issue price"],
+};
 const LSORT = {
   date: (a, b) => (b.ls || "").localeCompare(a.ls || "") || a.n.localeCompare(b.n),
   gain: (a, b) => (b.tg_pct == null ? -1e9 : b.tg_pct) - (a.tg_pct == null ? -1e9 : a.tg_pct),
   drift: (a, b) => (b.o2c_pct == null ? -1e9 : b.o2c_pct) - (a.o2c_pct == null ? -1e9 : a.o2c_pct),
   churn: (a, b) => (b.churn == null ? -1 : b.churn) - (a.churn == null ? -1 : a.churn),
 };
+const TIME_LBL = /\d{1,2}:\d\d$/;
 function debutTrajectory(i) {
   let pts = (i.pts && i.pts.length >= 2) ? i.pts : [];
   if (!pts.length && i.sess && i.sess.length) {
@@ -1631,42 +1644,58 @@ function debutTrajectory(i) {
       pts.push([shortDate(s.d) + ", Close", s.c, s.v || 0]);
     }
   }
-  const W = 380, H = 142, L = 6, R = 324, T = 14, B = 92, VT = 100, VB = 122;
-  const g = svg("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": i.n + " stock price chart" });
+  const W = 392, H = 152, L = 6, R = 324, T = 14, B = 92, VT = 100, VB = 122, FS = "10.5";
+  const g = svg("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": i.n + " price and volume chart" });
   if (!pts.length) return g;
-  const prices = pts.map(p => p[1]).concat(i.ip ? [i.ip] : []);
+  const dayNo = {};
+  for (const s of i.sess || []) dayNo[shortDate(s.d)] = s.n;
+  // One price scale for the whole card: the chart spans exactly the 5-day low and high printed above it.
+  const prices = pts.map(p => p[1]);
+  for (const v of [i.ip, i.hi5, i.lo5]) if (v) prices.push(v);
   let lo = Math.min(...prices), hi = Math.max(...prices);
   if (hi - lo < 0.05) { lo -= 1; hi += 1; }
-  const padP = (hi - lo) * 0.1; lo -= padP; hi += padP;
+  const padP = (hi - lo) * 0.08, tLo = lo, tHi = hi; lo -= padP; hi += padP;
   const xOf = idx => pts.length === 1 ? (L + R) / 2 : L + idx / (pts.length - 1) * (R - L);
   const yOf = p => B - (p - lo) / (hi - lo) * (B - T);
   const up = i.ip ? pts[pts.length - 1][1] >= i.ip : pts[pts.length - 1][1] >= pts[0][1];
   const col = up ? "#044f48" : "#b3382c";
+  const tick = p => "₹" + p.toLocaleString("en-IN", { maximumFractionDigits: p >= 1000 ? 0 : 2 });
 
-  for (const p of [hi - padP, lo + padP]) {
-    const yy = yOf(p).toFixed(1);
-    g.appendChild(svg("line", { x1: String(L), x2: String(R), y1: yy, y2: yy, stroke: "#ece6dc", "stroke-width": "1" }));
-    const tx = svg("text", { x: String(R + 5), y: String(+yy + 3.5), "font-size": "9.5", fill: "#5e6a66" });
-    tx.textContent = "₹" + p.toFixed(p >= 1000 ? 0 : 1); g.appendChild(tx);
+  const tickY = [];
+  for (const p of [tHi, tLo]) {
+    const yy = yOf(p); tickY.push(yy);
+    g.appendChild(svg("line", { x1: String(L), x2: String(R), y1: yy.toFixed(1), y2: yy.toFixed(1), stroke: "#ece6dc", "stroke-width": "1" }));
+    const tx = svg("text", { x: String(R + 5), y: String((yy + 3.5).toFixed(1)), "font-size": FS, fill: "#5e6a66" });
+    tx.textContent = tick(p); g.appendChild(tx);
   }
 
-  let lastDayLbl = "";
-  pts.forEach((p, idx) => {
-    const dayLbl = p[0].split(",")[0];
-    if (dayLbl !== lastDayLbl) {
-      const xx = xOf(idx).toFixed(1);
-      if (idx > 0) g.appendChild(svg("line", { x1: xx, x2: xx, y1: String(T), y2: String(VB), stroke: "#e2dacd", "stroke-dasharray": "2 2", "stroke-width": "1" }));
-      const dl = svg("text", { x: String(Math.min(R - 14, Math.max(L + 14, +xx + 14))), y: String(H - 4), "text-anchor": "middle", "font-size": "9.5", fill: "#5e6a66" });
-      dl.textContent = dayLbl; g.appendChild(dl);
-      lastDayLbl = dayLbl;
+  // Day separators, with a centred "Day N" and date under each day's bars.
+  const spans = [];
+  pts.forEach((p, idx) => { const d = p[0].split(",")[0], last = spans[spans.length - 1]; if (last && last.d === d) last.e = idx; else spans.push({ d, s: idx, e: idx }); });
+  let prevX = -1e9;
+  spans.forEach((sp, k) => {
+    if (k > 0) {
+      const bx = ((xOf(sp.s - 1) + xOf(sp.s)) / 2).toFixed(1);
+      g.appendChild(svg("line", { x1: bx, x2: bx, y1: String(T), y2: String(VB), stroke: "#e2dacd", "stroke-dasharray": "2 2", "stroke-width": "1" }));
     }
+    let cx = (xOf(sp.s) + xOf(sp.e)) / 2;
+    cx = Math.min(R - 18, Math.max(L + 18, cx));
+    if (cx - prevX < 38) cx = prevX + 38;
+    if (cx > R - 16) return;
+    prevX = cx;
+    const n = dayNo[sp.d];
+    if (n != null) { const t1 = svg("text", { x: cx.toFixed(1), y: String(VB + 14), "text-anchor": "middle", "font-size": FS, "font-weight": "600", fill: "#063631" }); t1.textContent = "Day " + n; g.appendChild(t1); }
+    const t2 = svg("text", { x: cx.toFixed(1), y: String(VB + 26), "text-anchor": "middle", "font-size": FS, fill: "#5e6a66" }); t2.textContent = sp.d; g.appendChild(t2);
   });
 
   if (i.ip) {
-    const iy = yOf(i.ip).toFixed(1);
-    g.appendChild(svg("line", { x1: String(L), x2: String(R), y1: iy, y2: iy, stroke: "#063631", "stroke-dasharray": "4 3", "stroke-width": "1.1", opacity: "0.7" }));
-    const il = svg("text", { x: String(R + 5), y: String(+iy + 3.5), "font-size": "9.5", "font-weight": "600", fill: "#063631" });
-    il.textContent = "IPO " + i.ip; g.appendChild(il);
+    const iy = yOf(i.ip);
+    g.appendChild(svg("line", { x1: String(L), x2: String(R), y1: iy.toFixed(1), y2: iy.toFixed(1), stroke: "#063631", "stroke-dasharray": "4 3", "stroke-width": "1.1", opacity: "0.7" }));
+    // Keep the issue-price label clear of the high/low labels: nudge it towards the middle of the chart when it would touch one.
+    let ly = iy + 3.5;
+    for (const ty of tickY) if (Math.abs(ty + 3.5 - ly) < 11) ly = ty + 3.5 + (iy < (T + B) / 2 ? 11 : -11);
+    const il = svg("text", { x: String(R + 5), y: ly.toFixed(1), "font-size": FS, "font-weight": "600", fill: "#063631" });
+    il.textContent = "IPO " + tick(i.ip); g.appendChild(il);
   }
 
   const dLine = pts.map((p, idx) => (idx ? "L" : "M") + xOf(idx).toFixed(1) + "," + yOf(p[1]).toFixed(1)).join(" ");
@@ -1686,17 +1715,18 @@ function debutTrajectory(i) {
     g.appendChild(svg("rect", { x: (xOf(idx) - bw / 2).toFixed(1), y: (VB - vh).toFixed(1), width: bw.toFixed(1), height: vh.toFixed(1), rx: "1", fill: "#64908b", opacity: "0.55" }));
   });
 
-  const step = Math.max(1, Math.ceil(pts.length / 32));
-  for (let idx = 0; idx < pts.length; idx += step) {
-    const p = pts[idx], x0 = idx === 0 ? L : (xOf(idx - step) + xOf(idx)) / 2;
-    const x1 = idx + step >= pts.length ? R : (xOf(idx) + xOf(idx + step)) / 2;
-    const hit = svg("rect", { x: x0.toFixed(1), y: String(T), width: Math.max(4, x1 - x0).toFixed(1), height: String(VB - T), fill: "transparent" });
-    const rows = [{ k: "Price", v: inr(p[1]) }];
-    if (i.ip) rows.push({ k: "Vs IPO price", v: signed((p[1] / i.ip - 1) * 100) + "%" });
-    if (p[2]) rows.push({ k: "Bar volume", v: p[2].toLocaleString("en-IN") });
-    hover(hit, p[0] + " IST", rows);
+  // One hover zone per bar, so every tooltip is the exact bar under the pointer.
+  pts.forEach((p, idx) => {
+    const x0 = idx === 0 ? L : (xOf(idx - 1) + xOf(idx)) / 2;
+    const x1 = idx === pts.length - 1 ? R : (xOf(idx) + xOf(idx + 1)) / 2;
+    const hit = svg("rect", { x: x0.toFixed(1), y: String(T), width: Math.max(3, x1 - x0).toFixed(1), height: String(VB - T), fill: "transparent" });
+    const intraday = TIME_LBL.test(p[0]), day = p[0].split(",")[0];
+    const rows = [{ k: intraday ? "Bar close" : p[0].split(", ")[1], v: inr(p[1]) }];
+    if (i.ip) rows.push({ k: "Vs issue price", v: signed((p[1] / i.ip - 1) * 100) + "%" });
+    if (p[2]) rows.push({ k: intraday ? "Volume in bar" : "Day volume", v: p[2].toLocaleString("en-IN") + " shares" });
+    hover(hit, (dayNo[day] != null ? "Day " + dayNo[day] + " · " : "") + p[0] + (intraday ? " IST" : ""), rows);
     g.appendChild(hit);
-  }
+  });
   return g;
 }
 function listingCard(i) {
@@ -1709,9 +1739,8 @@ function listingCard(i) {
   top.appendChild(st);
   const pills = el("div", "l-pills");
   if (i.circ) pills.appendChild(el("span", "l-circ " + (i.circ === "upper_lock" ? "up" : "dn"), i.circ === "upper_lock" ? "Upper circuit" : "Lower circuit"));
-  if (i.verdict) {
-    const vcls = i.verdict === "Holding above open" ? "up" : i.verdict === "Broken issue price" ? "dn" : "warn";
-    pills.appendChild(el("span", "l-ver " + vcls, i.verdict));
+  if (i.verdict && VERDICT[i.verdict]) {
+    const vp = el("span", "l-ver " + VERDICT[i.verdict][0], i.verdict); vp.title = VERDICT[i.verdict][1]; pills.appendChild(vp);
   }
   pills.appendChild(el("span", "tag", i.sg === "S" ? "SME" : "Mainboard"));
   top.appendChild(pills); c.appendChild(top);
@@ -1734,16 +1763,20 @@ function listingCard(i) {
       box.appendChild(el("div", "v" + (cls ? " " + cls : ""), v));
       box.appendChild(el("div", "s", s || " ")); band.appendChild(box);
     };
-    metric("Total vs issue", i.tg_pct != null ? signed(i.tg_pct) + "%" : "–", dirOf(i.tg_pct), "LTP " + inr(i.ltp) + (i.ip ? " vs " + inr(i.ip) : ""));
-    const gmpSub = i.gmp_diff != null ? (i.gmp_diff >= 0 ? "Beat" : "Missed") + " GMP by " + Math.abs(i.gmp_diff).toFixed(1) + " pp" : "GMP not recorded";
+    const px = i.off ? "Official close " : "LTP ";
+    const lastDay = i.sess[i.sess.length - 1], firstDay = i.sess[0];
+    const dayRange = firstDay.n === lastDay.n ? "Day " + lastDay.n : "Days " + firstDay.n + "–" + lastDay.n;
+    metric("Total vs issue", i.tg_pct != null ? signed(i.tg_pct) + "%" : "–", dirOf(i.tg_pct), px + inr(i.ltp) + (i.ip ? " · issue " + inr(i.ip) : ""));
+    const gmpSub = !i.d1 ? "Day 1 not captured" : i.gmp_diff != null ? (i.gmp_diff >= 0 ? "Beat" : "Missed") + " GMP by " + Math.abs(i.gmp_diff).toFixed(1) + " pp" : "GMP not recorded";
     metric("Listing pop", i.lg_pct != null ? signed(i.lg_pct) + "%" : "–", dirOf(i.lg_pct), gmpSub);
-    metric("Open-to-LTP", i.o2c_pct != null ? signed(i.o2c_pct) + "%" : "–", dirOf(i.o2c_pct), "Open " + inr(i.lo));
+    metric("Open-to-" + (i.off ? "close" : "LTP"), i.o2c_pct != null ? signed(i.o2c_pct) + "%" : "–", dirOf(i.o2c_pct), i.d1 && i.lo ? "Open " + inr(i.lo) : "Day 1 not captured");
     c.appendChild(band);
+    if (!i.d1) c.appendChild(el("div", "l-wait note", "The price feed missed the listing day, so the listing price, listing pop and open-to-LTP are left blank rather than worked out from a later open. They fill in on their own once NSE's official file for the listing day is read."));
 
     const rng = el("div", "l-rng");
     const rh = el("div", "l-rng-h");
-    rh.appendChild(el("span", null, "5D low " + inr(i.lo5)));
-    rh.appendChild(el("span", null, "5D high " + inr(i.hi5)));
+    rh.appendChild(el("span", null, "Low " + inr(i.lo5) + " · " + dayRange));
+    rh.appendChild(el("span", null, "High " + inr(i.hi5)));
     rng.appendChild(rh);
     const tr = el("div", "l-track");
     const span = Math.max(0.01, i.hi5 - i.lo5);
@@ -1756,10 +1789,11 @@ function listingCard(i) {
     rng.appendChild(tr); c.appendChild(rng);
 
     const f = el("dl", "l-facts");
-    const add = (k, v) => { const d = el("div"); d.appendChild(el("dt", null, k)); d.appendChild(el("dd", null, v)); f.appendChild(d); };
+    const add = (k, v, tip) => { const d = el("div"); d.appendChild(el("dt", null, k)); const dd = el("dd", null, v); if (tip) dd.title = tip; d.appendChild(dd); f.appendChild(d); };
     add("Issue size", i.sz ? "₹" + crp(i.sz, 1) + " Cr" : "–");
-    add("5D turnover", i.turn_cr ? "₹" + crp(i.turn_cr, 1) + " Cr" : "–");
-    add("Est. issue churn", i.churn != null ? i.churn.toFixed(1) + "%" : "–");
+    add("Turnover, " + dayRange.toLowerCase(), i.turn_cr ? (i.turn_off ? "" : "~") + "₹" + crp(i.turn_cr, 1) + " Cr" : "–",
+      i.turn_cr ? (i.turn_off ? "Official NSE traded value" : "Includes sessions not yet confirmed by NSE: worked out from the live 15-minute bars (price × volume). Replaced by NSE's official figure after the close.") : "");
+    add("Issue churn", i.churn != null ? i.churn.toFixed(1) + "%" : "–", i.churn != null ? "Shares traded so far as a share of the shares offered in the issue" : "");
     add("Vol vs Day 1", i.vol_d1 != null ? i.vol_d1.toFixed(0) + "%" : (i.day === 1 ? "Day 1" : "–"));
     add("Last GMP", i.gmp_pct != null ? signed(i.gmp_pct) + "%" : "Not recorded");
     add("Listing date", shortDate(i.ls));
@@ -1768,7 +1802,7 @@ function listingCard(i) {
     const trk = el("div", "l-trk");
     const th = el("div", "l-trk-h");
     th.appendChild(el("span", null, "Price path & volume" + (i.trend ? " · " + i.trend : "")));
-    th.appendChild(el("span", null, (i.pts && i.pts.length >= 2 ? "15m " : "Daily ") + (i.sym && i.sym.endsWith(".NS") ? "NSE feed" : "feed")));
+    th.appendChild(el("span", null, (i.pts && i.pts.length >= 2 ? "15-min bars" : "Daily") + (i.off ? " · official close" : " · live feed")));
     trk.appendChild(th); trk.appendChild(debutTrajectory(i));
     c.appendChild(trk);
   }
@@ -1801,12 +1835,14 @@ function renderListings() {
     .slice().sort(LSORT[D.lz] || LSORT.date);
   const priced = list.filter(i => i.lg_pct != null);
   const avgPop = priced.length ? priced.reduce((x, i) => x + i.lg_pct, 0) / priced.length : null;
-  const above = priced.filter(i => i.tg_pct != null && i.tg_pct >= 0).length;
+  const tracked = list.filter(i => i.tg_pct != null);
+  const above = tracked.filter(i => i.tg_pct >= 0).length;
   const totTurn = list.reduce((x, i) => x + (i.turn_cr || 0), 0);
+  const turnOfficial = list.every(i => !i.turn_cr || i.turn_off);
   kpis.appendChild(kpiTile("Tracked debuts", String(list.length), list.filter(i => i.status !== "completed").length + " inside Day 1–5"));
   kpis.appendChild(kpiTile("Avg listing pop", avgPop != null ? signed(avgPop, 1) + "%" : "–", priced.length ? "Across " + plural(priced.length, "priced debut") : "Awaiting feed"));
-  kpis.appendChild(kpiTile("Above issue price", priced.length ? above + " / " + priced.length : "–", priced.length ? Math.round(above / priced.length * 100) + "% holding issue" : " "));
-  kpis.appendChild(kpiTile("Est. 5D turnover", totTurn ? "₹" + crp(totTurn, 1) + " Cr" : "–", "Cumulative NSE feed"));
+  kpis.appendChild(kpiTile("Above issue price", tracked.length ? above + " / " + tracked.length : "–", tracked.length ? Math.round(above / tracked.length * 100) + "% holding issue" : " "));
+  kpis.appendChild(kpiTile("Turnover so far", totTurn ? (turnOfficial ? "" : "~") + "₹" + crp(totTurn, 1) + " Cr" : "–", totTurn ? (turnOfficial ? "Official NSE figures" : "Part-estimated from the live feed") : "Awaiting feed"));
   $("#l-sub").textContent = plural(list.length, "newly listed IPO") + " shown of " + all.length + " in the 5-session window.";
   if (!list.length) { emptyBox(body, "No debuts match these filters."); return; }
   const grid = el("div", "l-cards");
@@ -1899,11 +1935,12 @@ function bankRows() {
 }
 function openBanker(n) { S.m = "bankers"; S.bn = n; if (page !== "filings") setPage("filings", true); else render(); window.scrollTo(0, 0); }
 function buildBankerControls() {
-  fillSelect("#b-w", PERIODS.slice(0, 4).map(([v, t]) => [v, t]).concat([["all", "Any time"]]), S.bw);
+  fillSelect("#b-w", PERIODS, S.bw);
   fillSelect("#b-z", Object.entries(BSORT).map(([k, v]) => [k, v[0]]), S.bz);
   $("#b-q").value = S.bq;
   $("#b-g").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.bg = b.dataset.v; S.bn = ""; bankShown = 25; render(); });
   $("#b-w").addEventListener("change", e => { S.bw = e.target.value; S.bn = ""; bankShown = 25; render(); });
+  $("#b-wall").addEventListener("click", () => { S.bw = "all"; S.bn = ""; bankShown = 25; render(); });
   $("#b-z").addEventListener("change", e => { S.bz = e.target.value; bankShown = 25; render(); });
   let t; $("#b-q").addEventListener("input", e => { clearTimeout(t); t = setTimeout(() => { S.bq = e.target.value; S.bn = ""; bankShown = 25; render(); }, 120); });
   $("#b-reset").addEventListener("click", () => { for (const k of ["bg", "bw", "bq", "bz", "bn"]) S[k] = DEF[k]; $("#b-q").value = ""; bankShown = 25; render(); });
@@ -1920,7 +1957,8 @@ function bankKpis(rows) {
     if (!uniqIpos.has(i.n)) uniqIpos.set(i.n, i);
   }
   const uniqRaised = [...uniqIpos.values()].reduce((x, i) => x + (i.sz || 0), 0);
-  box.appendChild(kpiTile("Active lead managers", String(rows.length), (S.bg === "all" ? "Mainboard & SME" : SEG[S.bg].name) + " · " + (BWIN_LABEL[S.bw] || "All time")));
+  const withFilings = rows.filter(r => r.t > 0).length, deskOnly = rows.length - withFilings;
+  box.appendChild(kpiTile("Active lead managers", String(withFilings), (S.bg === "all" ? "Mainboard & SME" : SEG[S.bg].name) + " · " + (BWIN_LABEL[S.bw] || "All time") + (deskOnly ? " · plus " + deskOnly + " desk-only, no filings" : "")));
   box.appendChild(kpiTile("Companies tracked", String(cos_.size), ap.size + " with SEBI approval noted"));
   const topKey = S.bg === "M" ? "m" : S.bg === "S" ? "s" : "t";
   const topB = best(topKey);
@@ -1934,20 +1972,32 @@ function bankKpis(rows) {
 function leagueTable(rows) {
   const panel = el("section", "panel"), head = el("div", "ph"), t = el("div");
   t.appendChild(el("h2", null, "Lead managers league table"));
-  t.appendChild(el("p", null, plural(rows.length, "lead manager") + " · " + (BWIN_LABEL[S.bw] || "All time") + ". Select any firm to open its full tear-sheet."));
+  const filed = rows.filter(r => r.t > 0), deskOnly = rows.filter(r => !r.t), ordered = filed.concat(deskOnly);
+  t.appendChild(el("p", null, plural(filed.length, "lead manager") + " with filings" + (deskOnly.length ? " · " + deskOnly.length + " desk-only listed after them" : "") + " · " + (BWIN_LABEL[S.bw] || "All time") + ". Select any firm to open its full tear-sheet."));
   head.appendChild(t);
   const leg = el("div", "legend");
   for (const k of ["M", "S"]) { const sp = el("span"); sp.appendChild(el("i", "sw " + SEG[k].cls)); sp.appendChild(document.createTextNode(SEG[k].name)); leg.appendChild(sp); }
   head.appendChild(leg); panel.appendChild(head);
+  if (S.r !== S.bw) {
+    const hint = el("p", "b-sync"), filingsWin = (PERIODS.find(p => p[0] === S.r) || [S.r, S.r])[1].toLowerCase();
+    hint.appendChild(document.createTextNode("The Filings tab is showing " + filingsWin + "; this table is " + (BWIN_LABEL[S.bw] || "All time").toLowerCase() + "."));
+    const mb = el("button", "lm", "Match Filings"); mb.type = "button";
+    mb.addEventListener("click", () => { S.bw = S.r; S.bn = ""; bankShown = 25; render(); });
+    hint.appendChild(mb); panel.appendChild(hint);
+  }
   if (!rows.length) { panel.appendChild(el("div", "empty", "No lead managers match these filters. Reset them to see everyone.")); return panel; }
   const wrap = el("div", "tw"), tb = el("table", "t dt lg fit"), hr = el("tr");
   for (const [h, cls] of [["#", "rk-n"], ["Lead manager", ""], ["Filings & mix", "num"], ["Mainboard", "num"], ["SME", "num"], ["Approval noted", "num"], ["Last 90D", "num"], ["Latest filing", ""], ["Desk IPOs", "num"]]) hr.appendChild(el("th", cls, h));
   const th = el("thead"); th.appendChild(hr); tb.appendChild(th);
   const body = el("tbody");
   const maxT = Math.max(1, ...rows.map(r => r.t));
-  rows.slice(0, bankShown).forEach((r, idx) => {
+  ordered.slice(0, bankShown).forEach((r, idx) => {
+    if (!r.t && (idx === 0 || ordered[idx - 1].t)) {
+      const gr = el("tr", "b-grp"), gt = el("td", null, "Desk-only: on the IPO Desk record, but no draft filings in this window");
+      gt.colSpan = 9; gr.appendChild(gt); body.appendChild(gr);
+    }
     const tr = el("tr"), td = (txt, cls, lab) => { const x = el("td", cls || "", txt); if (lab) x.dataset.l = lab; tr.appendChild(x); return x; };
-    td(String(idx + 1), "rk-n");
+    td(r.t ? String(idx + 1) : "–", "rk-n");
     const nm = td("", "nm"); const b = el("button", "lm", r.n); b.type = "button"; b.addEventListener("click", () => openBanker(r.n)); nm.appendChild(b);
     const flTd = td("", "num", "Filings");
     const mix = el("span", "mix");
@@ -1970,7 +2020,7 @@ function leagueTable(rows) {
     body.appendChild(tr);
   });
   tb.appendChild(body); wrap.appendChild(tb); panel.appendChild(wrap);
-  if (rows.length > bankShown) { const more = el("div", "more"), b = el("button", "btn", "Show " + Math.min(25, rows.length - bankShown) + " more"); b.type = "button"; b.addEventListener("click", () => { bankShown += 25; renderBankers(); }); more.appendChild(b); panel.appendChild(more); }
+  if (ordered.length > bankShown) { const more = el("div", "more"), b = el("button", "btn", "Show " + Math.min(25, ordered.length - bankShown) + " more"); b.type = "button"; b.addEventListener("click", () => { bankShown += 25; renderBankers(); }); more.appendChild(b); panel.appendChild(more); }
   panel.appendChild(el("p", "b-note", "Filing counts come from draft prospectuses tracked on SEBI and the exchanges (one credit per company per lead manager). Desk IPO totals reflect full issue credit per firm in the table; the KPI card above deduplicates co-managed IPOs. Listing gains are populated only from verified exchange opens or seed records, never estimated."));
   return panel;
 }
@@ -2001,10 +2051,12 @@ function bankRecord(r) {
     const tr = el("tr"), td = (txt, cls, lab) => { const x = el("td", cls || "", txt); if (lab) x.dataset.l = lab; tr.appendChild(x); return x; };
     td(i.n, "nm"); td(i.sg === "S" ? "SME" : "Mainboard", "", "Segment"); td(i.o ? shortDate(i.o) : "–", "", "Opens");
     td(i.sz ? i.sz.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "–", "num", "Size (₹ Cr)");
-    td(i.ip ? inr(i.ip) : "–", "num", "Issue price"); td(i.lp ? inr(i.lp) : "Pending listing", "num", "Listing open");
+    td(i.ip ? inr(i.ip) : "–", "num", "Issue price");
+    const lpCell = td(i.lp ? inr(i.lp) : "Pending listing", "num", "Listing open");
+    if (i.lp) lpCell.title = i.lps === "nse" ? "Official NSE opening price" : "First price seen on listing day, not yet confirmed by NSE";
     const g = i.lp && i.ip ? (i.lp / i.ip - 1) * 100 : null, s = i.cp && i.ip ? (i.cp / i.ip - 1) * 100 : null;
     td(g == null ? "–" : signed(g, 1) + "%", "num" + (g > 0 ? " up" : g < 0 ? " dn" : ""), "Listing gain");
-    if (hasCp) td(s == null ? "–" : signed(s, 1) + "%", "num" + (s > 0 ? " up" : s < 0 ? " dn" : ""), "Since listing");
+    if (hasCp) { const sc = td(s == null ? "–" : signed(s, 1) + "%", "num" + (s > 0 ? " up" : s < 0 ? " dn" : ""), "Since listing"); if (s != null && i.cpd) sc.title = "Official NSE close of " + shortDate(i.cpd); }
     body.appendChild(tr);
   }
   tb.appendChild(body); wrap.appendChild(tb); panel.appendChild(wrap);
@@ -2064,7 +2116,8 @@ function bankDetail(r) {
   return box;
 }
 function renderBankers() {
-  setSel("#b-w", S.bw); setSel("#b-z", S.bz); if (document.activeElement !== $("#b-q")) $("#b-q").value = S.bq;
+  setSel("#b-w", S.bw); setSel("#b-z", S.bz);
+  for (const b of $("#b-wall").children) b.setAttribute("aria-pressed", String(S.bw === "all")); if (document.activeElement !== $("#b-q")) $("#b-q").value = S.bq;
   for (const b of $("#b-g").children) b.setAttribute("aria-pressed", String(b.dataset.v === S.bg));
   const known = Boolean(S.bn && BK.get(S.bn));
   $("#b-kpis").hidden = known;

@@ -168,3 +168,49 @@ def test_site_uses_the_brand_book_palette_with_instrument_serif_and_plex(tmp_pat
         assert old not in html
     fonts = {m for m in re.findall(r"assets/fonts/([\w.-]+\.woff2)", html)}
     assert fonts and all((Path(__file__).resolve().parents[1] / "docs" / "assets" / "fonts" / f).exists() for f in fonts)
+
+
+def _page_code(tmp_path):
+    out = tmp_path / "index.html"
+    build_site({"seen": {}}, str(out), datetime(2026, 11, 30, 12, 0, tzinfo=IST))
+    html = out.read_text()
+    return html, re.search(r"<script>(.*?)</script>", html, re.S).group(1)
+
+
+def test_every_verdict_the_tracker_can_write_has_a_label_colour_and_explanation_on_the_page(tmp_path):
+    html, code = _page_code(tmp_path)
+    written = set(re.findall(r'verdict = "([^"]+)"', Path("radar/listings.py").read_text()))
+    assert written == {"Holding above open", "Fading from pop", "Recovering below issue", "Broken issue price"}
+    block = re.search(r"const VERDICT = \{(.*?)\n\};", code, re.S).group(1)
+    for verdict in written:
+        assert f'"{verdict}": ["' in block, verdict
+
+
+def test_listing_cards_say_when_day_one_is_missing_and_whether_figures_are_official_or_estimated(tmp_path):
+    _, code = _page_code(tmp_path)
+    tracker = Path("radar/listings.py").read_text()
+    for field in ("d1", "off", "turn_off"):  # the tracker writes them and the cards read them
+        assert f'"{field}"' in tracker and f"i.{field}" in code, field
+    assert "Day 1 not captured" in code and "rather than worked out from a later open" in code
+    assert '"Official close "' in code and '"LTP "' in code          # official close once NSE has published it, LTP before
+    assert '(i.turn_off ? "" : "~")' in code                          # estimated turnover is marked with ~
+    assert "Est. 5D turnover" not in code and "5D low" not in code    # the old wording that hid the estimate and the day span
+
+
+def test_price_chart_has_one_hover_zone_per_bar_one_scale_and_clear_axis_labels(tmp_path):
+    _, code = _page_code(tmp_path)
+    chart = code[code.index("function debutTrajectory(i)"):code.index("function listingCard(i)")]
+    assert "const step" not in chart and "idx += step" not in chart  # no bars skipped under a hover zone
+    assert "i.hi5" in chart and "i.lo5" in chart                     # the chart spans the same 5-day low and high shown above it
+    assert '"Day " + n' in chart and "dayNo[" in chart               # each day is labelled with its trading-day number
+    assert "tickY" in chart                                          # the issue-price label steps clear of the high/low labels
+    assert "innerHTML" not in chart
+
+
+def test_lead_managers_open_on_all_time_with_an_all_time_button_and_desk_only_firms_set_apart(tmp_path):
+    html, code = _page_code(tmp_path)
+    assert re.search(r"const DEF = \{[^}]*\bbw: \"all\"", code)
+    assert 'id="b-wall"' in html and ">All time</button>" in html
+    assert '["365", "Last year"], ["all", "All time"]]' in code      # one name for the open window in Filings and Lead Managers
+    assert "withFilings = rows.filter(r => r.t > 0).length" in code   # desk-only firms are not counted as active filers
+    assert "Desk-only: on the IPO Desk record" in code and "Match Filings" in code
