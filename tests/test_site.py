@@ -1,11 +1,12 @@
 """The dashboard is a static page, so its safety rests on the CSP hash and on how links and names are written."""
 import base64
 import hashlib
+import json
 import re
 from pathlib import Path
 from datetime import datetime
 
-from radar import site
+from radar import directories, site
 from radar.run import IST
 from radar.site import build_companies, build_site
 
@@ -207,10 +208,44 @@ def test_price_chart_has_one_hover_zone_per_bar_one_scale_and_clear_axis_labels(
     assert "innerHTML" not in chart
 
 
-def test_lead_managers_open_on_all_time_with_an_all_time_button_and_desk_only_firms_set_apart(tmp_path):
+def test_merchant_bankers_replace_lead_managers_and_join_ipo_platform_to_the_filings(tmp_path):
     html, code = _page_code(tmp_path)
-    assert re.search(r"const DEF = \{[^}]*\bbw: \"all\"", code)
+    assert re.search(r"const DEF = \{[^}]*\bbw: \"all\"", code) and re.search(r"const DEF = \{[^}]*\bbz: \"i\"", code)
+    assert 'data-v="bankers">Merchant bankers</button>' in html and ">Lead managers</button>" not in html
+    assert 'data-v="anchors">Anchor investors</button>' in html
     assert 'id="b-wall"' in html and ">All time</button>" in html
-    assert '["365", "Last year"], ["all", "All time"]]' in code      # one name for the open window in Filings and Lead Managers
-    assert "withFilings = rows.filter(r => r.t > 0).length" in code   # desk-only firms are not counted as active filers
-    assert "Desk-only: on the IPO Desk record" in code and "Match Filings" in code
+    assert '["365", "Last year"], ["all", "All time"]]' in code      # one name for the open window in Filings and the directories
+    assert "for (const e of DMB) { const r = BKEY.get(e.k) || bankEntry(e.n); r.ipr = e; }" in code   # joined on the cleaned firm name
+    assert "Match Filings" in code and "Desk-only" not in code
+    for col in ("IPOs managed", "Funds raised (₹ Cr)", "Avg listing gain", "Avg subscription"):
+        assert f'"{col}"' in code
+    assert "withFilings = rows.filter(r => r.t > 0).length" in code   # firms with no filings are not counted as active filers
+
+
+def test_the_page_never_speaks_in_lakhs_and_shows_the_two_crore_figures_for_anchor_investors(tmp_path):
+    html, code = _page_code(tmp_path)
+    assert "lakh" not in html.lower()
+    assert '"Invested (₹ Cr)"' in code and '"Current value (₹ Cr)"' in code and '"Gain (₹ Cr)"' in code
+    assert "a.v > 0 ? (a.cv / a.v - 1) * 100 : null" in code          # nothing invested: no return is shown, never a division by zero
+    assert "safeUrl(r.u)" in code and "safeUrl(ipr.u)" in code        # IPO Platform links are only followed when they are web links
+    assert 'id="a-split"' in html and 'id="a-main"' in html
+
+
+def test_ipo_platform_tables_travel_inside_the_page_and_stay_under_the_csp_hash(tmp_path):
+    saved = {"updated": "2026-11-30T12:00:00+05:30", "mb": {"S": {"asof": "2026-11-30", "rows": [
+                 {"n": "Evil </script><img src=x> Advisors Private Limited", "u": "", "i": 3, "r": 30.0, "a": 10.0, "g": 5.0, "x": 2.0, "c": "Pune"}]},
+             "M": {"asof": "2026-11-30", "rows": []}},
+             "ai": {"asof": "2026-11-30", "rows": [{"n": "Fund </script> One", "u": "", "t": 1, "s": 0, "m": 1, "v": 10.0, "cv": 12.0}]}}
+    path = tmp_path / "d.json"
+    path.write_text(json.dumps(saved))
+    out = tmp_path / "index.html"
+    build_site({"seen": {}}, str(out), datetime(2026, 11, 30, 12, 0, tzinfo=IST), directories=directories.load(str(path)))
+    html = out.read_text()
+    assert html.count("</script>") == 2 and "Evil <\\/script>" in html and "Fund <\\/script> One" in html
+    assert '"directories":{"updated"' in html or '"directories": {"updated"' in html
+    code = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
+    assert "innerHTML" not in code and "outerHTML" not in code and "eval(" not in code
+    digest = base64.b64encode(hashlib.sha256(code.encode("utf-8")).digest()).decode()
+    assert f"'sha256-{digest}'" in html
+    build_site({"seen": {}}, str(out), datetime(2026, 11, 30, 12, 0, tzinfo=IST))
+    assert '"directories":null' in out.read_text().replace('"directories": null', '"directories":null')

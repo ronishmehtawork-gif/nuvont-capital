@@ -584,7 +584,8 @@ body:not(.home) #gate{display:none}
 .b-sync{margin:0;padding:0 16px 10px;font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 @media (max-width:960px){.l-cards{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:600px){.l-band{grid-template-columns:minmax(0,1fr);gap:8px}.l-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.l-trk-h{flex-direction:column;gap:1px}.l-trk-h span:last-child{text-align:left}}
-/* Lead Managers — full-width institutional directory & tear-sheet */
+/* Merchant bankers and anchor investors — full-width directories & tear-sheet */
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .b-wrap{padding:20px 0 8px}
 .b-bar .search{flex:1 1 200px;max-width:300px}
 .b-bar select{width:170px}
@@ -598,7 +599,8 @@ body:not(.home) #gate{display:none}
 .bd-head h2{margin:10px 0 0;font:400 32px/1.08 var(--serif);color:var(--brand)}
 .bd-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .b-note{padding:0 16px 14px;font-size:12px;color:var(--muted)}
-@media (max-width:720px){.mix-bar{display:none}.lg td.rk-n{display:none}.b-bar .f-row select{width:auto;flex:1 1 auto;min-width:0}.b-grp td{display:block}}
+.lg td.nm small{display:block;margin-top:2px;font-size:11.5px;font-weight:400;color:var(--muted)}
+@media (max-width:720px){.t.fit thead{display:none}.t.fit td.num{text-align:left;white-space:normal}.t.fit td.nm{padding-bottom:2px}.lg td.nm small{display:inline;margin-left:6px}.lg tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.lg td.nm{grid-column:1/-1}.mix-bar{display:none}.lg td.rk-n{display:none}.b-bar .f-row select{width:auto;flex:1 1 auto;min-width:0}.b-grp td{display:block}}
 </style>
 </head>
 <body class="home">
@@ -642,7 +644,7 @@ body:not(.home) #gate{display:none}
 <div id="v-filings" role="tabpanel" aria-labelledby="tab-filings">
 <section class="wrap hero" aria-labelledby="h1-filings">
   <div><span class="bar-acc"></span><h1 id="h1-filings">Filings</h1><p>Draft prospectuses, approvals and addenda as they appear on SEBI and the exchanges, SME and mainboard.</p></div>
-  <div class="hero-tools"><div class="seg" id="f-mode" role="group" aria-label="Filings view"><button type="button" data-v="filings">All filings</button><button type="button" data-v="bankers">Lead managers</button></div></div>
+  <div class="hero-tools"><div class="seg" id="f-mode" role="group" aria-label="Filings view"><button type="button" data-v="filings">All filings</button><button type="button" data-v="bankers">Merchant bankers</button><button type="button" data-v="anchors">Anchor investors</button></div></div>
 </section>
 
 <main class="wrap">
@@ -686,17 +688,30 @@ body:not(.home) #gate{display:none}
   </div>
 
   <div class="main-col b-wrap" id="b-split" hidden>
-    <section class="panel kpis desk-kpis" id="b-kpis" aria-label="Lead managers summary"></section>
-    <section class="panel dfilters b-bar" id="b-bar" role="region" aria-label="Lead manager filters">
+    <section class="panel kpis desk-kpis" id="b-kpis" aria-label="Merchant bankers summary"></section>
+    <section class="panel dfilters b-bar" id="b-bar" role="region" aria-label="Merchant banker filters">
       <div class="f-in">
         <div class="f"><span class="l" id="l-bg">Segment</span><div class="seg" id="b-g" role="group" aria-labelledby="l-bg"><button type="button" data-v="all">All</button><button type="button" data-v="M">Mainboard</button><button type="button" data-v="S">SME</button></div></div>
         <div class="f"><label for="b-w">Filed in</label><div class="f-row"><select id="b-w"></select><div class="seg" id="b-wall" role="group" aria-label="Show all time"><button type="button" data-v="all">All time</button></div></div></div>
         <div class="f"><label for="b-z">Rank by</label><select id="b-z"></select></div>
-        <div class="f search"><label for="b-q">Search</label><input id="b-q" type="search" placeholder="Lead manager name" autocomplete="off"></div>
+        <div class="f search"><label for="b-q">Search</label><input id="b-q" type="search" placeholder="Firm or city" autocomplete="off"></div>
         <div class="f-end"><button class="btn" id="b-reset" type="button">Reset</button></div>
       </div>
     </section>
     <div class="main-col" id="b-main"></div>
+  </div>
+
+  <div class="main-col b-wrap" id="a-split" hidden>
+    <section class="panel kpis desk-kpis" id="a-kpis" aria-label="Anchor investors summary"></section>
+    <section class="panel dfilters b-bar" id="a-bar" role="region" aria-label="Anchor investor filters">
+      <div class="f-in">
+        <div class="f"><label for="a-g">Backed</label><select id="a-g"></select></div>
+        <div class="f"><label for="a-z">Rank by</label><select id="a-z"></select></div>
+        <div class="f search"><label for="a-q">Search</label><input id="a-q" type="search" placeholder="Investor or fund name" autocomplete="off"></div>
+        <div class="f-end"><button class="btn" id="a-reset" type="button">Reset</button></div>
+      </div>
+    </section>
+    <div class="main-col" id="a-main"></div>
   </div>
 </main>
 </div>
@@ -855,7 +870,7 @@ const minus = s => s.replace("-", "−");
 for (const c of C) c._h = [c.n, c.sec, c.c, c.b.join(" "), c.x].join(" ").toLowerCase();
 
 /* ---------- state ---------- */
-const DEF = { r: "90", g: "all", x: "all", k: "all", s: "all", q: "", b: "", dc: "all", m: "filings", bn: "", bg: "all", bw: "all", bq: "", bz: "t" };
+const DEF = { r: "90", g: "all", x: "all", k: "all", s: "all", q: "", b: "", dc: "all", m: "filings", bn: "", bg: "all", bw: "all", bq: "", bz: "i", ag: "all", aq: "", az: "v" };
 const S = Object.assign({}, DEF);
 const RANGES = ["7", "30", "90", "365", "all"];
 (function readHash() {
@@ -1133,7 +1148,7 @@ function renderTable(items) {
     const dt = el("td"); dt.dataset.l = "Latest filing"; if (c.d) { dt.appendChild(el("div", null, fmt(c.d))); dt.appendChild(el("div", "muted", ago(c.d))); } else dt.textContent = "Not stated"; tr.appendChild(dt);
     const bk = el("td"); bk.dataset.l = "Lead managers";
     if (!c.b.length) { bk.textContent = "Not stated"; bk.className = "muted"; }
-    else c.b.forEach((n, i) => { if (i) bk.appendChild(document.createTextNode(", ")); const b = el("button", "lm", n); b.type = "button"; b.title = "Open " + n + " in the lead managers directory"; b.addEventListener("click", () => openBanker(n)); bk.appendChild(b); });
+    else c.b.forEach((n, i) => { if (i) bk.appendChild(document.createTextNode(", ")); const b = el("button", "lm", n); b.type = "button"; b.title = "Open " + n + " in the merchant bankers directory"; b.addEventListener("click", () => openBanker(n)); bk.appendChild(b); });
     tr.appendChild(bk);
     const dc = el("td"); dc.dataset.l = "Documents"; const lk = el("div", "lk");
     for (const [t, u] of c.docs) if (safeUrl(u)) { const a = el("a", null, t); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; lk.appendChild(a); }
@@ -1172,9 +1187,10 @@ function renderChrome() {
 /* ---------- render ---------- */
 function render() {
   hideTip(); syncFilters(); writeHash();
-  const bank = S.m === "bankers";
-  $("#f-split").hidden = bank; $("#b-split").hidden = !bank;
+  const bank = S.m === "bankers", anch = S.m === "anchors";
+  $("#f-split").hidden = bank || anch; $("#b-split").hidden = !bank; $("#a-split").hidden = !anch;
   if (bank) { renderBankers(); return; }
+  if (anch) { renderAnchors(); return; }
   const w = window_(), base = C.filter(match);
   const items = base.filter(c => inWin(c, w));
   let prev = [];
@@ -1892,44 +1908,80 @@ function buildDeskControls() {
   $("#d-reset").addEventListener("click", () => { for (const k of ["dg", "dk", "dx", "ds", "db", "dw", "dp", "dq", "dz", "dv"]) D[k] = DDEF[k]; $("#d-q").value = ""; for (const k in DSEL) $(DSEL[k]).value = D[k]; renderDesk(); });
 }
 
-/* ---------- lead managers directory (inside Filings) ---------- */
+/* ---------- merchant bankers and anchor investors (inside Filings) ---------- */
 const REC = DATA.bankers || { since: "", ipos: [], seed: 0, skipped: 0 };
 const RECIPOS = REC.ipos.length ? REC.ipos : (IPOS || []).map(i => ({ n: i.n, sg: i.sg, bk: i.bk || [], sz: i.sz, ip: i.hi, ls: i.ls, o: i.o }));
-const crAmt = x => "₹" + x.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " Cr";
+const DIR = DATA.directories || null, DMB = DIR ? DIR.mb : [], DAI = DIR ? DIR.ai : [];
+const DIR_ASOF = DIR && DIR.asof ? fmt(DIR.asof) : "";
+const keyOf = n => n.toLowerCase().replace(/[^a-z0-9]+/g, "");
+const cr2 = x => x.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const crAmt = x => "₹" + cr2(x) + " Cr";
+const timesX = x => x == null ? "–" : x.toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "x";
+const nz = v => v == null ? -Infinity : v;
 const BSORT = {
-  t: ["Most filings", (a, b) => b.t - a.t],
+  i: ["Most IPOs managed", (a, b) => b.i - a.i || b.t - a.t],
+  f: ["Most funds raised", (a, b) => b.fr - a.fr || b.i - a.i],
+  g: ["Highest average listing gain", (a, b) => nz(b.gn) - nz(a.gn) || b.i - a.i],
+  x: ["Highest average subscription", (a, b) => nz(b.xs) - nz(a.xs) || b.i - a.i],
+  t: ["Most filings", (a, b) => b.t - a.t || b.i - a.i],
   m: ["Most mainboard filings", (a, b) => b.m - a.m || b.t - a.t],
   s: ["Most SME filings", (a, b) => b.s - a.s || b.t - a.t],
   a: ["Most approvals noted", (a, b) => b.a - a.a || b.t - a.t],
   r: ["Most active, last 90 days", (a, b) => b.r - a.r || b.t - a.t],
   d: ["Latest filing", (a, b) => (b.last || "").localeCompare(a.last || "") || b.t - a.t],
-  c: ["Largest Desk IPOs", (a, b) => b.cr - a.cr || b.t - a.t],
   n: ["Name A to Z", (a, b) => a.n.localeCompare(b.n)],
 };
+const ASORT = {
+  v: ["Largest amount invested", (a, b) => b.v - a.v],
+  cv: ["Highest current value", (a, b) => b.cv - a.cv],
+  gn: ["Largest gain (₹ Cr)", (a, b) => b.gn - a.gn],
+  rt: ["Best return", (a, b) => nz(b.rt) - nz(a.rt) || b.v - a.v],
+  t: ["Most IPOs backed", (a, b) => b.t - a.t || b.v - a.v],
+  s: ["Most SME IPOs", (a, b) => b.s - a.s || b.v - a.v],
+  m: ["Most mainboard IPOs", (a, b) => b.m - a.m || b.v - a.v],
+  n: ["Name A to Z", (a, b) => a.n.localeCompare(b.n)],
+};
+const AGRP = [["all", "All investors"], ["S", "SME IPOs"], ["M", "Mainboard IPOs"], ["both", "Both SME and mainboard"]];
 const BWIN_LABEL = { "7": "Last 7 days", "30": "Last 30 days", "90": "Last 90 days", "365": "Last year", "all": "All time" };
 if (!BSORT[S.bz]) S.bz = DEF.bz;
-if (!["filings", "bankers"].includes(S.m)) S.m = "filings";
+if (!ASORT[S.az]) S.az = DEF.az;
+if (!AGRP.some(g => g[0] === S.ag)) S.ag = "all";
+if (!["filings", "bankers", "anchors"].includes(S.m)) S.m = "filings";
 if (!["all", "M", "S"].includes(S.bg)) S.bg = "all";
 if (!RANGES.includes(S.bw)) S.bw = "all";
-let bankShown = 25;
-const BK = new Map();
-for (const c of C) for (const n of new Set(c.b)) { let r = BK.get(n); if (!r) BK.set(n, r = { n, f: [] }); r.f.push(c); }
-for (const i of RECIPOS) for (const n of i.bk || []) if (!BK.has(n)) BK.set(n, { n, f: [] });
+let bankShown = 25, anchorShown = 25;
+// One row per firm: what the filings name, what the IPO Desk recorded, and what IPO Platform publishes, joined on the cleaned name.
+const BK = new Map(), BKEY = new Map();
+function bankEntry(n) { let r = BK.get(n); if (!r) { BK.set(n, r = { n, f: [], ipr: null }); BKEY.set(keyOf(n), r); } return r; }
+for (const c of C) for (const n of new Set(c.b)) bankEntry(n).f.push(c);
+for (const i of RECIPOS) for (const n of i.bk || []) bankEntry(n);
+for (const e of DMB) { const r = BKEY.get(e.k) || bankEntry(e.n); r.ipr = e; }
 const recOf = n => RECIPOS.filter(i => (i.bk || []).includes(n));
+// IPO Platform's figures for one segment, or SME and mainboard together (counts and funds add up; averages are weighted by IPOs managed).
+function segStats(ipr, g) {
+  const parts = ipr ? (g === "all" ? [ipr.S, ipr.M] : [ipr[g]]).filter(Boolean) : [];
+  if (!parts.length) return null;
+  const i = parts.reduce((x, p) => x + p.i, 0), r = parts.reduce((x, p) => x + p.r, 0);
+  const avg = k => { const h = parts.filter(p => p[k] != null), w = h.reduce((x, p) => x + p.i, 0); return w ? h.reduce((x, p) => x + p[k] * p.i, 0) / w : null; };
+  return { i, r, a: i ? r / i : null, g: avg("g"), x: avg("x") };
+}
 function bankStat(n, fl) {
-  const r90 = isoOf(addDays(today, -89)), rec = recOf(n);
-  return { n, fl, rec, t: fl.length, m: fl.filter(c => c.g === "M").length, s: fl.filter(c => c.g === "S").length,
+  const r90 = isoOf(addDays(today, -89)), rec = recOf(n), ipr = BK.get(n) ? BK.get(n).ipr : null, ip = segStats(ipr, S.bg);
+  return { n, fl, rec, ipr, ip, t: fl.length, m: fl.filter(c => c.g === "M").length, s: fl.filter(c => c.g === "S").length,
     u: fl.filter(c => c.g === "U").length, a: fl.filter(c => c.st.includes("approved")).length,
     r: fl.filter(c => c.d && c.d >= r90).length,
-    last: fl.reduce((x, c) => (c.d || "") > x ? c.d : x, ""), cr: rec.reduce((x, i) => x + (i.sz || 0), 0) };
+    last: fl.reduce((x, c) => (c.d || "") > x ? c.d : x, ""),
+    i: ip ? ip.i : 0, fr: ip ? ip.r : 0, gn: ip ? ip.g : null, xs: ip ? ip.x : null };
 }
 function bankRows() {
   const from = S.bw === "all" ? "" : isoOf(addDays(today, -(+S.bw - 1))), q = S.bq.trim().toLowerCase(), rows = [];
   for (const r of BK.values()) {
-    if (q && !r.n.toLowerCase().includes(q)) continue;
+    if (q && !r.n.toLowerCase().includes(q) && !(r.ipr && (r.ipr.c || "").toLowerCase().includes(q))) continue;
     const fl = r.f.filter(c => (S.bg === "all" || c.g === S.bg) && (!from || (c.d && c.d >= from)));
-    if (!fl.length && !(S.bg === "all" && S.bw === "all" && recOf(r.n).length)) continue;
-    rows.push(bankStat(r.n, fl));
+    const st = bankStat(r.n, fl);
+    // A filing window narrows the list to firms that filed in it; with no window every firm with an IPO record shows too.
+    if (!fl.length && !(S.bw === "all" && (st.ip || (S.bg === "all" && st.rec.length)))) continue;
+    rows.push(st);
   }
   return rows.sort((a, b) => BSORT[S.bz][1](a, b) || a.n.localeCompare(b.n));
 }
@@ -1944,36 +1996,32 @@ function buildBankerControls() {
   $("#b-z").addEventListener("change", e => { S.bz = e.target.value; bankShown = 25; render(); });
   let t; $("#b-q").addEventListener("input", e => { clearTimeout(t); t = setTimeout(() => { S.bq = e.target.value; S.bn = ""; bankShown = 25; render(); }, 120); });
   $("#b-reset").addEventListener("click", () => { for (const k of ["bg", "bw", "bq", "bz", "bn"]) S[k] = DEF[k]; $("#b-q").value = ""; bankShown = 25; render(); });
+  fillSelect("#a-g", AGRP, S.ag);
+  fillSelect("#a-z", Object.entries(ASORT).map(([k, v]) => [k, v[0]]), S.az);
+  $("#a-q").value = S.aq;
+  $("#a-g").addEventListener("change", e => { S.ag = e.target.value; anchorShown = 25; render(); });
+  $("#a-z").addEventListener("change", e => { S.az = e.target.value; anchorShown = 25; render(); });
+  let ta; $("#a-q").addEventListener("input", e => { clearTimeout(ta); ta = setTimeout(() => { S.aq = e.target.value; anchorShown = 25; render(); }, 120); });
+  $("#a-reset").addEventListener("click", () => { for (const k of ["ag", "aq", "az"]) S[k] = DEF[k]; $("#a-q").value = ""; anchorShown = 25; render(); });
 }
+function segLabel() { return S.bg === "all" ? "Mainboard & SME" : SEG[S.bg].name; }
 function bankKpis(rows) {
   const box = $("#b-kpis"); box.textContent = "";
-  const best = key => { const r = rows.slice().sort((a, b) => b[key] - a[key] || a.n.localeCompare(b.n))[0]; return r && r[key] ? [r.n, r[key]] : null; };
+  const best = key => { const r = rows.slice().sort((a, b) => b[key] - a[key] || a.n.localeCompare(b.n))[0]; return r && r[key] ? r : null; };
   const cos_ = new Set(), ap = new Set();
   for (const r of rows) for (const c of r.fl) { cos_.add(c.n); if (c.st.includes("approved")) ap.add(c.n); }
-  // Deduplicate Desk IPOs by unique company name so co-managed issues are never counted multiple times.
-  const uniqIpos = new Map();
-  for (const r of rows) for (const i of r.rec) {
-    if (S.bg !== "all" && i.sg !== S.bg) continue;
-    if (!uniqIpos.has(i.n)) uniqIpos.set(i.n, i);
-  }
-  const uniqRaised = [...uniqIpos.values()].reduce((x, i) => x + (i.sz || 0), 0);
-  const withFilings = rows.filter(r => r.t > 0).length, deskOnly = rows.length - withFilings;
-  box.appendChild(kpiTile("Active lead managers", String(withFilings), (S.bg === "all" ? "Mainboard & SME" : SEG[S.bg].name) + " · " + (BWIN_LABEL[S.bw] || "All time") + (deskOnly ? " · plus " + deskOnly + " desk-only, no filings" : "")));
+  const withIp = rows.filter(r => r.ip).length, withFilings = rows.filter(r => r.t > 0).length;
+  box.appendChild(kpiTile("Merchant bankers", String(rows.length), segLabel() + " · " + withIp + " with IPO history · " + withFilings + " with filings" + (S.bw === "all" ? "" : " in this window")));
+  const topI = best("i");
+  box.appendChild(kpiTile("Most IPOs managed", topI ? topI.n : "None yet", topI ? plural(topI.i, "IPO") + " · " + crAmt(topI.fr) + " raised" : (DIR ? " " : "IPO Platform data has not loaded yet"), true));
+  const topT = best("t"), topS = S.bg === "all" ? best("s") : null;
+  box.appendChild(kpiTile("Most active in filings", topT ? topT.n : "None", topT ? topT.t + " filings" + (topS ? " · Top SME: " + topS.n + " (" + topS.s + ")" : "") : " ", true));
   box.appendChild(kpiTile("Companies tracked", String(cos_.size), ap.size + " with SEBI approval noted"));
-  const topKey = S.bg === "M" ? "m" : S.bg === "S" ? "s" : "t";
-  const topB = best(topKey);
-  const topSub = S.bg === "all"
-    ? (best("s") ? best("t")[1] + " filings · Top SME: " + best("s")[0] + " (" + best("s")[1] + ")" : " ")
-    : (topB ? topB[1] + " " + SEG[S.bg].name.toLowerCase() + " filings" : " ");
-  box.appendChild(kpiTile(S.bg === "S" ? "Most active SME BRLM" : "Most active BRLM", topB ? topB[0] : "None", topSub, true));
-  box.appendChild(kpiTile("Desk IPOs tracked", uniqRaised ? crAmt(uniqRaised) : "None yet",
-    uniqIpos.size ? plural(uniqIpos.size, "unique IPO") + " since " + (REC.since ? fmt(REC.since) : "start") : "Builds as issues pass through", true));
 }
 function leagueTable(rows) {
   const panel = el("section", "panel"), head = el("div", "ph"), t = el("div");
-  t.appendChild(el("h2", null, "Lead managers league table"));
-  const filed = rows.filter(r => r.t > 0), deskOnly = rows.filter(r => !r.t), ordered = filed.concat(deskOnly);
-  t.appendChild(el("p", null, plural(filed.length, "lead manager") + " with filings" + (deskOnly.length ? " · " + deskOnly.length + " desk-only listed after them" : "") + " · " + (BWIN_LABEL[S.bw] || "All time") + ". Select any firm to open its full tear-sheet."));
+  t.appendChild(el("h2", null, "Merchant bankers league table"));
+  t.appendChild(el("p", null, plural(rows.length, "merchant banker") + " · " + segLabel() + " · filings: " + (BWIN_LABEL[S.bw] || "All time").toLowerCase() + ". Select any firm to open its full tear-sheet."));
   head.appendChild(t);
   const leg = el("div", "legend");
   for (const k of ["M", "S"]) { const sp = el("span"); sp.appendChild(el("i", "sw " + SEG[k].cls)); sp.appendChild(document.createTextNode(SEG[k].name)); leg.appendChild(sp); }
@@ -1985,20 +2033,32 @@ function leagueTable(rows) {
     mb.addEventListener("click", () => { S.bw = S.r; S.bn = ""; bankShown = 25; render(); });
     hint.appendChild(mb); panel.appendChild(hint);
   }
-  if (!rows.length) { panel.appendChild(el("div", "empty", "No lead managers match these filters. Reset them to see everyone.")); return panel; }
+  if (!DIR) panel.appendChild(el("p", "b-sync", "IPO Platform's merchant-banker figures have not loaded yet, so only filing counts show. They fetch twice a day."));
+  if (!rows.length) { panel.appendChild(el("div", "empty", "No merchant bankers match these filters. Reset them to see everyone.")); return panel; }
   const wrap = el("div", "tw"), tb = el("table", "t dt lg fit"), hr = el("tr");
-  for (const [h, cls] of [["#", "rk-n"], ["Lead manager", ""], ["Filings & mix", "num"], ["Mainboard", "num"], ["SME", "num"], ["Approval noted", "num"], ["Last 90D", "num"], ["Latest filing", ""], ["Desk IPOs", "num"]]) hr.appendChild(el("th", cls, h));
+  for (const [h, cls] of [["#", "rk-n"], ["Merchant banker", ""], ["IPOs managed", "num"], ["Funds raised (₹ Cr)", "num"], ["Avg listing gain", "num"], ["Avg subscription", "num"], ["Filings & mix", "num"], ["Approval noted", "num"], ["Latest filing", ""]]) hr.appendChild(el("th", cls, h));
   const th = el("thead"); th.appendChild(hr); tb.appendChild(th);
   const body = el("tbody");
-  const maxT = Math.max(1, ...rows.map(r => r.t));
-  ordered.slice(0, bankShown).forEach((r, idx) => {
-    if (!r.t && (idx === 0 || ordered[idx - 1].t)) {
-      const gr = el("tr", "b-grp"), gt = el("td", null, "Desk-only: on the IPO Desk record, but no draft filings in this window");
-      gt.colSpan = 9; gr.appendChild(gt); body.appendChild(gr);
-    }
+  const maxI = Math.max(1, ...rows.map(r => r.i)), maxT = Math.max(1, ...rows.map(r => r.t));
+  rows.slice(0, bankShown).forEach((r, idx) => {
     const tr = el("tr"), td = (txt, cls, lab) => { const x = el("td", cls || "", txt); if (lab) x.dataset.l = lab; tr.appendChild(x); return x; };
-    td(r.t ? String(idx + 1) : "–", "rk-n");
+    td(String(idx + 1), "rk-n");
     const nm = td("", "nm"); const b = el("button", "lm", r.n); b.type = "button"; b.addEventListener("click", () => openBanker(r.n)); nm.appendChild(b);
+    if (r.ipr && r.ipr.c) nm.appendChild(el("small", null, r.ipr.c));
+    const ipTd = td("", "num", "IPOs managed");
+    if (r.ip) {
+      const mix = el("span", "mix"), sm = r.ipr.S && S.bg !== "M" ? r.ipr.S.i : 0, mn = r.ipr.M && S.bg !== "S" ? r.ipr.M.i : 0;
+      mix.appendChild(el("b", null, String(r.ip.i)));
+      const bar = el("span", "mix-bar"); bar.title = mn + " Mainboard, " + sm + " SME";
+      const scale = r.ip.i / maxI * 100;
+      if (mn) { const i = el("i", "m"); i.style.width = (mn / r.ip.i * scale).toFixed(1) + "%"; bar.appendChild(i); }
+      if (sm) { const i = el("i", "s"); i.style.width = (sm / r.ip.i * scale).toFixed(1) + "%"; bar.appendChild(i); }
+      mix.appendChild(bar); ipTd.appendChild(mix);
+    } else ipTd.textContent = "–";
+    td(r.ip ? cr2(r.ip.r) : "–", "num", "Funds raised (₹ Cr)");
+    const gTd = td(r.gn == null ? "–" : signed(r.gn, 1) + "%", "num" + (r.gn == null ? "" : " " + dirOf(r.gn)), "Avg listing gain");
+    if (r.gn != null && r.ipr.S && r.ipr.M && S.bg === "all") gTd.title = "SME and mainboard averages, weighted by IPOs managed";
+    td(timesX(r.xs), "num", "Avg subscription");
     const flTd = td("", "num", "Filings");
     const mix = el("span", "mix");
     mix.appendChild(el("b", null, String(r.t)));
@@ -2012,24 +2072,51 @@ function leagueTable(rows) {
       mix.appendChild(bar);
     }
     flTd.appendChild(mix);
-    td(String(r.m), "num", "Mainboard"); td(String(r.s), "num", "SME");
     const ap = td(r.t ? r.a + " (" + Math.round(r.a / r.t * 100) + "%)" : "–", "num", "Approval noted");
     if (r.t) { const m = el("span", "meter"), i = el("i"); i.style.width = Math.round(r.a / r.t * 100) + "%"; m.appendChild(i); ap.appendChild(m); }
-    td(String(r.r), "num", "Last 90D"); td(r.last ? fmt(r.last) : "–", "", "Latest filing");
-    td(r.rec.length ? r.rec.length + (r.cr ? " · ₹" + crp(r.cr, 0) + " Cr" : "") : "–", "num", "Desk IPOs");
+    td(r.last ? fmt(r.last) : "–", "", "Latest filing");
     body.appendChild(tr);
   });
   tb.appendChild(body); wrap.appendChild(tb); panel.appendChild(wrap);
-  if (ordered.length > bankShown) { const more = el("div", "more"), b = el("button", "btn", "Show " + Math.min(25, ordered.length - bankShown) + " more"); b.type = "button"; b.addEventListener("click", () => { bankShown += 25; renderBankers(); }); more.appendChild(b); panel.appendChild(more); }
-  panel.appendChild(el("p", "b-note", "Filing counts come from draft prospectuses tracked on SEBI and the exchanges (one credit per company per lead manager). Desk IPO totals reflect full issue credit per firm in the table; the KPI card above deduplicates co-managed IPOs. Listing gains are populated only from verified exchange opens or seed records, never estimated."));
+  if (rows.length > bankShown) { const more = el("div", "more"), b = el("button", "btn", "Show " + Math.min(25, rows.length - bankShown) + " more"); b.type = "button"; b.addEventListener("click", () => { bankShown += 25; renderBankers(); }); more.appendChild(b); panel.appendChild(more); }
+  panel.appendChild(el("p", "b-note", "IPOs managed, funds raised, listing gain and subscription are IPO Platform's all-time figures" + (DIR_ASOF ? " as of " + DIR_ASOF : "") + ", in ₹ crore, and follow the segment filter only. Issues run by several lead managers appear under each of them, so do not add firms together. Filing counts come from draft prospectuses tracked on SEBI and the exchanges (one credit per company per lead manager) and follow both filters."));
+  return panel;
+}
+function bankTrack(r) {
+  const ipr = r.ipr, panel = el("section", "panel"), head = el("div", "ph"), t = el("div");
+  t.appendChild(el("h2", null, "IPO track record"));
+  t.appendChild(el("p", null, ipr ? "All-time figures from IPO Platform" + (DIR_ASOF ? ", as of " + DIR_ASOF : "") + ", in ₹ crore. Issues run by several lead managers appear under each of them, so do not add firms together." : "Figures from IPO Platform's merchant-banker lists."));
+  head.appendChild(t);
+  if (ipr && safeUrl(ipr.u)) { const a = el("a", "btn", "Open on IPO Platform"); a.href = ipr.u; a.target = "_blank"; a.rel = "noopener noreferrer"; head.appendChild(a); }
+  panel.appendChild(head);
+  if (!ipr) { panel.appendChild(el("div", "empty", DIR ? "This firm is not on IPO Platform's merchant-banker lists yet." : "IPO Platform's lists have not loaded yet. They fetch twice a day.")); return panel; }
+  const all = segStats(ipr, "all"), k = el("div", "kpis");
+  k.appendChild(kpiTile("IPOs managed", String(all.i), (ipr.S ? ipr.S.i : 0) + " SME, " + (ipr.M ? ipr.M.i : 0) + " mainboard"));
+  k.appendChild(kpiTile("Funds raised", crAmt(all.r), "Total issue size of those IPOs", true));
+  k.appendChild(kpiTile("Average IPO size", all.a == null ? "–" : crAmt(all.a), " ", true));
+  k.appendChild(kpiTile("Avg listing gain", all.g == null ? "–" : signed(all.g, 1) + "%", ipr.S && ipr.M ? "Weighted across SME and mainboard" : "As published"));
+  k.appendChild(kpiTile("Avg subscription", timesX(all.x), ipr.S && ipr.M ? "Weighted across SME and mainboard" : "As published"));
+  panel.appendChild(k);
+  const wrap = el("div", "tw"), tb = el("table", "t dt fit"), hr = el("tr");
+  for (const [h, num] of [["Segment"], ["IPOs", 1], ["Funds raised (₹ Cr)", 1], ["Avg IPO size (₹ Cr)", 1], ["Avg listing gain", 1], ["Avg subscription", 1]]) hr.appendChild(el("th", num ? "num" : "", h));
+  const th = el("thead"); th.appendChild(hr); tb.appendChild(th);
+  const body = el("tbody");
+  for (const [key, name] of [["S", "SME"], ["M", "Mainboard"]]) {
+    const p = ipr[key]; if (!p) continue;
+    const tr = el("tr"), td = (txt, cls, lab) => { const x = el("td", cls || "", txt); if (lab) x.dataset.l = lab; tr.appendChild(x); return x; };
+    td(name, "nm"); td(String(p.i), "num", "IPOs"); td(cr2(p.r), "num", "Funds raised (₹ Cr)"); td(p.a == null ? "–" : cr2(p.a), "num", "Avg IPO size (₹ Cr)");
+    td(p.g == null ? "–" : signed(p.g, 1) + "%", "num" + (p.g == null ? "" : " " + dirOf(p.g)), "Avg listing gain"); td(timesX(p.x), "num", "Avg subscription");
+    body.appendChild(tr);
+  }
+  tb.appendChild(body); wrap.appendChild(tb); panel.appendChild(wrap);
   return panel;
 }
 function bankRecord(r) {
   const panel = el("section", "panel"), head = el("div", "ph"), t = el("div");
-  t.appendChild(el("h2", null, "IPO record")); t.appendChild(el("p", null, "Issues this lead manager has taken through the IPO Desk. Sizes in crores, prices per share."));
+  t.appendChild(el("h2", null, "IPO Desk record")); t.appendChild(el("p", null, "Issues this merchant banker has taken through the IPO Desk since the record began. Sizes in crores, prices per share."));
   head.appendChild(t); panel.appendChild(head);
   const list = r.rec.slice().sort((a, b) => (b.ls || b.o || "").localeCompare(a.ls || a.o || ""));
-  if (!list.length) { panel.appendChild(el("div", "empty", "No IPOs recorded for this lead manager yet. The record builds automatically as issues pass through the IPO Desk.")); return panel; }
+  if (!list.length) { panel.appendChild(el("div", "empty", "No IPOs recorded for this merchant banker on the IPO Desk yet. The record builds automatically as issues pass through it.")); return panel; }
   const sme = list.filter(i => i.sg === "S"), mb = list.filter(i => i.sg !== "S"), sum = a => a.reduce((x, i) => x + (i.sz || 0), 0);
   const gains = list.filter(i => i.lp && i.ip).map(i => (i.lp / i.ip - 1) * 100);
   const hasCp = list.some(i => i.cp && i.ip);
@@ -2050,7 +2137,7 @@ function bankRecord(r) {
   for (const i of list) {
     const tr = el("tr"), td = (txt, cls, lab) => { const x = el("td", cls || "", txt); if (lab) x.dataset.l = lab; tr.appendChild(x); return x; };
     td(i.n, "nm"); td(i.sg === "S" ? "SME" : "Mainboard", "", "Segment"); td(i.o ? shortDate(i.o) : "–", "", "Opens");
-    td(i.sz ? i.sz.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "–", "num", "Size (₹ Cr)");
+    td(i.sz ? cr2(i.sz) : "–", "num", "Size (₹ Cr)");
     td(i.ip ? inr(i.ip) : "–", "num", "Issue price");
     const lpCell = td(i.lp ? inr(i.lp) : "Pending listing", "num", "Listing open");
     if (i.lp) lpCell.title = i.lps === "nse" ? "Official NSE opening price" : "First price seen on listing day, not yet confirmed by NSE";
@@ -2064,9 +2151,9 @@ function bankRecord(r) {
 }
 function bankFilings(r) {
   const panel = el("section", "panel"), head = el("div", "ph"), t = el("div");
-  t.appendChild(el("h2", null, "Filings")); t.appendChild(el("p", null, "Every draft prospectus the radar has found naming this lead manager, newest first."));
+  t.appendChild(el("h2", null, "Filings")); t.appendChild(el("p", null, "Every draft prospectus the radar has found naming this merchant banker as a lead manager, newest first."));
   head.appendChild(t); panel.appendChild(head);
-  if (!r.fl.length) { panel.appendChild(el("div", "empty", "No filings found for this lead manager.")); return panel; }
+  if (!r.fl.length) { panel.appendChild(el("div", "empty", "No filings found for this merchant banker.")); return panel; }
   const rows = r.fl.slice().sort((a, b) => (b.d || "").localeCompare(a.d || "") || a.n.localeCompare(b.n));
   const wrap = el("div", "tw"), tb = el("table", "t dt fit"), hr = el("tr");
   for (const h of ["Company", "Listing", "Status", "Latest filing", "Document"]) hr.appendChild(el("th", null, h));
@@ -2089,21 +2176,20 @@ function bankFilings(r) {
 function bankDetail(r) {
   const box = el("div", "main-col"), head = el("section", "panel bd-head");
   const top = el("div", "bd-top");
-  const back = el("button", "btn", "‹ All lead managers"); back.type = "button"; back.addEventListener("click", () => { S.bn = ""; bankShown = 25; render(); window.scrollTo(0, 0); });
+  const back = el("button", "btn", "‹ All merchant bankers"); back.type = "button"; back.addEventListener("click", () => { S.bn = ""; bankShown = 25; render(); window.scrollTo(0, 0); });
   top.appendChild(back);
-  const focus = r.m && r.s ? "Mainboard & SME" : r.m ? "Mainboard BRLM" : r.s ? "SME Merchant Banker" : "Lead Manager";
-  top.appendChild(el("span", "tag", focus));
+  const hasM = r.m || (r.ipr && r.ipr.M), hasS = r.s || (r.ipr && r.ipr.S);
+  top.appendChild(el("span", "tag", hasM && hasS ? "Mainboard & SME" : hasM ? "Mainboard BRLM" : hasS ? "SME Merchant Banker" : "Merchant banker"));
   head.appendChild(top);
   head.appendChild(el("h2", null, r.n));
-  head.appendChild(el("p", null, r.t ? "Named as a lead manager on " + plural(r.t, "draft filing") + " (" + r.m + " mainboard, " + r.s + " SME)." : "Tracked from IPO Desk issues; no draft filings matched yet."));
+  head.appendChild(el("p", null, (r.t ? "Named as a lead manager on " + plural(r.t, "draft filing") + " (" + r.m + " mainboard, " + r.s + " SME)." : "No draft filings matched yet.") + (r.ipr && r.ipr.c ? " Based in " + r.ipr.c + "." : "")));
   box.appendChild(head);
+  box.appendChild(bankTrack(r));
   const k = el("section", "panel kpis");
   k.appendChild(kpiTile("Filings", String(r.t), r.m + " mainboard, " + r.s + " SME"));
   k.appendChild(kpiTile("Approval noted", String(r.a), r.t ? Math.round(r.a / r.t * 100) + "% of filings" : " "));
   k.appendChild(kpiTile("Last 90 days", String(r.r), "Recent pipeline"));
   k.appendChild(kpiTile("Latest filing", r.last ? fmt(r.last) : "None", r.last ? ago(r.last) : " ", true));
-  k.appendChild(kpiTile("Desk IPOs", String(r.rec.length), r.rec.length ? "On the IPO Desk" : "None yet"));
-  k.appendChild(kpiTile("Desk IPO credit", r.cr ? crAmt(r.cr) : "None yet", r.cr ? "Total issue size" : " ", true));
   box.appendChild(k);
   const two = el("div", "bd-two");
   for (const [title, sub, entries] of [["Sectors", "Where the filings are", tally(r.fl, c => [c.sec])], ["Exchanges", "Where they plan to list", tally(r.fl, c => [c.x || "Not stated"])], ["Frequent co-managers", "Other lead managers on the same filings", tally(r.fl, c => c.b.filter(x => x !== r.n))]]) {
@@ -2131,6 +2217,73 @@ function renderBankers() {
     bankKpis(rows);
     main.appendChild(leagueTable(rows));
   }
+  writeHash();
+}
+
+/* ---------- anchor investors ---------- */
+function anchorRows() {
+  const q = S.aq.trim().toLowerCase();
+  const keep = a => (!q || a.n.toLowerCase().includes(q)) && (S.ag === "all" || (S.ag === "S" ? a.s > 0 : S.ag === "M" ? a.m > 0 : a.s > 0 && a.m > 0));
+  // Gain and return are worked out from the two published crore figures; with nothing invested there is no return to show.
+  return DAI.filter(keep).map(a => Object.assign({ gn: Math.round((a.cv - a.v) * 100) / 100, rt: a.v > 0 ? (a.cv / a.v - 1) * 100 : null }, a))
+    .sort((a, b) => ASORT[S.az][1](a, b) || a.n.localeCompare(b.n));
+}
+function anchorKpis(rows) {
+  const box = $("#a-kpis"); box.textContent = "";
+  const top = key => rows.slice().sort((a, b) => nz(b[key]) - nz(a[key]) || a.n.localeCompare(b.n))[0];
+  const big = top("v"), most = top("t"), seasoned = rows.filter(a => a.t >= 5 && a.rt != null).sort((a, b) => b.rt - a.rt || a.n.localeCompare(b.n))[0];
+  box.appendChild(kpiTile("Anchor investors", String(rows.length), "of " + DAI.length + " on IPO Platform" + (DIR_ASOF ? " · as of " + DIR_ASOF : "")));
+  box.appendChild(kpiTile("Largest by amount invested", big ? big.n : "None", big ? crAmt(big.v) + " across " + plural(big.t, "IPO") : " ", true));
+  box.appendChild(kpiTile("Most IPOs backed", most ? most.n : "None", most ? plural(most.t, "IPO") + " · " + most.s + " SME, " + most.m + " mainboard" : " ", true));
+  box.appendChild(kpiTile("Best return, 5 or more IPOs", seasoned ? seasoned.n : "None", seasoned ? signed(seasoned.rt, 1) + "% on " + crAmt(seasoned.v) + " invested" : "No investor matches these filters", true));
+}
+function anchorTable(rows) {
+  const panel = el("section", "panel"), head = el("div", "ph"), t = el("div");
+  t.appendChild(el("h2", null, "Anchor investors"));
+  t.appendChild(el("p", null, plural(rows.length, "investor") + " · ranked by " + ASORT[S.az][0].toLowerCase() + ". Amounts in ₹ crore."));
+  head.appendChild(t); panel.appendChild(head);
+  if (!rows.length) { panel.appendChild(el("div", "empty", "No anchor investors match these filters. Reset them to see everyone.")); return panel; }
+  const wrap = el("div", "tw"), tb = el("table", "t dt lg fit"), hr = el("tr");
+  for (const [h, cls] of [["#", "rk-n"], ["Anchor investor", ""], ["IPOs backed", "num"], ["SME", "num"], ["Mainboard", "num"], ["Invested (₹ Cr)", "num"], ["Current value (₹ Cr)", "num"], ["Gain (₹ Cr)", "num"], ["Return", "num"]]) hr.appendChild(el("th", cls, h));
+  const th = el("thead"); th.appendChild(hr); tb.appendChild(th);
+  const body = el("tbody"), maxT = Math.max(1, ...rows.map(r => r.t));
+  rows.slice(0, anchorShown).forEach((r, idx) => {
+    const tr = el("tr"), td = (txt, cls, lab) => { const x = el("td", cls || "", txt); if (lab) x.dataset.l = lab; tr.appendChild(x); return x; };
+    td(String(idx + 1), "rk-n");
+    const nm = td("", "nm");
+    if (safeUrl(r.u)) { const a = el("a", null, r.n); a.href = r.u; a.target = "_blank"; a.rel = "noopener noreferrer"; nm.appendChild(a); } else nm.appendChild(el("b", null, r.n));
+    const tt = td("", "num", "IPOs backed"), mix = el("span", "mix");
+    mix.appendChild(el("b", null, String(r.t)));
+    const bar = el("span", "mix-bar"); bar.title = r.m + " Mainboard, " + r.s + " SME";
+    const scale = r.t / maxT * 100;
+    if (r.m) { const i = el("i", "m"); i.style.width = (r.m / r.t * scale).toFixed(1) + "%"; bar.appendChild(i); }
+    if (r.s) { const i = el("i", "s"); i.style.width = (r.s / r.t * scale).toFixed(1) + "%"; bar.appendChild(i); }
+    mix.appendChild(bar); tt.appendChild(mix);
+    td(String(r.s), "num", "SME"); td(String(r.m), "num", "Mainboard");
+    td(cr2(r.v), "num", "Invested (₹ Cr)"); td(cr2(r.cv), "num", "Current value (₹ Cr)");
+    td(r.gn > 0 ? "+" + cr2(r.gn) : r.gn < 0 ? minus(cr2(r.gn)) : cr2(r.gn), "num " + dirOf(r.gn), "Gain (₹ Cr)");
+    td(r.rt == null ? "–" : signed(r.rt, 1) + "%", "num" + (r.rt == null ? "" : " " + dirOf(r.rt)), "Return");
+    body.appendChild(tr);
+  });
+  tb.appendChild(body); wrap.appendChild(tb); panel.appendChild(wrap);
+  if (rows.length > anchorShown) { const more = el("div", "more"), b = el("button", "btn", "Show " + Math.min(25, rows.length - anchorShown) + " more"); b.type = "button"; b.addEventListener("click", () => { anchorShown += 25; renderAnchors(); }); more.appendChild(b); panel.appendChild(more); }
+  panel.appendChild(el("p", "b-note", "From IPO Platform's year-wise anchor investor table" + (DIR_ASOF ? ", as of " + DIR_ASOF : "") + ". Invested is the money put in as an anchor across the IPOs counted; current value is those holdings at today's prices. Gain and return are worked out from those two figures. Groups such as ICICI Group and single funds are listed as IPO Platform names them, so do not add rows together."));
+  return panel;
+}
+function renderAnchors() {
+  if (!ASORT[S.az]) S.az = DEF.az;
+  setSel("#a-g", S.ag); setSel("#a-z", S.az); if (document.activeElement !== $("#a-q")) $("#a-q").value = S.aq;
+  const main = $("#a-main"); main.textContent = "";
+  const has = DAI.length > 0;
+  $("#a-kpis").hidden = !has; $("#a-bar").hidden = !has;
+  if (!has) {
+    const p = el("section", "panel");
+    p.appendChild(el("div", "empty", "Anchor investor data has not loaded yet. It is fetched from IPO Platform twice a day and appears here after the next run."));
+    main.appendChild(p); writeHash(); return;
+  }
+  const rows = anchorRows();
+  anchorKpis(rows);
+  main.appendChild(anchorTable(rows));
   writeHash();
 }
 
