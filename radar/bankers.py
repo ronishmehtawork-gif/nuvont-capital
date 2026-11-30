@@ -41,6 +41,7 @@ _ALIASES = {
     "pune e-stock broking": "Pune E-Stock Broking",
     "kotak mahindra capital company": "Kotak Mahindra Capital",
     "d&a financial services": "D&A Financial Services",
+    "danda financial services": "D&A Financial Services",
 }
 _EMPTY = {"", "n/a", "na", "-", "none", "nil", "not available"}
 

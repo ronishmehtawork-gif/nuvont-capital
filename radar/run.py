@@ -6,7 +6,7 @@ import sys
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from . import cadence, desk, diag, flows, ipowatch
+from . import cadence, desk, diag, directories, flows, ipowatch
 from . import market as market_data
 from . import state as st
 from .documents import exchange_doc_label, find_pdf_links
@@ -344,6 +344,10 @@ def main() -> None:
     _, flow_info = flows.refresh(fetcher, flows_path, now)
     diag.record("flows", flow_info)
     print("flows:", flow_info)
+    dir_path = os.getenv("RADAR_DIRECTORIES", "data/directories.json")
+    dir_data, dir_info = directories.refresh(fetcher, dir_path, now)
+    diag.record("directories", dir_info)
+    print("directories:", dir_info)
     market_path = os.getenv("RADAR_MARKET", "data/market.json")
     refresh_market(state, path, market_path, now, tg)
     ledger_path, seed_path = os.getenv("RADAR_BANKERS", "data/bankers_record.json"), os.getenv("RADAR_BANKERS_SEED", "data/bankers_seed.csv")
@@ -361,7 +365,7 @@ def main() -> None:
     build_site(state, os.getenv("RADAR_SITE", "docs/index.html"), now,
                market=market_data.load(market_path), ipos=ipos,
                flows=flows.load(flows_path), whatsapp_join=join_link(), bankers=bankers_data,
-               listings=listings_data)
+               listings=listings_data, directories=directories.load(dir_path))
 
 
 if __name__ == "__main__":

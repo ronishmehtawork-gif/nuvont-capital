@@ -182,7 +182,7 @@ def _script_hash(html: str) -> str:
 
 def build_site(state: dict, out_path: str, now: datetime, market: dict | None = None, ipos: dict | None = None,
                flows: dict | None = None, whatsapp_join: str = "", bankers: dict | None = None,
-               listings: dict | None = None) -> None:
+               listings: dict | None = None, directories: dict | None = None) -> None:
     updated = now.strftime("%d %b %Y, %I:%M %p IST").lstrip("0")
     companies = build_companies(state)
     payload = {
@@ -197,6 +197,7 @@ def build_site(state: dict, out_path: str, now: datetime, market: dict | None = 
         "listings": listings,
         "flows": flows,
         "bankers": bankers,
+        "directories": directories,
         "whatsapp": {"join": whatsapp_join} if whatsapp_join.startswith("https://") else None,
     }
     html = TEMPLATE.read_text(encoding="utf-8")
