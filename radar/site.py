@@ -60,6 +60,22 @@ def _bankers(text: str) -> list[str]:
     return bk.canon_list(text.split(","))
 
 
+def _managers(entries: list[dict]) -> tuple[list[str], int]:
+    """The fullest lead-manager list any source gave for a company, and how many firms are still hidden behind '+N more'.
+    A complete list beats a cut-down one; among equals, more names win. (Taking the first non-empty value let a cut-down
+    list from one source hide the full list from another.)"""
+    best, hidden, best_key = [], 0, (False, -1)
+    for e in entries:
+        text = (e.get("info") or {}).get("bankers") or ""
+        names = _bankers(text)
+        m = re.search(r"\+\s*(\d+)\s*more\s*$", text, re.I)
+        extra = int(m.group(1)) if m else 0
+        key = (extra == 0, len(names))
+        if names and key > best_key:
+            best, hidden, best_key = names, extra, key
+    return best, hidden
+
+
 def _segment(entries: list[dict]) -> str:
     segs = {e.get("segment") for e in entries}
     if "mainboard" in segs:
@@ -100,6 +116,7 @@ def build_companies(state: dict) -> list[dict]:
         fresh = [(e.get("first_seen") or "")[:10] for e in entries
                  if not e.get("backfill") and (not e.get("baseline") or e.get("alerted"))]
         seg = _segment(entries)
+        managers, hidden = _managers(entries)
         rows.append({
             "n": _best_name([e.get("company", "") for e in entries if e.get("company")] or ["Unknown"]),
             "g": seg,
@@ -108,7 +125,8 @@ def build_companies(state: dict) -> list[dict]:
             "st": [s for s in STATUS_ORDER if s in statuses],
             "sec": info.get("sector", ""),
             "c": info.get("city", ""),
-            "b": _bankers(info.get("bankers", "")),
+            "b": managers,
+            "bm": hidden,
             "docs": docs[:3],
             "p": [page_label, page_url] if page_url else [],
             "new": max(fresh) if fresh else "",

@@ -16,6 +16,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+from datetime import date
 from pathlib import Path
 
 SEED_COLUMNS = ["company", "segment", "lead_managers", "issue_size_cr", "issue_price", "listing_date",
@@ -107,6 +108,18 @@ def load_ledger(path: str) -> dict:
     return {"since": "", "ipos": []}
 
 
+# An issue opens, runs at least three working days, then lists three working days after it closes. A listing date
+# within four days of the opening date is therefore a data slip, never a real date.
+MIN_OPEN_TO_LISTING_DAYS = 4
+
+
+def _impossible_listing(ls, opened) -> bool:
+    try:
+        return bool(ls and opened) and (date.fromisoformat(ls) - date.fromisoformat(opened)).days < MIN_OPEN_TO_LISTING_DAYS
+    except (TypeError, ValueError):
+        return False
+
+
 def update_ledger(items: list[dict], path: str, today: str) -> dict:
     """Add or refresh each issue the IPO Desk shows. A listing price is never written here; only verified listing
     opens (via record_listing_prices) or the seed file set lp."""
@@ -125,12 +138,18 @@ def update_ledger(items: list[dict], path: str, today: str) -> dict:
             index[_key(name)] = row
         row["sg"] = it.get("sg") or row.get("sg", "")
         bks = canon_list(it.get("bk"))
-        if bks:
+        if bks and len(bks) >= len(canon_list(row.get("bk"))):  # a list never shrinks: a cut-down source is not news
             row["bk"] = bks
+        prev_ls = row.get("ls")
         for src, dst in (("sz", "sz"), ("hi", "ip"), ("ls", "ls"), ("o", "o")):
             v = it.get(src)
             if v not in (None, "", 0):
                 row[dst] = v
+        if _impossible_listing(row.get("ls"), row.get("o")):
+            if prev_ls and not _impossible_listing(prev_ls, row.get("o")):
+                row["ls"] = prev_ls
+            else:
+                row.pop("ls", None)
         for src, dst in (("gmp", "gmp"), ("pct", "gmp_pct")):
             v = it.get(src)
             if v is not None:
@@ -187,17 +206,30 @@ def record(ledger_path: str, seed_path: str) -> dict:
 
 
 def record_listing_prices(listings_items: list[dict], path: str) -> None:
-    """Save verified Day-1 listing open prices into data/bankers_record.json (never writes stale cp)."""
+    """Save each debut's listing price (its Day-1 open) into data/bankers_record.json.
+
+    The first price written stays unless NSE's official Day-1 open arrives, which is the only thing allowed to replace it
+    (lps records where the price came from). Nothing is written for a debut whose Day 1 was not captured: a later
+    session's open is not a listing price. A price with no recorded source (an older tracker overwrote these with
+    whatever the latest run saw) is treated as unverified and replaced by the first Day-1 figure that arrives."""
     if not listings_items:
         return
     ledger = load_ledger(path)
     index = {_key(r["n"]): r for r in ledger["ipos"] if r.get("n")}
     changed = False
     for it in listings_items:
-        lo = it.get("lo")
         row = index.get(_key(it.get("n", "")))
-        if row is not None and lo and row.get("lp") != lo:
-            row["lp"] = lo
+        sess = it.get("sess") or []
+        lo = it.get("lo")
+        if row is None or not lo or not it.get("d1") or not sess:
+            continue
+        official = sess[0].get("src") == "nse"
+        if official:
+            if row.get("lp") != lo or row.get("lps") != "nse":
+                row["lp"], row["lps"] = lo, "nse"
+                changed = True
+        elif not row.get("lp") or not row.get("lps"):
+            row["lp"], row["lps"] = lo, "feed"
             changed = True
     if changed:
         Path(path).write_text(json.dumps(ledger, ensure_ascii=False, indent=1) + "\n")

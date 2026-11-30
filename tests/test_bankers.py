@@ -64,3 +64,60 @@ def test_the_record_travels_in_the_page(tmp_path):
     build_site({"seen": {}}, str(out), datetime(2026, 11, 26, 12, 0, tzinfo=IST))
     assert '"bankers":null' in out.read_text()
     assert json.loads(json.dumps(rec)) == rec
+
+
+def _row(path, **kw):
+    ledger = bk.load_ledger(str(path))
+    return next(r for r in ledger["ipos"] if r["n"] == kw.get("n", "Alpha Industries"))
+
+
+def test_a_manager_list_never_shrinks_but_a_fuller_one_replaces_it(tmp_path):
+    path = tmp_path / "ledger.json"
+    full = {"n": "Alpha Industries", "sg": "M", "bk": ["Axis Capital", "ICICI Securities", "SBI Capital Markets"]}
+    bk.update_ledger([full], str(path), "2026-11-26")
+    bk.update_ledger([dict(full, bk=["Axis Capital", "ICICI Securities"])], str(path), "2026-11-27")  # a cut-down source
+    assert len(_row(path)["bk"]) == 3
+    bk.update_ledger([dict(full, bk=full["bk"] + ["Kotak Mahindra Capital"])], str(path), "2026-11-28")
+    assert len(_row(path)["bk"]) == 4
+
+
+def test_a_listing_date_inside_the_offer_period_is_dropped_and_a_good_one_is_kept(tmp_path):
+    path = tmp_path / "ledger.json"
+    bk.update_ledger([{"n": "Alpha Industries", "sg": "M", "bk": ["Axis Capital"], "o": "2026-12-04", "ls": "2026-12-04"}],
+                     str(path), "2026-11-30")
+    assert "ls" not in _row(path)                              # listing on the day the issue opens cannot be right
+    bk.update_ledger([{"n": "Alpha Industries", "sg": "M", "bk": ["Axis Capital"], "o": "2026-12-04", "ls": "2026-12-11"}],
+                     str(path), "2026-12-01")
+    assert _row(path)["ls"] == "2026-12-11"
+    bk.update_ledger([{"n": "Alpha Industries", "sg": "M", "bk": ["Axis Capital"], "o": "2026-12-04", "ls": "2026-12-05"}],
+                     str(path), "2026-12-02")
+    assert _row(path)["ls"] == "2026-12-11"                    # a bad new date does not replace a good stored one
+
+
+def _debut(name, lo, src, d1=True):
+    return {"n": name, "lo": lo, "d1": d1, "sess": [{"d": "2026-11-27", "src": src, "o": lo}]}
+
+
+def test_the_listing_price_is_first_written_and_only_an_official_open_replaces_it(tmp_path):
+    path = tmp_path / "ledger.json"
+    bk.update_ledger([{"n": "Alpha Industries", "sg": "M", "bk": ["Axis Capital"]}], str(path), "2026-11-26")
+    bk.record_listing_prices([_debut("Alpha Industries", 134.0, "agg")], str(path))
+    assert (_row(path)["lp"], _row(path)["lps"]) == (134.0, "feed")
+    bk.record_listing_prices([_debut("Alpha Industries", 131.6, "yh")], str(path))       # a later feed figure is ignored
+    assert _row(path)["lp"] == 134.0
+    bk.record_listing_prices([_debut("Alpha Industries", 134.5, "nse")], str(path))      # the official open wins
+    assert (_row(path)["lp"], _row(path)["lps"]) == (134.5, "nse")
+    bk.record_listing_prices([_debut("Alpha Industries", 120.0, "yh")], str(path))
+    assert _row(path)["lp"] == 134.5
+
+
+def test_a_debut_without_day_one_never_sets_a_listing_price_and_old_unverified_prices_are_replaced(tmp_path):
+    path = tmp_path / "ledger.json"
+    bk.update_ledger([{"n": "Alpha Industries", "sg": "M", "bk": ["Axis Capital"]}], str(path), "2026-11-26")
+    bk.record_listing_prices([_debut("Alpha Industries", 238.45, "yh", d1=False)], str(path))
+    assert "lp" not in _row(path)
+    ledger = bk.load_ledger(str(path))
+    ledger["ipos"][0]["lp"] = 238.45                           # what the old tracker left behind: no recorded source
+    path.write_text(json.dumps(ledger))
+    bk.record_listing_prices([_debut("Alpha Industries", 243.0, "agg")], str(path))
+    assert (_row(path)["lp"], _row(path)["lps"]) == (243.0, "feed")

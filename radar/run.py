@@ -6,15 +6,15 @@ import sys
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from . import bankers, cadence, diag, flows, ipowatch, listings
+from . import cadence, desk, diag, flows, ipowatch
 from . import market as market_data
 from . import state as st
 from .documents import exchange_doc_label, find_pdf_links
 from .http import Fetcher
 from .models import ALERT_EVENTS, SEGMENT_RANK, SourceResult, label
 from .sectors import fetch_sector_heatmap
-from .site import build_companies, build_site, enrich_ipos
-from .sources import all_sources
+from .site import build_site
+from .sources import all_sources, ipoplatform
 from .whatsapp import WhatsApp, join_link
 from .telegram import (
     Telegram,
@@ -30,6 +30,35 @@ EMPTY_LIMIT = 16  # runs in a row with zero items, for a source that used to ret
 MAX_ALERTS = 12  # per run; the rest go out as one digest
 HEARTBEAT_HOUR = 9  # IST
 _TRUNC_BANKERS = re.compile(r"\+\s*\d+\s*more\s*$", re.I)
+
+
+def repair_bankers(state: dict, fetcher, today_iso: str, budget: int = 6) -> int:
+    """Swap a cut-down lead-manager list ('A, B +3 more') for the full list on the company's own IPO Platform page. The
+    page's list is used only when it has exactly as many firms as the card said there were (shown + the '+N'), and a
+    company is asked once a day at most, so a page that changed shape cannot loop or put a wrong list in."""
+    cache: dict[str, list] = {}
+    fetched = fixed = 0
+    for entry in state["seen"].values():
+        info = entry.get("info") or {}
+        cur = info.get("bankers") or ""
+        more = _TRUNC_BANKERS.search(cur)
+        if not more or info.get("bankers_checked") == today_iso:
+            continue
+        url = (entry.get("sources") or {}).get("ipoplatform") or ""
+        if url not in cache:
+            if fetched >= budget:
+                continue
+            cache[url] = ipoplatform.fetch_managers(fetcher, url)
+            fetched += 1
+        shown = [x for x in _TRUNC_BANKERS.sub("", cur).split(",") if x.strip()]
+        expected = len(shown) + int(re.search(r"\d+", more.group(0)).group(0))
+        names = cache[url]
+        info["bankers_checked"] = today_iso
+        if len(names) == expected:
+            info["bankers"] = ", ".join(names)
+            fixed += 1
+        entry["info"] = info
+    return fixed
 
 
 def _run_source(name, fn, fetcher) -> SourceResult:
@@ -318,23 +347,17 @@ def main() -> None:
     market_path = os.getenv("RADAR_MARKET", "data/market.json")
     refresh_market(state, path, market_path, now, tg)
     ledger_path, seed_path = os.getenv("RADAR_BANKERS", "data/bankers_record.json"), os.getenv("RADAR_BANKERS_SEED", "data/bankers_seed.csv")
-    companies = build_companies(state)
     try:
-        if ipos and ipos.get("items"):
-            bankers.update_ledger(enrich_ipos(ipos["items"], companies), ledger_path, now.date().isoformat())
-    except Exception as e:  # noqa: BLE001 - the directory's record is optional; the page builds without it
-        print(f"bankers ledger update failed: {type(e).__name__}", file=sys.stderr)
-    listings_path = os.getenv("RADAR_LISTINGS", "data/listings.json")
-    listings_data, list_info = listings.refresh(fetcher, listings_path, now, ledger_path=ledger_path, ipos=ipos, companies=companies)
-    diag.record("listings", list_info)
-    print("listings:", list_info)
-    try:
-        if listings_data and listings_data.get("items"):
-            bankers.record_listing_prices(listings_data["items"], ledger_path)
-        bankers_data = bankers.record(ledger_path, seed_path)
-    except Exception as e:  # noqa: BLE001 - the directory's record is optional; the page builds without it
-        print(f"bankers record failed: {type(e).__name__}", file=sys.stderr)
-        bankers_data = None
+        if repair_bankers(state, fetcher, now.date().isoformat()):
+            st.save(path, state)
+    except Exception as e:  # noqa: BLE001 - a repair that fails leaves the list as it was
+        print(f"manager repair failed: {type(e).__name__}", file=sys.stderr)
+    listings_data, bankers_data, list_info = desk.refresh_desk(
+        fetcher, now, state, ipos, ledger_path, seed_path, os.getenv("RADAR_LISTINGS", "data/listings.json"))
+    alert = desk.price_alert(list_info, state, now)
+    if alert and tg.enabled:
+        tg.send_admin(alert)
+        st.save(path, state)
     build_site(state, os.getenv("RADAR_SITE", "docs/index.html"), now,
                market=market_data.load(market_path), ipos=ipos,
                flows=flows.load(flows_path), whatsapp_join=join_link(), bankers=bankers_data,

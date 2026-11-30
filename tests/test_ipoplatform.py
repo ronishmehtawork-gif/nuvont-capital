@@ -144,3 +144,72 @@ def test_download_link_found_later_is_sent_as_a_reply():
 def test_city_sector_and_bankers_are_read():
     rec = ipoplatform.parse(SME_HTML, "sme", SME_URL)[0]
     assert rec.info == {"city": "Noida", "sector": "Clothing and Apparels", "bankers": "Some Bank, Other Bank, Third Bank"}
+
+
+COMPANY_PAGE = """
+<html><body>
+<nav><a href="https://www.ipoplatform.com/merchant-bankers/sme">Merchant Bankers</a></nav>
+<div class="idv2-card"><h4>Who is the merchant banker of Mahanadi</h4>
+  <p>The merchant banker is SBI Capital Markets Limited , Axis Capital Limited manages the IPO.</p></div>
+<p>The price band was fixed. <br><br>
+<b><a href="https://www.ipoplatform.com/merchant-banker/sbi-capital-markets-limited/189" title="Find Other IPOs of SBI Capital Markets Limited" class="brand-primary">SBI Capital Markets Limited</a></b>,
+<b><a href="https://www.ipoplatform.com/merchant-banker/axis-capital-limited/116" title="Find Other IPOs of Axis Capital Limited" class="brand-primary">Axis Capital Limited</a></b>,
+<b><a href="https://www.ipoplatform.com/merchant-banker/idbi-capital-market-services-limited/83" title="Find Other IPOs of Idbi Capital Market Services Limited" class="brand-primary">Idbi Capital Market Services Limited</a></b> and
+<b><a href="https://www.ipoplatform.com/merchant-banker/iifl-securities-limited/154" title="Find Other IPOs of IIFL Securities Limited" class="brand-primary">IIFL Securities Limited</a></b> were appointed as the lead managers for the IPO, and
+<b><a href="https://www.ipoplatform.com/ipo-registrar/kfin/5" title="Registrar">Kfin Technologies Limited</a></b> is the registrar.</p>
+<section><h2>Similar IPOs</h2><a href="https://www.ipoplatform.com/merchant-banker/other-bank/9" title="Find Other IPOs of Other Bank">Other Bank</a></section>
+</body></html>"""
+
+
+def test_the_full_manager_list_is_read_from_the_company_page_and_nothing_else():
+    assert ipoplatform.parse_managers(COMPANY_PAGE) == [
+        "SBI Capital Markets Limited", "Axis Capital Limited", "Idbi Capital Market Services Limited", "IIFL Securities Limited"]
+    assert ipoplatform.parse_managers("<html><body><p>No managers here</p></body></html>") == []
+    assert ipoplatform.parse_managers("") == []
+
+
+class PageNet:
+    def __init__(self, body=None):
+        self.body, self.calls = body, []
+
+    def get(self, name, url):
+        self.calls.append(url)
+        return FetchResult(True, 200, self.body, "") if self.body else FetchResult(False, 500, "", "HTTP 500")
+
+
+def test_only_company_pages_on_ipoplatform_are_fetched():
+    net = PageNet(COMPANY_PAGE)
+    assert ipoplatform.fetch_managers(net, "https://evil.example/ipo/x/1") == []
+    assert ipoplatform.fetch_managers(net, "https://www.ipoplatform.com/ipo/drhp-filed-sme-ipos") == []
+    assert net.calls == []
+    assert len(ipoplatform.fetch_managers(net, "https://www.ipoplatform.com/ipo/mahanadi-coalfields-ipo/4797")) == 4
+
+
+def _state(bankers, url="https://www.ipoplatform.com/ipo/mahanadi-coalfields-ipo/4797"):
+    return {"seen": {"mahanadi coalfields|drhp_filed": {"company": "Mahanadi Coalfields Limited",
+            "info": {"bankers": bankers}, "sources": {"ipoplatform": url}}}}
+
+
+def test_a_cut_down_manager_list_is_replaced_only_when_the_page_agrees_on_how_many_there_are():
+    state = _state("Idbi Capital Market Services Limited, Axis Capital Limited +2 more")     # 2 shown + 2 hidden = 4
+    assert radar_run.repair_bankers(state, PageNet(COMPANY_PAGE), "2026-11-30") == 1
+    got = state["seen"]["mahanadi coalfields|drhp_filed"]["info"]["bankers"]
+    assert got.count(",") == 3 and "+" not in got and "SBI Capital Markets Limited" in got
+
+
+def test_a_page_that_disagrees_leaves_the_list_alone_and_is_not_asked_again_that_day():
+    state = _state("Idbi Capital Market Services Limited, Axis Capital Limited +3 more")     # card says 5, page lists 4
+    net = PageNet(COMPANY_PAGE)
+    assert radar_run.repair_bankers(state, net, "2026-11-30") == 0
+    assert state["seen"]["mahanadi coalfields|drhp_filed"]["info"]["bankers"].endswith("+3 more")
+    assert radar_run.repair_bankers(state, net, "2026-11-30") == 0
+    assert len(net.calls) == 1                                                                # not retried the same day
+    assert radar_run.repair_bankers(state, net, "2026-12-01") == 0 and len(net.calls) == 2    # tried again tomorrow
+
+
+def test_repair_asks_each_page_once_and_respects_its_budget():
+    state = {"seen": {f"c{i}|drhp_filed": {"company": f"C{i}", "info": {"bankers": "A Bank, B Bank +2 more"},
+             "sources": {"ipoplatform": f"https://www.ipoplatform.com/ipo/c{i}-ipo/{i}"}} for i in range(9)}}
+    net = PageNet(COMPANY_PAGE)
+    radar_run.repair_bankers(state, net, "2026-11-30", budget=4)
+    assert len(net.calls) == 4

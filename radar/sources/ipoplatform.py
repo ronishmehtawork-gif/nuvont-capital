@@ -5,6 +5,7 @@ link to the draft document hosted by the exchange itself. We read only those fac
 alert text. Revenue and profit figures shown on the page are not copied."""
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from urllib.parse import urlparse
 
@@ -71,6 +72,36 @@ def _exchange(raw: str, doc_url: str) -> tuple:
     if "bse" in host:
         return "BSE", False
     return "", False
+
+
+_APPOINTED = re.compile(r"appointed as the lead managers?", re.I)
+_DETAIL_URL = re.compile(r"^https://www\.ipoplatform\.com/ipo/[a-z0-9\-]+/\d+/?$")
+
+
+def parse_managers(html: str) -> list:
+    """Every lead manager a company page names, in the page's order. The list cards cut long lists to 'A, B +3 more';
+    the company page gives each manager as a link inside the sentence 'X, Y and Z were appointed as the lead managers'.
+    Only links inside that sentence count, so related-IPO blocks elsewhere on the page are never picked up."""
+    soup = BeautifulSoup(html or "", "html.parser")
+    marker = soup.find(string=_APPOINTED)
+    if marker is None or marker.parent is None:
+        return []
+    names = []
+    for a in marker.parent.find_all("a", href=True):
+        if "/merchant-banker/" not in a["href"]:
+            continue
+        name = _clean(a.get_text(" ", strip=True))
+        if name and name not in names:
+            names.append(name)
+    return names
+
+
+def fetch_managers(f, url: str) -> list:
+    """Full manager list from one company page; empty when the page cannot be read or no longer says it that way."""
+    if not _DETAIL_URL.match(url or ""):
+        return []
+    r = f.get(f"{NAME}_company", url)
+    return parse_managers(r.text) if r.ok else []
 
 
 def parse(html: str, page_segment: str, base: str) -> list:
