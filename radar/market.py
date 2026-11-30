@@ -234,7 +234,7 @@ def load_fno(fetcher: Fetcher, cache_path: str, today: date) -> tuple[list[str],
     if cached and MIN_FNO <= len(cached.get("symbols", [])) <= MAX_FNO:
         return cached["symbols"], f"F&O list from cache dated {cached.get('fetched', '?')} ({'; '.join(errors)})"
     raise MarketError("F&O list unavailable: " + "; ".join(errors))
-
+          
 
 # ----------------------------------------------------------------------------- maths
 
