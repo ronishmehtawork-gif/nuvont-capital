@@ -26,9 +26,9 @@
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 236,
+   "empty_streak": 237,
    "ever_parsed": true,
-   "failures": 221,
+   "failures": 222,
    "last_note": "0 items matched",
    "last_ok": "2026-11-26"
   },
@@ -49,13 +49,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": 0.81,
-      "1M": 10.58,
-      "1W": -1.25,
-      "1Y": 3.87,
-      "3M": -1.97,
-      "3Y": 78.2,
-      "6M": 5.82
+      "1D": 0.78,
+      "1M": 10.55,
+      "1W": -1.28,
+      "1Y": 3.84,
+      "3M": -2.0,
+      "3Y": 78.15,
+      "6M": 5.79
      },
      "symbol": "^CNXAUTO"
     }
@@ -64,39 +64,39 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": 1.42,
-      "1M": 17.82,
-      "1W": -1.08,
-      "1Y": 7.98,
-      "3M": 10.65,
-      "3Y": 49.74,
-      "6M": 16.56
+      "1D": 1.49,
+      "1M": 17.9,
+      "1W": -1.02,
+      "1Y": 8.04,
+      "3M": 10.72,
+      "3Y": 49.83,
+      "6M": 16.63
      },
      "symbol": "^NSEBANK"
     },
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": 1.45,
-      "1M": 18.39,
-      "1W": -2.55,
-      "1Y": 13.59,
-      "3M": 11.07,
-      "3Y": 103.75,
-      "6M": 17.07
+      "1D": 1.47,
+      "1M": 18.41,
+      "1W": -2.53,
+      "1Y": 13.6,
+      "3M": 11.09,
+      "3Y": 103.78,
+      "6M": 17.09
      },
      "symbol": "^CNXPSUBANK"
     },
     {
      "name": "Financial Services",
      "returns": {
-      "1D": 1.4,
-      "1M": 17.68,
-      "1W": -0.47,
-      "1Y": 4.31,
-      "3M": 8.9,
-      "3Y": 51.85,
-      "6M": 11.58
+      "1D": 1.45,
+      "1M": 17.73,
+      "1W": -0.43,
+      "1Y": 4.36,
+      "3M": 8.95,
+      "3Y": 51.92,
+      "6M": 11.63
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -105,13 +105,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": 1.02,
-      "1M": 15.94,
-      "1W": 2.42,
-      "1Y": -10.21,
-      "3M": 5.2,
-      "3Y": -2.41,
-      "6M": -0.86
+      "1D": 1.0,
+      "1M": 15.92,
+      "1W": 2.41,
+      "1Y": -10.22,
+      "3M": 5.19,
+      "3Y": -2.42,
+      "6M": -0.87
      },
      "symbol": "^CNXFMCG"
     }
@@ -120,13 +120,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": 0.77,
-      "1M": 10.0,
-      "1W": 2.85,
-      "1Y": 28.54,
-      "3M": 9.65,
-      "3Y": 98.83,
-      "6M": 18.13
+      "1D": 0.78,
+      "1M": 10.02,
+      "1W": 2.87,
+      "1Y": 28.56,
+      "3M": 9.67,
+      "3Y": 98.86,
+      "6M": 18.14
      },
      "symbol": "^CNXPHARMA"
     }
@@ -135,13 +135,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": 0.34,
-      "1M": 1.27,
+      "1D": 0.35,
+      "1M": 1.28,
       "1W": -2.87,
-      "1Y": 14.78,
-      "3M": -11.99,
-      "3Y": 86.28,
-      "6M": -13.12
+      "1Y": 14.79,
+      "3M": -11.98,
+      "3Y": 86.3,
+      "6M": -13.11
      },
      "symbol": "^CNXMETAL"
     }
@@ -150,13 +150,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": 0.54,
-      "1M": 6.26,
-      "1W": -0.5,
-      "1Y": 2.51,
-      "3M": -2.53,
-      "3Y": 42.58,
-      "6M": -10.6
+      "1D": 0.56,
+      "1M": 6.28,
+      "1W": -0.48,
+      "1Y": 2.53,
+      "3M": -2.52,
+      "3Y": 42.6,
+      "6M": -10.58
      },
      "symbol": "^CNXENERGY"
     }
@@ -165,26 +165,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": 1.73,
-      "1M": 22.27,
-      "1W": 3.9,
-      "1Y": 5.2,
-      "3M": 7.19,
-      "3Y": 70.6,
-      "6M": 24.35
+      "1D": 1.78,
+      "1M": 22.33,
+      "1W": 3.95,
+      "1Y": 5.25,
+      "3M": 7.24,
+      "3Y": 70.67,
+      "6M": 24.4
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": 0.37,
-      "1M": 10.11,
-      "1W": -1.25,
-      "1Y": -0.54,
-      "3M": 3.01,
-      "3Y": 60.1,
-      "6M": 0.73
+      "1D": 0.41,
+      "1M": 10.15,
+      "1W": -1.21,
+      "1Y": -0.49,
+      "3M": 3.05,
+      "3Y": 60.17,
+      "6M": 0.77
      },
      "symbol": "^CNXINFRA"
     }
@@ -193,13 +193,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": 1.01,
-      "1M": 4.86,
-      "1W": 5.64,
-      "1Y": -10.68,
-      "3M": 9.13,
-      "3Y": 9.04,
-      "6M": 14.47
+      "1D": 1.28,
+      "1M": 5.14,
+      "1W": 5.92,
+      "1Y": -10.44,
+      "3M": 9.42,
+      "3Y": 9.33,
+      "6M": 14.77
      },
      "symbol": "^CNXIT"
     },
@@ -218,7 +218,7 @@
     }
    ]
   },
-  "updated": "30 Nov 2026, 12:18 PM IST"
+  "updated": "30 Nov 2026, 12:20 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -4226,7 +4226,8 @@
    "filed_on": "2025-12-17",
    "first_seen": "2026-11-23T13:02:53+05:30",
    "info": {
-    "bankers": "Dam Capital Advisors Limited (Formerly Idfc Securities Limited), IIFL Securities Limited +1 more",
+    "bankers": "Dam Capital Advisors Limited (Formerly Idfc Securities Limited), IIFL Securities Limited, Motilal Oswal Investment Advisors Limited",
+    "bankers_checked": "2026-11-30",
     "city": "Ahmedabad",
     "sector": "Agro"
    },
@@ -10529,7 +10530,8 @@
    "filed_on": "2026-08-31",
    "first_seen": "2026-11-23T13:02:53+05:30",
    "info": {
-    "bankers": "Idbi Capital Market Services Limited, Axis Capital Limited +3 more",
+    "bankers": "SBI Capital Markets Limited, Axis Capital Limited, Bob Capital Markets Limited, Idbi Capital Market Services Limited, IIFL Securities Limited",
+    "bankers_checked": "2026-11-30",
     "city": "Orissa",
     "sector": "Minerals"
    },
@@ -10555,7 +10557,8 @@
    "filed_on": "2026-08-31",
    "first_seen": "2026-11-23T13:02:53+05:30",
    "info": {
-    "bankers": "Idbi Capital Market Services Limited, Axis Capital Limited +3 more",
+    "bankers": "SBI Capital Markets Limited, Axis Capital Limited, Bob Capital Markets Limited, Idbi Capital Market Services Limited, IIFL Securities Limited",
+    "bankers_checked": "2026-11-30",
     "city": "Orissa",
     "sector": "Minerals"
    },

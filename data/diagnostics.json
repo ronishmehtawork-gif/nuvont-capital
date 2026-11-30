@@ -22,7 +22,10 @@
     "with_size": 9
   },
   "listings": {
+    "awaiting_price": [],
+    "day1_missing": [],
     "note": "saved",
+    "official": 0,
     "ok": true,
     "priced": 2,
     "tracked": 2
