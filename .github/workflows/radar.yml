@@ -50,6 +50,8 @@ jobs:
           WHATSAPP_API_VERSION: ${{ vars.WHATSAPP_API_VERSION }}
           WHATSAPP_JOIN_NUMBER: ${{ vars.WHATSAPP_JOIN_NUMBER }}
           WHATSAPP_JOIN_URL: ${{ vars.WHATSAPP_JOIN_URL }}
+          # Mobile push is optional. Without this secret it stays off and nothing else changes.
+          FCM_SERVICE_ACCOUNT_JSON: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON }}
 
       - name: Keep page snapshots for debugging
         if: always()

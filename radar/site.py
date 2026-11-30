@@ -8,9 +8,11 @@ import base64
 import hashlib
 import json
 import re
+import sys
 from datetime import datetime
 from pathlib import Path
 
+from . import api
 from . import bankers as bk
 from .models import label
 
@@ -85,14 +87,15 @@ def _segment(entries: list[dict]) -> str:
     return "U"
 
 
-def build_companies(state: dict) -> list[dict]:
-    """One row per company: its filings, approval status, documents and listing details, merged across sources."""
+def build_companies(state: dict, with_keys: bool = False) -> list[dict]:
+    """One row per company: its filings, approval status, documents and listing details, merged across sources.
+    with_keys adds "k", the company group key state.json uses, for the JSON feeds; the page's own rows never carry it."""
     groups: dict[str, list[dict]] = {}
     for key, entry in state.get("seen", {}).items():
         groups.setdefault(key.split("|")[0], []).append(entry)
 
     rows = []
-    for entries in groups.values():
+    for group_key, entries in groups.items():
         statuses = {STATUS_OF[e["event"]] for e in entries if e.get("event") in STATUS_OF}
         info: dict = {}
         for e in entries:
@@ -130,6 +133,7 @@ def build_companies(state: dict) -> list[dict]:
             "docs": docs[:3],
             "p": [page_label, page_url] if page_url else [],
             "new": max(fresh) if fresh else "",
+            **({"k": group_key} if with_keys else {}),
         })
     rows.sort(key=lambda r: (r["d"], r["n"]), reverse=True)
     return rows
@@ -182,7 +186,10 @@ def _script_hash(html: str) -> str:
 
 def build_site(state: dict, out_path: str, now: datetime, market: dict | None = None, ipos: dict | None = None,
                flows: dict | None = None, whatsapp_join: str = "", bankers: dict | None = None,
-               listings: dict | None = None, directories: dict | None = None) -> None:
+               listings: dict | None = None, directories: dict | None = None, api_dir: str | None = None,
+               site_url: str = "") -> None:
+    """Writes the page. With api_dir it also writes the JSON feeds the mobile app reads, from the very same payload, so the
+    two cannot disagree. The page is written first, and a problem with the feeds never stops it."""
     updated = now.strftime("%d %b %Y, %I:%M %p IST").lstrip("0")
     companies = build_companies(state)
     payload = {
@@ -206,3 +213,8 @@ def build_site(state: dict, out_path: str, now: datetime, market: dict | None = 
     target = Path(out_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(html, encoding="utf-8")
+    if api_dir:
+        try:
+            api.write_api(api_dir, payload, build_companies(state, with_keys=True), now, site_url)
+        except Exception as e:  # noqa: BLE001 - the app feeds are extra; the dashboard is already saved
+            print(f"api export failed: {type(e).__name__}", file=sys.stderr)
