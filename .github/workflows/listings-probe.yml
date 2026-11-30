@@ -5,6 +5,14 @@ name: listings-probe
 # header lines and a few matching rows. Saves nothing and changes nothing.
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Which probe to run
+        type: choice
+        options:
+          - listings
+          - bankers
+        default: listings
 
 permissions:
   contents: read
@@ -23,7 +31,8 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      - name: Probe NSE files, Yahoo and IPO Platform pages
-        run: python .github/scripts/probe_listings.py
+      - name: Probe
+        run: python ".github/scripts/probe_${TARGET}.py"
         env:
           PYTHONPATH: .
+          TARGET: ${{ inputs.target }}
