@@ -2,8 +2,7 @@
   "flows": {
     "asof": "2026-11-27",
     "days": 3,
-    "note": "kept previous data: ConnectTimeout",
-    "ok": false
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
