@@ -1,17 +1,21 @@
 """Build the Nuvont Capital dashboard (Filings, IPO Desk, Sector Outlook) into docs/index.html.
 
 The page is one static file: the data travels inside it as JSON and a small script draws the filters, charts and
-tables in the browser. Nothing is fetched at view time, so the page makes no network calls of its own."""
+tables in the browser. It asks only its own site for two things: a headers-only check whether newer data is out, and
+docs/bankers_history.json (every banker's deal list), fetched when a banker's tear-sheet is opened."""
 from __future__ import annotations
 
 import base64
 import hashlib
 import json
 import re
+import sys
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from . import bankers as bk
+from . import bankers_history
 from .models import label
 
 TEMPLATE = Path(__file__).with_name("dashboard.html")
@@ -182,9 +186,20 @@ def _script_hash(html: str) -> str:
 
 def build_site(state: dict, out_path: str, now: datetime, market: dict | None = None, ipos: dict | None = None,
                flows: dict | None = None, whatsapp_join: str = "", bankers: dict | None = None,
-               listings: dict | None = None, directories: dict | None = None) -> None:
+               listings: dict | None = None, directories: dict | None = None, history: dict | None = None,
+               history_out: str | None = None) -> None:
+    """Writes the page. `history` is the saved banker track record (radar/bankers_history.py): it is merged with the IPO Desk
+    record, laid over the league table rows as worked-out figures, and, with history_out, written as the file the tear-sheet
+    fetches. The page builds the same without it."""
     updated = now.strftime("%d %b %Y, %I:%M %p IST").lstrip("0")
     companies = build_companies(state)
+    today = now.astimezone(ZoneInfo("Asia/Kolkata")).date().isoformat() if now.tzinfo else now.date().isoformat()
+    deals = bankers_history.merge(history, bankers) if history and history.get("deals") else []
+    if history_out and deals:
+        try:
+            bankers_history.write_public(history_out, history, bankers, deals)
+        except Exception as e:  # noqa: BLE001 - the track record file must never stop the page from building
+            print(f"banker history file failed: {type(e).__name__}", file=sys.stderr)
     payload = {
         "generated": now.isoformat(timespec="seconds"),
         "updated": updated,
@@ -197,7 +212,8 @@ def build_site(state: dict, out_path: str, now: datetime, market: dict | None = 
         "listings": listings,
         "flows": flows,
         "bankers": bankers,
-        "directories": directories,
+        "directories": bankers_history.apply(directories, history, deals, today),
+        "history": bankers_history.summary(history, today),
         "whatsapp": {"join": whatsapp_join} if whatsapp_join.startswith("https://") else None,
     }
     html = TEMPLATE.read_text(encoding="utf-8")

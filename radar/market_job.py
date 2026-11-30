@@ -5,7 +5,7 @@ import os
 import sys
 from datetime import datetime
 
-from . import desk, diag, directories, flows, ipowatch, market
+from . import bankers_history, desk, diag, directories, flows, ipowatch, market
 from . import state as st
 from .http import Fetcher
 from .run import IST
@@ -41,7 +41,9 @@ def main() -> None:
         Fetcher(), now, state, ipos, ledger_path, seed_path, os.getenv("RADAR_LISTINGS", "data/listings.json"))
     build_site(state, os.getenv("RADAR_SITE", "docs/index.html"), now, market=payload, ipos=ipos,
                flows=flows.load(flows_path), whatsapp_join=join_link(), bankers=bankers_data,
-               listings=listings_data, directories=directories.load(os.getenv("RADAR_DIRECTORIES", "data/directories.json")))
+               listings=listings_data, directories=directories.load(os.getenv("RADAR_DIRECTORIES", "data/directories.json")),
+               history=bankers_history.load(os.getenv("RADAR_HISTORY", "data/bankers_history.json")),
+               history_out=os.getenv("RADAR_HISTORY_PUBLIC", "docs/bankers_history.json"))
     if not info["ok"] and not payload:
         sys.exit(1)  # nothing to show at all: fail the run so it is noticed
 

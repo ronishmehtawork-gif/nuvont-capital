@@ -226,9 +226,28 @@ Lead manager names are cleaned to one form per firm (`radar/bankers.py`), so ren
 once. Filing counts come from the radar's own filings. The IPO record builds in `data/bankers_record.json`, which the
 radar updates from the IPO Desk on every run (issue size in crores, issue price, lead managers).
 
-Listing-day results and returns since listing need a listing price, and no free public source reads from GitHub's
-servers: NSE and BSE refuse them, and Chittorgarh's full lead-manager report is a paid product. So those columns show
-only what is supplied in an optional file, `data/bankers_seed.csv`, and are never estimated. Columns:
+Each banker's tear-sheet shows a complete IPO record, one row per IPO, with the company, segment, sector, listing date,
+issue size (in crores), issue price, listing open, listing gain, subscription and the current price against the issue
+price. It is read from IPO Platform's merchant banker pages (`radar/bankers_history.py`):
+
+- **Source and checks.** Each page lists every IPO the banker managed. A page is saved only if its IPO count and fund total
+  agree with the page's own header. IPO Platform's listing-gain column is not used (on many older issues it repeats the
+  listing price), so the gain is worked out from the listing and issue prices. A figure that is missing, or 0, is left
+  blank. Nothing is estimated.
+- **One record per IPO.** An IPO two bankers managed is stored once and counted once for each of them. Two pages that
+  clean to one firm (Axis Bank and Axis Capital) are joined by IPO, never added together.
+- **Meeting the IPO Desk.** Issues the IPO Desk has seen are matched by name and date. Where both have a figure, the
+  order is: a row in `data/bankers_seed.csv`, then NSE's official opening price, then IPO Platform, then the first price
+  seen on listing day. A weaker source never replaces a stronger one.
+- **Gentle backfill.** The **bankers-history** workflow (Actions tab; daily after the market closes) reads at most 40
+  pages a run, pauses between pages, stops at once on a 403 or 429, and reads a banker again only when its published IPO
+  count changes or a month has passed. It saves `data/bankers_history.json`; the next `radar` run publishes
+  `docs/bankers_history.json` (fetched by the page only when a tear-sheet opens) together with the summary figures in the
+  league table, so the two always agree. Run it by hand with a page count to speed up the first collection.
+- **Current price.** NSE's official close is used where the IPO Desk has one. Otherwise it is IPO Platform's latest price,
+  shown with its date and labelled as not adjusted for bonus issues, and left blank where the face value has changed.
+
+The optional file `data/bankers_seed.csv` still works for anything the sources lack. Columns:
 `company, segment (sme or mainboard), lead_managers (separated by ;), issue_size_cr (already in crores), issue_price,
 listing_date (YYYY-MM-DD), listing_price, current_price`. Rows missing a company, segment, manager or issue price are
 skipped and counted.

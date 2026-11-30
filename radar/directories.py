@@ -157,6 +157,11 @@ def _read(path: str) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
+def raw(path: str) -> dict | None:
+    """The saved tables as fetched (one row per published line, before firms are merged), or None."""
+    return _read(path)
+
+
 def _write(path: str, data: dict) -> None:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -238,15 +243,20 @@ def _combine(a: dict, b: dict) -> dict:
     return out
 
 
+def firm(raw_name: str) -> tuple[str, str]:
+    """The clean display name and the join key of one merchant banker, exactly as the league table uses them."""
+    name = bankers.canon(raw_name) or raw_name
+    if name == name.lower():  # 'kunvarji finstock' arrives all lower case
+        name = name.title()
+    return name, re.sub(r"[^a-z0-9]+", "", name.lower())
+
+
 def merge_merchant_bankers(data: dict) -> list[dict]:
     """One row per firm across both segments: {n, k, u, c, S, M}; S and M are {i, r, a, g, x} or None."""
     out: dict[str, dict] = {}
     for seg in ("S", "M"):
         for row in ((data.get("mb") or {}).get(seg) or {}).get("rows") or []:
-            name = bankers.canon(row["n"]) or row["n"]
-            if name == name.lower():  # 'kunvarji finstock' arrives all lower case
-                name = name.title()
-            key = re.sub(r"[^a-z0-9]+", "", name.lower())
+            name, key = firm(row["n"])
             if not key:
                 continue
             ent = out.setdefault(key, {"n": name, "k": key, "u": "", "c": "", "S": None, "M": None})

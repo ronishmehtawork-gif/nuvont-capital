@@ -201,7 +201,15 @@ def record(ledger_path: str, seed_path: str) -> dict:
         if r.get("n") and bks:
             merged[_key(r["n"])] = dict(r, bk=bks, src="desk")
     for r in seed:
-        merged[_key(r["n"])] = dict(merged.get(_key(r["n"]), {}), **r)
+        row = dict(merged.get(_key(r["n"]), {}), **r)
+        # Which figures the person supplied by hand. Weaker data (a feed price, IPO Platform's history) never replaces
+        # these, and a hand-typed current price no longer sits beside an official close date that belongs to another price.
+        row["seeded"] = sorted(k for k in ("ip", "sz", "lp", "cp", "ls") if k in r)
+        if "cp" in r:
+            row.pop("cpd", None)
+        if "lp" in r:
+            row["lps"] = "seed"
+        merged[_key(r["n"])] = row
     ipos = sorted(merged.values(), key=lambda r: (r.get("ls") or r.get("o") or "", r["n"]))
     return {"since": ledger.get("since", ""), "ipos": ipos, "seed": len(seed), "skipped": skipped}
 

@@ -118,9 +118,14 @@ def test_page_script_has_no_inline_handlers_or_network_calls(tmp_path):
     code = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
     for banned in ("XMLHttpRequest", "WebSocket", "import(", "localStorage", "sendBeacon"):
         assert banned not in code, banned
-    # The one network call is the page asking its own site, headers only, whether newer data has been published.
-    assert code.count("fetch(") == 1 and 'fetch(location.pathname, { method: "HEAD"' in code
-    assert not re.search(r"fetch\(\s*[\"']https?:", code)
+    # The page talks only to its own site, and only twice: a headers-only check whether newer data has been published, and the
+    # banker track record file, fetched by a relative name when a banker's tear-sheet opens. Never an absolute address.
+    calls = re.findall(r"fetch\(([^,)]*)", code)
+    assert sorted(c.strip() for c in calls) == ['"bankers_history.json"', "location.pathname"]
+    assert 'fetch(location.pathname, { method: "HEAD"' in code
+    assert 'fetch("bankers_history.json", { cache: "no-cache" })' in code
+    assert not re.search(r"fetch\(\s*[\"']https?:", code) and not re.search(r"fetch\(\s*[\"']//", code)
+    assert "connect-src 'self'" in html
 
 
 def test_site_address_follows_the_repository_name_unless_one_is_set():
@@ -271,3 +276,60 @@ def test_the_fii_dii_panel_has_an_all_time_view_built_from_the_saved_months_and_
     flows.pop("all")                                                      # an older saved file without the roll-up still renders
     build_site({"seen": {}}, str(out), datetime(2026, 11, 30, 12, 0, tzinfo=IST), flows=flows)
     assert "FLX.all && FLX.all.months.length" in out.read_text()
+
+
+# ---- the merchant banker track record ---------------------------------------------------------------------------
+
+
+def _history_store():
+    from radar import bankers_history as bh
+    st = bh.empty()
+    st["banks"]["7"] = {"n": "Alpha Advisors Limited", "u": "https://www.ipoplatform.com/merchant-banker/alpha/7", "k": "alphaadvisors", "cn": "Alpha Advisors",
+                        "exp": 1, "expr": 10.0, "fetched": "2026-11-29", "fexp": 1}
+    st["deals"]["50"] = {"n": "Beta </script><b>x</b> Limited", "sg": "M", "y": "2026-05-02", "sz": 10.0, "op": 100.0, "lp": 120.0, "cmp": 130.0,
+                         "cd": "2026-11-29", "sub": 5.5, "sec": "Engineering", "fc": 1, "bk": ["7"]}
+    return st
+
+
+def _directory():
+    row = {"n": "Alpha Advisors", "k": "alphaadvisors", "u": "", "c": "", "S": None, "M": {"i": 9, "r": 900.0, "a": 100.0, "g": 250.4, "x": 12.0}}
+    other = {"n": "Gamma Capital", "k": "gammacapital", "u": "", "c": "", "S": None, "M": {"i": 4, "r": 400.0, "a": 100.0, "g": 99.0, "x": 3.0}}
+    return {"updated": "x", "asof": "2026-11-29", "mb": [row, other], "ai": []}
+
+
+def test_the_page_carries_the_league_table_summary_and_publishes_the_deal_file_beside_it(tmp_path):
+    out = tmp_path / "docs" / "index.html"
+    lazy = tmp_path / "docs" / "bankers_history.json"
+    build_site({"seen": {}}, str(out), datetime(2026, 11, 30, 21, 7, tzinfo=IST), directories=_directory(), history=_history_store(), history_out=str(lazy))
+    html = out.read_text()
+    payload = json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>', html, re.S).group(1).replace("<\\/", "</"))
+    assert payload["history"] == {"asof": "2026-11-29", "banks": 1, "of": 1, "deals": 1, "file": "bankers_history.json"}
+    alpha, gamma = payload["directories"]["mb"]
+    assert alpha["M"]["i"] == 1 and alpha["M"]["g"] == 20.0 and alpha["M"]["v"] == 1       # worked out from the deal: 120 against 100
+    assert gamma["M"]["i"] == 4 and gamma["M"]["g"] is None                                  # not read yet: counts kept, the wrong gain dropped
+    assert "Beta" not in html                                                                # the deals travel in the lazy file, never inside the page
+    blob = json.loads(lazy.read_text())
+    assert blob["v"] == 1 and len(blob["d"]) == 1 and blob["d"][0][1].startswith("Beta ")
+
+
+def test_deal_names_cannot_break_out_of_the_page_data(tmp_path):
+    out = tmp_path / "index.html"
+    build_site({"seen": {}}, str(out), datetime(2026, 11, 30, 12, 0, tzinfo=IST), directories=_directory(), history=_history_store(), history_out=str(tmp_path / "h.json"))
+    html = out.read_text()
+    assert html.count("</script>") == 2 and "<b>x</b>" not in html                           # the page script and the data block, nothing from a name
+
+
+def test_a_page_without_a_track_record_builds_as_before(tmp_path):
+    out = tmp_path / "docs" / "index.html"
+    build_site({"seen": {}}, str(out), datetime(2026, 11, 30, 12, 0, tzinfo=IST), directories=_directory())
+    html = out.read_text()
+    assert '"history":null' in html and not (tmp_path / "docs" / "bankers_history.json").exists()
+    assert '"g":250.4' not in html                                                           # IPO Platform's listing-gain column is never shown
+
+
+def test_a_failing_track_record_file_does_not_stop_the_page(tmp_path):
+    out = tmp_path / "index.html"
+    blocker = tmp_path / "blocked"
+    blocker.write_text("a file, not a folder")
+    build_site({"seen": {}}, str(out), datetime(2026, 11, 30, 12, 0, tzinfo=IST), history=_history_store(), history_out=str(blocker / "x" / "h.json"))
+    assert out.exists()

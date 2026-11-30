@@ -1,0 +1,66 @@
+name: bankers-history
+
+# Builds each merchant banker's complete IPO record, a few pages at a time, after the market has closed. A run reads at most
+# 40 of IPO Platform's banker pages (pausing between them), saves them, and stops at once if the site says no. The first
+# few runs collect all of the pages; after that a banker is read again only when its published IPO count changes, or monthly.
+# This job only saves data/bankers_history.json. The next radar run publishes it: the page's summary figures and the file a
+# banker's tear-sheet loads are built together, so they always agree.
+on:
+  schedule:
+    # UTC. 21:07 and 01:07 IST, well outside market hours. A second slot catches a run that lost its place in the queue.
+    - cron: "37 15 * * *"
+    - cron: "37 19 * * *"
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "How many banker pages to read in this run (1 to 80)"
+        required: false
+        default: "40"
+
+# Same group as radar.yml: this job and the radar never write to the repository at the same moment. GitHub keeps one waiting
+# run per group, so a waiting history run can be replaced by a newer radar run; the second schedule above covers that.
+concurrency:
+  group: radar
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Read the next banker pages
+        run: python -m radar.bankers_history
+        env:
+          RADAR_HISTORY_PAGES: ${{ inputs.pages || '40' }}
+
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "radar-bot"
+          git config user.email "radar-bot@users.noreply.github.com"
+          git add -A data docs
+          if git diff --cached --quiet; then
+            echo "No changes to save"
+          else
+            git commit -m "Update banker history [skip ci]"
+            # If someone pushed while this run was working, replay this commit on top. In a clash the bot's own
+            # newest files win, so saved pages are never lost.
+            for attempt in 1 2 3; do
+              git pull --rebase -X theirs -q origin "$GITHUB_REF_NAME" && git push -q && exit 0
+              sleep 5
+            done
+            echo "Could not save after 3 tries" >&2
+            exit 1
+          fi

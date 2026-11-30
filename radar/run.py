@@ -6,7 +6,7 @@ import sys
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from . import cadence, desk, diag, directories, flows, ipowatch
+from . import bankers_history, cadence, desk, diag, directories, flows, ipowatch
 from . import market as market_data
 from . import state as st
 from .documents import exchange_doc_label, find_pdf_links
@@ -365,7 +365,9 @@ def main() -> None:
     build_site(state, os.getenv("RADAR_SITE", "docs/index.html"), now,
                market=market_data.load(market_path), ipos=ipos,
                flows=flows.load(flows_path), whatsapp_join=join_link(), bankers=bankers_data,
-               listings=listings_data, directories=directories.load(dir_path))
+               listings=listings_data, directories=directories.load(dir_path),
+               history=bankers_history.load(os.getenv("RADAR_HISTORY", "data/bankers_history.json")),
+               history_out=os.getenv("RADAR_HISTORY_PUBLIC", "docs/bankers_history.json"))
 
 
 if __name__ == "__main__":
