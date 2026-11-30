@@ -12,7 +12,6 @@ from . import state as st
 from .documents import exchange_doc_label, find_pdf_links
 from .http import Fetcher
 from .models import ALERT_EVENTS, SEGMENT_RANK, SourceResult, label
-from .push import Push
 from .sectors import fetch_sector_heatmap
 from .site import build_site
 from .sources import all_sources, ipoplatform
@@ -331,10 +330,6 @@ def main() -> None:
     st.save(path, state)
     diag.record("whatsapp", wa_info)
     print("whatsapp:", wa_info)
-    # Mobile push is a third, independent channel (Firebase topics, no device data kept here). It sends the same
-    # alerts, saves its own progress after each send, and without its secret does nothing at all.
-    push = Push.from_env()
-    push_info = push.deliver_filings(state, now, site_url, admin=tg, checkpoint=lambda: st.save(path, state))
     try:
         sectors = fetch_sector_heatmap(fetcher, now)
         if sectors["groups"]:
@@ -349,10 +344,6 @@ def main() -> None:
     _, flow_info = flows.refresh(fetcher, flows_path, now, os.getenv("RADAR_FLOWS_SEED", "data/flows_seed.csv"))
     diag.record("flows", flow_info)
     print("flows:", flow_info)
-    flows_page = flows.load(flows_path)
-    push_info = {**push_info, **push.deliver_flows(state, flows_page, now, admin=tg, checkpoint=lambda: st.save(path, state))}
-    diag.record("push", push_info)
-    print("push:", push_info)
     dir_path = os.getenv("RADAR_DIRECTORIES", "data/directories.json")
     dir_data, dir_info = directories.refresh(fetcher, dir_path, now)
     diag.record("directories", dir_info)
@@ -373,9 +364,8 @@ def main() -> None:
         st.save(path, state)
     build_site(state, os.getenv("RADAR_SITE", "docs/index.html"), now,
                market=market_data.load(market_path), ipos=ipos,
-               flows=flows_page, whatsapp_join=join_link(), bankers=bankers_data,
-               listings=listings_data, directories=directories.load(dir_path),
-               api_dir=os.getenv("RADAR_API", "docs/api"), site_url=site_url)
+               flows=flows.load(flows_path), whatsapp_join=join_link(), bankers=bankers_data,
+               listings=listings_data, directories=directories.load(dir_path))
 
 
 if __name__ == "__main__":

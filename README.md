@@ -124,69 +124,6 @@ day, is 100 messages a day, so check Meta's current India rate card before going
 Marketing instead of Utility, it costs more per message. The app account also needs a payment method added in Meta
 Business Settings.
 
-## Mobile app backend (JSON feeds and push)
-
-Two additions for a native iOS app. Neither needs a server or a user database, and both are off the critical path:
-the dashboard, Telegram and WhatsApp behave exactly as before whether or not they are used.
-
-### JSON feeds
-
-Every run that rebuilds the page also writes `docs/api/`, from the very same data the page embeds, so the app and the
-website cannot disagree. They are served from GitHub Pages next to the page, at
-`https://<owner>.github.io/<repo>/api/<name>.json` (Pages caches for about ten minutes).
-
-| File | What it holds |
-|---|---|
-| `meta.json` | One entry per feed with a content hash (`sha`), size, item count, the data's own as-of date and when the content last `changed`; also the site address, the source health list and the WhatsApp join link. Fetch this first and download only the feeds whose `sha` changed. |
-| `filings.json` | One item per company: `id`, `name`, `segment` (`mainboard`, `sme`, `unknown`), `exchange`, `date`, `status`, `sector`, `city`, `managers`, `documents`, `page`, `new_on`. |
-| `ipos.json`, `listings.json`, `market.json`, `flows.json`, `bankers.json`, `directories.json`, `sectors.json` | The page's own data for each panel, in the page's own shape. |
-
-* Each file is `{"schema": 1, "data": ...}`, minified, UTF-8. `data` is `null` when a source has never produced data.
-  A change that would break the app raises `schema`.
-* The company `id` is a stable, URL-safe name (`acme-industries`). A push alert carries the same id in its `key`, so a
-  tapped alert opens the right company. Two names that differ only in punctuation get a short suffix.
-* Money figures are in the units the page shows: FII and DII flows in rupees crore, share prices and GMP in rupees.
-* A file is rewritten only when its content changes. Fetch-time stamps that move without the data moving are left out of
-  the feeds, so a quiet hour makes no commit. Nothing secret is ever written here: the folder is public.
-* If writing the feeds fails, the page is already saved and the run carries on (the log says only the error type).
-
-### Push alerts (optional)
-
-A third channel beside Telegram and WhatsApp, using Firebase Cloud Messaging **topics**. The phone subscribes to a topic
-inside the app, so this repository never sees or stores a device token, an address or any personal data.
-
-| Topic | When | Looks like |
-|---|---|---|
-| `new_filings` | Every alert Telegram announces (DRHP filed, refiled, approval, issue, addendum), event in the title. At most 5 are sent one by one per run; any more go in one "N more new filings" alert. Nothing older than 24 hours, nothing from before push was switched on, nothing twice. | **New DRHP filed**: Company · SME · Sector · first two merchant bankers |
-| `daily_fii_dii` | Once per trading day, when a new session's figures are saved. A later revision of the same day never alerts again. A session more than three days old is never announced late. | **FII & DII flows, 27 Nov**: FII net −₹1,234 Cr · DII net +₹2,345 Cr · Combined +₹1,111 Cr (provisional) |
-| `test_alerts` | Only from the manual `push-check` workflow. | Marked "Test:" |
-
-Each message also carries a `data` map of plain strings for the app (`type`, `key`, `company`, `event`, `date`,
-`segment`, `sector`, `managers`, `doc_url`; or `date`, `fii_net_cr`, `dii_net_cr`, `combined_net_cr` for flows). The
-alert is complete without the website, because it goes out one to two minutes before the page redeploys. Links in it are
-`https` only. Delivery is at-least-once: progress is saved after every send, and if a run is ever killed between a send
-and its save, the repeat carries the same collapse id, so iOS shows one banner.
-
-**Set-up (one time, about 20 minutes)**
-
-1. In the [Firebase console](https://console.firebase.google.com/) create a project and add an **iOS app** with the
-   bundle id of your Expo app.
-2. Project settings, Cloud Messaging: upload an **APNs authentication key** (.p8) from your Apple Developer account
-   (Keys, Apple Push Notifications service). Push cannot reach iPhones without this.
-3. Google Cloud console, IAM: create a **service account** with only the role **Firebase Cloud Messaging API Admin**,
-   and make sure the *Firebase Cloud Messaging API* is enabled. Create a JSON key for it.
-4. Add the key as the repository secret `FCM_SERVICE_ACCOUNT_JSON`. Paste the JSON on one line, or base64 of it
-   (`base64 -w0 key.json`), because Actions masks multi-line secrets unreliably. Then delete the downloaded key file.
-5. Run the **push-check** workflow with `preview` (sample wording to the admin chat), then `status` (asks Firebase to
-   validate the key without delivering anything), then `send_test`.
-6. In the app, subscribe to the topics with `@react-native-firebase/messaging`
-   (`messaging().subscribeToTopic("new_filings")`). It needs a development build or EAS build, not Expo Go.
-
-Until the secret is set the channel does nothing and records `{"configured": false}` in `data/diagnostics.json`. After
-that, diagnostics hold counts and short codes only. A rejected key, a missing APNs key or a wrong project is reported
-once in the private admin chat with the fix, and sending resumes by itself when it is repaired. Revoke access any time by
-deleting the secret.
-
 ## How a run behaves
 
 - **First run** saves everything currently listed as a baseline and sends no channel alerts. The admin chat gets a
@@ -351,8 +288,5 @@ Run the market job by hand from the Actions tab: choose **market**, then **Run w
 - **The bot** should be an administrator of the channel with only the "Post messages" right.
 - **WhatsApp.** The token and recipient list are Actions secrets only. The page carries nothing but the join link
   (a `wa.me` address, checked before it is used). Recipients are never written to the repo.
-- **Mobile push.** The Firebase service account key is an Actions secret only, limited to the Cloud Messaging role, and
-  is read from the environment, never written to `state.json`, `diagnostics.json`, `docs/api/` or any log. Alerts go to
-  topics, so no device token or personal data is held. `docs/api/` is public like the page and carries the same data.
 - **Public page.** GitHub Pages on a public repo is visible to anyone with the link. The page is marked `noindex`, but
   keep the repo private (Pages then needs a paid plan) if the content should not be public.

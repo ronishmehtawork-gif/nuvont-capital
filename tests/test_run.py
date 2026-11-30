@@ -191,3 +191,22 @@ def test_second_addendum_from_same_company_is_a_new_alert():
     go([src("bse_sme", both)], state, tg, day=3)
     go([src("bse_sme", both)], state, tg, day=3, hour=12)
     assert len(tg.channel) == 2  # first once, second once, no repeats
+
+
+def test_legacy_mobile_push_marks_are_harmless(tmp_path):
+    """The mobile push channel was removed. A state file that still carries its old marks must load and save without
+    touching anything else (Telegram, WhatsApp, filings), and the diagnostics writer must not bring the section back."""
+    from radar import diag
+
+    state = st.empty_state()
+    state["push"] = {"since": "2026-11-27T13:30:00+05:30", "flows": "2026-11-27"}
+    state["seen"]["acme|drhp_filed"] = {"company": "Acme", "event": "drhp_filed", "tg": 7, "wa": "sent", "push": "sent"}
+    path = tmp_path / "state.json"
+    st.save(path, state)
+    again = st.load(path)
+    assert again == state  # nothing lost, nothing rewritten
+    assert again["seen"]["acme|drhp_filed"]["tg"] == 7 and again["seen"]["acme|drhp_filed"]["wa"] == "sent"
+    target = tmp_path / "diagnostics.json"
+    diag.record("market", {"ok": True}, file=str(target))
+    diag.record("whatsapp", {"configured": False}, file=str(target))
+    assert "push" not in target.read_text(encoding="utf-8")

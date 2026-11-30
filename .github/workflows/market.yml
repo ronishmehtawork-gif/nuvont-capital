@@ -40,8 +40,6 @@ jobs:
           # Only for the website's "Get WhatsApp alerts" button, so rebuilding the page here keeps it.
           WHATSAPP_JOIN_NUMBER: ${{ vars.WHATSAPP_JOIN_NUMBER }}
           WHATSAPP_JOIN_URL: ${{ vars.WHATSAPP_JOIN_URL }}
-          # Only for the daily FII and DII mobile alert (optional; off without the secret).
-          FCM_SERVICE_ACCOUNT_JSON: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON }}
 
       - name: Save data
         if: always()
