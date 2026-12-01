@@ -26,9 +26,9 @@
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 325,
+   "empty_streak": 326,
    "ever_parsed": true,
-   "failures": 310,
+   "failures": 311,
    "last_note": "0 items matched",
    "last_ok": "2026-11-26"
   },
@@ -57,12 +57,12 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -1.49,
-      "1M": 10.4,
+      "1D": -1.5,
+      "1M": 10.39,
       "1W": -0.63,
-      "1Y": 3.2,
+      "1Y": 3.19,
       "3M": -1.98,
-      "3Y": 75.1,
+      "3Y": 75.09,
       "6M": 7.49
      },
      "symbol": "^CNXAUTO"
@@ -72,13 +72,13 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -0.62,
-      "1M": 17.26,
-      "1W": 2.88,
-      "1Y": 8.49,
-      "3M": 11.96,
-      "3Y": 49.68,
-      "6M": 18.71
+      "1D": -0.6,
+      "1M": 17.28,
+      "1W": 2.9,
+      "1Y": 8.51,
+      "3M": 11.98,
+      "3Y": 49.71,
+      "6M": 18.73
      },
      "symbol": "^NSEBANK"
     },
@@ -86,25 +86,25 @@
      "name": "PSU Banks",
      "returns": {
       "1D": -0.31,
-      "1M": 16.9,
+      "1M": 16.91,
       "1W": 1.65,
       "1Y": 13.31,
-      "3M": 13.15,
+      "3M": 13.16,
       "3Y": 97.49,
-      "6M": 19.14
+      "6M": 19.15
      },
      "symbol": "^CNXPSUBANK"
     },
     {
      "name": "Financial Services",
      "returns": {
-      "1D": -0.52,
-      "1M": 16.95,
-      "1W": 2.62,
-      "1Y": 4.51,
-      "3M": 9.94,
-      "3Y": 51.04,
-      "6M": 13.95
+      "1D": -0.49,
+      "1M": 16.98,
+      "1W": 2.65,
+      "1Y": 4.54,
+      "3M": 9.96,
+      "3Y": 51.07,
+      "6M": 13.98
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -113,13 +113,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": -0.33,
-      "1M": 12.73,
-      "1W": 2.39,
-      "1Y": -10.67,
-      "3M": 5.19,
-      "3Y": -3.75,
-      "6M": 0.17
+      "1D": -0.31,
+      "1M": 12.75,
+      "1W": 2.41,
+      "1Y": -10.66,
+      "3M": 5.2,
+      "3Y": -3.73,
+      "6M": 0.19
      },
      "symbol": "^CNXFMCG"
     }
@@ -131,10 +131,10 @@
       "1D": -0.73,
       "1M": 10.43,
       "1W": 4.27,
-      "1Y": 29.79,
-      "3M": 9.87,
-      "3Y": 100.19,
-      "6M": 21.16
+      "1Y": 29.78,
+      "3M": 9.86,
+      "3Y": 100.17,
+      "6M": 21.15
      },
      "symbol": "^CNXPHARMA"
     }
@@ -143,13 +143,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -0.39,
+      "1D": -0.38,
       "1M": 0.81,
-      "1W": 1.05,
-      "1Y": 15.02,
+      "1W": 1.06,
+      "1Y": 15.03,
       "3M": -11.03,
-      "3Y": 85.09,
-      "6M": -11.14
+      "3Y": 85.1,
+      "6M": -11.13
      },
      "symbol": "^CNXMETAL"
     }
@@ -158,13 +158,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": -0.29,
-      "1M": 5.97,
-      "1W": 2.05,
-      "1Y": 3.53,
-      "3M": -1.83,
-      "3Y": 41.04,
-      "6M": -8.49
+      "1D": -0.28,
+      "1M": 5.98,
+      "1W": 2.06,
+      "1Y": 3.54,
+      "3M": -1.82,
+      "3Y": 41.05,
+      "6M": -8.48
      },
      "symbol": "^CNXENERGY"
     }
@@ -173,26 +173,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": -1.28,
-      "1M": 18.63,
-      "1W": 3.25,
-      "1Y": 5.24,
-      "3M": 6.92,
-      "3Y": 66.81,
-      "6M": 24.27
+      "1D": -1.26,
+      "1M": 18.64,
+      "1W": 3.27,
+      "1Y": 5.26,
+      "3M": 6.93,
+      "3Y": 66.84,
+      "6M": 24.29
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": -0.97,
-      "1M": 9.06,
-      "1W": 0.61,
-      "1Y": -0.5,
-      "3M": 3.8,
-      "3Y": 58.51,
-      "6M": 2.52
+      "1D": -0.95,
+      "1M": 9.08,
+      "1W": 0.63,
+      "1Y": -0.49,
+      "3M": 3.82,
+      "3Y": 58.54,
+      "6M": 2.54
      },
      "symbol": "^CNXINFRA"
     }
@@ -201,13 +201,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": -1.66,
-      "1M": 3.21,
-      "1W": 3.26,
-      "1Y": -11.22,
-      "3M": 8.83,
-      "3Y": 7.54,
-      "6M": 13.1
+      "1D": -1.64,
+      "1M": 3.23,
+      "1W": 3.28,
+      "1Y": -11.2,
+      "3M": 8.85,
+      "3Y": 7.56,
+      "6M": 13.12
      },
      "symbol": "^CNXIT"
     },
@@ -226,7 +226,7 @@
     }
    ]
   },
-  "updated": "01 Dec 2026, 12:07 PM IST"
+  "updated": "01 Dec 2026, 12:08 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -2945,12 +2945,23 @@
    "alerted": false,
    "baseline": true,
    "company": "BLS Polymers Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792388466880.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/oct-2026/BLS%20Polymers%20Limited_p.pdf"
+    }
+   ],
    "event": "rhp_filed",
    "exchange": "SEBI",
    "filed_on": "2026-10-19",
    "first_seen": "2026-12-01T12:07:39+05:30",
    "message_id": null,
    "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/bls-polymers-limited-rhp_105327.html",
+   "sebi_checked": true,
    "segment": "mainboard",
    "sources": {
     "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/bls-polymers-limited-rhp_105327.html"
@@ -2986,12 +2997,23 @@
    "alerted": false,
    "baseline": true,
    "company": "BOMBAY COATED AND SPECIAL STEELS LIMITED",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1793079406414.PDF"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/oct-2026/BOMBAY%20COATED%20AND%20SPECIAL%20STEELS%20LIMITED%20_Abridged%20Prospectus_p.pdf"
+    }
+   ],
    "event": "rhp_filed",
    "exchange": "SEBI",
    "filed_on": "2026-10-21",
    "first_seen": "2026-12-01T12:07:39+05:30",
    "message_id": null,
    "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/bombay-coated-and-special-steels-limited-rhp_105447.html",
+   "sebi_checked": true,
    "segment": "mainboard",
    "sources": {
     "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/bombay-coated-and-special-steels-limited-rhp_105447.html"
@@ -6174,12 +6196,23 @@
    "alerted": false,
    "baseline": true,
    "company": "Fusion CX Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1791977593178.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/oct-2026/Fusion%20CX%20Limited%20%7C%20Red%20Herring%20Prospectus_p.pdf"
+    }
+   ],
    "event": "rhp_filed",
    "exchange": "SEBI",
    "filed_on": "2026-10-09",
    "first_seen": "2026-12-01T12:07:39+05:30",
    "message_id": null,
    "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/fusion-cx-limited-rhp_105257.html",
+   "sebi_checked": true,
    "segment": "mainboard",
    "sources": {
     "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/fusion-cx-limited-rhp_105257.html"
@@ -7083,12 +7116,23 @@
    "alerted": false,
    "baseline": true,
    "company": "HD Fire Protect Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1791346877090.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/oct-2026/HD%20Fire%20Protect%20Limited-Abridged%20Prospectus_p.pdf"
+    }
+   ],
    "event": "rhp_filed",
    "exchange": "SEBI",
    "filed_on": "2026-10-05",
    "first_seen": "2026-12-01T12:07:39+05:30",
    "message_id": null,
    "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/hd-fire-protect-limited-rhp_105058.html",
+   "sebi_checked": true,
    "segment": "mainboard",
    "sources": {
     "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/hd-fire-protect-limited-rhp_105058.html"
@@ -9150,12 +9194,23 @@
    "alerted": false,
    "baseline": true,
    "company": "Jio Platforms Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792045029108.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/oct-2026/Jio%20Platforms%20Limited%20-%20Red%20Herring%20Prospectus%20and%20Abridged%20Prospectus_p.pdf"
+    }
+   ],
    "event": "rhp_filed",
    "exchange": "SEBI",
    "filed_on": "2026-10-15",
    "first_seen": "2026-12-01T12:07:39+05:30",
    "message_id": null,
    "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/jio-platforms-limited-rhp_105274.html",
+   "sebi_checked": true,
    "segment": "mainboard",
    "sources": {
     "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/jio-platforms-limited-rhp_105274.html"
@@ -12962,12 +13017,23 @@
    "alerted": false,
    "baseline": true,
    "company": "Nityas Gems and Jewellery Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1791203854275.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/oct-2026/Nityas_Abridged%20Prospectus_p.pdf"
+    }
+   ],
    "event": "rhp_filed",
    "exchange": "SEBI",
    "filed_on": "2026-09-25",
    "first_seen": "2026-12-01T12:07:39+05:30",
    "message_id": null,
    "official_url": "https://www.sebi.gov.in/filings/public-issues/sep-2026/nityas-gems-and-jewellery-limited-rhp_105033.html",
+   "sebi_checked": true,
    "segment": "mainboard",
    "sources": {
     "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/sep-2026/nityas-gems-and-jewellery-limited-rhp_105033.html"
@@ -13905,12 +13971,23 @@
    "alerted": false,
    "baseline": true,
    "company": "Paras Healthcare Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792057816601.PDF"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/oct-2026/Paras%20Healthcare%20Limited_p.pdf"
+    }
+   ],
    "event": "rhp_filed",
    "exchange": "SEBI",
    "filed_on": "2026-10-15",
    "first_seen": "2026-12-01T12:07:39+05:30",
    "message_id": null,
    "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/paras-healthcare-limited-rhp_105284.html",
+   "sebi_checked": true,
    "segment": "mainboard",
    "sources": {
     "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/paras-healthcare-limited-rhp_105284.html"
@@ -17110,12 +17187,23 @@
    "alerted": false,
    "baseline": true,
    "company": "Sahajanand Medical technologies Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1791785603861.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/oct-2026/Sahajanand%20Medical%20technologies%20Limited_DA_p.pdf"
+    }
+   ],
    "event": "rhp_filed",
    "exchange": "SEBI",
    "filed_on": "2026-10-10",
    "first_seen": "2026-12-01T12:07:39+05:30",
    "message_id": null,
    "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/sahajanand-medical-technologies-limited-rhp_105149.html",
+   "sebi_checked": true,
    "segment": "mainboard",
    "sources": {
     "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/sahajanand-medical-technologies-limited-rhp_105149.html"
@@ -17876,12 +17964,23 @@
    "alerted": false,
    "baseline": true,
    "company": "SFC Environmental Technologies Ltd.",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792670149542.PDF"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/oct-2026/SFC%20Environmental%20Technologies%20Ltd.%20%20-%20Abridged%20Prospectus_p.pdf"
+    }
+   ],
    "event": "rhp_filed",
    "exchange": "SEBI",
    "filed_on": "2026-10-22",
    "first_seen": "2026-12-01T12:07:39+05:30",
    "message_id": null,
    "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/sfc-environmental-technologies-ltd-rhp_105380.html",
+   "sebi_checked": true,
    "segment": "mainboard",
    "sources": {
     "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/sfc-environmental-technologies-ltd-rhp_105380.html"
@@ -20868,12 +20967,23 @@
    "alerted": false,
    "baseline": true,
    "company": "Tonbo Imaging India Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1791778947564.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/oct-2026/Tonbo%20Imaging%20India%20Limited-Abridged%20Prospectus_p.pdf"
+    }
+   ],
    "event": "rhp_filed",
    "exchange": "SEBI",
    "filed_on": "2026-10-12",
    "first_seen": "2026-12-01T12:07:39+05:30",
    "message_id": null,
    "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/tonbo-imaging-india-limited-rhp_105141.html",
+   "sebi_checked": true,
    "segment": "mainboard",
    "sources": {
     "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/tonbo-imaging-india-limited-rhp_105141.html"
@@ -22786,12 +22896,19 @@
    "alerted": false,
    "baseline": true,
    "company": "Zetwerk Manufacturing Businesses Limited",
+   "documents": [
+    {
+     "label": "RHP addendum (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792387491805.pdf"
+    }
+   ],
    "event": "rhp_addendum",
    "exchange": "SEBI",
    "filed_on": "2026-10-19",
    "first_seen": "2026-12-01T12:07:39+05:30",
    "message_id": null,
    "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/zetwerk-manufacturing-businesses-limited-addendum-to-rhp_105325.html",
+   "sebi_checked": true,
    "segment": "mainboard",
    "sources": {
     "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/zetwerk-manufacturing-businesses-limited-addendum-to-rhp_105325.html"
@@ -22801,12 +22918,23 @@
    "alerted": false,
    "baseline": true,
    "company": "Zetwerk Manufacturing Businesses Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1791884682162.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/oct-2026/Zetwerk%20Manufacturing%20Businesses%20Limited_AP_p.pdf"
+    }
+   ],
    "event": "rhp_filed",
    "exchange": "SEBI",
    "filed_on": "2026-10-13",
    "first_seen": "2026-12-01T12:07:39+05:30",
    "message_id": null,
    "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/zetwerk-manufacturing-businesses-limited-rhp_105195.html",
+   "sebi_checked": true,
    "segment": "mainboard",
    "sources": {
     "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/zetwerk-manufacturing-businesses-limited-rhp_105195.html"
