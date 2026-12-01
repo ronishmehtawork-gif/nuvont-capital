@@ -163,6 +163,28 @@ def test_the_page_carries_the_publishable_key_once_and_never_a_secret(tmp_path):
     assert "Authorization" in code and "Bearer \" + CFG.key" not in code
 
 
+def test_the_page_only_writes_the_columns_the_database_lets_a_member_write():
+    """The grants in the SQL file are the contract. A member may insert four columns and update two; user_id is filled
+    in by the database (default auth.uid()) and checked by the row rule, so the page must never send it."""
+    sql = (Path(__file__).resolve().parent.parent / "sql" / "watchlist_schema.sql").read_text(encoding="utf-8")
+    ins = re.search(r"grant insert \(([^)]+)\) on public\.watchlist_items to authenticated", sql).group(1)
+    upd = re.search(r"grant update \(([^)]+)\) on public\.watchlist_items to authenticated", sql).group(1)
+    ins, upd = {c.strip() for c in ins.split(",")}, {c.strip() for c in upd.split(",")}
+    code = TEMPLATE_JS.read_text(encoding="utf-8")
+    for m in re.finditer(r'call\("(POST|PATCH)", "/rest/v1/watchlist_items"[^;]*?\{ body: \{([^}]*)\}', code):
+        parts, depth, cur = [], 0, ""
+        for ch in m.group(2):
+            depth += ch in "([" ; depth -= ch in ")]"
+            if ch == "," and depth == 0:
+                parts.append(cur); cur = ""
+            else:
+                cur += ch
+        keys = {k.strip().split(":")[0].strip() for k in parts + [cur] if k.strip()}
+        allowed = ins if m.group(1) == "POST" else upd
+        assert keys <= allowed, (m.group(1), sorted(keys - allowed))
+    assert "user_id:" not in re.search(r'call\("POST", "/rest/v1/watchlist_items".*', code).group(0)
+
+
 def test_every_address_in_the_page_is_the_project_or_an_exchange_or_screener_link(tmp_path):
     html = built(tmp_path)
     hosts = set(re.findall(r"https?://([a-z0-9.\-]+)", html))
@@ -509,7 +531,7 @@ def test_a_company_in_the_shared_list_only_offers_to_be_added_before_a_note_can_
     page.click("text=Add to My Watchlist")
     page.wait_for_selector("textarea.note-ta")
     post = reqs(be, "POST", "/watchlist_items")[0]
-    assert post["body"] == {"user_id": wb.ANALYST["id"], "ticker": "DEMOMETAL", "list_scope": "personal", "group_name": "Core"}
+    assert post["body"] == {"ticker": "DEMOMETAL", "list_scope": "personal", "group_name": "Core"}
 
 
 # ----- sort, collapse, search and add ------------------------------------------------------------------------------------
@@ -549,7 +571,7 @@ def test_search_ranks_exact_and_prefix_matches_first_and_adds_to_the_chosen_grou
     page.click('#find-res button[data-t="DEMOTECH"]')
     page.wait_for_selector("#rail-list li.row:has-text('DEMOTECH')")
     post = reqs(be, "POST", "/watchlist_items")[0]
-    assert post["body"] == {"user_id": wb.ANALYST["id"], "ticker": "DEMOTECH", "list_scope": "personal", "group_name": "Turnarounds"}
+    assert post["body"] == {"ticker": "DEMOTECH", "list_scope": "personal", "group_name": "Turnarounds"}
     assert "11 of 60 stocks" in page.inner_text(".rail-foot") and page.locator("#work .card").count() == 11
     assert page.input_value("#find") == "" and page.is_hidden("#find-res")
 
@@ -724,7 +746,7 @@ def test_the_shared_list_is_read_only_for_a_member_and_editable_for_an_admin(ope
     assert page2.locator("#rail-list .acts").count() == 4 and page2.is_enabled("#find")
     search_and_pick(page2, "DEMOCHEM", "DEMOCHEM")
     page2.wait_for_selector("#rail-list li.row:has-text('DEMOCHEM')")
-    assert reqs(be2, "POST", "/watchlist_items")[0]["body"] == {"user_id": wb.ADMIN["id"], "ticker": "DEMOCHEM", "list_scope": "desk", "group_name": "Core"}
+    assert reqs(be2, "POST", "/watchlist_items")[0]["body"] == {"ticker": "DEMOCHEM", "list_scope": "desk", "group_name": "Core"}
     assert "5 of 100 stocks" in page2.inner_text(".rail-foot")
 
 

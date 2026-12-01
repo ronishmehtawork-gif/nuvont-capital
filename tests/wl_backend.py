@@ -242,7 +242,10 @@ class Backend:
         if table != "watchlist_items":
             return 403, {"code": "42501"}
         scope = body.get("list_scope", "personal")
-        if body.get("user_id") != user["id"] or (scope == "desk" and not user["admin"]):
+        # column-level grant: a member may set only these four columns; user_id is filled in by the database
+        if set(body) - {"ticker", "list_scope", "group_name", "notes"}:
+            return 403, {"code": "42501", "message": "permission denied for table watchlist_items"}
+        if scope == "desk" and not user["admin"]:
             return 403, {"code": "42501", "message": "new row violates row-level security policy"}
         mine = [i for i in self.items if i["list_scope"] == scope and (scope == "desk" or i["user_id"] == user["id"])]
         if any(i["ticker"] == body["ticker"] for i in mine):
@@ -263,6 +266,8 @@ class Backend:
         return (row["list_scope"] == "personal" and row["user_id"] == user["id"]) or (row["list_scope"] == "desk" and user["admin"])
 
     def _patch(self, table, q, body, user):
+        if set(body) - {"group_name", "notes"}:
+            return 403, {"code": "42501", "message": "permission denied for table watchlist_items"}
         hit = [r for r in self._filter(self._rows(table, user), q) if self._may(r, user)]
         for r in hit:
             for k in ("group_name", "notes"):

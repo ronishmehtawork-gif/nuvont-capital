@@ -267,7 +267,7 @@ async function addStock(ticker, group, scope) {
   if (myItems(scope).length >= CAP[scope]) { toast("This list is full (" + CAP[scope] + " stocks). Remove one first.", true); return false; }
   busy(true);
   try {
-    const rows = await call("POST", "/rest/v1/watchlist_items", { body: { user_id: S.uid, ticker, list_scope: scope, group_name: cleanGroup(group) || CORE }, prefer: "return=representation" });
+    const rows = await call("POST", "/rest/v1/watchlist_items", { body: { ticker, list_scope: scope, group_name: cleanGroup(group) || CORE }, prefer: "return=representation" });
     if (rows && rows[0]) S.items.push(rows[0]);
     await loadMarket();
     toast(ticker + " added.");
