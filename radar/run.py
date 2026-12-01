@@ -14,6 +14,7 @@ from .http import Fetcher
 from .models import ALERT_EVENTS, RHP_EVENTS, SEGMENT_RANK, SourceResult, label
 from .sectors import fetch_sector_heatmap
 from .site import build_site
+from .watchlist_site import WatchlistSiteError, build_watchlist_site
 from .sources import all_sources, ipoplatform
 from .whatsapp import WhatsApp, join_link
 
@@ -330,6 +331,13 @@ def main() -> None:
                listings=listings_data, directories=directories.load(dir_path),
                history=bankers_history.load(os.getenv("RADAR_HISTORY", "data/bankers_history.json")),
                history_out=os.getenv("RADAR_HISTORY_PUBLIC", "docs/bankers_history.json"))
+    try:  # the private Team Watchlist page; a no-op until SUPABASE_URL is set, and never allowed to stop the main page
+        if build_watchlist_site():
+            print("watchlist page built")
+    except WatchlistSiteError as e:
+        print(f"watchlist page skipped: {e}", file=sys.stderr)
+    except Exception as e:  # noqa: BLE001
+        print(f"watchlist page failed: {type(e).__name__}", file=sys.stderr)
 
 
 if __name__ == "__main__":

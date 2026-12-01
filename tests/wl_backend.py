@@ -1,0 +1,331 @@
+"""A stand-in for the team's Supabase project, for browser tests of the Watchlist Desk page. Nothing here is real.
+
+Every company, price, filing and headline below is invented and says so ("Demo ..."). The fake answers the few
+PostgREST and GoTrue calls the page makes, checks the headers a real project would (the publishable key in `apikey`, the
+member's own token in `Authorization`), applies the row-level rules that matter to the page (own rows, admin-only Desk Core,
+list sizes) and records every request so a test can look at what the page sent."""
+from __future__ import annotations
+
+import json
+import random
+import re
+import threading
+import uuid
+from datetime import datetime, timedelta, timezone
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+REPO = Path(__file__).resolve().parent.parent
+HOST = "abcdefghijkl.supabase.co"
+URL = "https://" + HOST
+PUBLISHABLE = "sb_publishable_TESTKEYTESTKEYTESTKEY"
+# A Tuesday, 11:30 in Mumbai: the market is open, so the page shows its live-prices state.
+NOW = datetime(2026, 12, 1, 6, 0, tzinfo=timezone.utc)
+CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}
+
+ANALYST = {"id": "11111111-1111-4111-8111-111111111111", "email": "analyst@nuvont.test", "password": "correct horse battery", "name": "Demo Analyst", "admin": False}
+ADMIN = {"id": "22222222-2222-4222-8222-222222222222", "email": "admin@nuvont.test", "password": "staple battery horse", "name": "Demo Desk Admin", "admin": True}
+
+
+def _iso(minutes_ago: float) -> str:
+    return (NOW - timedelta(minutes=minutes_ago)).isoformat().replace("+00:00", "Z")
+
+
+def _spark(ticker: str, last: float, up: bool) -> list[float]:
+    rng = random.Random(ticker)
+    pts, v = [], last * (0.88 if up else 1.12)
+    for _ in range(29):
+        v *= 1 + rng.uniform(-0.018, 0.022 if up else 0.016)
+        pts.append(round(v, 2))
+    return pts + [last]
+
+
+def _stock(t, name, ltp, prev, sector, industry, mcap, pe, roe, roce, exchange="NSE", segment="M", source="yahoo", code=None, up=True):
+    return {
+        "ticker": t, "name": name, "exchange": exchange, "segment": segment, "sector": sector, "industry": industry, "bse_code": code,
+        "screener_url": f"https://www.screener.in/company/{t}/consolidated/" if exchange == "NSE" else None,
+        "ltp": ltp, "prev_close": prev, "day_open": prev, "day_high": round(max(ltp, prev) * 1.012, 2) if ltp else None,
+        "day_low": round(min(ltp, prev) * 0.988, 2) if ltp else None, "w52_high": round(ltp * 1.27, 2) if ltp else None,
+        "w52_low": round(ltp * 0.62, 2) if ltp else None, "volume": 1834220 if ltp else None, "quote_source": source if ltp else None,
+        "quote_asof": _iso(11) if ltp else None, "sparkline_json": _spark(t, ltp, up) if ltp else [], "market_cap_cr": mcap, "pe": pe,
+        "roe_pct": roe, "roce_pct": roce, "fundamentals_asof": _iso(60 * 20) if mcap else None,
+    }
+
+
+def demo_stocks() -> list[dict]:
+    return [
+        _stock("DEMOFORGE", "Demo Forge Industries Ltd", 1284.55, 1262.10, "Capital Goods", "Industrial Machinery", 18420.6, 31.4, 17.2, 22.8),
+        _stock("DEMOPHARMA", "Demo Pharma Labs Ltd", 842.30, 851.95, "Healthcare", "Pharmaceuticals", 9210.4, 24.9, 14.1, 18.6, up=False),
+        _stock("DEMOTEXT", "Demo Textiles Ltd", 318.75, 309.40, "Textiles", "Apparel", 2144.9, 14.2, 11.8, 15.3),
+        _stock("DEMOBANK", "Demo Small Finance Bank Ltd", 612.00, 618.25, "Financials", "Small Finance Banks", 14390.2, 12.6, 13.4, 9.1, up=False),
+        _stock("DEMOAUTO", "Demo Auto Components Ltd", 2410.80, 2386.00, "Automobile", "Auto Components", 11877.3, 38.0, 19.5, 25.2),
+        _stock("DEMOGREEN", "Demo Green Energy Ltd", 96.40, 93.10, "Power", "Renewable Energy", 5320.0, 45.3, 8.2, 9.9),
+        _stock("DEMOPACK", "Demo Packaging SME Ltd", 142.00, 139.00, "Packaging", "Paper and Packaging", 186.4, 17.5, 16.0, 20.4, segment="S", source="bhavcopy"),
+        _stock("DEMOFAB", "Demo Orient Fabrics Ltd", None, None, None, None, None, None, None, None, exchange="BSE", segment="B", code="543210"),
+        _stock("DEMOCHEM", "Demo Specialty Chemicals Ltd", 1710.20, 1688.50, "Chemicals", "Specialty Chemicals", 8840.7, 33.8, 18.3, 23.4),
+        _stock("DEMOLOGI", "Demo Logistics Ltd", 455.60, 462.90, "Services", "Logistics", 6120.5, 27.1, 15.6, 19.9, up=False),
+        # in the shared list only, or only found by search
+        _stock("DEMOMETAL", "Demo Metals and Alloys Ltd", 228.40, 225.10, "Metals", "Steel", 7350.0, 9.8, 12.9, 14.7),
+        _stock("DEMORETAIL", "Demo Retail Ventures Ltd", 1066.00, 1051.75, "Consumer", "Retail", 10110.3, 52.2, 10.4, 13.8),
+        _stock("DEMOTECH", "Demo Tech Services Ltd", 3120.45, 3098.00, "IT", "IT Services", 25410.9, 28.7, 24.1, 31.2),
+        _stock("XSSTEST", '<img src=x onerror="window.__pwned=1"> Ltd', 10.0, 10.0, '<b onmouseover="window.__pwned=1">Sector</b>', "x", 12.3, 1.0, 1.0, 1.0),
+    ]
+
+
+def demo_content() -> tuple[list[dict], list[dict], list[dict]]:
+    anns = [
+        {"id": 1, "ticker": "DEMOFORGE", "source": "bse", "title": "Demo: Outcome of board meeting, order inflow update", "category": "Board Meeting",
+         "detail": "Demo text: the board noted fresh orders of Rs 120 Cr in the quarter.", "pdf_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-0001.pdf", "published_at": _iso(95)},
+        {"id": 2, "ticker": "DEMOFORGE", "source": "nse", "title": "Demo: Disclosure of order received", "category": "Company Update", "detail": "",
+         "pdf_url": "https://nsearchives.nseindia.in/corporate/demo-0002.pdf", "published_at": _iso(240)},
+        {"id": 3, "ticker": "DEMOPHARMA", "source": "bse", "title": "Demo: Regulatory approval for a new formulation", "category": "Company Update", "detail": "",
+         "pdf_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-0003.pdf", "published_at": _iso(60 * 30)},
+        {"id": 4, "ticker": "DEMOBANK", "source": "bse", "title": "Demo: Financial results for the quarter", "category": "Result", "detail": "",
+         "pdf_url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-0004.pdf", "published_at": _iso(60 * 60)},
+        {"id": 5, "ticker": "DEMOAUTO", "source": "bse", "title": "Demo: Intimation of dividend record date", "category": "Corporate Action", "detail": "", "pdf_url": None,
+         "published_at": _iso(180)},
+    ]
+    news = [
+        {"id": 1, "ticker": "DEMOFORGE", "outlet": "Demo Business Wire", "title": "Demo Forge adds capacity at its second plant", "snippet": "Demo text: capacity rises by a fifth by next year.",
+         "url": "https://example.com/demo-forge-capacity", "published_at": _iso(130)},
+        {"id": 2, "ticker": "DEMOAUTO", "outlet": "Demo Markets Daily", "title": "Demo Auto Components wins a supply contract", "snippet": "", "url": "https://example.com/demo-auto-contract", "published_at": _iso(420)},
+        {"id": 3, "ticker": "DEMOGREEN", "outlet": "Demo Markets Daily", "title": "Demo Green Energy commissions a solar block", "snippet": "", "url": "https://example.com/demo-green-solar", "published_at": _iso(60 * 52)},
+    ]
+    briefs = [
+        {"ticker": "DEMOFORGE", "brief_date": "2026-12-01", "catalyst_tag": "Order Win",
+         "bullets": [{"t": "The board noted new orders of Rs 120 Cr in the quarter.", "c": [0]}, {"t": "Capacity at the second plant is set to rise by a fifth.", "c": [1, 2]}],
+         "sources_json": [{"k": "ann", "id": 1, "l": "Demo: Outcome of board meeting, order inflow update", "u": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-0001.pdf", "d": "2026-12-01"},
+                          {"k": "news", "id": 1, "l": "Demo Forge adds capacity at its second plant", "u": "https://example.com/demo-forge-capacity", "d": "2026-12-01"},
+                          {"k": "ann", "id": 2, "l": "Demo: Disclosure of order received", "u": "https://nsearchives.nseindia.in/corporate/demo-0002.pdf", "d": "2026-12-01"}],
+         "updated_at": _iso(40)},
+        {"ticker": "DEMOAUTO", "brief_date": "2026-12-01", "catalyst_tag": "Corporate Action",
+         "bullets": [{"t": "A dividend record date has been announced.", "c": [0]}],
+         "sources_json": [{"k": "ann", "id": 5, "l": "Demo: Intimation of dividend record date", "u": "", "d": "2026-12-01"}], "updated_at": _iso(50)},
+        {"ticker": "DEMOGREEN", "brief_date": "2026-12-01", "catalyst_tag": "No Update", "bullets": [], "sources_json": [], "updated_at": _iso(50)},
+    ]
+    return anns, news, briefs
+
+
+def demo_items() -> list[dict]:
+    mk = lambda i, uid, t, scope, grp, note="": {"id": i, "user_id": uid, "ticker": t, "list_scope": scope, "group_name": grp, "notes": note, "added_at": _iso(60 * 24)}
+    a, d = ANALYST["id"], ADMIN["id"]
+    return [
+        mk(1, a, "DEMOFORGE", "personal", "Core", "Watching order book and capacity."), mk(2, a, "DEMOPHARMA", "personal", "Core"), mk(3, a, "DEMOBANK", "personal", "Core"),
+        mk(4, a, "DEMOAUTO", "personal", "Order books"), mk(5, a, "DEMOTEXT", "personal", "Order books"), mk(6, a, "DEMOGREEN", "personal", "Turnarounds"),
+        mk(7, a, "DEMOPACK", "personal", "Turnarounds"), mk(8, a, "DEMOFAB", "personal", "Turnarounds"), mk(9, a, "DEMOCHEM", "personal", "Core"), mk(10, a, "DEMOLOGI", "personal", "Order books"),
+        mk(11, d, "DEMOFORGE", "desk", "Core"), mk(12, d, "DEMOMETAL", "desk", "Core"), mk(13, d, "DEMOTECH", "desk", "Core"), mk(14, d, "DEMORETAIL", "desk", "Core"),
+        mk(15, d, "DEMOPHARMA", "personal", "Core"),
+    ]
+
+
+def _cmp(value, op: str, arg: str) -> bool:
+    if op == "eq":
+        return str(value) == arg
+    if value is None:
+        return False
+    if op == "in":
+        return str(value) in [x.strip('"') for x in arg.strip("()").split(",")]
+    try:
+        a, b = (float(value), float(arg)) if re.fullmatch(r"-?\d+(\.\d+)?", arg) else (str(value), arg)
+    except ValueError:
+        a, b = str(value), arg
+    return {"gt": a > b, "gte": a >= b, "lt": a < b, "lte": a <= b}.get(op, False)
+
+
+class Backend:
+    def __init__(self, user: dict = ANALYST):
+        self.stocks = {s["ticker"]: s for s in demo_stocks()}
+        self.anns, self.news, self.briefs = demo_content()
+        self.items = demo_items()
+        self.users = {u["email"]: u for u in (ANALYST, ADMIN)}
+        self.log: list[dict] = []
+        self.foreign: list[str] = []
+        self.tokens: dict[str, dict] = {}
+        self.refresh: dict[str, dict] = {}
+        self.next_id = 100
+        self.offline = False
+        self.fail: dict[str, int] = {}
+        self.signups = 0
+
+    # ----- auth -------------------------------------------------------------------------------------------------
+    def _session(self, user: dict) -> dict:
+        access, refresh = "eyJfake." + uuid.uuid4().hex, "rt_" + uuid.uuid4().hex
+        self.tokens[access] = user
+        self.refresh[refresh] = user
+        return {"access_token": access, "refresh_token": refresh, "token_type": "bearer", "expires_in": 3600,
+                "expires_at": int((NOW + timedelta(hours=1)).timestamp()), "user": {"id": user["id"], "email": user["email"]}}
+
+    def _user(self, headers: dict) -> dict | None:
+        auth = headers.get("authorization", "")
+        return self.tokens.get(auth[7:]) if auth.startswith("Bearer ") else None
+
+    # ----- the one entry point ----------------------------------------------------------------------------------
+    def handle(self, method: str, url: str, headers: dict, body) -> tuple[int, object]:
+        u = urlparse(url)
+        q = {k: v[0] for k, v in parse_qs(u.query, keep_blank_values=True).items()}
+        self.log.append({"method": method, "path": u.path, "query": q, "apikey": headers.get("apikey"), "auth": headers.get("authorization"), "body": body})
+        if headers.get("apikey") != PUBLISHABLE:
+            return 401, {"message": "No API key found in request"}
+        if u.path == "/auth/v1/token":
+            if q.get("grant_type") == "password":
+                user = self.users.get((body or {}).get("email"))
+                if not user or user["password"] != (body or {}).get("password"):
+                    return 400, {"code": 400, "error_code": "invalid_credentials", "msg": "Invalid login credentials"}
+                return 200, self._session(user)
+            if q.get("grant_type") == "refresh_token":
+                user = self.refresh.pop((body or {}).get("refresh_token"), None)
+                return (200, self._session(user)) if user else (400, {"code": 400, "error_code": "refresh_token_not_found"})
+            return 400, {"error_code": "unsupported_grant_type"}
+        if u.path == "/auth/v1/logout":
+            return 204, None
+        if u.path == "/auth/v1/signup":
+            self.signups += 1
+            return 422, {"error_code": "signup_disabled"}
+        user = self._user(headers)
+        if not user:
+            return 401, {"code": "PGRST301", "message": "JWT expired or invalid"}
+        table = u.path.rsplit("/", 1)[-1]
+        if u.path.startswith("/rest/v1/rpc/"):
+            return self._rpc(table, body)
+        if self.fail.get(table):
+            return self.fail[table], {"code": "XX000", "message": "forced failure"}
+        return getattr(self, "_" + method.lower())(table, q, body, user)
+
+    # ----- reading ----------------------------------------------------------------------------------------------
+    def _rows(self, table: str, user: dict) -> list[dict]:
+        if table == "profiles":
+            return [{"id": u["id"], "display_name": u["name"], "is_admin": u["admin"]} for u in self.users.values()]
+        if table == "watchlist_items":
+            return [i for i in self.items if i["list_scope"] == "desk" or i["user_id"] == user["id"]]
+        return {"stocks": list(self.stocks.values()), "announcements": self.anns, "news_items": self.news, "stock_briefs": self.briefs}.get(table, [])
+
+    def _filter(self, rows: list[dict], q: dict) -> list[dict]:
+        out = list(rows)
+        for col, spec in q.items():
+            if col in ("select", "order", "limit"):
+                continue
+            if col == "or":
+                inner = spec.strip("()")
+                conds = [c.split(".", 2) for c in inner.split(",")]
+                def hit(r):
+                    for c, op, val in conds:
+                        v = str(r.get(c) or "")
+                        if op == "eq" and v == val:
+                            return True
+                        if op == "ilike":
+                            pat = re.escape(val).replace("\\*", ".*")
+                            if re.fullmatch(pat, v, re.I):
+                                return True
+                    return False
+                out = [r for r in out if hit(r)]
+                continue
+            op, _, arg = spec.partition(".")
+            out = [r for r in out if _cmp(r.get(col), op, arg)]
+        return out
+
+    def _get(self, table, q, body, user):
+        rows = self._filter(self._rows(table, user), q)
+        if q.get("order"):
+            col, _, direction = q["order"].partition(".")
+            rows.sort(key=lambda r: (r.get(col) is None, str(r.get(col)) if not isinstance(r.get(col), (int, float)) else r.get(col)), reverse=direction == "desc")
+        if q.get("limit"):
+            rows = rows[: int(q["limit"])]
+        if q.get("select") and q["select"] != "*":
+            cols = q["select"].split(",")
+            rows = [{c: r.get(c) for c in cols} for r in rows]
+        return 200, rows
+
+    # ----- writing (with the row-level rules the page relies on) --------------------------------------------------
+    def _post(self, table, q, body, user):
+        if table != "watchlist_items":
+            return 403, {"code": "42501"}
+        scope = body.get("list_scope", "personal")
+        if body.get("user_id") != user["id"] or (scope == "desk" and not user["admin"]):
+            return 403, {"code": "42501", "message": "new row violates row-level security policy"}
+        mine = [i for i in self.items if i["list_scope"] == scope and (scope == "desk" or i["user_id"] == user["id"])]
+        if any(i["ticker"] == body["ticker"] for i in mine):
+            return 409, {"code": "23505", "message": "duplicate key value"}
+        if len(mine) >= (100 if scope == "desk" else 60):
+            return 400, {"code": "23514", "message": "list is full"}
+        if body["ticker"] not in self.stocks:
+            return 409, {"code": "23503", "message": "unknown ticker"}
+        group = body.get("group_name", "Core")
+        if not 1 <= len(group) <= 40:
+            return 400, {"code": "23514"}
+        self.next_id += 1
+        row = {"id": self.next_id, "user_id": user["id"], "ticker": body["ticker"], "list_scope": scope, "group_name": group, "notes": "", "added_at": _iso(0)}
+        self.items.append(row)
+        return 201, [row]
+
+    def _may(self, row, user) -> bool:
+        return (row["list_scope"] == "personal" and row["user_id"] == user["id"]) or (row["list_scope"] == "desk" and user["admin"])
+
+    def _patch(self, table, q, body, user):
+        hit = [r for r in self._filter(self._rows(table, user), q) if self._may(r, user)]
+        for r in hit:
+            for k in ("group_name", "notes"):
+                if k in body:
+                    if (k == "group_name" and not 1 <= len(body[k]) <= 40) or (k == "notes" and len(body[k]) > 280):
+                        return 400, {"code": "23514"}
+                    r[k] = body[k]
+        return 204, None
+
+    def _delete(self, table, q, body, user):
+        gone = [r for r in self._filter(self._rows(table, user), q) if self._may(r, user)]
+        self.items = [i for i in self.items if i not in gone]
+        return 204, None
+
+    def _rpc(self, name, body):
+        code, nm = str((body or {}).get("p_code", "")), str((body or {}).get("p_name", "")).strip()
+        if name != "add_bse_stock" or not re.fullmatch(r"\d{6}", code) or not 2 <= len(nm) <= 120:
+            return 400, {"code": "23514", "message": "bad request"}
+        self.stocks.setdefault(code, _stock(code, nm, None, None, None, None, None, None, None, None, exchange="BSE", segment="B", code=code))
+        return 200, code
+
+
+# ----- plumbing for Playwright -----------------------------------------------------------------------------------
+def serve(directory: Path) -> tuple[ThreadingHTTPServer, str]:
+    class Quiet(SimpleHTTPRequestHandler):
+        def log_message(self, *a):  # keep test output clean
+            pass
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(directory)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, f"http://127.0.0.1:{server.server_address[1]}"
+
+
+def stage(tmp: Path, env: dict | None = None) -> Path:
+    """Builds the page into tmp and links the real fonts and logo beside it, the way docs/ is laid out."""
+    from radar.watchlist_site import build_watchlist_site
+    env = env or {"SUPABASE_URL": URL, "SUPABASE_PUBLISHABLE_KEY": PUBLISHABLE}
+    tmp.mkdir(parents=True, exist_ok=True)
+    assert build_watchlist_site(env, str(tmp / "watchlist.html"))
+    link = tmp / "assets"
+    if not link.exists():
+        link.symlink_to(REPO / "docs" / "assets")
+    return tmp
+
+
+def attach(page, backend: Backend, origin: str) -> None:
+    """Routes every request the page makes: its own site goes through, the Supabase project goes to the fake, anything else is
+    recorded as foreign and refused."""
+    def route(r):
+        req = r.request
+        if req.url.startswith(origin):
+            return r.continue_()
+        host = urlparse(req.url).netloc
+        if host != HOST:
+            backend.foreign.append(req.url)
+            return r.abort()
+        if backend.offline:
+            return r.abort()
+        if req.method == "OPTIONS":
+            return r.fulfill(status=204, headers=CORS)
+        try:
+            body = req.post_data_json if req.post_data else None
+        except Exception:
+            body = None
+        status, payload = backend.handle(req.method, req.url, {k.lower(): v for k, v in req.headers.items()}, body)
+        r.fulfill(status=status, headers={**CORS, "content-type": "application/json"}, body="" if payload is None else json.dumps(payload))
+    page.route("**/*", route)

@@ -36,6 +36,10 @@ jobs:
         env:
           ALERT_SEGMENTS: ${{ vars.ALERT_SEGMENTS || 'sme,unknown,mainboard' }}
           ALERT_MAX_AGE_DAYS: ${{ vars.ALERT_MAX_AGE_DAYS || '45' }}
+          # The Team Watchlist page (docs/watchlist.html) is built only when both are set. They are public by design: the
+          # project address and the publishable key. The secret key is never given to this step.
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           # No site address is set here: radar/run.py works it out from GITHUB_REPOSITORY (set by Actions), so a
           # rename of the repository cannot leave alerts pointing at an old link.
           # WhatsApp is optional. Without the first three it stays off.

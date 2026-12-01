@@ -69,4 +69,8 @@ def test_the_radars_own_steps_and_schedule_are_untouched():
     steps = load("radar.yml")["jobs"]["run"]["steps"]
     assert [s.get("name") for s in steps][:5] == [None, None, None, "Check sources and rebuild the site", "Keep page snapshots for debugging"]
     assert "python -m radar.run" in steps[3]["run"] and 'cron: "33 * * * *"' in RADAR
-    assert "SUPABASE" not in steps[3].get("run", "") and "SUPABASE" not in str(steps[3].get("env"))
+    assert "SUPABASE" not in steps[3].get("run", "")
+    env = steps[3]["env"]
+    assert sorted(k for k in env if "SUPABASE" in k) == ["SUPABASE_PUBLISHABLE_KEY", "SUPABASE_URL"], "the page build gets the two public values only"
+    assert all(str(env[k]).startswith("${{ vars.") for k in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY")), "both are variables, not secrets"
+    assert "SUPABASE_SECRET_KEY" not in str(steps[3]) and "GEMINI" not in str(steps[3]), "the radar step never sees the secret key"
