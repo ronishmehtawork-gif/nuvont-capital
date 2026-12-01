@@ -184,6 +184,13 @@ def _clean(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def text_mask(text: str) -> str:
+    """The SHAPE of a line (where the digits and words sit) without its words: '1 Dec - Newspaper ad' -> '9 a - a a'."""
+    t = re.sub(r"\d+", "9", text or "")
+    t = re.sub(r"[^\W\d_]+", "a", t)
+    return _clean(re.sub(r"(?:a\s+){3,}", "a… ", t))[:70]
+
+
 def parse_screener(html: str) -> dict:
     """The top-ratio names and values, which main sections exist, and where the Documents links point (hosts only)."""
     soup = BeautifulSoup(html, "html.parser")
@@ -194,11 +201,22 @@ def parse_screener(html: str) -> dict:
             ratios[_clean(name.get_text())] = _clean(val.get_text())
     hosts: dict[str, int] = {}
     docs = soup.select_one("#documents")
+    ann: dict = {"headings": [], "count": 0, "shapes": [], "hosts": {}}
     if docs:
         for a in docs.select("a[href]"):
             host = urlparse(a["href"]).hostname or "relative"
             hosts[host] = hosts.get(host, 0) + 1
-    return {"ratios": ratios, "document_hosts": hosts,
+        for h in docs.select("h3"):
+            label, ul = _clean(h.get_text()), h.find_next("ul")
+            lis = ul.select("li") if ul else []
+            ann["headings"].append(f"{label} ({len(lis)})")
+            if "announcement" in label.lower() and lis:
+                ann["count"] = len(lis)
+                ann["shapes"] = [text_mask(li.get_text(" ")) for li in lis[:3]]
+                for a in ul.select("a[href]"):
+                    host = urlparse(a["href"]).hostname or "relative"
+                    ann["hosts"][host] = ann["hosts"].get(host, 0) + 1
+    return {"ratios": ratios, "document_hosts": hosts, "announcements": ann,
             "sections": [s for s in SCREENER_SECTIONS if soup.select_one("#" + s) is not None]}
 
 
@@ -300,14 +318,19 @@ class Probe:
         self.add("NSE", "announcements API, RELIANCE", classify(r.http, bool(root and root["len"] > 0)), detail, "nse")
 
     # Screener ----------------------------------------------------------------------------------------------------
-    def _sme_symbol(self) -> str:
+    def _sme(self) -> tuple[str, str]:
+        """An SME symbol listed over a year ago, with its NSE series (SM or ST), from the repository's symbol master."""
         try:
             with open(os.path.join(os.path.dirname(__file__), "..", "data", "nse_symbols.json"), encoding="utf-8") as f:
                 rows = json.load(f)["seg"]["S"]["rows"]
             cutoff = (self.today - timedelta(days=500)).isoformat()
-            return next(r["s"] for r in rows if r.get("ls") and r["ls"] < cutoff)
+            r = next(r for r in rows if r.get("ls") and r["ls"] < cutoff)
+            return r["s"], r.get("se") or "SM"
         except (OSError, KeyError, ValueError, StopIteration):
-            return "DCCL"
+            return "DCCL", "SM"
+
+    def _sme_symbol(self) -> str:
+        return self._sme()[0]
 
     def screener(self):
         pages = (("RELIANCE", "consolidated/"), ("TCS", ""), (self._sme_symbol(), ""))
@@ -315,10 +338,10 @@ class Probe:
             if i:
                 self.sleep(4)  # the polite pace the daily job would keep
             r = self.fetch(SCREENER.format(sym=sym, suffix=suffix))
-            info = parse_screener(r.text) if r.http == 200 else {"ratios": {}, "sections": [], "document_hosts": {}}
+            info = parse_screener(r.text if r.http == 200 else "")
             want = {k: info["ratios"].get(k, "-") for k in SCREENER_WANT}
             detail = (f"{r.line()}; {len(info['ratios'])} top ratios; {want}; sections {info['sections'] or '-'}; "
-                      f"document links by host {info['document_hosts'] or '-'}")
+                      f"document links by host {info['document_hosts'] or '-'}; announcements {info['announcements']}")
             status = classify(r.http, len(info["ratios"]) >= 3)
             self.add("Screener", f"/company/{sym}/{suffix}", status, detail, "screener" if i == 0 else f"screener_{i}")
             if status == BLOCKED or r.http is None:
@@ -344,8 +367,10 @@ class Probe:
 
     # Prices ------------------------------------------------------------------------------------------------------
     def prices(self):
-        sme = self._sme_symbol()
-        for sym, rng, iv in (("RELIANCE.NS", "1d", "15m"), ("RELIANCE.NS", "1mo", "1d"), ("500325.BO", "1d", "15m"), (f"{sme}.NS", "1d", "15m")):
+        sme, series = self._sme()
+        for sym, rng, iv in (("RELIANCE.NS", "1d", "15m"), ("RELIANCE.NS", "1mo", "1d"), ("RELIANCE.BO", "1d", "15m"),
+                             ("500325.BO", "1d", "15m"), (f"{sme}.NS", "1d", "15m"), (f"{sme}-{series}.NS", "1d", "15m"),
+                             (f"{sme}.BO", "1d", "15m")):
             r = self.fetch(YAHOO.format(sym=sym, rng=rng, iv=iv))
             obj = r.obj if r.http == 200 else None
             try:

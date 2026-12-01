@@ -59,7 +59,10 @@ SCREENER_HTML = """<html><body><ul id="top-ratios">
 <li class="flex"><span class="name">Stock P/E</span><span class="nowrap value"><span class="number">24.1</span></span></li>
 <li class="flex"><span class="name">ROCE</span><span class="nowrap value"><span class="number">9.5</span> %</span></li></ul>
 <section id="quarters"></section><section id="documents"><a href="https://www.bseindia.com/a.pdf">x</a>
-<a href="https://www.bseindia.com/b.pdf">y</a><a href="/c">z</a></section></body></html>"""
+<a href="https://www.bseindia.com/b.pdf">y</a><a href="/c">z</a>
+<div><h3>Announcements</h3><ul class="list-links"><li><a href="https://www.bseindia.com/xml-data/n1.pdf">Regulation 30 newspaper advertisement
+<div>1 Dec - Unusual Phrase Here</div></a></li><li><a href="https://archives.nseindia.com/n2.pdf">Board meeting outcome</a></li></ul></div>
+<div><h3>Concalls</h3><ul><li><a href="https://youtu.be/x">Q2</a></li></ul></div></section></body></html>"""
 
 
 def test_parse_screener_ratios_sections_and_document_hosts():
@@ -67,8 +70,19 @@ def test_parse_screener_ratios_sections_and_document_hosts():
     assert info["ratios"]["Market Cap"] == "₹ 17,52,000 Cr."
     assert info["ratios"]["ROCE"] == "9.5 %"
     assert info["sections"] == ["quarters", "documents"]
-    assert info["document_hosts"] == {"www.bseindia.com": 2, "relative": 1}
+    assert info["document_hosts"] == {"www.bseindia.com": 3, "relative": 1, "archives.nseindia.com": 1, "youtu.be": 1}
+    assert info["announcements"]["headings"] == ["Announcements (2)", "Concalls (1)"]
+    assert info["announcements"]["count"] == 2
+    assert info["announcements"]["hosts"] == {"www.bseindia.com": 1, "archives.nseindia.com": 1}
+    shapes = " ".join(info["announcements"]["shapes"])
+    assert "Regulation" not in shapes and "Unusual" not in shapes and "9" in shapes     # shape only, never the words
     assert wp.parse_screener("<html></html>")["ratios"] == {}
+
+
+def test_text_mask_keeps_the_shape_and_drops_the_words():
+    assert wp.text_mask("1 Dec - Newspaper ad") == "9 a - a a"
+    assert wp.text_mask("Announcement under Regulation 30 (LODR)-Newspaper Publication").startswith("a…")
+    assert wp.text_mask(None) == ""
 
 
 def test_classify_separates_a_refusal_from_silence_and_from_an_empty_answer():
