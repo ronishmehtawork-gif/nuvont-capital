@@ -95,6 +95,9 @@ create table if not exists public.stocks (
   roe_pct           numeric(8, 2),
   roce_pct          numeric(8, 2),
   fundamentals_asof date,
+  -- when the workers last looked at this stock's Screener page and its news; they refresh the stalest first
+  screener_checked_at timestamptz,
+  news_checked_at     timestamptz,
   updated_at        timestamptz not null default now(),
   -- a six-digit code is the ticker of a BSE-only company and nothing else is, so the two columns always agree
   constraint stocks_bse_ticker check ((exchange = 'BSE') = (ticker ~ '^[0-9]{6}$')),
@@ -158,6 +161,7 @@ create table if not exists public.announcements (
   source_hash  text not null unique check (source_hash ~ '^[0-9a-f]{64}$'),
   title        text not null check (char_length(title) between 1 and 300),
   category     text check (category is null or char_length(category) <= 80),
+  detail       text check (detail is null or char_length(detail) <= 400),
   -- A direct link to the exchange's own PDF. Only https links on the exchanges' own domains are accepted, so a
   -- poisoned feed cannot plant a link to any other site. The PDF itself is never copied or stored here.
   pdf_url      text check (pdf_url is null or (

@@ -1,0 +1,174 @@
+"""Share prices for the Team Watchlist.
+
+Where each price comes from, and how it is labelled:
+  * Main-board NSE stocks: Yahoo's chart feed, about 15 minutes behind the market. 30 daily closes make the chart.
+  * SME stocks, and anything Yahoo does not carry: NSE's own end-of-day file (bhavcopy). It is labelled End of day.
+    The chart is built up one closing price per day, since there is no history feed for these.
+  * BSE-only companies: Screener's current price (set in radar/watchlist_screener.py), also End of day.
+
+Prices are rupees per share. Nothing here guesses: a malformed answer gives no quote and the old figures stay.
+"""
+from __future__ import annotations
+
+import json
+from datetime import date, datetime, time as dtime, timedelta, timezone
+from urllib.parse import quote
+
+from .bhav import BHAV_URL, parse_bhav
+from .watchlist_net import Net
+
+IST = timezone(timedelta(hours=5, minutes=30))
+YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}.NS?range=1mo&interval=1d"
+YAHOO_GAP = 0.15
+SPARK_POINTS = 30
+BHAV_BACK_DAYS = 6
+MIN_BHAV_SYMBOLS = 500          # a smaller file is a broken one
+MAX_PRICE = 1_000_000.0         # no Indian share costs more than this; more means a data fault
+
+
+def _num(v) -> float | None:
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if f == f and abs(f) != float("inf") else None
+
+
+def _price(v) -> float | None:
+    f = _num(v)
+    return round(f, 2) if f is not None and 0 < f < MAX_PRICE else None
+
+
+def _ist_date(epoch: float) -> date:
+    return datetime.fromtimestamp(epoch, tz=timezone.utc).astimezone(IST).date()
+
+
+def parse_yahoo(text: str) -> dict | None:
+    """One stock's quote from Yahoo's 1-month daily chart answer, or None when it is not a usable NSE answer."""
+    try:
+        res = json.loads(text)["chart"]["result"][0]
+        meta, stamps = res["meta"], res["timestamp"]
+        q = res["indicators"]["quote"][0]
+    except (ValueError, KeyError, IndexError, TypeError):
+        return None
+    if meta.get("currency") not in (None, "INR"):
+        return None
+    bars = [(t, c, q.get("open", [None] * len(stamps))[i], q.get("high", [None] * len(stamps))[i], q.get("low", [None] * len(stamps))[i])
+            for i, (t, c) in enumerate(zip(stamps, q.get("close") or [])) if _price(c) is not None and _num(t) is not None]
+    live = _price(meta.get("regularMarketPrice"))
+    ltp = live or (_price(bars[-1][1]) if bars else None)
+    if ltp is None or not bars:
+        return None
+    # The time stamp belongs to the price used: Yahoo's live time for its live price, the bar's own time otherwise.
+    session_epoch = (_num(meta.get("regularMarketTime")) if live else None) or bars[-1][0]
+    session_day, last_day = _ist_date(session_epoch), _ist_date(bars[-1][0])
+    today_bar = last_day == session_day
+    closes = [round(float(c), 2) for _t, c, *_ in bars]
+    # The last bar is today's while a session is on or just ended, so yesterday's close is the one before it.
+    prev = closes[-2] if today_bar and len(closes) >= 2 else (None if today_bar else closes[-1])
+    spark = closes[-SPARK_POINTS:]
+    if today_bar:
+        spark[-1] = ltp
+    t, _c, o, h, lo = bars[-1]
+    return {
+        "ltp": ltp, "prev_close": prev,
+        "day_open": _price(o) if today_bar else None,
+        "day_high": _price(meta.get("regularMarketDayHigh")) or (_price(h) if today_bar else None),
+        "day_low": _price(meta.get("regularMarketDayLow")) or (_price(lo) if today_bar else None),
+        "w52_high": _price(meta.get("fiftyTwoWeekHigh")), "w52_low": _price(meta.get("fiftyTwoWeekLow")),
+        "volume": int(v) if (v := _num(meta.get("regularMarketVolume"))) is not None and v >= 0 else None,
+        "sparkline": spark,
+        "asof": datetime.fromtimestamp(session_epoch, tz=timezone.utc),
+        "source": "yahoo",
+    }
+
+
+def fetch_yahoo(net: Net, symbol: str) -> dict | None:
+    r = net.get(YAHOO.format(sym=quote(symbol, safe="")), gap=YAHOO_GAP, headers={"Accept": "application/json"})
+    return parse_yahoo(r.text) if r.ok else None
+
+
+def last_sessions(now: datetime, back: int = BHAV_BACK_DAYS) -> list[date]:
+    """Weekdays, newest first, starting today (NSE publishes the day's file in the evening)."""
+    d, out = now.astimezone(IST).date(), []
+    for _ in range(back + 4):
+        if d.weekday() < 5:
+            out.append(d)
+        d -= timedelta(days=1)
+        if len(out) >= back:
+            break
+    return out
+
+
+def fetch_bhav(net: Net, now: datetime) -> tuple[date, dict] | None:
+    """The newest published end-of-day file, as (session date, {symbol: row}). A missing file is normal until the evening."""
+    for day in last_sessions(now):
+        r = net.get(BHAV_URL.format(d=day), gap=1.0)
+        if r.status in (403, 429):
+            return None
+        if not r.ok:
+            continue
+        rows = parse_bhav(r.text, day)
+        if len(rows) >= MIN_BHAV_SYMBOLS:
+            return day, rows
+    return None
+
+
+def quote_from_bhav(row: dict, day: date, old_spark: list | None, old_asof: str | None) -> dict | None:
+    """An end-of-day quote. The chart gains one point per session: appended only when this session is new."""
+    ltp = _price(row.get("last")) or _price(row.get("c"))
+    close = _price(row.get("c")) or ltp
+    if ltp is None or close is None:
+        return None
+    asof = datetime.combine(day, dtime(15, 30), tzinfo=IST).astimezone(timezone.utc)
+    spark = [x for x in (old_spark or []) if _num(x) is not None][-SPARK_POINTS:]
+    seen = (old_asof or "")[:10]
+    if not spark or seen != asof.astimezone(IST).date().isoformat():
+        spark = (spark + [close])[-SPARK_POINTS:]
+    else:
+        spark[-1] = close
+    vol = _num(row.get("v"))
+    return {
+        "ltp": ltp, "prev_close": _price(row.get("pc")),
+        "day_open": _price(row.get("o")), "day_high": _price(row.get("h")), "day_low": _price(row.get("l")),
+        "w52_high": None, "w52_low": None,
+        "volume": int(vol) if vol is not None and vol >= 0 else None,
+        "sparkline": spark, "asof": asof, "source": "bhavcopy",
+    }
+
+
+def to_row(ticker: str, q: dict) -> dict:
+    """A quote as the `stocks` row to merge. 52-week figures are left out when the source did not have them, so a
+    figure Screener filled in earlier is not wiped by a bhavcopy update."""
+    row = {
+        "ticker": ticker, "ltp": q["ltp"], "prev_close": q["prev_close"], "day_open": q["day_open"],
+        "day_high": q["day_high"], "day_low": q["day_low"], "volume": q["volume"],
+        "sparkline_json": q["sparkline"], "quote_source": q["source"],
+        "quote_asof": q["asof"].astimezone(timezone.utc).isoformat(timespec="seconds"),
+    }
+    for k in ("w52_high", "w52_low"):
+        if q.get(k) is not None:
+            row[k] = q[k]
+    return row
+
+
+def bhav_needed(stocks: list[dict], now: datetime) -> bool:
+    """Worth downloading the end-of-day file? Only when some stock that relies on it has not got the latest session:
+    that is every SME stock, every stock Yahoo could not price, and (after the evening publish) the main-board lot."""
+    if not stocks:
+        return False
+    t = now.astimezone(IST)
+    sessions = last_sessions(now, 2)
+    newest_possible = sessions[0] if (t.time() >= dtime(18, 30) or sessions[0] != t.date()) else (sessions[1] if len(sessions) > 1 else sessions[0])
+    for s in stocks:
+        asof = (s.get("quote_asof") or "")[:19]
+        if not asof:
+            return True
+        try:
+            have = datetime.fromisoformat(asof.replace("Z", "+00:00"))
+            have = (have if have.tzinfo else have.replace(tzinfo=timezone.utc)).astimezone(IST).date()
+        except ValueError:
+            return True
+        if have < newest_possible:
+            return True
+    return False
