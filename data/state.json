@@ -26,9 +26,9 @@
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 324,
+   "empty_streak": 325,
    "ever_parsed": true,
-   "failures": 309,
+   "failures": 310,
    "last_note": "0 items matched",
    "last_ok": "2026-11-26"
   },
@@ -38,6 +38,14 @@
    "ever_parsed": true,
    "failures": 0,
    "last_note": "24 entries parsed",
+   "last_ok": "2026-12-01"
+  },
+  "sebi_rhp": {
+   "down_alerted": false,
+   "empty_streak": 0,
+   "ever_parsed": true,
+   "failures": 0,
+   "last_note": "25 entries parsed",
    "last_ok": "2026-12-01"
   }
  },
@@ -49,13 +57,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -1.6,
-      "1M": 10.27,
-      "1W": -0.74,
-      "1Y": 3.08,
-      "3M": -2.09,
-      "3Y": 74.9,
-      "6M": 7.37
+      "1D": -1.49,
+      "1M": 10.4,
+      "1W": -0.63,
+      "1Y": 3.2,
+      "3M": -1.98,
+      "3Y": 75.1,
+      "6M": 7.49
      },
      "symbol": "^CNXAUTO"
     }
@@ -64,39 +72,39 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -0.68,
-      "1M": 17.19,
-      "1W": 2.81,
-      "1Y": 8.42,
-      "3M": 11.89,
-      "3Y": 49.58,
-      "6M": 18.63
+      "1D": -0.62,
+      "1M": 17.26,
+      "1W": 2.88,
+      "1Y": 8.49,
+      "3M": 11.96,
+      "3Y": 49.68,
+      "6M": 18.71
      },
      "symbol": "^NSEBANK"
     },
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": -0.34,
-      "1M": 16.87,
-      "1W": 1.62,
-      "1Y": 13.27,
-      "3M": 13.12,
-      "3Y": 97.43,
-      "6M": 19.11
+      "1D": -0.31,
+      "1M": 16.9,
+      "1W": 1.65,
+      "1Y": 13.31,
+      "3M": 13.15,
+      "3Y": 97.49,
+      "6M": 19.14
      },
      "symbol": "^CNXPSUBANK"
     },
     {
      "name": "Financial Services",
      "returns": {
-      "1D": -0.58,
-      "1M": 16.87,
-      "1W": 2.55,
-      "1Y": 4.45,
-      "3M": 9.86,
-      "3Y": 50.93,
-      "6M": 13.88
+      "1D": -0.52,
+      "1M": 16.95,
+      "1W": 2.62,
+      "1Y": 4.51,
+      "3M": 9.94,
+      "3Y": 51.04,
+      "6M": 13.95
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -105,13 +113,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": -0.34,
-      "1M": 12.71,
-      "1W": 2.38,
-      "1Y": -10.69,
-      "3M": 5.17,
-      "3Y": -3.76,
-      "6M": 0.16
+      "1D": -0.33,
+      "1M": 12.73,
+      "1W": 2.39,
+      "1Y": -10.67,
+      "3M": 5.19,
+      "3Y": -3.75,
+      "6M": 0.17
      },
      "symbol": "^CNXFMCG"
     }
@@ -120,13 +128,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": -0.76,
-      "1M": 10.4,
-      "1W": 4.24,
-      "1Y": 29.75,
-      "3M": 9.83,
-      "3Y": 100.12,
-      "6M": 21.12
+      "1D": -0.73,
+      "1M": 10.43,
+      "1W": 4.27,
+      "1Y": 29.79,
+      "3M": 9.87,
+      "3Y": 100.19,
+      "6M": 21.16
      },
      "symbol": "^CNXPHARMA"
     }
@@ -136,11 +144,11 @@
      "name": "Nifty Metal",
      "returns": {
       "1D": -0.39,
-      "1M": 0.8,
+      "1M": 0.81,
       "1W": 1.05,
       "1Y": 15.02,
-      "3M": -11.04,
-      "3Y": 85.08,
+      "3M": -11.03,
+      "3Y": 85.09,
       "6M": -11.14
      },
      "symbol": "^CNXMETAL"
@@ -150,13 +158,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": -0.4,
-      "1M": 5.86,
-      "1W": 1.94,
-      "1Y": 3.41,
-      "3M": -1.94,
-      "3Y": 40.88,
-      "6M": -8.59
+      "1D": -0.29,
+      "1M": 5.97,
+      "1W": 2.05,
+      "1Y": 3.53,
+      "3M": -1.83,
+      "3Y": 41.04,
+      "6M": -8.49
      },
      "symbol": "^CNXENERGY"
     }
@@ -165,26 +173,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": -1.26,
-      "1M": 18.65,
-      "1W": 3.28,
-      "1Y": 5.26,
-      "3M": 6.94,
-      "3Y": 66.84,
-      "6M": 24.3
+      "1D": -1.28,
+      "1M": 18.63,
+      "1W": 3.25,
+      "1Y": 5.24,
+      "3M": 6.92,
+      "3Y": 66.81,
+      "6M": 24.27
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": -1.06,
-      "1M": 8.96,
-      "1W": 0.52,
-      "1Y": -0.59,
-      "3M": 3.71,
-      "3Y": 58.37,
-      "6M": 2.43
+      "1D": -0.97,
+      "1M": 9.06,
+      "1W": 0.61,
+      "1Y": -0.5,
+      "3M": 3.8,
+      "3Y": 58.51,
+      "6M": 2.52
      },
      "symbol": "^CNXINFRA"
     }
@@ -193,13 +201,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": -1.78,
-      "1M": 3.08,
-      "1W": 3.13,
-      "1Y": -11.32,
-      "3M": 8.7,
-      "3Y": 7.41,
-      "6M": 12.96
+      "1D": -1.66,
+      "1M": 3.21,
+      "1W": 3.26,
+      "1Y": -11.22,
+      "3M": 8.83,
+      "3Y": 7.54,
+      "6M": 13.1
      },
      "symbol": "^CNXIT"
     },
@@ -218,7 +226,7 @@
     }
    ]
   },
-  "updated": "01 Dec 2026, 11:59 AM IST"
+  "updated": "01 Dec 2026, 12:07 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -2911,6 +2919,43 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/bird-machines-ipo/4861"
    }
   },
+  "bls polymers|rhp_addendum": {
+   "alerted": false,
+   "baseline": true,
+   "company": "BLS Polymers Limited",
+   "documents": [
+    {
+     "label": "RHP addendum (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792994711898.pdf"
+    }
+   ],
+   "event": "rhp_addendum",
+   "exchange": "SEBI",
+   "filed_on": "2026-10-26",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/bls-polymers-limited-addendum-to-rhp-and-price-band_105419.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/bls-polymers-limited-addendum-to-rhp-and-price-band_105419.html"
+   }
+  },
+  "bls polymers|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "BLS Polymers Limited",
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-10-19",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/bls-polymers-limited-rhp_105327.html",
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/bls-polymers-limited-rhp_105327.html"
+   }
+  },
   "boat imagine marketing|drhp_filed": {
    "alerted": false,
    "baseline": true,
@@ -2935,6 +2980,21 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/boat-imagine-marketing-ipo/4098"
+   }
+  },
+  "bombay coated and special steels|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "BOMBAY COATED AND SPECIAL STEELS LIMITED",
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-10-21",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/bombay-coated-and-special-steels-limited-rhp_105447.html",
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/bombay-coated-and-special-steels-limited-rhp_105447.html"
    }
   },
   "bon bon ventures|drhp_filed": {
@@ -4238,6 +4298,32 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/crystal-crop-protection-ipo/4541"
    }
   },
+  "crystal crop protection|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Crystal Crop Protection Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1794549558966.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Crystal%20Crop%20Protection%20Limited_DA_p.pdf"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-11-12",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/nov-2026/crystal-crop-protection-limited-rhp_105734.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/nov-2026/crystal-crop-protection-limited-rhp_105734.html"
+   }
+  },
   "ctm technologies|drhp_filed": {
    "alerted": false,
    "baseline": true,
@@ -5388,6 +5474,32 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/encube-ethicals-ipo/4750"
    }
   },
+  "encube ethicals|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Encube Ethicals Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1796012913005.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Encube%20Ethicals%20Limited-Abridged%20Prospec_p.pdf"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-11-28",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/nov-2026/encube-ethicals-limited-rhp_103861.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/nov-2026/encube-ethicals-limited-rhp_103861.html"
+   }
+  },
   "enprocon enterprise|approval": {
    "alerted": false,
    "baseline": true,
@@ -5902,6 +6014,32 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/foodlink-fb-holdings-india-ipo/4206"
    }
   },
+  "foodlink f and b holdings india|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Foodlink F&B Holdings India Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1795156924590.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Foodlink F&B Holdings India Limited_RHP_p.pdf"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-11-19",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/nov-2026/foodlink-fandb-holdings-india-limited-rhp_105865.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/nov-2026/foodlink-fandb-holdings-india-limited-rhp_105865.html"
+   }
+  },
   "fourfront|approval": {
    "alerted": false,
    "baseline": true,
@@ -6030,6 +6168,21 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/functional-and-innovative-foods-ipo/4717"
+   }
+  },
+  "fusion cx|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Fusion CX Limited",
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-10-09",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/fusion-cx-limited-rhp_105257.html",
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/fusion-cx-limited-rhp_105257.html"
    }
   },
   "futurex management solutions|approval": {
@@ -6924,6 +7077,21 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/hcin-networks-ipo/3781"
+   }
+  },
+  "hd fire protect|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "HD Fire Protect Limited",
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-10-05",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/hd-fire-protect-limited-rhp_105058.html",
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/hd-fire-protect-limited-rhp_105058.html"
    }
   },
   "hella infra market|approval": {
@@ -8142,6 +8310,32 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/integris-medtech-ipo/4494"
    }
   },
+  "integris medtech|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Integris Medtech Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796106339237.PDF"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Integris Medtech Limited-p_p.PDF"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-11-28",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/nov-2026/integris-medtech-limited-rhp_98912.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/nov-2026/integris-medtech-limited-rhp_98912.html"
+   }
+  },
   "integrum energy infrastructure|drhp_filed": {
    "alerted": false,
    "baseline": true,
@@ -8950,6 +9144,21 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/jinsuri-electromet-ipo/3873"
+   }
+  },
+  "jio platforms|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Jio Platforms Limited",
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-10-15",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/jio-platforms-limited-rhp_105274.html",
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/jio-platforms-limited-rhp_105274.html"
    }
   },
   "jivkar seeds|approval": {
@@ -10569,6 +10778,32 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/mahanadi-coalfields-ipo/4797"
    }
   },
+  "mahanadi coalfields|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Mahanadi Coalfields Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1794811073968.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Mahanadi%20Coalfields%20Limited_DAP_p.pdf"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-11-13",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/nov-2026/mahanadi-coalfields-limited-rhp_105777.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/nov-2026/mahanadi-coalfields-limited-rhp_105777.html"
+   }
+  },
   "maharaja polyfab|approval": {
    "alerted": false,
    "baseline": true,
@@ -11002,6 +11237,32 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/matangi-rubber-ipo/4316"
+   }
+  },
+  "matangi rubber|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Matangi Rubber Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1795409658818.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Matangi%20Rubber%20Limited-prospectus_p.pdf"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-11-20",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/nov-2026/matangi-rubber-limited-rhp_105931.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/nov-2026/matangi-rubber-limited-rhp_105931.html"
    }
   },
   "max marketing|drhp_filed": {
@@ -11667,6 +11928,32 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/monomark-engineering-india-ipo/4649"
+   }
+  },
+  "monomark engineering india|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Monomark Engineering (India) Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1795410085057.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Monomark%20Engineering%20(India)%20Limited-prospectus_p.pdf"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-11-23",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/nov-2026/monomark-engineering-india-limited-rhp_105932.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/nov-2026/monomark-engineering-india-limited-rhp_105932.html"
    }
   },
   "mother agri food|approval": {
@@ -12671,6 +12958,21 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/nityanand-udyog-ipo/4243"
    }
   },
+  "nityas gems and jewellery|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Nityas Gems and Jewellery Limited",
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-09-25",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/sep-2026/nityas-gems-and-jewellery-limited-rhp_105033.html",
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/sep-2026/nityas-gems-and-jewellery-limited-rhp_105033.html"
+   }
+  },
   "nlc india renewables|drhp_filed": {
    "alerted": false,
    "baseline": true,
@@ -13597,6 +13899,21 @@
    "segment": "mainboard",
    "sources": {
     "sebi": "https://www.sebi.gov.in/filings/public-issues/oct-2026/paramotor-digital-technology-limited-udrhp-i_105258.html"
+   }
+  },
+  "paras healthcare|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Paras Healthcare Limited",
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-10-15",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/paras-healthcare-limited-rhp_105284.html",
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/paras-healthcare-limited-rhp_105284.html"
    }
   },
   "parijat industries india|approval": {
@@ -16369,6 +16686,21 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/runwal-developers-ipo/4483"
    }
   },
+  "runwal enterprises|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Runwal Enterprises Limited",
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-09-24",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/sep-2026/runwal-enterprises-limited-rhp_104683.html",
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/sep-2026/runwal-enterprises-limited-rhp_104683.html"
+   }
+  },
   "rysa infratech|drhp_filed": {
    "alerted": false,
    "baseline": true,
@@ -16772,6 +17104,21 @@
    "segment": "mainboard",
    "sources": {
     "sebi": "https://www.sebi.gov.in/filings/public-issues/nov-2026/sagar-defence-engineering-limited-udrhp-i_105801.html"
+   }
+  },
+  "sahajanand medical technologies|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Sahajanand Medical technologies Limited",
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-10-10",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/sahajanand-medical-technologies-limited-rhp_105149.html",
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/sahajanand-medical-technologies-limited-rhp_105149.html"
    }
   },
   "sahanaratnabh|drhp_filed": {
@@ -17501,6 +17848,43 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/senrysa-technologies-ipo/3759"
+   }
+  },
+  "sfc environmental technologies|rhp_addendum": {
+   "alerted": false,
+   "baseline": true,
+   "company": "SFC Environmental Technologies Ltd.",
+   "documents": [
+    {
+     "label": "RHP addendum (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1793006008189.pdf"
+    }
+   ],
+   "event": "rhp_addendum",
+   "exchange": "SEBI",
+   "filed_on": "2026-10-26",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/sfc-environmental-technologies-ltd-addendum-to-rhp_105430.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/sfc-environmental-technologies-ltd-addendum-to-rhp_105430.html"
+   }
+  },
+  "sfc environmental technologies|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "SFC Environmental Technologies Ltd.",
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-10-22",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/sfc-environmental-technologies-ltd-rhp_105380.html",
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/sfc-environmental-technologies-ltd-rhp_105380.html"
    }
   },
   "shakti infra projects|drhp_filed": {
@@ -19735,6 +20119,32 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/swara-baby-products-ipo/4722"
    }
   },
+  "swara baby products|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Swara Baby Products Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1796010336388.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Swara%20Baby%20Products%20Limited-p_p.pdf"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-11-29",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/nov-2026/swara-baby-products-limited-rhp_103317.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/nov-2026/swara-baby-products-limited-rhp_103317.html"
+   }
+  },
   "swaraj green power and fuel|approval": {
    "alerted": false,
    "baseline": true,
@@ -20428,6 +20838,47 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/tmc-transformers-india-ipo/4721"
    }
   },
+  "tmc transformers india|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "TMC TRANSFORMERS (INDIA) LIMITED",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1796015464544.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/TMC%20TRANSFORMERS%20(INDIA)%20LIMITED-p_p.pdf"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-11-30",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/nov-2026/tmc-transformers-india-limited-rhp_103902.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/nov-2026/tmc-transformers-india-limited-rhp_103902.html"
+   }
+  },
+  "tonbo imaging india|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Tonbo Imaging India Limited",
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-10-12",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/tonbo-imaging-india-limited-rhp_105141.html",
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/tonbo-imaging-india-limited-rhp_105141.html"
+   }
+  },
   "topsun energy|drhp_filed": {
    "alerted": false,
    "baseline": true,
@@ -20602,6 +21053,32 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/travelstack-tech-ipo/4535"
+   }
+  },
+  "travelstack tech|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Travelstack Tech Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1796022174989.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Travelstack%20Tech%20Limited-p_p.pdf"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-11-30",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/nov-2026/travelstack-tech-limited-rhp_103325.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/nov-2026/travelstack-tech-limited-rhp_103325.html"
    }
   },
   "trebits investment trust|drhp_filed": {
@@ -22303,6 +22780,36 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/zepto-ipo/4579"
+   }
+  },
+  "zetwerk manufacturing businesses|rhp_addendum": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Zetwerk Manufacturing Businesses Limited",
+   "event": "rhp_addendum",
+   "exchange": "SEBI",
+   "filed_on": "2026-10-19",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/zetwerk-manufacturing-businesses-limited-addendum-to-rhp_105325.html",
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/zetwerk-manufacturing-businesses-limited-addendum-to-rhp_105325.html"
+   }
+  },
+  "zetwerk manufacturing businesses|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Zetwerk Manufacturing Businesses Limited",
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-10-13",
+   "first_seen": "2026-12-01T12:07:39+05:30",
+   "message_id": null,
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/zetwerk-manufacturing-businesses-limited-rhp_105195.html",
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/oct-2026/zetwerk-manufacturing-businesses-limited-rhp_105195.html"
    }
   }
  },
