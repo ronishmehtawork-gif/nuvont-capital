@@ -173,3 +173,38 @@ def test_gemini_key_is_sent_as_a_header_and_never_printed(monkeypatch):
     assert all("AIza-SENTINEL-KEY" not in u for u, _ in s.calls)
     assert all(h.get("x-goog-api-key") == "AIza-SENTINEL-KEY" for _, h in s.calls)
     assert "AIza-SENTINEL-KEY" not in wp.render_markdown(p.rows)
+
+
+def test_nse_shape_describes_the_layout_without_headlines():
+    rows = [{"symbol": "AAA", "an_dt": "01-Dec-2026 13:45:12", "sort_date": "2026-12-01 13:45:12", "desc": "Outcome of Board Meeting",
+             "attchmntText": "SECRET HEADLINE", "attchmntFile": "https://nsearchives.nseindia.com/corporate/x.pdf"},
+            {"symbol": "BBB", "an_dt": "01-Dec-2026 09:00:00", "desc": "Outcome of Board Meeting", "attchmntFile": "http://nsearchives.nseindia.com/y.pdf"},
+            {"symbol": "AAA", "desc": "Analysts/Institutional Investor Meet/Con. Call Updates", "attchmntFile": ""}]
+    out = wp.nse_shape(rows)
+    assert "rows 3" in out and "symbols 2" in out and "no-attachment 1" in out
+    assert "'nsearchives.nseindia.com': 2" in out and "'https': 1" in out and "'http': 1" in out
+    assert "SECRET" not in out and "9-a-9 9:9:9" in out
+    assert ("Outcome of Board Meeting", 2) in __import__("ast").literal_eval(out.split("top categories ")[1])
+
+
+def test_nse_probe_asks_dated_queries_only_when_requested():
+    body = json.dumps([{"symbol": "RELIANCE", "desc": "x", "attchmntFile": "https://nsearchives.nseindia.com/a.pdf"}]).encode()
+    s = FakeSession({"nseindia.com/api/corporate-announcements": FakeResp(200, body), "nseindia.com": FakeResp(403, b"no", "text/html")})
+    p = wp.Probe(session=s, env={"PROBE_NSE": "1"}, now=NOW, sleep=lambda _s: None, session_factory=lambda: s)
+    p.nse()
+    urls = [u for u, _ in s.calls if "corporate-announcements" in u]
+    assert len(urls) == 2 and all("from_date=" in u and "to_date=" in u for u in urls)
+    assert "symbol=RELIANCE" in urls[1] and "symbol=" not in urls[0]
+    assert [r.status for r in p.rows if r.key in ("nse", "nse_symbol")] == [wp.OK, wp.OK]
+
+
+def test_screener_dom_step_dumps_snippets_and_survives_a_missing_page():
+    p = _probe(FakeSession({}))
+    p.screener_dom()
+    assert p.rows[0].status == wp.SKIPPED
+    p2 = _probe(FakeSession({}))
+    p2._reliance_html = SCREENER_HTML
+    p2.screener_dom()
+    labels = {r.target: r for r in p2.rows}
+    assert labels["announcement item 1"].status == wp.OK and "Regulation 30" in labels["announcement item 1"].detail
+    assert labels["company links"].status == wp.EMPTY

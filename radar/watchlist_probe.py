@@ -38,7 +38,7 @@ BSE_ATTACH = "https://www.bseindia.com/xml-data/corpfiling/AttachLive/"
 _SAFE_ATTACH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,150}\.(?:pdf|xml|zip|htm|html)$", re.I)
 
 NSE_HOME = "https://www.nseindia.com/"
-NSE_API = "https://www.nseindia.com/api/corporate-announcements?index=equities&symbol={sym}"
+NSE_RANGE = "https://www.nseindia.com/api/corporate-announcements?index=equities&from_date={a:%d-%m-%Y}&to_date={b:%d-%m-%Y}"
 NSE_REFERER = "https://www.nseindia.com/companies-listing/corporate-filings-announcements"
 
 SCREENER = "https://www.screener.in/company/{sym}/{suffix}"
@@ -220,6 +220,25 @@ def parse_screener(html: str) -> dict:
             "sections": [s for s in SCREENER_SECTIONS if soup.select_one("#" + s) is not None]}
 
 
+def nse_shape(rows: list) -> str:
+    """How an NSE announcements answer is laid out: size, distinct symbols, date formats (as masks), the attachment
+    link hosts and schemes, and the most common category labels. No headlines or filing text."""
+    from collections import Counter
+    syms = {r.get("symbol") for r in rows if isinstance(r, dict)}
+    hosts, schemes = Counter(), Counter()
+    for r in rows:
+        link = r.get("attchmntFile") if isinstance(r, dict) else None
+        if isinstance(link, str) and link:
+            u = urlparse(link)
+            hosts[u.hostname or "relative"] += 1
+            schemes[u.scheme or "none"] += 1
+    first = rows[0] if rows and isinstance(rows[0], dict) else {}
+    masks = {k: text_mask(str(first.get(k))) for k in ("an_dt", "sort_date", "exchdisstime", "dt") if first.get(k)}
+    cats = Counter(str(r.get("desc")) for r in rows if isinstance(r, dict) and r.get("desc")).most_common(8)
+    return (f"rows {len(rows)}; symbols {len(syms)}; date masks {masks}; attachment hosts {dict(hosts)}; schemes {dict(schemes)}; "
+            f"no-attachment {len(rows) - sum(hosts.values())}; top categories {cats}")
+
+
 def notice(title: str, lines: list[str]) -> str:
     """A GitHub Actions annotation (readable through the API without downloading the log)."""
     body = "\n".join(lines).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
@@ -230,8 +249,9 @@ def notice(title: str, lines: list[str]) -> str:
 
 class Probe:
     def __init__(self, session: requests.Session | None = None, env: dict | None = None,
-                 now: datetime | None = None, sleep=time.sleep):
-        self.s = session or requests.Session()
+                 now: datetime | None = None, sleep=time.sleep, session_factory=requests.Session):
+        self.new_session = session_factory
+        self.s = session or session_factory()
         self.s.headers.update({"User-Agent": USER_AGENT, "Accept-Language": "en-IN,en;q=0.9"})
         self.env = os.environ if env is None else env
         self.now = now or datetime.now(timezone.utc)
@@ -304,18 +324,25 @@ class Probe:
         if self.env.get("PROBE_NSE") != "1":
             self.add("NSE", "announcements API", SKIPPED, "not requested (include_nse is off)", "nse")
             return
-        s = requests.Session()
+        s = self.new_session()  # its own cookie jar, as a browser tab would have
         s.headers.update({"User-Agent": USER_AGENT, "Accept-Language": "en-IN,en;q=0.9"})
         home = self.fetch(NSE_HOME, session=s)
         self.add("NSE", "homepage (session cookie)", classify(home.http, home.http == 200), f"{home.line()}; cookies set {len(s.cookies)}", "nse_home")
         if home.http is None:
             return
-        r = self.fetch(NSE_API.format(sym="RELIANCE"), {"Referer": NSE_REFERER, "Accept": "application/json"}, session=s)
-        obj = r.obj if r.http == 200 else None
-        shape = shape_of_json(obj) if obj is not None else None
-        root = (shape["lists"].get("(root)") or next(iter(shape["lists"].values()), None)) if shape else None
-        detail = r.line() + (f"; rows {root['len']}; fields {root['fields']}" if root else "")
-        self.add("NSE", "announcements API, RELIANCE", classify(r.http, bool(root and root["len"] > 0)), detail, "nse")
+        a, b = self.today - timedelta(days=30), self.today
+        for label, url, key in (
+            ("market-wide, today", NSE_RANGE.format(a=self.today, b=self.today), "nse"),
+            ("RELIANCE, last 30 days", NSE_RANGE.format(a=a, b=b) + "&symbol=RELIANCE", "nse_symbol"),
+        ):
+            r = self.fetch(url, {"Referer": NSE_REFERER, "Accept": "application/json"}, session=s)
+            obj = r.obj if r.http == 200 else None
+            rows = obj if isinstance(obj, list) else (obj.get("data") if isinstance(obj, dict) else None)
+            detail = r.line()
+            if isinstance(rows, list) and rows:
+                detail += "; " + nse_shape(rows)
+            self.add("NSE", f"announcements API, {label}", classify(r.http, bool(rows)), detail, key)
+            self.sleep(2)
 
     # Screener ----------------------------------------------------------------------------------------------------
     def _sme(self) -> tuple[str, str]:
@@ -338,6 +365,8 @@ class Probe:
             if i:
                 self.sleep(4)  # the polite pace the daily job would keep
             r = self.fetch(SCREENER.format(sym=sym, suffix=suffix))
+            if i == 0 and r.http == 200:
+                self._reliance_html = r.text
             info = parse_screener(r.text if r.http == 200 else "")
             want = {k: info["ratios"].get(k, "-") for k in SCREENER_WANT}
             detail = (f"{r.line()}; {len(info['ratios'])} top ratios; {want}; sections {info['sections'] or '-'}; "
@@ -428,8 +457,35 @@ class Probe:
                     pass
             self.add("Gemini", f"generateContent, {label}", classify(code, True), f"HTTP {code}, {secs:.1f}s{err}", f"gemini:{label}")
 
+    def screener_dom(self):
+        """Raw markup of the few Screener elements the Stage 2 parser depends on (public page, truncated)."""
+        html = getattr(self, "_reliance_html", "")
+        if not html:
+            self.add("ScreenerDOM", "RELIANCE markup", SKIPPED, "no Screener page was fetched", "screener_dom")
+            return
+        soup = BeautifulSoup(html, "html.parser")
+        def snip(el, n):
+            return _clean(str(el))[:n] if el is not None else "(missing)"
+        ratios = soup.select("#top-ratios li")
+        lis = []
+        for h in soup.select("#documents h3"):
+            if "announcement" in h.get_text().lower():
+                ul = h.find_next("ul")
+                lis = ul.select("li") if ul else []
+        picks = (
+            ("company links", snip(soup.select_one(".company-links"), 700)),
+            ("header h1", snip(soup.select_one("h1"), 200)),
+            ("title attributes", " || ".join(snip(e, 220) for e in soup.select("a[title]")[:6])),
+            ("High / Low ratio", snip(next((li for li in ratios if "High" in li.get_text()), None), 320)),
+            ("Current Price ratio", snip(next((li for li in ratios if "Current" in li.get_text()), None), 320)),
+            ("announcement item 1", snip(lis[0] if lis else None, 800)),
+            ("announcement item 2", snip(lis[1] if len(lis) > 1 else None, 800)),
+        )
+        for label, text in picks:
+            self.add("ScreenerDOM", label, OK if text != "(missing)" else EMPTY, text.replace("|", "/"), "screener_dom")
+
     def run(self) -> list[Row]:
-        for step in (self.bse, self.nse, self.screener, self.rss, self.prices, self.gemini):
+        for step in (self.bse, self.nse, self.screener, self.screener_dom, self.rss, self.prices, self.gemini):
             try:
                 step()
             except Exception as e:  # a probe must report, not crash: the class name is enough to debug from
