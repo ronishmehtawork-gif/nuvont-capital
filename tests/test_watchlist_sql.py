@@ -1,0 +1,346 @@
+"""The Team Watchlist schema (sql/watchlist_schema.sql).
+
+Two layers. The static tests read the SQL text and run everywhere. The live tests start a throwaway Postgres (if the
+machine has one installed: GitHub's Ubuntu runners do), mimic the few Supabase pieces the schema leans on (the roles,
+auth.users, auth.uid() and Supabase's default table privileges), apply the schema, and then try to break it as each
+kind of user. They are skipped, not failed, on a machine without Postgres."""
+from __future__ import annotations
+
+import glob
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import uuid
+from pathlib import Path
+
+import pytest
+
+SQL_PATH = Path(__file__).resolve().parent.parent / "sql" / "watchlist_schema.sql"
+SQL = SQL_PATH.read_text(encoding="utf-8")
+TABLES = ["profiles", "stocks", "watchlist_items", "announcements", "news_items", "stock_briefs"]
+
+
+def _code(text: str) -> str:
+    """The SQL with comments removed, lower-cased and whitespace collapsed, so patterns stay simple."""
+    text = re.sub(r"--[^\n]*", "", text)
+    return re.sub(r"\s+", " ", text).lower()
+
+
+CODE = _code(SQL)
+
+
+# ---------------------------------------------------------------------------------------------------- static ----
+
+def test_every_table_has_row_level_security():
+    for t in TABLES:
+        assert f"alter table public.{t} enable row level security" in CODE, t
+        assert f"create table if not exists public.{t} " in CODE, t
+
+
+def test_browser_roles_start_from_nothing_and_get_back_only_what_the_page_needs():
+    assert "revoke all on public.profiles, public.stocks, public.watchlist_items, public.announcements, public.news_items, public.stock_briefs from anon, authenticated" in CODE
+    assert not re.search(r"grant [^;]* to [^;]*\banon\b", CODE.replace("revoke", "")), "nothing is granted to anon"
+    # the personal-list columns, exactly as approved: group_name is writable, user_id and list_scope-after-insert are not
+    assert "grant insert (ticker, list_scope, group_name, notes) on public.watchlist_items to authenticated" in CODE
+    assert "grant update (group_name, notes) on public.watchlist_items to authenticated" in CODE
+    assert "grant update (display_name) on public.profiles to authenticated" in CODE
+    assert "is_admin) on" not in CODE and "update on public.profiles to authenticated" not in CODE
+
+
+def test_shared_tables_are_never_writable_by_a_member():
+    for t in ("stocks", "announcements", "news_items", "stock_briefs"):
+        assert not re.search(rf"grant [^;]*(insert|update|delete)[^;]* on [^;]*public\.{t}\b[^;]* to authenticated", CODE), t
+        assert not re.search(rf"create policy \w+ on public\.{t} for (insert|update|delete|all)", CODE), t
+
+
+def test_group_name_and_the_explicit_with_check():
+    assert "group_name text not null default 'core' check (char_length(group_name) between 1 and 40)" in CODE
+    wl_edit = re.search(r"create policy wl_edit on public\.watchlist_items for update to authenticated using \((.*?)\) with check \((.*?)\); drop policy", CODE)
+    assert wl_edit, "wl_edit needs both USING and an explicit WITH CHECK"
+    assert wl_edit.group(1) == wl_edit.group(2), "the check matches the using clause"
+
+
+def test_security_definer_functions_pin_their_search_path():
+    funcs = re.findall(r"create or replace function public\.(\w+)\(.*?\$\$;", CODE)
+    assert set(funcs) == {"handle_new_user", "is_admin", "watchlist_cap", "add_bse_stock"}
+    for body in re.findall(r"create or replace function .*?\$\$;", CODE):
+        assert "security definer" in body and "set search_path = ''" in body
+    assert "revoke all on function public.add_bse_stock(text, text) from public, anon" in CODE
+    assert "revoke all on function public.is_admin() from public, anon" in CODE
+
+
+def test_pdf_links_are_https_and_exchange_hosts_only():
+    assert "pdf_url ~ '^https://" in CODE and "bseindia\\.com|nseindia\\.com" in CODE
+    assert "http://" not in CODE.split("pdf_url")[1].split("published_at")[0]
+
+
+def test_idempotent_by_construction():
+    for stmt in re.findall(r"create table (?:if not exists )?public\.\w+", CODE):
+        assert "if not exists" in stmt, stmt
+    for stmt in re.findall(r"create (?:unique )?index (?:if not exists )?\w+", CODE):
+        assert "if not exists" in stmt, stmt
+    for pol in re.findall(r"create policy (\w+) on (public\.\w+)", CODE):
+        assert f"drop policy if exists {pol[0]} on {pol[1]};" in CODE, pol
+    for trg in re.findall(r"create trigger (\w+)", CODE):
+        assert f"drop trigger if exists {trg} on" in CODE, trg
+
+
+def test_no_secret_or_key_in_the_schema():
+    assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}|eyJ[A-Za-z0-9_-]{10,}", SQL), "a real-looking key is in the schema"
+
+
+# ------------------------------------------------------------------------------------------------------ live ----
+
+def _pg_bin() -> str | None:
+    found = sorted(glob.glob("/usr/lib/postgresql/*/bin/initdb"), reverse=True)
+    if found:
+        return os.path.dirname(found[0])
+    which = shutil.which("initdb")
+    return os.path.dirname(which) if which else None
+
+
+PG_BIN = _pg_bin()
+PSQL = shutil.which("psql")
+ROOT = hasattr(os, "geteuid") and os.geteuid() == 0
+live = pytest.mark.skipif(not (PG_BIN and PSQL), reason="no local PostgreSQL to test against")
+
+SHIM = """
+create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+create schema auth;
+create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}'::jsonb);
+create function auth.uid() returns uuid language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''),
+                  (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'))::uuid $$;
+grant usage on schema auth to anon, authenticated, service_role;
+grant execute on function auth.uid() to anon, authenticated, service_role;
+grant usage on schema public to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+"""
+
+
+class Db:
+    def __init__(self, sock: str):
+        self.sock = sock
+
+    def run(self, script: str, role: str | None = None, uid: str | None = None) -> subprocess.CompletedProcess:
+        pre = ""
+        if role:
+            pre += f"set role {role};\n"
+        if uid:
+            pre += f"set request.jwt.claim.sub = '{uid}';\n"
+        cmd = [PSQL, "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-h", self.sock, "-U", "postgres", "-d", "postgres", "-c", pre + script]
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+
+    def ok(self, script: str, role=None, uid=None) -> str:
+        r = self.run(script, role, uid)
+        assert r.returncode == 0, r.stderr
+        return r.stdout.strip()
+
+    def fails(self, script: str, role=None, uid=None, why: str = "") -> str:
+        r = self.run(script, role, uid)
+        assert r.returncode != 0, f"expected a failure, got: {r.stdout!r}"
+        if why:
+            assert why in r.stderr.lower(), r.stderr
+        return r.stderr
+
+    def count(self, table_where: str, role=None, uid=None) -> int:
+        return int(self.ok(f"select count(*) from {table_where};", role, uid).splitlines()[-1])
+
+
+@pytest.fixture(scope="module")
+def db():
+    if not (PG_BIN and PSQL):
+        pytest.skip("no local PostgreSQL")
+    base = tempfile.mkdtemp(prefix="pgt.", dir="/tmp")
+    prefix = ["runuser", "-u", "postgres", "--"] if ROOT else []
+    if ROOT:
+        shutil.chown(base, "postgres", "postgres")
+    try:
+        subprocess.run(prefix + [f"{PG_BIN}/initdb", "-D", f"{base}/data", "-A", "trust", "-U", "postgres", "--no-sync", "-E", "UTF8"],
+                       check=True, capture_output=True, timeout=120)
+        subprocess.run(prefix + [f"{PG_BIN}/pg_ctl", "-D", f"{base}/data", "-o",
+                                 f"-k {base} -c listen_addresses='' -c fsync=off -c max_connections=20", "-w", "-l", f"{base}/log", "start"],
+                       check=True, capture_output=True, timeout=120)
+    except (subprocess.CalledProcessError, OSError) as e:  # pragma: no cover - environment dependent
+        shutil.rmtree(base, ignore_errors=True)
+        pytest.skip(f"could not start a local PostgreSQL: {type(e).__name__}")
+    d = Db(base)
+    try:
+        d.ok(SHIM)
+        d.ok(SQL)
+        yield d
+    finally:
+        subprocess.run(prefix + [f"{PG_BIN}/pg_ctl", "-D", f"{base}/data", "-m", "immediate", "stop"], capture_output=True, timeout=60)
+        shutil.rmtree(base, ignore_errors=True)
+
+
+@pytest.fixture(scope="module")
+def world(db):
+    """Three members (one an admin), a handful of stocks and one filing."""
+    ids = {n: str(uuid.uuid4()) for n in ("amy", "ben", "root")}
+    for n, i in ids.items():
+        db.ok(f"insert into auth.users (id, email) values ('{i}', '{n}@desk.example');")
+    db.ok(f"update public.profiles set is_admin = true where id = '{ids['root']}';")
+    rows = ",".join(f"('S{k:02d}','NSE','Stock {k}')" for k in range(1, 64))
+    db.ok(f"insert into public.stocks (ticker, exchange, name) values {rows}, ('RELIANCE','NSE','Reliance Industries Limited');")
+    return ids
+
+
+@live
+def test_schema_applies_twice(db):
+    db.ok(SQL)
+
+
+@live
+def test_a_profile_appears_for_each_new_user_and_only_an_admin_is_admin(db, world):
+    assert db.ok("select display_name from public.profiles where id = '%s';" % world["amy"]) == "amy"
+    assert db.ok("select public.is_admin();", "authenticated", world["root"]) == "t"
+    assert db.ok("select public.is_admin();", "authenticated", world["amy"]) == "f"
+    db.fails("select public.is_admin();", "anon", why="permission denied")
+
+
+@live
+def test_a_member_cannot_make_themselves_admin(db, world):
+    db.fails(f"update public.profiles set is_admin = true where id = '{world['amy']}';", "authenticated", world["amy"], why="permission denied")
+    db.ok(f"update public.profiles set display_name = 'Amy A' where id = '{world['amy']}';", "authenticated", world["amy"])
+    db.ok(f"update public.profiles set display_name = 'Hacked' where id = '{world['ben']}';", "authenticated", world["amy"])
+    assert db.ok(f"select display_name from public.profiles where id = '{world['ben']}';") == "ben", "another member's profile is untouched"
+
+
+@live
+def test_members_see_their_own_rows_and_the_desk_list_only(db, world):
+    db.ok("insert into public.watchlist_items (ticker, group_name, notes) values ('S01', 'Banks', 'amy note');", "authenticated", world["amy"])
+    db.ok("insert into public.watchlist_items (ticker) values ('S02');", "authenticated", world["ben"])
+    db.ok("insert into public.watchlist_items (ticker, list_scope) values ('S03', 'desk');", "authenticated", world["root"])
+    amy = db.ok("select ticker from public.watchlist_items order by ticker;", "authenticated", world["amy"]).split()
+    ben = db.ok("select ticker from public.watchlist_items order by ticker;", "authenticated", world["ben"]).split()
+    assert amy == ["S01", "S03"] and ben == ["S02", "S03"]
+    db.fails("select count(*) from public.watchlist_items;", "anon", why="permission denied")
+
+
+@live
+def test_a_member_cannot_write_someone_elses_list_or_the_desk_list(db, world):
+    db.fails(f"insert into public.watchlist_items (user_id, ticker) values ('{world['ben']}', 'S10');", "authenticated", world["amy"], why="permission denied")
+    db.fails("insert into public.watchlist_items (ticker, list_scope) values ('S11', 'desk');", "authenticated", world["amy"], why="row-level security")
+    # amy cannot touch ben's row or the desk row: the statements run, but match nothing
+    assert db.ok("update public.watchlist_items set notes = 'x' where ticker = 'S02' returning 1;", "authenticated", world["amy"]) == ""
+    assert db.ok("delete from public.watchlist_items where ticker = 'S02' returning 1;", "authenticated", world["amy"]) == ""
+    assert db.ok("update public.watchlist_items set notes = 'x' where ticker = 'S03' returning 1;", "authenticated", world["amy"]) == ""
+    assert db.ok("delete from public.watchlist_items where ticker = 'S03' returning 1;", "authenticated", world["amy"]) == ""
+    assert db.count("public.watchlist_items where ticker in ('S02','S03')") == 2
+
+
+@live
+def test_only_group_name_and_notes_can_be_edited(db, world):
+    db.ok("update public.watchlist_items set group_name = 'Banks & NBFC', notes = 'new' where ticker = 'S01';", "authenticated", world["amy"])
+    for col, val in (("ticker", "'S09'"), ("list_scope", "'desk'"), ("added_at", "now()"), ("user_id", f"'{world['ben']}'")):
+        db.fails(f"update public.watchlist_items set {col} = {val} where ticker = 'S01';", "authenticated", world["amy"], why="permission denied")
+
+
+@live
+def test_the_admin_manages_the_desk_list_and_members_cannot(db, world):
+    db.ok("update public.watchlist_items set notes = 'desk view' where ticker = 'S03' and list_scope = 'desk';", "authenticated", world["root"])
+    assert db.ok("select notes from public.watchlist_items where ticker = 'S03';", "authenticated", world["amy"]) == "desk view"
+    db.fails("insert into public.watchlist_items (ticker, list_scope) values ('S03', 'desk');", "authenticated", world["root"], why="duplicate")
+    db.ok("delete from public.watchlist_items where ticker = 'S03' and list_scope = 'desk';", "authenticated", world["root"])
+    db.ok("insert into public.watchlist_items (ticker, list_scope) values ('S03', 'desk');", "authenticated", world["root"])
+
+
+@live
+def test_list_rules(db, world):
+    db.fails("insert into public.watchlist_items (ticker) values ('S01');", "authenticated", world["amy"], why="duplicate")
+    assert db.ok("select group_name from public.watchlist_items where ticker = 'S02';", "authenticated", world["ben"]) == "Core"
+    db.fails("insert into public.watchlist_items (ticker, group_name) values ('S20', '');", "authenticated", world["amy"], why="check")
+    db.fails(f"insert into public.watchlist_items (ticker, group_name) values ('S20', '{'x' * 41}');", "authenticated", world["amy"], why="check")
+    db.fails(f"insert into public.watchlist_items (ticker, notes) values ('S20', '{'n' * 281}');", "authenticated", world["amy"], why="check")
+    db.fails("insert into public.watchlist_items (ticker) values ('NOSUCH');", "authenticated", world["amy"], why="foreign key")
+
+
+@live
+def test_a_personal_list_is_capped_at_sixty(db, world):
+    for k in range(4, 64):  # amy already holds S01; adding S04..S63 makes 61 attempts in total
+        r = db.run(f"insert into public.watchlist_items (ticker) values ('S{k:02d}');", "authenticated", world["amy"])
+        if r.returncode != 0:
+            assert "at most 60" in r.stderr and k == 63, (k, r.stderr)
+            break
+    assert db.count("public.watchlist_items where user_id = '%s'" % world["amy"]) == 60
+
+
+@live
+def test_shared_tables_are_read_only_for_members_and_invisible_to_anon(db, world):
+    for t in ("stocks", "announcements", "news_items", "stock_briefs"):
+        db.fails(f"select count(*) from public.{t};", "anon", why="permission denied")
+        db.ok(f"select count(*) from public.{t};", "authenticated", world["amy"])
+    db.fails("insert into public.stocks (ticker, name) values ('EVIL', 'Evil');", "authenticated", world["amy"], why="permission denied")
+    db.fails("update public.stocks set ltp = 1 where ticker = 'S01';", "authenticated", world["amy"], why="permission denied")
+    db.fails("delete from public.stocks where ticker = 'S01';", "authenticated", world["amy"], why="permission denied")
+    db.fails("insert into public.announcements (ticker, source, source_hash, title, published_at) values ('S01','nse','%s','x',now());" % ("a" * 64),
+             "authenticated", world["amy"], why="permission denied")
+
+
+H = lambda c: c * 64  # noqa: E731
+
+
+@live
+@pytest.mark.parametrize("url,good", [
+    ("https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=abc.pdf", True),
+    ("https://nsearchives.nseindia.com/corporate/x.pdf", True),
+    ("https://nsearchives.nseindia.in/corporate/x.pdf", True),
+    ("https://bseindia.com", True),
+    ("http://www.bseindia.com/x.pdf", False),
+    ("https://evilbseindia.com/x.pdf", False),
+    ("https://www.bseindia.com.evil.com/x.pdf", False),
+    ("https://www.bseindia.com@evil.com/x.pdf", False),
+    ("https://evil.com/www.bseindia.com/x.pdf", False),
+    ("javascript:alert(1)", False),
+    ("https://www.bseindia.com/x y.pdf", False),
+    ("https://WWW.BSEINDIA.COM/x.pdf", False),
+])
+def test_pdf_url_check(db, world, url, good):
+    stmt = f"insert into public.announcements (ticker, source, source_hash, title, pdf_url, published_at) values ('RELIANCE','nse','{uuid.uuid4().hex * 2}','t','{url}',now());"
+    if good:
+        db.ok(stmt, "service_role")
+    else:
+        db.fails(stmt, "service_role", why="check")
+
+
+@live
+def test_the_workers_write_dedupe_and_cascade(db, world):
+    s = "insert into public.announcements (ticker, source, source_hash, title, published_at) values ('RELIANCE','bse','%s','Board meeting',now());" % H("c")
+    db.ok(s, "service_role")
+    db.fails(s, "service_role", why="duplicate")
+    db.ok("insert into public.news_items (ticker, source_hash, title, url, published_at) values ('RELIANCE','%s','Headline','https://example.com/a',now());" % H("d"), "service_role")
+    db.fails("insert into public.news_items (ticker, source_hash, title, url, published_at) values ('RELIANCE','%s','H','ftp://example.com/a',now());" % H("e"), "service_role", why="check")
+    db.ok("insert into public.stock_briefs (ticker, brief_date, catalyst_tag, input_hash, model) values ('RELIANCE', current_date, 'Earnings', '%s', 'm');" % ("f" * 16), "service_role")
+    db.fails("insert into public.stock_briefs (ticker, brief_date, catalyst_tag, input_hash, model) values ('RELIANCE', current_date + 1, 'Bullish', '%s', 'm');" % ("f" * 16), "service_role", why="check")
+    assert db.count("public.announcements where source_hash = '%s'" % H("c"), "authenticated", world["amy"]) == 1
+    db.ok("insert into public.stocks (ticker, name) values ('GONE','Gone Ltd'); insert into public.news_items (ticker, source_hash, title, url, published_at) values ('GONE','%s','h','https://x.example/',now()); delete from public.stocks where ticker = 'GONE';" % H("9"), "service_role")
+    assert db.count("public.news_items where ticker = 'GONE'") == 0
+
+
+@live
+def test_add_bse_stock(db, world):
+    assert db.ok("select public.add_bse_stock(' 500325 ', 'Reliance  Industries');", "authenticated", world["amy"]) == "500325"
+    assert db.ok("select segment || exchange || screener_url from public.stocks where ticker = '500325';") == "BBSEhttps://www.screener.in/company/500325/"
+    assert db.ok("select public.add_bse_stock('500325', 'Again');", "authenticated", world["ben"]) == "500325"
+    assert db.ok("select name from public.stocks where ticker = '500325';") == "Reliance Industries", "a second add does not overwrite"
+    for code in ("5003", "ABCDEF", "5003251", "50032 5", ""):
+        db.fails(f"select public.add_bse_stock('{code}', 'Name Ltd');", "authenticated", world["amy"], why="six digits")
+    db.fails("select public.add_bse_stock('500326', 'x');", "authenticated", world["amy"], why="company name")
+    db.fails("select public.add_bse_stock('500326', 'Name Ltd');", "anon", why="permission denied")
+    db.ok("insert into public.watchlist_items (ticker) values ('500325');", "authenticated", world["ben"])
+    # the table's own rule: a six-digit ticker is BSE-only, and a BSE ticker is six digits
+    db.fails("insert into public.stocks (ticker, name, exchange, segment) values ('ABC123', 'x', 'BSE', 'B');", "service_role", why="check")
+    db.fails("insert into public.stocks (ticker, name) values ('123456', 'x');", "service_role", why="check")
+
+
+@live
+def test_deleting_a_user_removes_their_list(db):
+    uid = str(uuid.uuid4())
+    db.ok(f"insert into auth.users (id, email) values ('{uid}', 'tmp@desk.example'); insert into public.watchlist_items (user_id, ticker) values ('{uid}', 'S50');")
+    db.ok(f"delete from auth.users where id = '{uid}';")
+    assert db.count(f"public.watchlist_items where user_id = '{uid}'") == 0
+    assert db.count(f"public.profiles where id = '{uid}'") == 0
