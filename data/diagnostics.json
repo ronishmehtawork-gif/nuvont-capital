@@ -17,7 +17,8 @@
       "A": 849,
       "M": 118,
       "S": 110
-    }
+    },
+    "skipped": true
   },
   "flows": {
     "asof": "2026-11-30",
@@ -27,19 +28,19 @@
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
+    "detail_fetched": 1,
     "detail_skipped": 0,
     "note": "saved",
     "ok": true,
-    "rows": 12,
-    "shown": 12,
-    "with_allotment": 12,
-    "with_bankers": 12,
-    "with_gmp": 12,
-    "with_listing": 12,
-    "with_lot": 11,
-    "with_sector": 12,
-    "with_size": 12
+    "rows": 13,
+    "shown": 13,
+    "with_allotment": 13,
+    "with_bankers": 13,
+    "with_gmp": 13,
+    "with_listing": 13,
+    "with_lot": 12,
+    "with_sector": 13,
+    "with_size": 13
   },
   "listings": {
     "awaiting_price": [],
@@ -80,8 +81,8 @@
     ],
     "live": true,
     "missing_prev_examples": [
-      "AIAENG: no bar on 2026-11-30, last bars 2026-11-26, 2026-11-27, 2026-12-01",
       "ACC: no bar on 2026-11-30, last bars 2026-11-26, 2026-11-27, 2026-12-01",
+      "AIAENG: no bar on 2026-11-30, last bars 2026-11-26, 2026-11-27, 2026-12-01",
       "AADHARHFC: no bar on 2026-11-30, last bars 2026-11-26, 2026-11-27, 2026-12-01",
       "AAVAS: no bar on 2026-11-30, last bars 2026-11-26, 2026-11-27, 2026-12-01"
     ],
