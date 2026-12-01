@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RWmr8mRBXHSnOSjk4vwP/rlxeBvufhwGHsKu6HLr1Xc='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3YrcM47sCwbXtOaSKdEhgi9/1yLayXJQndtGGPjqf+I='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="color-scheme" content="light">
@@ -612,7 +612,7 @@ async function addStock(ticker, group, scope) {
   if (myItems(scope).length >= CAP[scope]) { toast("This list is full (" + CAP[scope] + " stocks). Remove one first.", true); return false; }
   busy(true);
   try {
-    const rows = await call("POST", "/rest/v1/watchlist_items", { body: { user_id: S.uid, ticker, list_scope: scope, group_name: cleanGroup(group) || CORE }, prefer: "return=representation" });
+    const rows = await call("POST", "/rest/v1/watchlist_items", { body: { ticker, list_scope: scope, group_name: cleanGroup(group) || CORE }, prefer: "return=representation" });
     if (rows && rows[0]) S.items.push(rows[0]);
     await loadMarket();
     toast(ticker + " added.");
