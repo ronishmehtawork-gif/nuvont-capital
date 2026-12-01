@@ -106,6 +106,22 @@ def parse_full_date(text: str) -> str:
     return ""
 
 
+def parse_short_date(text: str, today: date) -> str:
+    """'01 Dec, 11:00' (no year) -> '2026-12-01'. The year is the one that puts the date closest to today."""
+    md = _month_day(text)
+    if not md:
+        return ""
+    try:
+        d = date(today.year, *md)
+        if (d - today).days > 240:
+            d = date(today.year - 1, *md)
+        elif (today - d).days > 240:
+            d = date(today.year + 1, *md)
+    except ValueError:
+        return ""
+    return d.isoformat()
+
+
 def to_crore(amount: float, unit: str) -> float | None:
     """Convert to crores (project rule: lakhs, thousands, millions and billions all end up in crores)."""
     u = (unit or "").strip().lower().rstrip(".")
@@ -149,8 +165,52 @@ def _columns(headers: list[str]) -> dict[str, int]:
     return cols
 
 
+def _safe_link(url: str) -> str:
+    host = urlparse(url).hostname or ""
+    return url if url.startswith("https://") and (host == "ipowatch.in" or host.endswith(".ipowatch.in")) else ""
+
+
+def _flight_rows(html: str, today: date, base: str) -> list[dict]:
+    """The page is a Next.js app. The table in its HTML is only the first page of ten rows; the rows of every page
+    (the ones shown after pressing '2') travel in the page's script data. Same fields as the table, so an issue
+    on page 2 gets the same card, GMP included. Anything that does not read cleanly is skipped, never guessed."""
+    parts = []
+    for raw in re.findall(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)', html):
+        try:
+            parts.append(json.loads('"' + raw + '"'))
+        except ValueError:
+            continue
+    out, seen = [], set()
+    for m in re.finditer(r'\{[^{}]*"ipoName"[^{}]*\}', "".join(parts)):
+        try:
+            rec = json.loads(m.group(0))
+        except ValueError:
+            continue
+        name = _clean(str(rec.get("ipoName") or ""))
+        if not name or name.lower() in seen:
+            continue
+        seen.add(name.lower())
+        slug = str(rec.get("ipo_slug") or "")
+        link = _safe_link(urljoin(base, f"/{slug}/")) if re.fullmatch(r"[a-z0-9][a-z0-9-]*", slug) else ""
+        low, high = parse_band(str(rec.get("priceBand") or ""))
+        seg, exchange = TYPES.get(_clean(str(rec.get("Type") or "")).lower(), ("", ""))
+        opens, closes = parse_date_range(str(rec.get("IPODate") or ""), today)
+        status = _clean(str(rec.get("Status") or "")).lower()
+        status = "closed" if status.startswith("clos") else status
+        gmp_text = str(rec.get("ipoGmp") or "")
+        out.append({
+            "n": name, "u": link, "sg": seg or "U", "x": exchange,
+            "st": status if status in ("open", "upcoming", "closed") else "",
+            "o": opens, "c": closes, "lo": low, "hi": high,
+            "gmp": parse_money(gmp_text) if re.search(r"\d", gmp_text) else None,
+            "up": parse_full_date(str(rec.get("LastUpdated") or "")) or parse_short_date(str(rec.get("LastUpdated") or ""), today),
+        })
+    return out
+
+
 def parse_table(html: str, today: date, base: str = URL) -> list[dict]:
-    """One dict per IPO row. Raises IpoError when no table with the expected headings is on the page."""
+    """One dict per IPO row, from the table and from the rows the table does not show (later pages). Raises IpoError
+    when neither is on the page."""
     soup = BeautifulSoup(html, "html.parser")
     items: list[dict] = []
     found_table = False
@@ -172,9 +232,7 @@ def parse_table(html: str, today: date, base: str = URL) -> list[dict]:
             link = ""
             anchor = cells[cols["name"]].find("a", href=True)
             if anchor:
-                url = urljoin(base, anchor["href"])
-                host = urlparse(url).hostname or ""
-                link = url if url.startswith("https://") and (host == "ipowatch.in" or host.endswith(".ipowatch.in")) else ""
+                link = _safe_link(urljoin(base, anchor["href"]))
             if not name:
                 continue
             low, high = parse_band(get("band"))
@@ -190,9 +248,11 @@ def parse_table(html: str, today: date, base: str = URL) -> list[dict]:
                 "up": parse_full_date(get("updated")),
             }
             items.append(item)
-    if not found_table:
+    known = {i["n"].lower() for i in items}
+    extra = [r for r in _flight_rows(html, today, base) if r["n"].lower() not in known]
+    if not found_table and not extra:
         raise IpoError("no table with IPO name, GMP and status columns was found")
-    return items
+    return items + extra
 
 
 def derive(item: dict) -> dict:

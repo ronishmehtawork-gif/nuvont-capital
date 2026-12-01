@@ -1,4 +1,5 @@
 """IPO pipeline: reading the GMP table, the derived numbers, and keeping the last good data on a bad fetch."""
+import json
 from datetime import date, datetime
 
 import pytest
@@ -201,3 +202,67 @@ def test_job_keeps_last_good_data_when_the_site_fails_or_changes(tmp_path):
 def test_first_run_with_a_bad_site_has_nothing_to_show(tmp_path):
     payload, info = w.refresh(FakeSite(ok=False), str(tmp_path / "ipos.json"), NOW)
     assert payload is None and not info["ok"] and w.load(str(tmp_path / "ipos.json")) is None
+
+
+# ------------------------------------------------------------------ rows on later pages of the table
+
+def _flight(records, split=0):
+    """The way the live page carries its rows: a JSON string inside self.__next_f.push([1, "..."]), possibly cut in two."""
+    text = "22:T41c," + json.dumps(records, ensure_ascii=False)
+    chunks = [text[:split], text[split:]] if split else [text]
+    return "".join(f"<script>self.__next_f.push([1,{json.dumps(c, ensure_ascii=False)}])</script>" for c in chunks)
+
+
+def rec(name, slug, gmp, band, dates, typ, status, updated="01 Dec, 11:00"):
+    return {"id": 1, "ipoName": name, "ipo_slug": slug, "ipoGmp": gmp, "trendIcon": "up", "trendColor": "#28A745",
+            "priceBand": band, "estListing": "₹523 (10.57%)", "IPODate": dates, "Type": typ, "Status": status, "LastUpdated": updated}
+
+
+NOW1 = datetime(2026, 12, 1, 12, 30, tzinfo=IST)
+TODAY1 = date(2026, 12, 1)
+PAGE1 = "<html><body><table>" + HEAD + "".join([
+    row("Tmc Transformers", "+₹85", "₹611 - ₹642", "4 Dec - 8 Dec", "Mainboard", "Upcoming", "1 Dec 2026",
+        href="/tmc-transformers-ipo-details/"),
+    row("A J Packaging", "+₹26", "₹175 - ₹180", "1 Dec - 3 Dec", "NSE Emerge", "Open", "1 Dec 2026", href="/aj-packaging-ipo-details/"),
+]) + "</table>"
+PAGE2_ROWS = [
+    rec("Tmc Transformers", "tmc-transformers-ipo-details", "₹999", "₹1 - ₹2", "4 Dec - 8 Dec", "Mainboard", "Upcoming"),
+    rec("Integris Medtech", "integris-medtech-ipo-details", "₹50", "₹450 - ₹473", "04 Dec - 08 Dec", "Mainboard", "Upcoming"),
+    rec("Shreyas Fabtech", "shreyas-fabtech-ipo-details", "₹0", "₹66 - ₹70", "7 Dec - 9 Dec", "NSE Emerge", "Upcoming"),
+    rec("Odd Slug Co", "../evil", "₹4", "₹10 - ₹12", "5 Dec - 9 Dec", "BSE SME", "Upcoming"),
+    rec("No Quote Co", "no-quote-ipo-details", "—", "₹10 - ₹12", "5 Dec - 9 Dec", "BSE SME", "Upcoming"),
+]
+
+
+def test_issues_on_later_pages_of_the_table_are_read_too():
+    items = w.parse_table(PAGE1 + _flight(PAGE2_ROWS, split=300) + "</body></html>", TODAY1)
+    by = {i["n"]: i for i in items}
+    assert [i["n"] for i in items] == ["Tmc Transformers", "A J Packaging", "Integris Medtech", "Shreyas Fabtech", "Odd Slug Co", "No Quote Co"]
+    assert by["Integris Medtech"] == {"n": "Integris Medtech", "u": "https://ipowatch.in/integris-medtech-ipo-details/", "sg": "M", "x": "",
+                                      "st": "upcoming", "o": "2026-12-04", "c": "2026-12-08", "lo": 450.0, "hi": 473.0, "gmp": 50.0,
+                                      "up": "2026-12-01"}
+    assert by["Shreyas Fabtech"]["gmp"] == 0.0 and by["Shreyas Fabtech"]["x"] == "NSE Emerge" and by["Shreyas Fabtech"]["sg"] == "S"
+    assert by["Tmc Transformers"]["gmp"] == 85.0 and by["Tmc Transformers"]["hi"] == 642.0   # the table row wins; no duplicate
+    assert by["Odd Slug Co"]["u"] == ""                                                        # a link that is not a clean slug is dropped
+    assert by["No Quote Co"]["gmp"] is None                                                    # no published GMP stays empty, never a zero
+
+
+def test_unreadable_script_data_changes_nothing():
+    broken = '<script>self.__next_f.push([1,"{\\"ipoName\\":\\"Half Co"])</script><script>self.__next_f.push([1,"oops \\u00zz"])</script>'
+    assert [i["n"] for i in w.parse_table(PAGE1 + broken, TODAY1)] == ["Tmc Transformers", "A J Packaging"]
+
+
+def test_short_dates_without_a_year_land_in_the_right_year():
+    assert w.parse_short_date("01 Dec, 11:00", date(2026, 12, 1)) == "2026-12-01"
+    assert w.parse_short_date("30 Dec, 10:00", date(2027, 1, 2)) == "2026-12-30"
+    assert w.parse_short_date("2 Jan, 09:00", date(2026, 12, 29)) == "2027-01-02"
+    assert w.parse_short_date("soon", TODAY1) == ""
+
+
+def test_job_shows_cards_for_every_page(tmp_path):
+    page = PAGE1 + _flight(PAGE2_ROWS) + "</body></html>"
+    payload, info = w.refresh(FakeSite(table=page), str(tmp_path / "ipos.json"), NOW1)
+    names = [i["n"] for i in payload["items"]]
+    assert info["ok"] and info["rows"] == 6 and "Integris Medtech" in names and "Shreyas Fabtech" in names
+    integris = next(i for i in payload["items"] if i["n"] == "Integris Medtech")
+    assert integris["gmp"] == 50.0 and integris["pct"] == 10.57 and integris["est"] == 523.0
