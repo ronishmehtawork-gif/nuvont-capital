@@ -71,8 +71,39 @@ def market_due(now: datetime, saved: dict | None) -> bool:
     return age >= IDLE_REFRESH_HOURS * 60
 
 
-def main() -> int:
-    print(next_delay_minutes(datetime.now(IST)))
+WATCHLIST_SESSION_EVERY = 15   # minutes between Team Watchlist syncs while the Indian market is open
+WATCHLIST_DAY_EVERY = 30       # weekdays, 07:00 to 23:00 outside the session: filings and news keep arriving
+WATCHLIST_IDLE_EVERY = 120     # nights and weekends
+
+
+def watchlist_due(now: datetime, last_started: object, running: bool) -> bool:
+    """Should the radar start a Team Watchlist sync now? Never while one is already queued or running, and otherwise
+    when the pause for this time of day has passed since the last one started."""
+    if running:
+        return False
+    last = _parse(last_started)
+    if last is None:
+        return True
+    t = _ist(now)
+    if t.weekday() < 5 and BUSY_FROM <= t.time() < BUSY_TO:
+        every = WATCHLIST_SESSION_EVERY
+    elif t.weekday() < 5 and time(7, 0) <= t.time() < time(23, 0):
+        every = WATCHLIST_DAY_EVERY
+    else:
+        every = WATCHLIST_IDLE_EVERY
+    return (now - last).total_seconds() / 60 >= every
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    now = datetime.now(IST)
+    if argv[:1] == ["watchlist"]:
+        # python -m radar.cadence watchlist "<when the last sync started, ISO or empty>" <1 if one is running, else 0>
+        last = argv[1] if len(argv) > 1 else ""
+        running = len(argv) > 2 and argv[2] == "1"
+        print("yes" if watchlist_due(now, last, running) else "no")
+        return 0
+    print(next_delay_minutes(now))
     return 0
 
 

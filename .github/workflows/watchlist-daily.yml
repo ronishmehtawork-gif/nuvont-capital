@@ -1,0 +1,41 @@
+name: watchlist-daily
+
+# The Team Watchlist's once-a-day pass, run in the quiet hours after the exchanges have published the day's files:
+# the same work as watchlist-sync with larger budgets (every Screener page, more news searches, more summaries),
+# plus a refresh of the NSE symbol list and the removal of anything older than 180 days, which keeps the free
+# Supabase database small. It does nothing until the repository variable SUPABASE_URL is set.
+on:
+  schedule:
+    - cron: "5 20 * * *"   # 01:35 IST
+  workflow_dispatch:
+
+concurrency:
+  group: watchlist
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  daily:
+    if: vars.SUPABASE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Sync the watchlists, refresh the symbol list and clean up
+        run: python -m radar.watchlist_sync --daily
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          WATCHLIST_NSE_ANNOUNCEMENTS: ${{ vars.WATCHLIST_NSE_ANNOUNCEMENTS }}

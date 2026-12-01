@@ -71,3 +71,28 @@ def test_nothing_is_fetched_when_the_data_is_fresh(monkeypatch, tmp_path):
 def test_every_run_in_market_hours_refreshes_the_prices():
     # A run starts BUSY_EVERY minutes plus its own run time after the last one; the price refresh must be due by then.
     assert c.LIVE_EVERY < c.BUSY_EVERY + 1
+
+
+# ---- the Team Watchlist sync is started from the radar's run ------------------------------------------------------
+
+def test_the_watchlist_sync_runs_often_in_the_session_and_rarely_at_night():
+    def due(now, minutes_since, running=False):
+        return c.watchlist_due(now, (now - timedelta(minutes=minutes_since)).isoformat(), running)
+    assert due(at(26, 11), 16) and not due(at(26, 11), 14)                        # market open: every 15 minutes
+    assert due(at(26, 18), 31) and not due(at(26, 18), 29)                        # weekday evening: every 30
+    assert due(at(26, 8), 31) and not due(at(26, 8), 20)
+    assert due(at(26, 3), 121) and not due(at(26, 3), 100)                        # night: every 2 hours
+    assert due(at(28, 11), 121) and not due(at(28, 11), 60)                       # Saturday: every 2 hours
+    assert not due(at(26, 11), 500, running=True), "never a second sync while one is queued or running"
+
+
+def test_the_watchlist_sync_starts_when_there_is_no_record_of_a_last_one():
+    for last in ("", None, "not a date"):
+        assert c.watchlist_due(at(26, 11), last, False) is True
+    assert c.watchlist_due(at(26, 11), "2026-11-26T05:00:00Z", False) is True       # GitHub's own timestamp style
+
+
+def test_the_cadence_command_answers_yes_or_no_and_still_prints_the_radar_delay(capsys):
+    assert c.main(["watchlist", "", "0"]) == 0 and capsys.readouterr().out.strip() == "yes"
+    assert c.main(["watchlist", "", "1"]) == 0 and capsys.readouterr().out.strip() == "no"
+    assert c.main([]) == 0 and capsys.readouterr().out.strip().isdigit()

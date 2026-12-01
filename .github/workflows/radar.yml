@@ -93,3 +93,24 @@ jobs:
           else
             gh workflow run tick.yml --ref "$GITHUB_REF_NAME" -f minutes="$(python -m radar.cadence)"
           fi
+
+      # Starts the Team Watchlist sync when it is due (every 15 minutes while the market is open, every 30 on weekdays,
+      # every 2 hours otherwise). Only runs once the repository variable SUPABASE_URL is set; set WATCHLIST_SYNC to off
+      # to pause it. It never holds up the chain above, and it reads no secrets.
+      - name: Start the watchlist sync when due
+        if: always() && vars.SUPABASE_URL != '' && vars.WATCHLIST_SYNC != 'off'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          active=$(gh run list --workflow watchlist-sync.yml --status in_progress --json databaseId --jq length)
+          queued=$(gh run list --workflow watchlist-sync.yml --status queued --json databaseId --jq length)
+          last=$(gh run list --workflow watchlist-sync.yml --limit 1 --json createdAt --jq '.[0].createdAt // ""')
+          running=0
+          [ "$((active + queued))" -gt 0 ] && running=1
+          if [ "$(python -m radar.cadence watchlist "$last" "$running")" = "yes" ]; then
+            gh workflow run watchlist-sync.yml --ref "$GITHUB_REF_NAME"
+          else
+            echo "The watchlist sync is not due yet"
+          fi
