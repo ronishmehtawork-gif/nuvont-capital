@@ -37,8 +37,12 @@ def test_collect_sources_orders_filters_and_numbers_them():
 
 
 def test_input_hash_changes_with_the_sources_and_the_model_only():
-    h = ai.input_hash(SRC, "m1")
-    assert h == ai.input_hash(list(SRC), "m1") and h != ai.input_hash(SRC[:2], "m1") and h != ai.input_hash(SRC, "m2") and len(h) == 32
+    keys = [(s["k"], s["id"]) for s in SRC]
+    h = ai.input_hash(keys, "m1")
+    assert h == ai.input_hash(list(keys), "m1") and h != ai.input_hash(keys[:2], "m1") and h != ai.input_hash(keys, "m2") and len(h) == 32
+    slim = ai.source_keys([{"id": 1, "published_at": (NOW - timedelta(hours=5)).isoformat()}, {"id": 2, "published_at": (NOW - timedelta(hours=30)).isoformat()}],
+                          [{"id": 7, "published_at": (NOW - timedelta(hours=5)).isoformat()}, {"id": 8, "published_at": (NOW - timedelta(days=5)).isoformat()}], NOW)
+    assert slim == keys, "the cheap id-only check picks exactly the rows the full brief uses"
 
 
 def good(*bullets, tag="Earnings"):

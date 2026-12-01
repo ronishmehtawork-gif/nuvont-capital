@@ -66,8 +66,9 @@ def _day(iso: str) -> str:
         return ""
 
 
-def collect_sources(anns: list[dict], news: list[dict], now: datetime) -> list[dict]:
-    """The recent filings and headlines for one stock, newest first within each kind, as numbered sources."""
+def _pick(anns: list[dict], news: list[dict], now: datetime) -> list[tuple[str, dict]]:
+    """Which rows go into a stock's brief: the newest filings of the last week, then the newest headlines of the last
+    three days, ten at most."""
     def recent(rows, days):
         cut = now - timedelta(days=days)
         out = []
@@ -80,20 +81,32 @@ def collect_sources(anns: list[dict], news: list[dict], now: datetime) -> list[d
                 out.append((t, r))
         return [r for _t, r in sorted(out, key=lambda x: x[0], reverse=True)]
 
+    picks = [("ann", r) for r in recent(anns, ANN_DAYS)[:MAX_ANN]] + [("news", r) for r in recent(news, NEWS_DAYS)[:MAX_NEWS]]
+    return picks[:MAX_SOURCES]
+
+
+def source_keys(anns: list[dict], news: list[dict], now: datetime) -> list[tuple[str, int]]:
+    """The (kind, row id) of each source, from rows that carry only id and published_at. Enough to tell whether a brief is stale."""
+    return [(k, r["id"]) for k, r in _pick(anns, news, now)]
+
+
+def collect_sources(anns: list[dict], news: list[dict], now: datetime) -> list[dict]:
+    """The recent filings and headlines for one stock as numbered sources."""
     out = []
-    for r in recent(anns, ANN_DAYS)[:MAX_ANN]:
-        text = " ".join(x for x in (r.get("title"), r.get("detail")) if x)
-        out.append({"k": "ann", "id": r["id"], "d": _day(str(r["published_at"])), "l": str(r.get("title") or "")[:160],
-                    "u": r.get("pdf_url") or "", "x": text, "who": "Exchange filing"})
-    for r in recent(news, NEWS_DAYS)[:MAX_NEWS]:
-        text = " ".join(x for x in (r.get("title"), r.get("snippet")) if x)
-        out.append({"k": "news", "id": r["id"], "d": _day(str(r["published_at"])), "l": str(r.get("title") or "")[:160],
-                    "u": r.get("url") or "", "x": text, "who": r.get("outlet") or "News"})
-    return out[:MAX_SOURCES]
+    for k, r in _pick(anns, news, now):
+        if k == "ann":
+            text = " ".join(x for x in (r.get("title"), r.get("detail")) if x)
+            out.append({"k": "ann", "id": r["id"], "d": _day(str(r["published_at"])), "l": str(r.get("title") or "")[:160],
+                        "u": r.get("pdf_url") or "", "x": text, "who": "Exchange filing"})
+        else:
+            text = " ".join(x for x in (r.get("title"), r.get("snippet")) if x)
+            out.append({"k": "news", "id": r["id"], "d": _day(str(r["published_at"])), "l": str(r.get("title") or "")[:160],
+                        "u": r.get("url") or "", "x": text, "who": r.get("outlet") or "News"})
+    return out
 
 
-def input_hash(sources: list[dict], model: str) -> str:
-    key = json.dumps([PROMPT_VERSION, model, [(s["k"], s["id"]) for s in sources]], separators=(",", ":"))
+def input_hash(keys: list[tuple[str, int]], model: str) -> str:
+    key = json.dumps([PROMPT_VERSION, model, [list(k) for k in keys]], separators=(",", ":"))
     return hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
 
 
