@@ -26,9 +26,9 @@
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 300,
+   "empty_streak": 301,
    "ever_parsed": true,
-   "failures": 285,
+   "failures": 286,
    "last_note": "0 items matched",
    "last_ok": "2026-11-26"
   },
@@ -64,13 +64,13 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -0.78,
-      "1M": 16.8,
-      "1W": -0.04,
-      "1Y": 7.03,
-      "3M": 9.61,
-      "3Y": 47.13,
-      "6M": 14.43
+      "1D": 2.77,
+      "1M": 19.39,
+      "1W": 0.24,
+      "1Y": 9.41,
+      "3M": 12.12,
+      "3Y": 51.72,
+      "6M": 18.11
      },
      "symbol": "^NSEBANK"
     },
@@ -193,13 +193,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": -1.88,
-      "1M": 1.77,
-      "1W": 5.95,
-      "1Y": -8.94,
-      "3M": 6.45,
-      "3Y": 7.11,
-      "6M": 13.04
+      "1D": 2.09,
+      "1M": 5.99,
+      "1W": 6.77,
+      "1Y": -9.72,
+      "3M": 10.31,
+      "3Y": 10.21,
+      "6M": 15.7
      },
      "symbol": "^CNXIT"
     },
@@ -218,7 +218,7 @@
     }
    ]
   },
-  "updated": "01 Dec 2026, 06:36 AM IST"
+  "updated": "01 Dec 2026, 07:07 AM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
