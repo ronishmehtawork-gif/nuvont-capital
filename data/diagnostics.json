@@ -23,12 +23,13 @@
   "flows": {
     "asof": "2026-12-01",
     "days": 5,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
-    "detail_skipped": 0,
+    "detail_fetched": 14,
+    "detail_skipped": 1,
     "note": "saved",
     "ok": true,
     "rows": 15,
@@ -37,7 +38,7 @@
     "with_bankers": 15,
     "with_gmp": 15,
     "with_listing": 15,
-    "with_lot": 13,
+    "with_lot": 14,
     "with_sector": 15,
     "with_size": 14
   },
@@ -48,7 +49,7 @@
     "official": 2,
     "ok": true,
     "priced": 2,
-    "tracked": 2
+    "tracked": 3
   },
   "market": {
     "asof": "2026-12-01",
