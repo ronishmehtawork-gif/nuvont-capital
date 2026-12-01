@@ -81,8 +81,8 @@
     ],
     "live": true,
     "missing_prev_examples": [
-      "ACC: no bar on 2026-11-30, last bars 2026-11-26, 2026-11-27, 2026-12-01",
       "AIAENG: no bar on 2026-11-30, last bars 2026-11-26, 2026-11-27, 2026-12-01",
+      "ACC: no bar on 2026-11-30, last bars 2026-11-26, 2026-11-27, 2026-12-01",
       "AADHARHFC: no bar on 2026-11-30, last bars 2026-11-26, 2026-11-27, 2026-12-01",
       "AAVAS: no bar on 2026-11-30, last bars 2026-11-26, 2026-11-27, 2026-12-01"
     ],
