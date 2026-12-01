@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 from . import bankers as bk
 from . import bankers_history
+from . import watchlist_site
 from .models import label
 
 TEMPLATE = Path(__file__).with_name("dashboard.html")
@@ -220,6 +221,8 @@ def build_site(state: dict, out_path: str, now: datetime, market: dict | None = 
         "directories": bankers_history.apply(directories, history, deals, today),
         "history": bankers_history.summary(history, today),
         "whatsapp": {"join": whatsapp_join} if whatsapp_join.startswith("https://") else None,
+        # True only when the private Team Watchlist page is being built too (SUPABASE_URL set and valid); it only shows a link.
+        "watchlist": watchlist_site.configured(),
     }
     html = TEMPLATE.read_text(encoding="utf-8")
     html = html.replace("__SCRIPT_HASH__", _script_hash(html))

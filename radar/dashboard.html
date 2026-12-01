@@ -70,6 +70,9 @@ button,select,input{font:inherit;color:inherit}
 .wa-join{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--brand-2);color:var(--brand-2);background:var(--panel);border-radius:999px;padding:4px 13px;font-size:var(--t-sm);font-weight:500;text-decoration:none;white-space:nowrap}
 .wa-join:hover{background:#e7eeeb}
 .wa-join[hidden]{display:none}
+.wl-link{font-size:var(--t-sm);font-weight:500;color:var(--brand-2);text-decoration:none;padding:4px 2px;white-space:nowrap}
+.wl-link:hover{text-decoration:underline}
+.wl-link[hidden]{display:none}
 .wa-join svg{width:15px;height:15px;flex:none}
 
 /* section heading */
@@ -671,6 +674,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
       <button type="button" role="tab" id="tab-sectors" data-v="sectors" style="--dot:#64908b" aria-controls="v-sectors" aria-selected="false"><i></i>Sector Outlook</button>
     </nav>
     <div class="bar-right">
+      <a class="wl-link" id="wl-link" href="watchlist.html" hidden title="Private page for the research team. Sign-in required.">Team Watchlist</a>
       <a class="wa-join" id="wa-join" href="#" target="_blank" rel="noopener noreferrer" hidden title="Message us on WhatsApp to be added to the alert list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Get WhatsApp alerts</span></a>
       <span class="pill" id="fresh"><i></i><span>Checking</span></span>
     </div>
@@ -1220,6 +1224,7 @@ function renderChrome() {
   const wj = $("#wa-join"), wurl = DATA.whatsapp && DATA.whatsapp.join;
   if (wj && safeUrl(wurl)) { wj.href = wurl; wj.hidden = false; }
   const wg = $("#wa-join-gate"); if (wg && safeUrl(wurl)) { wg.href = wurl; wg.hidden = false; }
+  const wl = $("#wl-link"); if (wl && DATA.watchlist === true) wl.hidden = false;
   const src = $("#src"); src.textContent = "";
   for (const h of DATA.health) { const s = el("span", "pill " + (h.ok ? "good" : "warn")); s.appendChild(el("i")); s.appendChild(el("span", null, h.name + (h.ok ? "" : ", having trouble"))); src.appendChild(s); }
 }

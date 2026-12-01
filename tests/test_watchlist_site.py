@@ -191,10 +191,22 @@ def test_the_page_uses_the_same_brand_tokens_fonts_and_scale_as_the_dashboard(tm
     assert not re.search(r"font-family:\s*(?!var\(--|\"(IBM Plex Sans|Instrument Serif|Nuvont Rupee)\")", css), "every font-family comes from the two tokens"
 
 
-def test_the_main_dashboard_link_is_the_only_change_to_the_main_page():
-    # the link is added last and on its own; until it exists this holds trivially, and afterwards it pins the contract.
-    src = Path(ws.__file__).with_name("dashboard.html").read_text(encoding="utf-8")
-    assert "watchlist.html" not in src or 'href="watchlist.html"' in src
+def test_the_main_page_links_to_the_watchlist_only_when_the_watchlist_is_configured(tmp_path, monkeypatch):
+    for k in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"):
+        monkeypatch.delenv(k, raising=False)
+    off = index_html(tmp_path)
+    assert '"watchlist":false' in off
+    monkeypatch.setenv("SUPABASE_URL", wb.URL)
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", wb.PUBLISHABLE)
+    on = index_html(tmp_path)
+    assert '"watchlist":true' in on
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "not-a-key")
+    assert '"watchlist":false' in index_html(tmp_path), "a broken setting never advertises a page that was not built"
+    link = re.search(r'<a class="wl-link"[^>]*>[^<]*</a>', off).group(0)
+    assert 'href="watchlist.html"' in link and " hidden" in link and "Team Watchlist" in link, "hidden until the payload says the page exists"
+    for html in (off, on):
+        assert wb.URL not in html and wb.HOST not in html and wb.PUBLISHABLE not in html, "the main page never learns the project address or key"
+        assert csp_of(html)["connect-src"] == "'self'"
 
 
 # ================================================================================================ real browser tests ===
