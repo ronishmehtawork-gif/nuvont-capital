@@ -137,6 +137,29 @@ def quote_from_bhav(row: dict, day: date, old_spark: list | None, old_asof: str 
     }
 
 
+def _ist_day(iso: str | None) -> date | None:
+    try:
+        d = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).astimezone(IST).date()
+
+
+def quote_from_price(ltp, now: datetime, old_spark: list | None, old_asof: str | None, source: str = "screener") -> dict | None:
+    """A quote that is only a price (Screener's, for a BSE-only company). The day's range and volume are unknown, so they
+    are left empty rather than carrying yesterday's. The chart gains one point per day, like the end-of-day quote."""
+    price = _price(ltp)
+    if price is None:
+        return None
+    spark = [x for x in (old_spark or []) if _num(x) is not None][-SPARK_POINTS:]
+    if spark and _ist_day(old_asof) == now.astimezone(IST).date():
+        spark[-1] = price
+    else:
+        spark = (spark + [price])[-SPARK_POINTS:]
+    return {"ltp": price, "prev_close": None, "day_open": None, "day_high": None, "day_low": None,
+            "w52_high": None, "w52_low": None, "volume": None, "sparkline": spark, "asof": now.astimezone(timezone.utc), "source": source}
+
+
 def to_row(ticker: str, q: dict) -> dict:
     """A quote as the `stocks` row to merge. 52-week figures are left out when the source did not have them, so a
     figure Screener filled in earlier is not wiped by a bhavcopy update."""

@@ -119,6 +119,10 @@ class Store:
                 return out
             offset += PAGE
 
+    def has_rows(self, table: str, column: str) -> bool:
+        """Is there at least one row? One tiny request, instead of reading the table to count it."""
+        return bool(self._call("GET", table, params={"select": column, "limit": 1}).json())
+
     def select_in(self, table: str, column: str, values: Iterable[str], params: dict | None = None, size: int = 100) -> list[dict]:
         vals = sorted(set(values))
         out: list[dict] = []

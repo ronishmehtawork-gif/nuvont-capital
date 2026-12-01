@@ -131,8 +131,10 @@ class Db:
             pre += f"set role {role};\n"
         if uid:
             pre += f"set request.jwt.claim.sub = '{uid}';\n"
-        cmd = [PSQL, "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-h", self.sock, "-U", "postgres", "-d", "postgres", "-c", pre + script]
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        cmd = [PSQL, "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-h", self.sock, "-U", "postgres", "-d", "postgres"]
+        if len(script) > 50_000:  # too long for a command line: send it on standard input
+            return subprocess.run(cmd + ["-f", "-"], input=pre + script, capture_output=True, text=True, timeout=120)
+        return subprocess.run(cmd + ["-c", pre + script], capture_output=True, text=True, timeout=60)
 
     def ok(self, script: str, role=None, uid=None) -> str:
         r = self.run(script, role, uid)
@@ -344,3 +346,66 @@ def test_deleting_a_user_removes_their_list(db):
     db.ok(f"delete from auth.users where id = '{uid}';")
     assert db.count(f"public.watchlist_items where user_id = '{uid}'") == 0
     assert db.count(f"public.profiles where id = '{uid}'") == 0
+
+
+# ---- what the sync worker actually sends: the same statements PostgREST builds from its upserts ---------------------
+
+@live
+def test_a_partial_stock_row_is_refused_before_the_update_but_the_syncs_rows_are_taken(db, world):
+    """The database checks a row's NOT NULL and CHECK rules before it notices the row exists, so a price-only upsert is
+    refused. The sync therefore sends name, exchange and segment with every stock row."""
+    db.fails("insert into public.stocks (ticker, ltp) values ('RELIANCE', 1) on conflict (ticker) do update set ltp = excluded.ltp;",
+             "service_role", why="not-null")
+    db.fails("insert into public.stocks (ticker, name, ltp) values ('500325', 'Orient Fabrics Limited', 1) "
+             "on conflict (ticker) do update set ltp = excluded.ltp;", "service_role", why="stocks_bse_ticker")
+    price = ("insert into public.stocks (ticker, name, exchange, segment, ltp, prev_close, quote_source, quote_asof, sparkline_json) "
+             "values ('{t}', '{n}', '{e}', '{s}', 88.5, 87, '{q}', now(), '[1, 2]') on conflict (ticker) do update set "
+             "ltp = excluded.ltp, prev_close = excluded.prev_close, quote_source = excluded.quote_source, "
+             "quote_asof = excluded.quote_asof, sparkline_json = excluded.sparkline_json;")
+    db.ok(price.format(t="RELIANCE", n="Reliance Industries Limited", e="NSE", s="M", q="yahoo"), "service_role")
+    db.ok(price.format(t="500325", n="Orient Fabrics Limited", e="BSE", s="B", q="screener"), "service_role")
+    assert db.ok("select ltp from public.stocks where ticker = '500325';", "service_role") == "88.50"
+    assert db.ok("select name from public.stocks where ticker = 'RELIANCE';", "service_role") == "Reliance Industries Limited"
+
+
+@live
+def test_filings_news_and_briefs_upserts_and_the_prune_work_as_the_service_role(db, world):
+    h = "a" * 64
+    ann = ("insert into public.announcements (ticker, source, source_hash, title, pdf_url, published_at) values "
+           "('RELIANCE', 'nse', '{h}', 'Update', 'https://nsearchives.nseindia.in/corporate/a.pdf', '{when}') on conflict (source_hash) do nothing;")
+    db.ok(ann.format(h=h, when="2026-12-01T08:15:12+00:00"), "service_role")
+    db.ok(ann.format(h=h, when="2026-12-01T08:15:12+00:00"), "service_role")
+    db.ok(ann.format(h="b" * 64, when="2026-01-01T08:15:12+00:00"), "service_role")
+    assert db.count("public.announcements where source_hash in ('%s', '%s')" % (h, "b" * 64), "service_role") == 2, "a repeat is ignored"
+    news = ("insert into public.news_items (ticker, source_hash, outlet, title, url, published_at) values "
+            "('RELIANCE', '{h}', 'Mint', 'Profit rises', 'https://livemint.com/1', '2026-01-01T00:00:00+00:00') on conflict (source_hash) do nothing;")
+    db.ok(news.format(h="c" * 64), "service_role")
+    brief = ("insert into public.stock_briefs (ticker, brief_date, catalyst_tag, bullets, sources_json, input_hash, model) values "
+             "('RELIANCE', '2026-01-01', '{tag}', '[{{\"t\": \"x\", \"c\": [0]}}]', '[]', '{h}', 'gemini-3.5-flash-lite') "
+             "on conflict (ticker, brief_date) do update set catalyst_tag = excluded.catalyst_tag, bullets = excluded.bullets, input_hash = excluded.input_hash;")
+    db.ok(brief.format(tag="Earnings", h="d" * 32), "service_role")
+    db.ok(brief.format(tag="Order Win", h="e" * 32), "service_role")
+    assert db.ok("select catalyst_tag from public.stock_briefs where ticker = 'RELIANCE' and brief_date = '2026-01-01';", "service_role") == "Order Win"
+    # the daily prune, as the sync words it
+    db.ok("delete from public.announcements where published_at < '2026-06-04T00:00:00+00:00';", "service_role")
+    db.ok("delete from public.news_items where published_at < '2026-06-04T00:00:00+00:00';", "service_role")
+    db.ok("delete from public.stock_briefs where brief_date < '2026-06-04';", "service_role")
+    assert db.count("public.announcements where source_hash = '%s'" % ("b" * 64), "service_role") == 0
+    assert db.count("public.announcements where source_hash = '%s'" % h, "service_role") == 1
+
+
+@live
+def test_every_row_the_sync_would_seed_from_the_real_symbol_file_is_accepted(db, world):
+    import json
+    from radar import watchlist_sync as sync
+
+    rows = sync.seed_rows(json.loads(sync.SYMBOLS.read_text(encoding="utf-8")))
+
+    def lit(v):
+        return "null" if v is None else "'" + str(v).replace("'", "''") + "'"
+    values = ",".join("(%s,%s,%s,%s,%s,%s)" % tuple(lit(r.get(k)) for k in ("ticker", "exchange", "name", "segment", "series", "listed_on")) for r in rows)
+    db.ok("insert into public.stocks (ticker, exchange, name, segment, series, listed_on) values %s "
+          "on conflict (ticker) do update set name = excluded.name, segment = excluded.segment, series = excluded.series, listed_on = excluded.listed_on;" % values,
+          "service_role")
+    assert db.count("public.stocks where ticker = 'M&M'", "service_role") in (0, 1)
+    assert db.count("public.stocks", "service_role") >= len(rows)
