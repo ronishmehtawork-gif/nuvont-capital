@@ -1,0 +1,161 @@
+"""The Team Watchlist probe: its pure helpers, and that a whole run survives every kind of answer without network."""
+import json
+import socket
+from datetime import datetime, timezone
+
+import pytest
+import requests
+
+from radar import watchlist_probe as wp
+
+NOW = datetime(2026, 12, 1, 8, 0, tzinfo=timezone.utc)
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    def refuse(*a, **k):
+        raise AssertionError("the probe tests must not touch the network")
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+
+
+def test_shape_of_json_keeps_names_and_never_values():
+    obj = {"Table": [{"HEADLINE": "SECRET HEADLINE", "SCRIP_CD": 500325}], "Table1": [{"ROWCNT": 9}], "note": "SECRET NOTE"}
+    shape = wp.shape_of_json(obj)
+    assert shape["lists"]["Table"] == {"len": 1, "fields": ["HEADLINE", "SCRIP_CD"]}
+    assert "SECRET" not in json.dumps(shape)
+    assert wp.shape_of_json([{"a": 1}])["lists"]["(root)"]["fields"] == ["a"]
+    assert wp.shape_of_json("text")["lists"] == {}
+
+
+def test_bse_pdf_url_only_for_plain_file_names():
+    assert wp.bse_pdf_url("0b1c2d-3e4f.pdf") == "https://www.bseindia.com/xml-data/corpfiling/AttachLive/0b1c2d-3e4f.pdf"
+    for bad in ("../etc/passwd", "a b.pdf", "javascript:alert(1)", "x.exe", "", None, 5, "a/b.pdf", "https://evil/x.pdf"):
+        assert wp.bse_pdf_url(bad) is None
+
+
+RSS = b"""<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>
+<item><title>A</title><link>https://x/a</link><pubDate>Tue, 01 Dec 2026 06:00:00 GMT</pubDate><source url="u">Mint</source></item>
+<item><title>B</title><link>https://x/b</link><pubDate>Mon, 30 Nov 2026 06:00:00 GMT</pubDate></item></channel></rss>"""
+
+
+def test_summarize_rss_counts_items_fields_and_age():
+    s = wp.summarize_rss(RSS, NOW)
+    assert s["items"] == 2 and s["newest_age_h"] == 2.0
+    assert {"title", "link", "pubDate", "source"} <= set(s["fields"])
+
+
+def test_summarize_rss_reads_atom_and_refuses_dtds_html_and_junk():
+    atom = b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>x</title><updated>2026-12-01T07:00:00Z</updated></entry></feed>'
+    assert wp.summarize_rss(atom, NOW)["items"] == 1
+    bomb = b'<?xml version="1.0"?><!DOCTYPE r [<!ENTITY a "aaaa">]><rss><channel><item><title>&a;</title></item></channel></rss>'
+    assert "error" in wp.summarize_rss(bomb, NOW)
+    assert "error" in wp.summarize_rss(b"<!DOCTYPE html><html></html>", NOW)
+    assert "error" in wp.summarize_rss(b"not xml at all", NOW)
+    assert "error" in wp.summarize_rss(b"<rss>" + b"x" * 2_100_000, NOW)
+
+
+SCREENER_HTML = """<html><body><ul id="top-ratios">
+<li class="flex"><span class="name">Market Cap</span><span class="nowrap value">₹ <span class="number">17,52,000</span> Cr.</span></li>
+<li class="flex"><span class="name">Stock P/E</span><span class="nowrap value"><span class="number">24.1</span></span></li>
+<li class="flex"><span class="name">ROCE</span><span class="nowrap value"><span class="number">9.5</span> %</span></li></ul>
+<section id="quarters"></section><section id="documents"><a href="https://www.bseindia.com/a.pdf">x</a>
+<a href="https://www.bseindia.com/b.pdf">y</a><a href="/c">z</a></section></body></html>"""
+
+
+def test_parse_screener_ratios_sections_and_document_hosts():
+    info = wp.parse_screener(SCREENER_HTML)
+    assert info["ratios"]["Market Cap"] == "₹ 17,52,000 Cr."
+    assert info["ratios"]["ROCE"] == "9.5 %"
+    assert info["sections"] == ["quarters", "documents"]
+    assert info["document_hosts"] == {"www.bseindia.com": 2, "relative": 1}
+    assert wp.parse_screener("<html></html>")["ratios"] == {}
+
+
+def test_classify_separates_a_refusal_from_silence_and_from_an_empty_answer():
+    assert wp.classify(None, True) == wp.NOANSWER
+    for code in (403, 429, 451):
+        assert wp.classify(code, True) == wp.BLOCKED
+    assert wp.classify(200, True) == wp.OK
+    assert wp.classify(200, False) == wp.EMPTY
+    assert wp.classify(500, True) == wp.ERROR
+
+
+def test_notice_escapes_workflow_command_characters():
+    n = wp.notice("t", ["a%b", "c\nd"])
+    assert n == "::notice title=t::a%25b%0Ac%0Ad"
+
+
+class FakeResp:
+    def __init__(self, status=200, content=b"", ctype="application/json"):
+        self.status_code, self.content, self.headers = status, content, {"content-type": ctype}
+
+
+class FakeSession:
+    """Answers by URL fragment; anything unmatched gets a 403, like a site that refuses a runner."""
+    def __init__(self, routes, boom=()):
+        self.routes, self.boom, self.headers, self.cookies, self.calls = routes, boom, {}, {}, []
+
+    def get(self, url, headers=None, timeout=None):
+        self.calls.append((url, dict(headers or {})))
+        if any(b in url for b in self.boom):
+            raise requests.ConnectionError("https://secret-looking-url.example/with?token=abc")
+        for frag, resp in self.routes.items():
+            if frag in url:
+                return resp
+        return FakeResp(403, b"denied", "text/html")
+
+    def post(self, url, headers=None, data=None, timeout=None):
+        return self.get(url, headers=headers, timeout=timeout)
+
+
+def _probe(session, env=None):
+    return wp.Probe(session=session, env=env or {}, now=NOW, sleep=lambda s: None)
+
+
+def test_a_run_against_a_refusing_world_reports_blocked_and_does_not_crash():
+    rows = _probe(FakeSession({})).run()
+    v = wp.verdicts(rows)
+    assert v["bse_feed"] == wp.BLOCKED and v["screener"] == wp.BLOCKED and v["yahoo"] == wp.BLOCKED
+    assert v["rss_ok"] == "0/8" and v["nse"] == wp.SKIPPED and v["gemini"] == wp.SKIPPED
+    assert wp.render_markdown(rows).count("\n") >= 10
+
+
+def test_silence_stops_bse_and_screener_early_and_never_leaks_the_error_text():
+    s = FakeSession({}, boom=("bseindia", "screener.in"))
+    rows = _probe(s).run()
+    v = wp.verdicts(rows)
+    assert v["bse_feed"] == wp.NOANSWER and v["screener"] == wp.NOANSWER
+    assert sum("api.bseindia.com" in u for u, _ in s.calls) == 1          # no second BSE call after silence
+    assert sum("screener.in" in u for u, _ in s.calls) == 1                # and Screener stops at the first one
+    assert "secret-looking-url" not in wp.render_markdown(rows)
+
+
+def test_a_healthy_world_is_recognised_end_to_end():
+    bse = json.dumps({"Table": [{"NEWSID": "1", "SCRIP_CD": 500325, "NEWSSUB": "s", "HEADLINE": "h", "DT_TM": "d", "NEWS_DT": "d",
+                                 "CATEGORYNAME": "c", "ATTACHMENTNAME": "abc-123.pdf", "NSURL": "u"}], "Table1": [{"ROWCNT": 1}]}).encode()
+    scrips = json.dumps([{"SCRIP_CD": i, "ISIN_NUMBER": "INE"} for i in range(1500)]).encode()
+    yahoo = json.dumps({"chart": {"result": [{"meta": {k: 1 for k in wp.YAHOO_META}, "timestamp": [1, 2, 3]}]}}).encode()
+    s = FakeSession({"AnnSubCategoryGetData": FakeResp(200, bse), "ListofScripData": FakeResp(200, scrips),
+                     "AttachLive": FakeResp(200, b"%PDF", "application/pdf"),
+                     "screener.in": FakeResp(200, SCREENER_HTML.encode(), "text/html"),
+                     "news.google": FakeResp(200, RSS, "application/rss+xml"), "livemint": FakeResp(200, RSS, "text/xml"),
+                     "finance/chart": FakeResp(200, yahoo)})
+    v = wp.verdicts(_probe(s).run())
+    assert v["bse_feed"] == wp.OK and v["bse_scrip"] == wp.OK and v["bse_pdf"] == wp.OK and v["bse_master"] == wp.OK
+    assert v["screener"] == wp.OK and v["yahoo"] == wp.OK and v["rss_ok"] == "2/8"
+    assert any(h.get("Referer") == "https://www.bseindia.com/" for u, h in s.calls if "api.bseindia.com" in u)
+
+
+def test_nse_is_only_asked_when_requested():
+    s = FakeSession({})
+    _probe(s, {}).nse()
+    assert not any("nseindia.com" in u for u, _ in s.calls)
+
+
+def test_gemini_key_is_sent_as_a_header_and_never_printed(monkeypatch):
+    s = FakeSession({"generativelanguage": FakeResp(200, json.dumps({"supportedGenerationMethods": ["generateContent"]}).encode())})
+    p = _probe(s, {"GEMINI_API_KEY": "AIza-SENTINEL-KEY"})
+    p.gemini()
+    assert all("AIza-SENTINEL-KEY" not in u for u, _ in s.calls)
+    assert all(h.get("x-goog-api-key") == "AIza-SENTINEL-KEY" for _, h in s.calls)
+    assert "AIza-SENTINEL-KEY" not in wp.render_markdown(p.rows)
