@@ -2,44 +2,38 @@
 
 Built by the Nuvont Capital research desk.
 
-Watches official and news sources for new SME / mainboard IPO filings (DRHP and related updates) and posts
-alerts to a Telegram channel and, optionally, to WhatsApp. Runs free on GitHub Actions, day and night (every 8 minutes while the Indian market is open), so nothing depends on a laptop.
+Watches official and news sources for new SME / mainboard IPO filings (DRHP and related updates) and shows them on
+the dashboard, with optional WhatsApp alerts. Runs free on GitHub Actions, day and night (every 8 minutes while the Indian market is open), so nothing depends on a laptop.
 
 ## What it watches
 
 | Source | Role |
 |---|---|
 | BSE SME DRHP page | Official, but its site never answers GitHub's servers, so it is off by default. Set `RADAR_ENABLE_BSE_SME=1` when running from a machine with an Indian IP |
-| SEBI "Draft Offer Documents" | Official. Mainboard filings; alerts carry direct PDF links read from the filing page |
-| SEBI "Red Herring Documents filed with ROC" | Official. The RHP (and its addenda) filed just before an issue opens. Shown on the Filings tab with the RHP PDF; not sent to Telegram |
-| IPO Platform "DRHP filed" lists (SME and mainboard) | Reads company, exchange (BSE SME / NSE Emerge), filing date, status and the exchange-hosted DRHP file link. Covers NSE Emerge and BSE SME. A status change to "approved" sends an approval alert |
-| Chittorgarh IPO news | News trigger only. Alert text is written by this tool and links to the source |
+| SEBI "Draft Offer Documents" | Official. Mainboard filings; entries carry direct PDF links read from the filing page |
+| SEBI "Red Herring Documents filed with ROC" | Official. The RHP (and its addenda) filed just before an issue opens. Shown on the Filings tab with the RHP PDF; never flagged as an alert |
+| IPO Platform "DRHP filed" lists (SME and mainboard) | Reads company, exchange (BSE SME / NSE Emerge), filing date, status and the exchange-hosted DRHP file link. Covers NSE Emerge and BSE SME. A status change to "approved" is flagged as an approval update |
+| Chittorgarh IPO news | News trigger only. The wording shown is written by this tool and links to the source |
 | IPOCentral RSS | News trigger |
 | NSE Emerge page and BSE notices API | Not used. Both refuse GitHub's servers (HTTP 403 / no answer) and this tool does not work around blocks. The NSE adapter stays off unless `RADAR_ENABLE_NSE=1` |
 
-A company seen first in news and later in an official source gets a reply under the first alert with the official link.
+A company seen first in news and later in an official source keeps one entry, and the official link is added to it.
 
 ## One-time setup
 
-1. **Bot.** In Telegram, open @BotFather, send `/newbot`, copy the token. Keep the token private.
-2. **Channel.** Create a Telegram channel, add the bot as an administrator with permission to post.
-3. **Admin chat.** Message the bot once from your own account. This chat receives health reports and error notices.
-   Find your chat ID by opening `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser and reading `chat.id`.
-4. **GitHub secrets.** Repo, Settings, Secrets and variables, Actions, New repository secret:
-   - `TELEGRAM_BOT_TOKEN`: the token from step 1
-   - `TELEGRAM_CHANNEL`: `@your_channel_username` for a public channel, or the numeric ID that starts with `-100`
-   - `TELEGRAM_ADMIN_CHAT_ID`: the number from step 3
-5. **Optional variables** (Settings, Secrets and variables, Actions, Variables):
-   - `ALERT_SEGMENTS`: default `sme,unknown,mainboard` (all filings alert). Set it to `sme,unknown` to drop mainboard alerts
-   - `ALERT_MAX_AGE_DAYS`: default `45`. A filing dated older than this is saved quietly and never alerted (see below)
-   - The page address in alerts is worked out from the repository name (`owner.github.io/repo-name/`), so renaming the repository moves the links with it. To point alerts somewhere else, such as a custom domain, put the address in the workflow's `RADAR_SITE_URL` setting.
-6. **Web page (optional).** Settings, Pages, deploy from branch `main`, folder `/docs`.
-7. **First run.** Actions tab, "radar", Run workflow. The admin chat gets a source report.
+1. **Optional variables** (repo Settings, Secrets and variables, Actions, Variables):
+   - `ALERT_SEGMENTS`: default `sme,unknown,mainboard` (all filings are flagged as alerts). Set it to `sme,unknown` to leave mainboard filings out
+   - `ALERT_MAX_AGE_DAYS`: default `45`. A filing dated older than this is saved quietly and never flagged (see below)
+   - The page address in WhatsApp alerts is worked out from the repository name (`owner.github.io/repo-name/`), so renaming the repository moves the links with it. To point alerts somewhere else, such as a custom domain, put the address in the workflow's `RADAR_SITE_URL` setting.
+2. **Web page.** Settings, Pages, deploy from branch `main`, folder `/docs`.
+3. **First run.** Actions tab, "radar", Run workflow. The first run saves everything currently listed as a baseline, and the run log shows which sources answered.
+
+No secrets are needed for the dashboard. Only the optional WhatsApp channel below uses any.
 
 ## WhatsApp alerts (optional)
 
-A second channel beside Telegram, built the same way and sending the same alerts. It stays off until the secrets below
-are set, and nothing about Telegram changes either way. It uses Meta's official WhatsApp Business Cloud API.
+Sends the filings the radar flags as alerts to WhatsApp, one message per subscriber. It stays off until the secrets
+below are set, and the dashboard works the same either way. It uses Meta's official WhatsApp Business Cloud API.
 
 **What a subscriber receives** (the layout from the notification note):
 
@@ -84,7 +78,7 @@ link back to the page, and the button links to the WhatsApp number people messag
    use the business number), or `WHATSAPP_JOIN_URL` for a `wa.me` link of your own, `WHATSAPP_TEMPLATE_DRHP`
    (default `new_drhp_filed`), `WHATSAPP_TEMPLATE_UPDATE` (default `filing_update`), `WHATSAPP_API_VERSION` (default `v23.0`).
 6. **Templates.** Actions, **whatsapp-check**, Run workflow:
-   - `preview` sends both layouts, filled with sample facts, to the Telegram admin chat. No Meta account needed.
+   - `preview` prints both layouts, filled with sample facts, in the run log. No Meta account needed.
    - `create_templates` submits both templates to Meta. The text is fixed in `radar/whatsapp.py`
      (`HEADER`, `BODY`, `FOOTER`), category Utility, language English. Meta answers in minutes to a day.
    - `status` shows whether the token works and whether each template is `APPROVED`.
@@ -96,12 +90,12 @@ template has too many variables for its length, add a sentence of fixed text to 
 
 ### How delivery behaves
 
-- It sends only alerts Telegram has just announced, once per recipient. Filings found before WhatsApp was switched on,
+- It sends only filings the radar has flagged as alerts, once per recipient. Filings found before WhatsApp was switched on,
   baseline and backfill entries, and anything older than 24 hours are never sent.
 - A recipient who cannot receive it (not on WhatsApp, or not on the test number's list) is skipped quietly. A
   temporary Meta error is retried on later runs for up to six runs, then dropped.
-- A bad or expired token, a locked account or a payment problem stops WhatsApp and sends **one** note to the Telegram
-  admin chat, and one more when it recovers. A template that is not approved yet blocks only that template. Alerts
+- A bad or expired token, a locked account or a payment problem stops WhatsApp and writes **one** line to the run
+  log, and one more when it recovers. A template that is not approved yet blocks only that template. Alerts
   from the last 24 hours are sent once it is fixed.
 - Throttling by Meta pauses the run and continues on a later run. Messages per run are capped at 200.
 - Progress is saved after every alert, so a killed run does not repeat messages.
@@ -109,7 +103,6 @@ template has too many variables for its length, add a sentence of fixed text to 
   recipient. If the token is replaced, alerts from the last 24 hours that were only partly delivered may be sent again.
 - `data/diagnostics.json` has a `whatsapp` section: counts sent, retried and undeliverable, error codes, and which
   template is down.
-- The catch-up workflow stays Telegram only, because it announces older filings.
 
 ### Subscribers and consent
 
@@ -127,17 +120,17 @@ Business Settings.
 
 ## How a run behaves
 
-- **First run** saves everything currently listed as a baseline and sends no channel alerts. The admin chat gets a
-  report of which sources worked.
+- **First run** saves everything currently listed as a baseline and flags nothing. The run log lists which sources
+  worked.
 - **A source that starts working later** is baselined silently the same way, so you never get a flood of old items.
 - **Only fresh filings alert.** Aggregators such as IPO Platform keep adding older companies to their lists, so
   "not seen before" does not mean "just filed". A filing dated more than `ALERT_MAX_AGE_DAYS` ago is stored with
-  `backfill: true`, shown on the dashboard, and never sent. An approval alerts only when a company the radar already
+  `backfill: true`, shown on the dashboard, and never flagged. An approval alerts only when a company the radar already
   tracks gets approved, not when it first appears already approved.
-- **More than 12 new items** in one run are cut to 12 alerts plus one digest.
-- **A source failing 3 runs in a row** sends one admin notice, then one more when it recovers.
-- **Daily check** (after 9 am IST) tells the admin chat the tool is alive.
-- **If Telegram delivery fails**, the item is retried on the next run instead of being lost.
+- **A burst of new filings** is flagged in full. Only the first 12 in a run have their SEBI filing page read for PDF
+  links; the others keep the filing-page link.
+- **A source failing 3 runs in a row** writes one line to the run log, then one more when it recovers. The state of
+  every source is also on the dashboard footer.
 
 ## How often it runs
 
@@ -169,9 +162,6 @@ reloads when a newer one is published. Yahoo's feeds run about 10 to 15 minutes 
 
 ## If a source fails
 
-The **catch-up** workflow (Actions tab, Run workflow, enter a start date) announces filings dated on or after
-that day which the silent first-run baseline stored without an alert. Each one is sent once and never repeated.
-
 Run the **connectivity** workflow (Actions tab, Run workflow). It prints only an HTTP status and timing for each
 source, so you can tell "the site blocks this server" apart from "the parser is wrong". BSE SME in particular
 may refuse connections from GitHub's US servers; that needs a different host, not a parser change.
@@ -195,7 +185,7 @@ run page and the parser for that source can be fixed against the real page.
 ```
 pip install -r requirements.txt pytest
 python -m pytest -q
-python -m radar.run   # without a token it prints messages instead of sending them
+python -m radar.run   # reads the sources, updates data/ and rebuilds docs/index.html
 ```
 
 ## Dashboard

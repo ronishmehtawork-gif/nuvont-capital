@@ -1,5 +1,5 @@
 """RHPs sit on their own SEBI list ('Red Herring Documents filed with ROC'). They reach the site, with their PDF, and
-never go to the Telegram channel."""
+are never flagged as alerts."""
 from datetime import datetime
 
 from radar import run as radar_run
@@ -76,40 +76,25 @@ class Pages:
         return FetchResult(self.ok, 200 if self.ok else None, PAGE if self.ok else "", "" if self.ok else "boom")
 
 
-class Quiet:
-    enabled = True
-
-    def __init__(self):
-        self.channel, self.admin = [], []
-
-    def send_channel(self, text, reply_to=None):
-        self.channel.append(text)
-        return len(self.channel)
-
-    def send_admin(self, text):
-        self.admin.append(text)
-
-
 def rhp_rec(company="TMC Transformers (India) Limited", event="rhp_filed", url=RHP_URL, filed_on="2026-11-30"):
     return Record("sebi_rhp", company, event, "mainboard", "SEBI", url, filed_on=filed_on)
 
 
-def run(records, fetcher, state=None, tg=None, known=True):
+def run(records, fetcher, state=None, known=True):
     state = state or st.empty_state()
     state["started"] = True
     if known:  # the source has been seen working before, so this is not its silent first batch
         state["health"]["sebi_rhp"] = {"failures": 0, "down_alerted": False, "empty_streak": 0,
                                        "ever_parsed": True, "last_ok": "", "last_note": ""}
-    tg = tg or Quiet()
-    radar_run.run_once([("sebi_rhp", lambda f: SourceResult("sebi_rhp", True, list(records), ""))], fetcher, tg, state, NOW, SEGS)
-    return state, tg
+    radar_run.run_once([("sebi_rhp", lambda f: SourceResult("sebi_rhp", True, list(records), ""))], fetcher, state, NOW, SEGS)
+    return state
 
 
 def test_new_rhp_is_recorded_with_its_pdf_and_never_alerted():
     f = Pages()
-    state, tg = run([rhp_rec()], f)
+    state = run([rhp_rec()], f)
     entry = state["seen"]["tmc transformers india|rhp_filed"]
-    assert tg.channel == [] and not entry["alerted"]
+    assert not entry["alerted"]
     assert f.calls == [RHP_URL]
     assert [(d["label"], d["url"].rsplit("/", 1)[-1]) for d in entry["documents"]] == [
         ("RHP (PDF)", "1795000000001.pdf"), ("Abridged Prospectus (PDF)", "TMC_p.pdf")]  # the abridged file keeps its own name
@@ -117,7 +102,7 @@ def test_new_rhp_is_recorded_with_its_pdf_and_never_alerted():
 
 
 def test_filing_page_is_read_once_and_retried_only_when_it_failed():
-    state, _ = run([rhp_rec()], Pages(ok=False))
+    state = run([rhp_rec()], Pages(ok=False))
     assert not state["seen"]["tmc transformers india|rhp_filed"].get("sebi_checked")
     again = Pages()
     run([rhp_rec()], again, state)
@@ -131,7 +116,7 @@ def test_only_a_few_filing_pages_are_read_per_run_newest_first():
     recs = [rhp_rec(f"Firm {i} Limited", url=f"https://www.sebi.gov.in/filings/public-issues/nov-2026/firm-{i}-rhp_{i}.html",
                     filed_on=f"2026-11-{i:02d}") for i in range(1, 16)]
     f = Pages()
-    state, _ = run(recs, f)
+    state = run(recs, f)
     assert len(f.calls) == radar_run.RHP_DOC_FETCHES == 12
     assert f.calls[0].endswith("firm-15-rhp_15.html") and not any("firm-1-rhp_1.html" in c for c in f.calls)
     rest = Pages()
@@ -139,10 +124,10 @@ def test_only_a_few_filing_pages_are_read_per_run_newest_first():
     assert len(rest.calls) == 3  # the three oldest wait for the next run
 
 
-def test_first_ever_batch_is_a_silent_baseline_with_no_new_tag():
-    state, tg = run([rhp_rec()], Pages(), known=False)
-    assert tg.channel == [] and state["seen"]["tmc transformers india|rhp_filed"]["baseline"]
-    note = next(m for m in tg.admin if "Baseline saved" in m)
+def test_first_ever_batch_is_a_silent_baseline_with_no_new_tag(capsys):
+    state = run([rhp_rec()], Pages(), known=False)
+    assert state["seen"]["tmc transformers india|rhp_filed"]["baseline"]
+    note = next(m for m in capsys.readouterr().out.splitlines() if "Baseline saved" in m)
     assert "SEBI (RHP)" in note
 
 
@@ -150,7 +135,7 @@ def test_every_addendum_to_the_rhp_keeps_its_own_page_and_pdf():
     base = "https://www.sebi.gov.in/filings/public-issues/"
     first = rhp_rec(event="rhp_addendum", url=base + "nov-2026/tmc-addendum-to-rhp_103950.html", filed_on="2026-11-30")
     second = rhp_rec(event="rhp_addendum", url=base + "dec-2026/tmc-addendum-2-to-rhp_103999.html", filed_on="2026-12-01")
-    state, _ = run([rhp_rec(), first], Pages())
+    state = run([rhp_rec(), first], Pages())
     f = Pages()
     run([rhp_rec(), first, second], f, state)
     assert set(state["seen"]) == {"tmc transformers india|rhp_filed", "tmc transformers india|rhp_addendum",

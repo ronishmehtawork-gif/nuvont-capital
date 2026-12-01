@@ -52,16 +52,6 @@ def error(code, status=400, message="boom"):
     return status, {"error": {"message": message, "code": code}}
 
 
-class FakeTG:
-    enabled = True
-
-    def __init__(self):
-        self.admin = []
-
-    def send_admin(self, text):
-        self.admin.append(text)
-
-
 def client(meta=None, recipients=NUMBERS, **kw):
     kw.setdefault("pause", 0)
     return WhatsApp(token=TOKEN, phone_id=PHONE_ID, recipients=recipients, session=meta or FakeMeta(), **kw)
@@ -72,7 +62,7 @@ def entry(company="Example Industries Limited", event="drhp_filed", first_seen=N
             "first_seen": (first_seen or NOW).isoformat(timespec="seconds"),
             "sources": {"chittorgarh": "https://chit.test/example"}, "official_url": "", "documents": [],
             "info": {"sector": "Engineering", "bankers": "Example Capital Private Limited"},
-            "message_id": 5, "alerted": True, "baseline": False}
+            "alerted": True, "baseline": False}
     base.update(kw)
     return base
 
@@ -231,16 +221,16 @@ def test_a_per_run_cap_defers_the_rest_without_using_up_retries():
 
 # ---------------------------------------------------------------- errors -------------------------------------------
 
-def test_an_unreachable_number_is_given_up_quietly_while_the_others_are_sent():
+def test_an_unreachable_number_is_given_up_quietly_while_the_others_are_sent(capsys):
     def script(call):
         return error(131026) if call["json"]["to"] == "919876543210" else (200, {"messages": [{"id": "w"}]})
-    tg, state, meta = FakeTG(), state_with(entry()), FakeMeta(script)
+    state, meta = state_with(entry()), FakeMeta(script)
     wa = client(meta)
-    info = wa.deliver(state, NOW, SITE, admin=tg)
+    info = wa.deliver(state, NOW, SITE)
     assert info["last_run"]["sent"] == 1 and info["last_run"]["undeliverable"] == 1
-    wa.deliver(state, NOW + timedelta(hours=1), SITE, admin=tg)
+    wa.deliver(state, NOW + timedelta(hours=1), SITE)
     assert len(meta.sends) == 2  # the dead number is not tried again
-    assert tg.admin == []  # an unreachable number is normal and not worth a note
+    assert "delivery problem" not in capsys.readouterr().out  # an unreachable number is normal and not worth a note
 
 
 def test_a_temporary_error_is_retried_next_run_then_given_up_after_the_limit():
@@ -282,47 +272,46 @@ def test_network_failure_is_a_pause_and_leaks_no_url():
     assert len(meta.sends) == 1
 
 
-def test_a_bad_token_stops_everything_tells_the_admin_once_and_reports_recovery():
+def test_a_bad_token_stops_everything_logs_it_once_and_reports_recovery(capsys):
     ok = {"on": False}
 
     def script(call):
         return (200, {"messages": [{"id": "w"}]}) if ok["on"] else error(190, 401, "token expired")
-    tg, state, meta = FakeTG(), state_with(entry()), FakeMeta(script)
+    state, meta = state_with(entry()), FakeMeta(script)
     wa = client(meta)
-    info = wa.deliver(state, NOW, SITE, admin=tg)
+    info = wa.deliver(state, NOW, SITE)
     assert len(meta.sends) == 1 and info["down"] == {"all": "190"}
-    assert len(tg.admin) == 1 and "access token" in tg.admin[0] and "Telegram alerts are not affected" in tg.admin[0]
-    assert TOKEN not in tg.admin[0]
-    wa.deliver(state, NOW + timedelta(hours=1), SITE, admin=tg)
-    assert len(tg.admin) == 1  # the same problem is not announced every hour
+    out = capsys.readouterr().out
+    assert out.count("delivery problem") == 1 and "access token" in out and TOKEN not in out
+    wa.deliver(state, NOW + timedelta(hours=1), SITE)
+    assert "delivery problem" not in capsys.readouterr().out  # the same problem is not reported every hour
     assert next(iter(state["seen"].values()))["wa"]["tries"] == 0  # a config problem does not use up retries
     ok["on"] = True
-    info = wa.deliver(state, NOW + timedelta(hours=2), SITE, admin=tg)
+    info = wa.deliver(state, NOW + timedelta(hours=2), SITE)
     assert info["last_run"]["sent"] == 2 and "down" not in info
-    assert len(tg.admin) == 2 and "recovered" in tg.admin[1]
+    assert "recovered" in capsys.readouterr().out
 
 
-def test_a_template_problem_blocks_only_that_template():
+def test_a_template_problem_blocks_only_that_template(capsys):
     def script(call):
         if call["json"]["template"]["name"] == "new_drhp_filed":
             return error(132001, 400, "Template name does not exist in en")
         return 200, {"messages": [{"id": "w"}]}
-    tg = FakeTG()
     state = state_with(entry("Draft Co Limited"), entry("Amended Co Limited", event="addendum"))
     meta = FakeMeta(script)
-    info = client(meta).deliver(state, NOW, SITE, admin=tg)
+    info = client(meta).deliver(state, NOW, SITE)
     names = [c["json"]["template"]["name"] for c in meta.sends]
     assert names.count("new_drhp_filed") == 1 and names.count("filing_update") == 2
-    assert info["down"] == {"drhp": "132001"} and "drhp template" in tg.admin[0]
+    assert info["down"] == {"drhp": "132001"} and "drhp template" in capsys.readouterr().out
 
 
-def test_meta_error_text_in_the_admin_note_has_no_long_numbers():
-    tg = FakeTG()
+def test_meta_error_text_in_the_log_note_has_no_long_numbers(capsys):
     meta = FakeMeta(lambda c: error(131009, 400, "Parameter invalid for 919876543210 and 109876543210987"))
     meta.script = lambda c: (400, {"error": {"code": 131009, "message": "x",
                                              "error_data": {"details": "bad value for 919876543210"}}})
-    client(meta).deliver(state_with(entry()), NOW, SITE, admin=tg)
-    assert tg.admin and "919876543210" not in tg.admin[0]
+    client(meta).deliver(state_with(entry()), NOW, SITE)
+    out = capsys.readouterr().out
+    assert "delivery problem" in out and "919876543210" not in out and "bad value" not in out
 
 
 def test_a_crash_inside_whatsapp_never_escapes():
@@ -333,33 +322,23 @@ def test_a_crash_inside_whatsapp_never_escapes():
     assert info["error"] == "RuntimeError"
 
 
-# ---------------------------------------------------------------- with Telegram and the page -----------------------
+# ---------------------------------------------------------------- with the radar and the page ------------------------
 
-def test_telegram_alerting_is_untouched_when_whatsapp_fails():
-    class TG(FakeTG):
-        def __init__(self):
-            super().__init__()
-            self.channel = []
-
-        def send_channel(self, text, reply_to=None):
-            self.channel.append(text)
-            return 100 + len(self.channel)
-    tg, state = TG(), st.empty_state()
+def test_a_whatsapp_failure_leaves_the_flagged_filing_untouched():
+    state = st.empty_state()
     seed = Record("bse_sme", "Seed Ltd", "drhp_filed", "sme", "BSE SME", "https://x/seed")
     fresh = Record("bse_sme", "Fresh Co Limited", "drhp_filed", "sme", "BSE SME", "https://x/fresh",
                    info={"sector": "Engineering", "bankers": "Example Capital"})
-    radar_run.run_once([("bse_sme", lambda f: SourceResult("bse_sme", True, [seed]))], None, tg, state, NOW, {"sme"})
+    radar_run.run_once([("bse_sme", lambda f: SourceResult("bse_sme", True, [seed]))], None, state, NOW, {"sme"})
     later = NOW + timedelta(hours=1)
-    radar_run.run_once([("bse_sme", lambda f: SourceResult("bse_sme", True, [seed, fresh]))], None, tg, state,
+    radar_run.run_once([("bse_sme", lambda f: SourceResult("bse_sme", True, [seed, fresh]))], None, state,
                        later, {"sme"})
-    assert len(tg.channel) == 1
     meta = FakeMeta(lambda c: error(190, 401))
-    client(meta).deliver(state, later, SITE, admin=tg)
-    assert len(tg.channel) == 1
+    client(meta).deliver(state, later, SITE)
     entry_ = next(e for e in state["seen"].values() if e["company"] == "Fresh Co Limited")
-    assert entry_["alerted"] and entry_["message_id"] == 101
+    assert entry_["alerted"]  # still flagged, so the site still counts it and a fixed token sends it later
     meta_ok = FakeMeta()
-    client(meta_ok).deliver(state, later, SITE, admin=tg)
+    client(meta_ok).deliver(state, later, SITE)
     sent = meta_ok.sends[0]["json"]["template"]["components"][0]["parameters"]
     assert sent[0]["text"] == "Fresh Co Limited" and sent[2]["text"] == "Engineering"
 
@@ -417,13 +396,11 @@ def test_template_status_reads_the_matching_template_only():
 def test_send_test_goes_to_the_first_recipient_only_and_checks_report_without_secrets(capsys):
     from radar import whatsapp_check as chk
     meta = FakeMeta()
-    tg = FakeTG()
-    tg.admin_chat = "1"
-    assert chk.send_test(client(meta), tg) == 0
+    assert chk.send_test(client(meta)) == 0
     assert {c["json"]["to"] for c in meta.sends} == {"919876543210"} and len(meta.sends) == 2
     assert "SAMPLE" in meta.sends[0]["json"]["template"]["components"][0]["parameters"][0]["text"]
     out = capsys.readouterr().out
     assert TOKEN not in out and "9876543210" not in out
     bad = FakeMeta(lambda c: error(131030, 400, "not allowed"))
-    assert chk.send_test(client(bad), tg) == 1
+    assert chk.send_test(client(bad)) == 1
     assert "allowed list" in capsys.readouterr().out

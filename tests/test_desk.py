@@ -52,17 +52,6 @@ def test_both_jobs_feed_the_ledger_and_hand_the_tracker_the_company_list(tmp_pat
     assert bankers_data["ipos"][0]["n"] == "Alpha Industries"
 
 
-def test_the_admin_hears_once_a_day_about_a_debut_with_no_price_and_only_on_a_weekday_morning():
-    info = {"awaiting_price": ["Zeta Ltd", "Eta Ltd"]}
-    state = {}
-    assert desk.price_alert(info, state, datetime(2026, 11, 30, 9, 45, tzinfo=IST)) == ""          # too early
-    assert desk.price_alert(info, state, datetime(2026, 11, 28, 11, 0, tzinfo=IST)) == ""          # Saturday
-    first = desk.price_alert(info, state, datetime(2026, 11, 30, 11, 0, tzinfo=IST))
-    assert "Zeta Ltd" in first and "Eta Ltd" in first
-    assert desk.price_alert(info, state, datetime(2026, 11, 30, 15, 0, tzinfo=IST)) == ""          # already said today
-    assert desk.price_alert({"awaiting_price": []}, {}, datetime(2026, 11, 30, 11, 0, tzinfo=IST)) == ""
-
-
 def test_listed_issues_get_a_dated_official_close_and_are_not_asked_again_that_day(tmp_path):
     from radar import bankers
     from tests.test_listings import BHAV_27, MAIN_CSV, SME_CSV, Net

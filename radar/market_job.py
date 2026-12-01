@@ -10,7 +10,6 @@ from . import state as st
 from .http import Fetcher
 from .run import IST
 from .site import build_site
-from .telegram import Telegram, esc
 from .whatsapp import join_link
 
 
@@ -23,11 +22,8 @@ def main() -> None:
     print("market:", {k: v for k, v in info.items() if k != "dropped"})
 
     if not info["ok"]:
-        # One short note to the private admin chat; the dashboard keeps showing the last good data.
-        tg = Telegram(os.getenv("TELEGRAM_BOT_TOKEN", ""), os.getenv("TELEGRAM_CHANNEL", ""),
-                      os.getenv("TELEGRAM_ADMIN_CHAT_ID", ""))
-        if tg.enabled:
-            tg.send_admin(f"<b>Market data problem</b>\n{esc(info['note'])[:400]}")
+        # The dashboard keeps showing the last good data; the problem is written to the run log.
+        print(f"Market data problem: {info['note'][:400]}")
 
     flows_path = os.getenv("RADAR_FLOWS", "data/flows.json")
     _, flow_info = flows.refresh(Fetcher(), flows_path, now, os.getenv("RADAR_FLOWS_SEED", "data/flows_seed.csv"))

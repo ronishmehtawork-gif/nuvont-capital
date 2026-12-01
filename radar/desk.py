@@ -15,7 +15,6 @@ from . import bankers, bhav, diag, listings
 from .site import build_companies, enrich_ipos
 
 IST = ZoneInfo("Asia/Kolkata")
-PRICE_ALERT_AFTER = (10, 30)  # IST: a debut still without a price by now needs a look
 SYMBOLS_PATH = "data/nse_symbols.json"
 PRICE_FILE_AFTER = dtime(17, 0)  # NSE publishes the day's file in the evening
 
@@ -87,18 +86,3 @@ def refresh_prices(fetcher, now: datetime, ledger_path: str, symbols_path: str =
     if updated:
         Path(ledger_path).write_text(json.dumps(ledger, ensure_ascii=False, indent=1) + "\n")
     return updated
-
-
-def price_alert(info: dict, state: dict, now: datetime) -> str:
-    """Text for the admin chat when a debut that has already listed still has no price, once per day, from mid-morning on
-    a weekday. Empty when there is nothing to say or it was already said today."""
-    ist = now.astimezone(IST)
-    names = (info or {}).get("awaiting_price") or []
-    if not names or ist.weekday() >= 5 or (ist.hour, ist.minute) < PRICE_ALERT_AFTER:
-        return ""
-    day = ist.date().isoformat()
-    if state.get("listing_alert") == day:
-        return ""
-    state["listing_alert"] = day
-    shown = ", ".join(names[:6]) + (f" and {len(names) - 6} more" if len(names) > 6 else "")
-    return f"<b>New Listings: no price yet</b>\n{shown} listed before today and the tracker still has no price for them."

@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from radar import run as radar_run
 from radar import state as st
@@ -9,22 +9,6 @@ IST = radar_run.IST
 SEGS = {"sme", "unknown"}
 
 
-class FakeTG:
-    def __init__(self, enabled=True, fail=False):
-        self.enabled, self.fail = enabled, fail
-        self.channel, self.admin, self._id = [], [], 100
-
-    def send_channel(self, text, reply_to=None):
-        if self.fail:
-            return None
-        self._id += 1
-        self.channel.append((self._id, text, reply_to))
-        return self._id
-
-    def send_admin(self, text):
-        self.admin.append(text)
-
-
 def rec(source, company, segment="sme", exchange="BSE SME", event="drhp_filed", url=None):
     return Record(source, company, event, segment, exchange, url or f"https://x/{source}/{company}")
 
@@ -33,134 +17,118 @@ def src(name, records, ok=True, note=""):
     return (name, lambda f: SourceResult(name, ok, list(records), note))
 
 
-def go(sources, state, tg, hour=11, day=1):
+def go(sources, state, hour=11, day=1):
     now = datetime(2026, 11, day, hour, 0, tzinfo=IST)
-    return radar_run.run_once(sources, None, tg, state, now, SEGS)
+    return radar_run.run_once(sources, None, state, now, SEGS)
 
 
-def test_first_run_is_a_silent_baseline_with_source_report():
-    state, tg = st.empty_state(), FakeTG()
-    go([src("bse_sme", [rec("bse_sme", "Old One Ltd"), rec("bse_sme", "Old Two Ltd")])], state, tg)
-    assert tg.channel == []
+def flagged(state):
+    """Companies the radar has flagged as alerts, which is what the site counts and WhatsApp sends."""
+    return sorted(e["company"] for e in state["seen"].values() if e.get("alerted"))
+
+
+def test_first_run_is_a_silent_baseline_with_source_report(capsys):
+    state = st.empty_state()
+    go([src("bse_sme", [rec("bse_sme", "Old One Ltd"), rec("bse_sme", "Old Two Ltd")])], state)
+    assert flagged(state) == [] and state["started"]
     assert len(state["seen"]) == 2 and all(e["baseline"] for e in state["seen"].values())
-    assert len(tg.admin) == 1 and "First run" in tg.admin[0] and "2 items" in tg.admin[0]
+    assert "2 items" in capsys.readouterr().out
 
 
-def test_all_sources_failing_reports_once_not_every_run():
-    state, tg = st.empty_state(), FakeTG()
+def test_all_sources_failing_reports_once_not_every_run(capsys):
+    state = st.empty_state()
     bad = src("bse_sme", [], ok=False, note="ProxyError")
-    go([bad], state, tg, day=1)
-    go([bad], state, tg, day=1, hour=12)
-    assert len([m for m in tg.admin if "First run" in m]) == 1
+    go([bad], state, day=1)
+    go([bad], state, day=1, hour=12)
+    assert capsys.readouterr().out.count("FAILED (ProxyError)") == 1
 
 
-def test_source_that_comes_online_later_is_baselined_silently():
-    state, tg = st.empty_state(), FakeTG()
-    go([src("bse_sme", [rec("bse_sme", "Seed Ltd")]), src("sebi", [], ok=False, note="HTTP 403")],
-       state, tg, day=1)
+def test_source_that_comes_online_later_is_baselined_silently(capsys):
+    state = st.empty_state()
+    go([src("bse_sme", [rec("bse_sme", "Seed Ltd")]), src("sebi", [], ok=False, note="HTTP 403")], state, day=1)
     sebi_items = [rec("sebi", "Old Sebi A Ltd", "sme", "SEBI"), rec("sebi", "Old Sebi B Ltd", "sme", "SEBI")]
-    go([src("bse_sme", [rec("bse_sme", "Seed Ltd")]), src("sebi", sebi_items)], state, tg, day=2)
-    assert tg.channel == []
-    assert any("Baseline saved" in m and "SEBI" in m for m in tg.admin)
-    go([src("sebi", sebi_items + [rec("sebi", "Truly New Ltd", "sme", "SEBI")])], state, tg, day=3)
-    assert len(tg.channel) == 1 and "Truly New Ltd" in tg.channel[0][1]
+    go([src("bse_sme", [rec("bse_sme", "Seed Ltd")]), src("sebi", sebi_items)], state, day=2)
+    assert flagged(state) == []
+    assert any("Baseline saved" in line and "SEBI" in line for line in capsys.readouterr().out.splitlines())
+    go([src("sebi", sebi_items + [rec("sebi", "Truly New Ltd", "sme", "SEBI")])], state, day=3)
+    assert flagged(state) == ["Truly New Ltd"]
 
 
-def test_new_filing_alerts_once_and_not_again():
-    state, tg = st.empty_state(), FakeTG()
+def test_new_filing_is_flagged_once_and_not_again():
+    state = st.empty_state()
     base = [rec("bse_sme", "Old One Ltd")]
-    go([src("bse_sme", base)], state, tg)
+    go([src("bse_sme", base)], state)
     more = base + [rec("bse_sme", "Fresh Co Limited")]
-    go([src("bse_sme", more)], state, tg, day=2)
-    go([src("bse_sme", more)], state, tg, day=3)
-    assert len(tg.channel) == 1 and "Fresh Co Limited" in tg.channel[0][1]
+    go([src("bse_sme", more)], state, day=2)
+    first = dict(next(e for e in state["seen"].values() if e["company"] == "Fresh Co Limited"))
+    go([src("bse_sme", more)], state, day=3)
+    assert flagged(state) == ["Fresh Co Limited"]
+    assert next(e for e in state["seen"].values() if e["company"] == "Fresh Co Limited")["first_seen"] == first["first_seen"]
+    assert "message_id" not in first  # nothing is sent anywhere, so there is no message to remember
 
 
-def test_cross_source_merges_and_official_link_follows_as_reply():
-    state, tg = st.empty_state(), FakeTG()
+def test_cross_source_merges_and_official_link_joins_the_same_entry():
+    state = st.empty_state()
     old_bse = rec("bse_sme", "Old One Ltd")
     old_chit = rec("chittorgarh", "Old Chit Ltd", url="https://chit/old")
-    go([src("bse_sme", [old_bse]), src("chittorgarh", [old_chit])], state, tg)
+    go([src("bse_sme", [old_bse]), src("chittorgarh", [old_chit])], state)
     news = rec("chittorgarh", "Example Industries Ltd.", url="https://chit/example")
-    go([src("bse_sme", [old_bse]), src("chittorgarh", [old_chit, news])], state, tg, day=2)
-    assert len(tg.channel) == 1 and "will follow" in tg.channel[0][1]
-    first_id = tg.channel[0][0]
+    go([src("bse_sme", [old_bse]), src("chittorgarh", [old_chit, news])], state, day=2)
+    assert flagged(state) == ["Example Industries Ltd."]
+    entry = next(e for e in state["seen"].values() if "example" in e["company"].lower())
+    assert entry["official_url"] == ""  # only an aggregator has it so far
     official = rec("bse_sme", "EXAMPLE INDUSTRIES LIMITED", url="https://bse/example.pdf")
-    go([src("chittorgarh", [old_chit, news]), src("bse_sme", [old_bse, official])], state, tg, day=3)
-    assert len(tg.channel) == 2
-    assert tg.channel[1][2] == first_id and "bse/example.pdf" in tg.channel[1][1]
-    assert len([e for e in state["seen"].values() if "example" in e["company"].lower()]) == 1
+    go([src("chittorgarh", [old_chit, news]), src("bse_sme", [old_bse, official])], state, day=3)
+    matches = [e for e in state["seen"].values() if "example" in e["company"].lower()]
+    assert len(matches) == 1 and set(matches[0]["sources"]) == {"chittorgarh", "bse_sme"}
+    assert matches[0]["official_url"] == "https://bse/example.pdf"
+    assert flagged(state) == [matches[0]["company"]]  # still one alert, not two
 
 
-def test_mainboard_is_recorded_but_not_alerted_by_default():
-    state, tg = st.empty_state(), FakeTG()
-    go([src("sebi", [rec("sebi", "Seed Ltd", "sme", "SEBI")])], state, tg)
-    go([src("sebi", [rec("sebi", "Big Main Ltd", "mainboard", "SEBI")])], state, tg, day=2)
-    assert tg.channel == []
+def test_mainboard_is_recorded_but_not_flagged_by_default():
+    state = st.empty_state()
+    go([src("sebi", [rec("sebi", "Seed Ltd", "sme", "SEBI")])], state)
+    go([src("sebi", [rec("sebi", "Big Main Ltd", "mainboard", "SEBI")])], state, day=2)
+    assert flagged(state) == []
     assert any(e["company"] == "Big Main Ltd" for e in state["seen"].values())
 
 
-def test_flood_is_capped_with_one_digest():
-    state, tg = st.empty_state(), FakeTG()
-    go([src("bse_sme", [rec("bse_sme", "Seed Ltd")])], state, tg)
-    many = [rec("bse_sme", f"Company {c} Ltd") for c in "ABCDEFGHIJKLMNO"]
-    go([src("bse_sme", many)], state, tg, day=2)
-    assert len(tg.channel) == radar_run.MAX_ALERTS + 1
-    assert "3 more filings" in tg.channel[-1][1]
-
-
-def test_failed_delivery_is_retried_next_run():
+def test_a_flood_of_new_filings_is_all_flagged():
     state = st.empty_state()
-    go([src("bse_sme", [rec("bse_sme", "Seed Ltd")])], state, FakeTG())
-    new = [rec("bse_sme", "Seed Ltd"), rec("bse_sme", "Retry Me Ltd")]
-    go([src("bse_sme", new)], state, FakeTG(fail=True), day=2)
-    assert not any(e["company"] == "Retry Me Ltd" for e in state["seen"].values())
-    tg = FakeTG()
-    go([src("bse_sme", new)], state, tg, day=3)
-    assert len(tg.channel) == 1
+    go([src("bse_sme", [rec("bse_sme", "Seed Ltd")])], state)
+    many = [rec("bse_sme", f"Company {c} Ltd") for c in "ABCDEFGHIJKLMNO"]
+    go([src("bse_sme", many)], state, day=2)
+    assert len(flagged(state)) == 15
 
 
-def test_source_down_alert_is_sent_once_then_recovery():
-    state, tg = st.empty_state(), FakeTG()
+def test_source_problem_is_reported_once_then_recovery(capsys):
+    state = st.empty_state()
     ok = src("bse_sme", [rec("bse_sme", "Seed Ltd")])
-    go([ok], state, tg)
+    go([ok], state)
     bad = src("nse_emerge", [], ok=False, note="HTTP 403")
     for d in range(2, 7):
-        go([ok, bad], state, tg, day=d)
-    problems = [m for m in tg.admin if "Source problem" in m]
-    assert len(problems) == 1 and "HTTP 403" in problems[0]
+        go([ok, bad], state, day=d)
+    out = capsys.readouterr().out
+    assert out.count("Source problem") == 1 and "HTTP 403" in out
     good = src("nse_emerge", [rec("nse_emerge", "Nse Co Ltd", exchange="NSE Emerge")])
-    go([ok, good], state, tg, day=8)
-    assert any("Source recovered" in m for m in tg.admin)
+    go([ok, good], state, day=8)
+    assert "Source recovered" in capsys.readouterr().out
 
 
-def test_daily_heartbeat_once_after_nine_ist():
-    state, tg = st.empty_state(), FakeTG()
-    ok = src("bse_sme", [rec("bse_sme", "Seed Ltd")])
-    go([ok], state, tg, day=1)  # baseline
-    n = len(tg.admin)
-    go([ok], state, tg, hour=8, day=2)
-    assert len(tg.admin) == n
-    go([ok], state, tg, hour=10, day=2)
-    assert len(tg.admin) == n + 1 and "Daily check" in tg.admin[-1]
-    go([ok], state, tg, hour=12, day=2)
-    assert len(tg.admin) == n + 1
-
-
-def test_a_crashing_source_does_not_stop_the_others():
+def test_a_crashing_source_does_not_stop_the_others(capsys):
     def boom(f):
         raise RuntimeError("layout changed")
 
-    state, tg = st.empty_state(), FakeTG()
-    go([("bse_sme", boom), src("sebi", [rec("sebi", "Seed Ltd", "sme", "SEBI")])], state, tg)
-    assert len(state["seen"]) == 1 and "FAILED" in tg.admin[0]
+    state = st.empty_state()
+    go([("bse_sme", boom), src("sebi", [rec("sebi", "Seed Ltd", "sme", "SEBI")])], state)
+    assert len(state["seen"]) == 1 and "FAILED" in capsys.readouterr().out
 
 
 def test_state_roundtrip_and_site_escaping(tmp_path):
-    state, tg = st.empty_state(), FakeTG()
-    go([src("bse_sme", [rec("bse_sme", "Seed Ltd")])], state, tg)
+    state = st.empty_state()
+    go([src("bse_sme", [rec("bse_sme", "Seed Ltd")])], state)
     go([src("bse_sme", [rec("bse_sme", "Seed Ltd"), rec("bse_sme", "Evil </script> Ltd")])],
-       state, tg, day=2)
+       state, day=2)
     path = tmp_path / "state.json"
     st.save(path, state)
     assert st.load(path)["seen"].keys() == state["seen"].keys()
@@ -171,31 +139,32 @@ def test_state_roundtrip_and_site_escaping(tmp_path):
     assert "Seed Ltd" in html and html.count("</script>") == 2 and "Evil <\\/script> Ltd" in html
 
 
-def test_addendum_is_alerted_once():
-    state, tg = st.empty_state(), FakeTG()
-    go([src("bse_sme", [rec("bse_sme", "Seed Ltd")])], state, tg)
+def test_addendum_is_flagged_once():
+    state = st.empty_state()
+    go([src("bse_sme", [rec("bse_sme", "Seed Ltd")])], state)
     batch = [rec("bse_sme", "Seed Ltd"), rec("bse_sme", "Amended Co Ltd", event="addendum")]
-    go([src("bse_sme", batch)], state, tg, day=2)
-    assert len(tg.channel) == 1 and "DRHP addendum" in tg.channel[0][1] and "Amended Co" in tg.channel[0][1]
-    go([src("bse_sme", batch)], state, tg, day=2, hour=12)
-    assert len(tg.channel) == 1  # not repeated
+    go([src("bse_sme", batch)], state, day=2)
+    assert flagged(state) == ["Amended Co Ltd"]
+    assert next(e for e in state["seen"].values() if e["company"] == "Amended Co Ltd")["event"] == "addendum"
+    go([src("bse_sme", batch)], state, day=2, hour=12)
+    assert flagged(state) == ["Amended Co Ltd"]  # not repeated
 
 
 def test_second_addendum_from_same_company_is_a_new_alert():
-    state, tg = st.empty_state(), FakeTG()
-    go([src("bse_sme", [rec("bse_sme", "Seed Ltd")])], state, tg)
+    state = st.empty_state()
+    go([src("bse_sme", [rec("bse_sme", "Seed Ltd")])], state)
     first = rec("bse_sme", "Amended Co Ltd", event="addendum", url="https://x/filings/amended-addendum_100.html")
-    go([src("bse_sme", [rec("bse_sme", "Seed Ltd"), first])], state, tg, day=2)
+    go([src("bse_sme", [rec("bse_sme", "Seed Ltd"), first])], state, day=2)
     second = rec("bse_sme", "Amended Co Ltd", event="addendum", url="https://x/filings/amended-addendum-2_200.html")
     both = [rec("bse_sme", "Seed Ltd"), first, second]
-    go([src("bse_sme", both)], state, tg, day=3)
-    go([src("bse_sme", both)], state, tg, day=3, hour=12)
-    assert len(tg.channel) == 2  # first once, second once, no repeats
+    go([src("bse_sme", both)], state, day=3)
+    go([src("bse_sme", both)], state, day=3, hour=12)
+    assert flagged(state) == ["Amended Co Ltd", "Amended Co Ltd"]  # first once, second once, no repeats
 
 
 def test_legacy_mobile_push_marks_are_harmless(tmp_path):
-    """The mobile push channel was removed. A state file that still carries its old marks must load and save without
-    touching anything else (Telegram, WhatsApp, filings), and the diagnostics writer must not bring the section back."""
+    """The mobile push and Telegram channels were removed. A state file that still carries their old marks must load and save without
+    touching anything else (WhatsApp, filings), and the diagnostics writer must not bring the section back."""
     from radar import diag
 
     state = st.empty_state()

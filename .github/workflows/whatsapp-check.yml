@@ -1,8 +1,7 @@
 name: whatsapp-check
 
-# Manual. Set-up helper for the WhatsApp channel. The public log only gets short yes/no lines;
-# anything more detailed goes to the private Telegram admin chat.
-#   preview           sample messages to the admin chat (no Meta account needed)
+# Manual. Set-up helper for the WhatsApp channel. The run log is public, so it only gets short yes/no lines.
+#   preview           sample messages in the log (no Meta account needed)
 #   status            token, phone number ID and template approval status
 #   create_templates  submit the two message templates to Meta for approval
 #   send_test         send both templates, with sample facts, to the first recipient only
@@ -36,9 +35,6 @@ jobs:
       - run: python -m radar.whatsapp_check
         env:
           WA_ACTION: ${{ inputs.action }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL }}
-          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
           WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
           WHATSAPP_PHONE_ID: ${{ secrets.WHATSAPP_PHONE_ID }}
           WHATSAPP_BUSINESS_ID: ${{ secrets.WHATSAPP_BUSINESS_ID }}

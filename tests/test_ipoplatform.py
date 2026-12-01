@@ -3,7 +3,6 @@ from datetime import datetime
 from radar import run as radar_run
 from radar import state as st
 from radar.http import FetchResult
-from radar.models import SourceResult
 from radar.sources import ipoplatform
 
 SME_URL = "https://www.ipoplatform.com/ipo/drhp-filed-sme-ipos"
@@ -82,63 +81,46 @@ def test_fetch_survives_one_page_failing():
 IST = radar_run.IST
 
 
-class FakeTG:
-    enabled = True
-
-    def __init__(self):
-        self.channel, self.admin = [], []
-
-    def send_channel(self, text, reply_to=None):
-        self.channel.append((text, reply_to))
-        return len(self.channel)
-
-    def send_admin(self, text):
-        self.admin.append(text)
-
-
-def run(state, tg, html_sme, html_main="<html></html>", hour=11):
+def run(state, html_sme, html_main="<html></html>", hour=11):
     fetcher = Fetch({SME_URL: html_sme, "https://www.ipoplatform.com/ipo/drhp-filed-mainboard-ipos": html_main})
     now = datetime(2026, 11, 23, hour, 0, tzinfo=IST)
-    radar_run.run_once([(ipoplatform.NAME, ipoplatform.fetch)], fetcher, tg, state, now,
+    radar_run.run_once([(ipoplatform.NAME, ipoplatform.fetch)], fetcher, state, now,
                        {"sme", "unknown", "mainboard"})
 
 
-def test_first_pass_is_silent_then_a_new_filing_alerts_with_download_and_approval_alerts():
-    state, tg = st.empty_state(), FakeTG()
+def test_first_pass_is_silent_then_a_new_filing_is_flagged_with_its_download_and_approval_follows():
+    state = st.empty_state()
     state["started"] = True
-    run(state, tg, SME_HTML, MAIN_HTML)
-    assert tg.channel == []  # everything on the page at first sight is baseline
+    run(state, SME_HTML, MAIN_HTML)
+    assert not any(e.get("alerted") for e in state["seen"].values())  # everything on the page at first sight is baseline
     assert len(state["seen"]) >= 4
 
     newer = SME_HTML.replace("</body>", card("Fresh Filer Limited", "23 Nov 2026", "NSE EMERGE", NSE_ZIP, "Under Process") + "</body>")
-    run(state, tg, newer, MAIN_HTML)
-    assert len(tg.channel) == 1
-    text = tg.channel[0][0]
-    assert "New DRHP detected" in text and "Fresh Filer Limited" in text and "NSE Emerge" in text
-    assert f'href="{NSE_ZIP}"' in text and "Download · DRHP ZIP on NSE" in text
-    assert "will follow" not in text
+    run(state, newer, MAIN_HTML)
+    fresh = [e for e in state["seen"].values() if e["company"] == "Fresh Filer Limited"]
+    assert len(fresh) == 1 and fresh[0]["alerted"] and fresh[0]["event"] == "drhp_filed" and fresh[0]["exchange"] == "NSE Emerge"
+    assert [d["url"] for d in fresh[0]["documents"]] == [NSE_ZIP]
+    assert sum(1 for e in state["seen"].values() if e.get("alerted")) == 1
 
-    approved = newer.replace('DRHP Under Process</a>\n</div>', 'DRHP Under Process</a>\n</div>', 1)
-    approved = approved.replace("DRHP Under Process", "DRHP Approved")  # every pending row flips to approved
-    run(state, tg, approved, MAIN_HTML)
-    assert any("Approval update" in t for t, _ in tg.channel)
+    approved = newer.replace("DRHP Under Process", "DRHP Approved")  # every pending row flips to approved
+    run(state, approved, MAIN_HTML)
+    assert any(e["event"] == "approval" and e["alerted"] for e in state["seen"].values())
 
 
-def test_download_link_found_later_is_sent_as_a_reply():
-    state, tg = st.empty_state(), FakeTG()
+def test_download_link_found_later_is_added_to_the_filing_without_a_second_alert():
+    state = st.empty_state()
     state["started"] = True
     state["health"]["ipoplatform"] = {"failures": 0, "down_alerted": False, "empty_streak": 0,
                                       "ever_parsed": True, "last_ok": "", "last_note": ""}
     key = "zadley india|drhp_filed"
     state["seen"][key] = {"company": "Zadley India Limited", "event": "drhp_filed", "segment": "sme",
                           "exchange": "BSE SME", "filed_on": "", "first_seen": "2026-11-23T10:00:00+05:30",
-                          "sources": {"chittorgarh": "https://c/x"}, "official_url": "", "message_id": 7,
+                          "sources": {"chittorgarh": "https://c/x"}, "official_url": "",
                           "alerted": True, "baseline": False}
-    run(state, tg, SME_HTML)
-    replies = [(t, r) for t, r in tg.channel if r == 7]
-    assert len(replies) == 1 and "Download link found" in replies[0][0] and BSE_ZIP in replies[0][0]
-    run(state, tg, SME_HTML)
-    assert len([1 for _, r in tg.channel if r == 7]) == 1  # not repeated
+    run(state, SME_HTML)
+    assert [d["url"] for d in state["seen"][key]["documents"]] == [BSE_ZIP]
+    run(state, SME_HTML)
+    assert [d["url"] for d in state["seen"][key]["documents"]] == [BSE_ZIP]  # not added twice
 
 
 def test_city_sector_and_bankers_are_read():

@@ -31,17 +31,14 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      - name: Check sources and send alerts
+      - name: Check sources and rebuild the site
         run: python -m radar.run
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL }}
-          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
           ALERT_SEGMENTS: ${{ vars.ALERT_SEGMENTS || 'sme,unknown,mainboard' }}
           ALERT_MAX_AGE_DAYS: ${{ vars.ALERT_MAX_AGE_DAYS || '45' }}
           # No site address is set here: radar/run.py works it out from GITHUB_REPOSITORY (set by Actions), so a
           # rename of the repository cannot leave alerts pointing at an old link.
-          # WhatsApp is optional. Without the first three it stays off and Telegram carries on as before.
+          # WhatsApp is optional. Without the first three it stays off.
           WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
           WHATSAPP_PHONE_ID: ${{ secrets.WHATSAPP_PHONE_ID }}
           WHATSAPP_RECIPIENTS: ${{ secrets.WHATSAPP_RECIPIENTS }}

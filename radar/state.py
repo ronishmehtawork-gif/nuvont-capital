@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def empty_state() -> dict:
-    return {"version": 1, "started": False, "seen": {}, "health": {}, "last_heartbeat": ""}
+    return {"version": 1, "started": False, "seen": {}, "health": {}}
 
 
 def load(path: str | Path) -> dict:

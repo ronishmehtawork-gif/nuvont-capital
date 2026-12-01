@@ -1,6 +1,6 @@
 """WhatsApp alerts through the Meta WhatsApp Business Cloud API.
 
-It mirrors the Telegram channel: the same detected filings, each sent once, and a delivery problem never
+It sends the filings the radar flags as alerts, each once, and a delivery problem never
 blocks the radar. WhatsApp only lets a business start a conversation with a template that Meta has approved,
 so the layout from the notification note is stored as two templates (README has the exact text) and filled
 with each filing's facts here:
@@ -63,7 +63,7 @@ TEMPLATE_CODES = {"132000", "132001", "132005", "132007", "132012", "132015", "1
 ALL_CODES = {"190", "10", "100", "131031", "131042", "133005", "133010", "368"}
 STOP_CODES = {"4", "17", "32", "613", "80007", "130429", "131048"}
 DEAD_CODES = {"131026", "131030", "131021", "131049", "131008", "131009"}
-QUIET_CODES = {"131026", "131030", "131021", "131049"}  # normal for a few recipients; not worth a Telegram note
+QUIET_CODES = {"131026", "131030", "131021", "131049"}  # normal for a few recipients; not worth a log note
 REASONS = {
     "190": "the access token is invalid or has expired",
     "10": "the token lacks WhatsApp permission",
@@ -205,7 +205,7 @@ class Result:
     scope: str = "ok"  # ok | dead | retry | stop | template | all
     code: str = ""
     reason: str = ""
-    detail: str = ""  # Meta's own words, only ever shown in the private admin chat
+    detail: str = ""  # Meta's own words; shown only by the manual check, never in the run log of a normal run
     message_id: str = ""
 
     @property
@@ -229,7 +229,7 @@ def _result_from(status: int, body: dict) -> Result:
     err = body.get("error") or {}
     code = str(err.get("code") or "") or f"http{status}"
     detail = ((err.get("error_data") or {}).get("details") or err.get("message") or "")
-    detail = re.sub(r"\d{7,}", "…", str(detail))[:200]  # no phone numbers or ids, even in the admin chat
+    detail = re.sub(r"\d{7,}", "…", str(detail))[:200]  # no phone numbers or ids, ever
     reason = REASONS.get(code) or (REASONS["200"] if code.isdigit() and 200 <= int(code) <= 299 else f"Meta error {code}")
     return Result(_scope(status, code), code, reason, detail)
 
@@ -361,11 +361,11 @@ class WhatsApp:
         return {"configured": self.configured, "recipients": len(self.recipients),
                 "templates": {"drhp": bool(self.template["drhp"]), "update": bool(self.template["update"])}}
 
-    def deliver(self, state: dict, now: datetime, site_url: str = "", admin=None, checkpoint=None) -> dict:
-        """Send every alert that still has recipients waiting. Never raises, and never touches Telegram's fields.
+    def deliver(self, state: dict, now: datetime, site_url: str = "", checkpoint=None) -> dict:
+        """Send every alert that still has recipients waiting. Never raises.
         checkpoint() is called after each alert so the caller can save the state."""
         try:
-            return self._deliver(state, now, site_url, admin, checkpoint)
+            return self._deliver(state, now, site_url, checkpoint)
         except Exception as e:  # noqa: BLE001 - WhatsApp must never stop the radar
             print(f"[whatsapp] unexpected error: {type(e).__name__}", file=sys.stderr)
             return {**self.status(), "error": type(e).__name__}
@@ -378,7 +378,7 @@ class WhatsApp:
         seen = _when(entry.get("first_seen"))
         return bool(seen and seen >= since and now - seen <= WINDOW)
 
-    def _deliver(self, state, now, site_url, admin, checkpoint) -> dict:
+    def _deliver(self, state, now, site_url, checkpoint) -> dict:
         info = self.status()
         if not self.enabled:
             return info
@@ -386,7 +386,7 @@ class WhatsApp:
         ws = state.setdefault("wa", {})
         ws.setdefault("since", stamp)  # alerts from before WhatsApp was switched on are never sent late
         since = _when(ws["since"]) or now
-        down = ws.setdefault("down", {})  # scope -> error code that stopped it, for the admin notes
+        down = ws.setdefault("down", {})  # scope -> error code that stopped it, for the log notes
         counts = {"eligible": 0, "sent": 0, "retry": 0, "undeliverable": 0, "gave_up": 0, "blocked": 0}
         errors: dict[str, int] = {}
         notes: dict[str, str] = {}
@@ -427,7 +427,7 @@ class WhatsApp:
                     continue
                 errors[res.code] = errors.get(res.code, 0) + 1
                 if res.code not in QUIET_CODES:
-                    notes[res.code] = f"{res.reason}" + (f" ({res.detail})" if res.detail else "")
+                    notes[res.code] = f"{res.reason}"  # our own wording only; Meta's detail text stays out of the public log
                 if res.scope == "dead":
                     wa["dead"].append(rid)
                     counts["undeliverable"] += 1
@@ -460,9 +460,9 @@ class WhatsApp:
                    if (scope in delivered and scope not in blocked) or (scope == "all" and delivered and not fatal)]
         for scope in cleared:
             down.pop(scope)
-        if cleared and not down and admin is not None and getattr(admin, "enabled", False):
-            admin.send_admin("<b>WhatsApp delivery recovered</b>\nAlerts are going out again.")
-        self._tell_admin(ws, down, notes, admin)
+        if cleared and not down:
+            print("[whatsapp] delivery recovered: alerts are going out again.")
+        self._report_problems(ws, down, notes)
         info["last_run"] = {k: v for k, v in counts.items() if v or k in ("eligible", "sent")}
         if errors:
             info["last_run"]["errors"] = dict(sorted(errors.items()))
@@ -472,11 +472,9 @@ class WhatsApp:
             info["invalid_recipients"] = self.invalid
         return info
 
-    def _tell_admin(self, ws: dict, down: dict, notes: dict, admin) -> None:
-        """One short note per new problem to the private admin chat, never repeated every run."""
-        if admin is None or not getattr(admin, "enabled", False):
-            return
-        from .telegram import esc  # local import: telegram.py has no need of this module
+    def _report_problems(self, ws: dict, down: dict, notes: dict) -> None:
+        """One short line per new problem in the run log, never repeated every run. No token or phone number is
+        ever put in these lines."""
         alerted = ws.setdefault("down_alerted", {})
         noted = ws.setdefault("noted", [])
         lines, reported = [], set()
@@ -485,21 +483,20 @@ class WhatsApp:
             if alerted.get(scope) != code:
                 alerted[scope] = code
                 what = "all messages are" if scope == "all" else f"the {scope} template is"
-                lines.append(f"• {what} blocked: {esc(notes.get(code) or REASONS.get(code, 'Meta error ' + code))}"
-                             f" (code {esc(code)})")
+                lines.append(f"- {what} blocked: {notes.get(code) or REASONS.get(code, 'Meta error ' + code)}"
+                             f" (code {code})")
         for scope in [s for s in alerted if s not in down]:
             alerted.pop(scope)
         for code, text in sorted(notes.items()):
             if code not in reported and code not in noted:
                 noted.append(code)
                 del noted[:-20]
-                lines.append(f"• code {esc(code)}: {esc(text)}")
+                lines.append(f"- code {code}: {text}")
         if lines:
-            text = "<b>WhatsApp delivery problem</b>\n" + "\n".join(lines[:5])
-            text += "\nTelegram alerts are not affected."
+            text = "[whatsapp] delivery problem\n" + "\n".join(lines[:5])
             if any(c in down.values() for c in reported):
-                text += " Alerts are retried for up to 24 hours once this is fixed."
-            admin.send_admin(text)
+                text += "\nAlerts are retried for up to 24 hours once this is fixed."
+            print(text)
 
 
 def _when(iso: object) -> datetime | None:

@@ -1216,7 +1216,7 @@ function renderChrome() {
   const age = mins < 2 ? "just now" : mins < 60 ? Math.round(mins) + " min ago" : hrs < 48 ? Math.round(hrs) + "h ago" : Math.round(hrs / 24) + " days ago";
   p.className = "pill " + cls; p.lastChild.textContent = (cls === "bad" ? "Out of date. Updated " : "Updated ") + age + ", " + DATA.updated;
   p.title = "The radar checks the sources day and night and rebuilds this page after each check. An open page looks for new data every few minutes and reloads itself.";
-  $("#alerts").textContent = DATA.alerts ? plural(DATA.alerts, "Telegram alert") + " sent" : "";
+  $("#alerts").textContent = DATA.alerts ? plural(DATA.alerts, "filing alert") + " flagged" : "";
   const wj = $("#wa-join"), wurl = DATA.whatsapp && DATA.whatsapp.join;
   if (wj && safeUrl(wurl)) { wj.href = wurl; wj.hidden = false; }
   const wg = $("#wa-join-gate"); if (wg && safeUrl(wurl)) { wg.href = wurl; wg.hidden = false; }

@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 import re
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from . import bankers_history, cadence, desk, diag, directories, flows, ipowatch
@@ -16,20 +16,12 @@ from .sectors import fetch_sector_heatmap
 from .site import build_site
 from .sources import all_sources, ipoplatform
 from .whatsapp import WhatsApp, join_link
-from .telegram import (
-    Telegram,
-    esc,
-    format_alert,
-    format_digest,
-    format_official_update,
-)
 
 IST = ZoneInfo("Asia/Kolkata")
-FAIL_THRESHOLD = 3  # failed runs in a row before the admin is told
+FAIL_THRESHOLD = 3  # failed runs in a row before a source is reported as having a problem
 EMPTY_LIMIT = 16  # runs in a row with zero items, for a source that used to return items
-MAX_ALERTS = 12  # per run; the rest go out as one digest
+DOC_LOOKUPS = 12  # new filings per run whose SEBI filing page is read for PDF links; the rest keep the page link
 RHP_DOC_FETCHES = 12  # SEBI filing pages read per run to find RHP PDFs; the rest wait for the next run
-HEARTBEAT_HOUR = 9  # IST
 _TRUNC_BANKERS = re.compile(r"\+\s*\d+\s*more\s*$", re.I)
 
 
@@ -69,24 +61,12 @@ def _run_source(name, fn, fetcher) -> SourceResult:
         return SourceResult(name, False, [], f"crashed: {type(e).__name__}")
 
 
-def format_report(title: str, results: list, state: dict, now: datetime) -> str:
-    lines = [f"📊 <b>{esc(title)}</b>"]
-    for r in results:
-        if not r.ok:
-            lines.append(f"⚠️ {esc(label(r.name))}: FAILED ({esc(r.note)})")
-        elif not r.records:
-            lines.append(f"⚠️ {esc(label(r.name))}: answered, 0 items parsed (layout may differ)")
-        else:
-            lines.append(f"✅ {esc(label(r.name))}: answered, {len(r.records)} items")
-    cutoff = (now - timedelta(hours=24)).isoformat(timespec="seconds")
-    fresh = sum(
-        1 for e in state["seen"].values() if not e.get("baseline") and e["first_seen"] >= cutoff
-    )
-    lines.append(f"🆕 New filings in the last 24 hours: {fresh}")
-    return "\n".join(lines)
+def _note(text: str) -> None:
+    """A line for the run log on GitHub. Nothing is sent anywhere."""
+    print(text)
 
 
-def run_once(sources, fetcher, tg, state, now, alert_segments, site_url="") -> list:
+def run_once(sources, fetcher, state, now, alert_segments) -> list:
     first_run = not state["started"]
     stamp = now.isoformat(timespec="seconds")
     results = [_run_source(n, fn, fetcher) for n, fn in sources]
@@ -102,7 +82,7 @@ def run_once(sources, fetcher, tg, state, now, alert_segments, site_url="") -> l
         for rec in res.records:
             merged.setdefault(_record_key(rec, state), []).append(rec)
 
-    new_entries, official_updates = [], []
+    new_entries = []
     for key, recs in merged.items():
         entry = state["seen"].get(key)
         is_new = entry is None
@@ -118,7 +98,6 @@ def run_once(sources, fetcher, tg, state, now, alert_segments, site_url="") -> l
                 "first_seen": stamp,
                 "sources": {},
                 "official_url": "",
-                "message_id": None,
                 "alerted": False,
                 "baseline": baseline,
             }
@@ -132,8 +111,6 @@ def run_once(sources, fetcher, tg, state, now, alert_segments, site_url="") -> l
             entry["filed_on"] = entry["filed_on"] or rec.filed_on
             if rec.official and not entry["official_url"]:
                 entry["official_url"] = rec.url
-                if not is_new and entry["message_id"] and _not_listed(official_updates, entry):
-                    official_updates.append(entry)
             for k, v in rec.info.items():
                 if not v:
                     continue
@@ -144,46 +121,32 @@ def run_once(sources, fetcher, tg, state, now, alert_segments, site_url="") -> l
                 entry.setdefault("documents", []).append(
                     {"label": exchange_doc_label(rec.doc_url), "url": rec.doc_url}
                 )
-                if not is_new and entry["message_id"] and _not_listed(official_updates, entry):
-                    official_updates.append(entry)
         if is_new and not baseline and _is_backfill(entry, key, known_companies, today):
             entry["backfill"] = True  # kept for the dashboard, never alerted
         elif is_new and not baseline and entry["segment"] in alert_segments and entry["event"] in ALERT_EVENTS:
             new_entries.append((key, entry))
 
-    for key, entry in new_entries[:MAX_ALERTS]:
+    # "alerted" marks a filing as news. The site counts these, and the optional WhatsApp channel sends them.
+    for _, entry in new_entries:
+        entry["alerted"] = True
+    for _, entry in new_entries[:DOC_LOOKUPS]:
         _attach_documents(entry, fetcher)
-        mid = tg.send_channel(format_alert(entry, now))
-        if tg.enabled and mid is None:
-            del state["seen"][key]  # delivery failed: forget it so the next run retries
-            continue
-        entry["message_id"], entry["alerted"] = mid, True
-    overflow = new_entries[MAX_ALERTS:]
-    if overflow:
-        tg.send_channel(format_digest([e for _, e in overflow], site_url))
-        for _, e in overflow:
-            e["alerted"] = True
-    for entry in official_updates:
-        tg.send_channel(format_official_update(entry), reply_to=entry["message_id"])
     _attach_rhp_documents(state, fetcher)
 
-    _update_health(results, state, tg, stamp)
+    _update_health(results, state, stamp)
 
-    today = now.astimezone(IST).date().isoformat()
     if first_run:
-        tg.send_admin(format_report("First run. Source check", results, state, now))
-        state["started"], state["last_heartbeat"] = True, today
+        for r in results:
+            _note(f"{label(r.name)}: " + (f"FAILED ({r.note})" if not r.ok else f"{len(r.records)} items"))
+        state["started"] = True
     elif boot_sources:
         parts = [f"{label(r.name)} ({len(r.records)} items)" for r in results if r.name in boot_sources]
-        tg.send_admin("<b>Baseline saved</b>\nFirst data received from: " + esc(", ".join(parts))
-                      + ". Existing items were stored silently; only new ones will alert.")
-    if not first_run and now.astimezone(IST).hour >= HEARTBEAT_HOUR and state["last_heartbeat"] != today:
-        tg.send_admin(format_report("Daily check", results, state, now))
-        state["last_heartbeat"] = today
+        _note("Baseline saved. First data received from: " + ", ".join(parts)
+              + ". Existing items were stored silently; only new ones count as alerts.")
     return results
 
 
-# A filing older than this is history, not news. It is saved for the dashboard but never sent to the channel.
+# A filing older than this is history, not news. It is saved for the dashboard but never flagged as an alert.
 MAX_AGE_DAYS = int(os.getenv("ALERT_MAX_AGE_DAYS", "45") or 45)
 
 
@@ -224,10 +187,6 @@ def _better_name(old: str, new: str) -> str:
     return new if _name_score(new) > _name_score(old) else old
 
 
-def _not_listed(entries: list, entry: dict) -> bool:
-    return all(e is not entry for e in entries)
-
-
 def _attach_documents(entry: dict, fetcher) -> None:
     """For SEBI filings, read the filing page once and put its direct PDF links first. Never blocks an alert."""
     url = entry.get("official_url") or ""
@@ -266,7 +225,7 @@ def _attach_rhp_documents(state: dict, fetcher, limit: int = RHP_DOC_FETCHES) ->
         _attach_documents(entry, fetcher)
 
 
-def _update_health(results, state, tg, stamp) -> None:
+def _update_health(results, state, stamp) -> None:
     for res in results:
         h = state["health"].setdefault(
             res.name,
@@ -284,21 +243,19 @@ def _update_health(results, state, tg, stamp) -> None:
             # date only: a full timestamp would change state.json (and cause a commit) every run
             h.update(failures=0, down_alerted=False, last_ok=stamp[:10])
             if was_down:
-                tg.send_admin(f"<b>Source recovered</b>\n{esc(label(res.name))} is answering again.")
+                _note(f"Source recovered: {label(res.name)} is answering again.")
             continue
         h["failures"] += 1
         if h["failures"] >= FAIL_THRESHOLD and not h["down_alerted"]:
             h["down_alerted"] = True
-            tg.send_admin(
-                f"<b>Source problem</b>\n{esc(label(res.name))} has failed {h['failures']} runs "
-                f"in a row ({esc(res.note)}). Other sources are still running."
-            )
+            _note(f"Source problem: {label(res.name)} has failed {h['failures']} runs "
+                  f"in a row ({res.note}). Other sources are still running.")
 
 
-def refresh_market(state: dict, state_path: str, market_path: str, now: datetime, tg) -> None:
+def refresh_market(market_path: str, now: datetime) -> None:
     """Refresh the stock prices behind the heatmap and sector flow when they are due (see cadence.market_due):
     every few minutes while the market is open, once after the close, and now and then otherwise.
-    A failure keeps the last good data and tells the admin chat once a day."""
+    A failure keeps the last good data and is written to the run log."""
     try:
         if not cadence.market_due(now, market_data.load(market_path)):
             print("market: not due")
@@ -306,17 +263,14 @@ def refresh_market(state: dict, state_path: str, market_path: str, now: datetime
         _, info = market_data.refresh(lambda: Fetcher(), market_path, os.getenv("RADAR_UNIVERSE", "data/universe.json"), now)
         diag.record("market", info)
         print("market:", {k: v for k, v in info.items() if k not in ("dropped", "bars_per_date", "missing_prev_examples")})
-        day = now.astimezone(IST).date().isoformat()
-        if not info["ok"] and state.get("market_note") != day and tg.enabled:
-            tg.send_admin(f"<b>Market data problem</b>\n{esc(info['note'])[:400]}")
-            state["market_note"] = day
-            st.save(state_path, state)
+        if not info["ok"]:
+            _note(f"Market data problem: {info['note'][:400]}")
     except Exception as e:  # noqa: BLE001 - the stock pages must never stop filings, alerts or the page build
         print(f"market refresh failed: {type(e).__name__}", file=sys.stderr)
 
 
 def site_address(env=None) -> str:
-    """Where the dashboard lives, for the links inside alerts. RADAR_SITE_URL wins when set; otherwise it is worked out
+    """Where the dashboard lives, for the links inside WhatsApp alerts. RADAR_SITE_URL wins when set; otherwise it is worked out
     from the repository (owner/name), so renaming the repository moves the links with it."""
     env = os.environ if env is None else env
     url = (env.get("RADAR_SITE_URL") or "").strip()
@@ -328,28 +282,17 @@ def site_address(env=None) -> str:
 
 def main() -> None:
     path = os.getenv("RADAR_STATE", "data/state.json")
-    tg = Telegram(
-        os.getenv("TELEGRAM_BOT_TOKEN", ""),
-        os.getenv("TELEGRAM_CHANNEL", ""),
-        os.getenv("TELEGRAM_ADMIN_CHAT_ID", ""),
-    )
-    if os.getenv("GITHUB_ACTIONS") and not (tg.enabled and os.getenv("TELEGRAM_CHANNEL")
-                                           and os.getenv("TELEGRAM_ADMIN_CHAT_ID")):
-        # Stop before saving anything: a baseline taken without Telegram would hide the first source report.
-        print("Telegram secrets are missing. Add TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL and "
-              "TELEGRAM_ADMIN_CHAT_ID under Settings > Secrets and variables > Actions.", file=sys.stderr)
-        sys.exit(1)
     segments = {s.strip() for s in os.getenv("ALERT_SEGMENTS", "sme,unknown,mainboard").split(",") if s.strip()}
     fetcher = Fetcher(snapshot_dir=os.getenv("RADAR_SNAPSHOTS", "snapshots"))
     state = st.load(path)
     now = datetime.now(IST)
     site_url = site_address()
-    run_once(all_sources(), fetcher, tg, state, now, segments, site_url)
-    st.save(path, state)  # save first: alerts are already out, so nothing below may cause a repeat
-    # WhatsApp is a second, independent channel: it sends the alerts Telegram has just announced, one message
-    # per recipient, and saves its own progress after each alert. Whatever happens there, Telegram is done.
+    run_once(all_sources(), fetcher, state, now, segments)
+    st.save(path, state)  # save first: the alerts are already flagged, so nothing below may cause a repeat
+    # WhatsApp is optional and stays off unless its secrets are set. It sends the filings flagged as alerts, one
+    # message per recipient, and saves its own progress after each alert.
     wa = WhatsApp.from_env()
-    wa_info = wa.deliver(state, now, site_url, admin=tg, checkpoint=lambda: st.save(path, state))
+    wa_info = wa.deliver(state, now, site_url, checkpoint=lambda: st.save(path, state))
     st.save(path, state)
     diag.record("whatsapp", wa_info)
     print("whatsapp:", wa_info)
@@ -372,19 +315,15 @@ def main() -> None:
     diag.record("directories", dir_info)
     print("directories:", dir_info)
     market_path = os.getenv("RADAR_MARKET", "data/market.json")
-    refresh_market(state, path, market_path, now, tg)
+    refresh_market(market_path, now)
     ledger_path, seed_path = os.getenv("RADAR_BANKERS", "data/bankers_record.json"), os.getenv("RADAR_BANKERS_SEED", "data/bankers_seed.csv")
     try:
         if repair_bankers(state, fetcher, now.date().isoformat()):
             st.save(path, state)
     except Exception as e:  # noqa: BLE001 - a repair that fails leaves the list as it was
         print(f"manager repair failed: {type(e).__name__}", file=sys.stderr)
-    listings_data, bankers_data, list_info = desk.refresh_desk(
+    listings_data, bankers_data, _ = desk.refresh_desk(
         fetcher, now, state, ipos, ledger_path, seed_path, os.getenv("RADAR_LISTINGS", "data/listings.json"))
-    alert = desk.price_alert(list_info, state, now)
-    if alert and tg.enabled:
-        tg.send_admin(alert)
-        st.save(path, state)
     build_site(state, os.getenv("RADAR_SITE", "docs/index.html"), now,
                market=market_data.load(market_path), ipos=ipos,
                flows=flows.load(flows_path), whatsapp_join=join_link(), bankers=bankers_data,
