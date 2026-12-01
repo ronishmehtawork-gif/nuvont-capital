@@ -26,9 +26,9 @@
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 368,
+   "empty_streak": 369,
    "ever_parsed": true,
-   "failures": 353,
+   "failures": 354,
    "last_note": "0 items matched",
    "last_ok": "2026-11-26"
   },
@@ -226,7 +226,7 @@
     }
    ]
   },
-  "updated": "01 Dec 2026, 09:54 PM IST"
+  "updated": "01 Dec 2026, 10:00 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
