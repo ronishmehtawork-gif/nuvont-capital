@@ -191,6 +191,16 @@ def test_the_page_uses_the_same_brand_tokens_fonts_and_scale_as_the_dashboard(tm
     assert not re.search(r"font-family:\s*(?!var\(--|\"(IBM Plex Sans|Instrument Serif|Nuvont Rupee)\")", css), "every font-family comes from the two tokens"
 
 
+def test_the_watchlist_page_offers_the_same_four_sections_as_the_website(tmp_path):
+    html = built(tmp_path)
+    nav = re.search(r'<nav class="seg-nav" aria-label="Sections">(.*?)</nav>', html, re.S).group(1)
+    links = re.findall(r'<a href="([^"]+)"( aria-current="page")?>.*?</i>([^<]+)</a>', nav)
+    assert [(h, t) for h, _, t in links] == [("./#v=filings", "Filings"), ("./#v=desk", "IPO Desk"), ("./#v=sectors", "Sector Outlook"), ("watchlist.html", "Watchlist")]
+    assert [t for _, cur, t in links if cur] == ["Watchlist"], "the current section is marked for assistive tech as well as by colour"
+    assert 'href="./"' in html and "Back to the Nuvont Capital website" in html, "the logo and the sign-in card both lead home"
+    assert "onclick" not in html.lower() and "javascript:" not in html.lower()
+
+
 def test_the_main_page_links_to_the_watchlist_only_when_the_watchlist_is_configured(tmp_path, monkeypatch):
     for k in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"):
         monkeypatch.delenv(k, raising=False)
@@ -202,8 +212,10 @@ def test_the_main_page_links_to_the_watchlist_only_when_the_watchlist_is_configu
     assert '"watchlist":true' in on
     monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "not-a-key")
     assert '"watchlist":false' in index_html(tmp_path), "a broken setting never advertises a page that was not built"
-    link = re.search(r'<a class="wl-link"[^>]*>[^<]*</a>', off).group(0)
-    assert 'href="watchlist.html"' in link and " hidden" in link and "Team Watchlist" in link, "hidden until the payload says the page exists"
+    link = re.search(r'<a class="wl-tab" id="wl-link"[^>]*>.*?</a>', off, re.S).group(0)
+    assert 'href="watchlist.html"' in link and " hidden" in link and ">Watchlist</span>" in link, "hidden until the payload says the page exists"
+    tabs = re.search(r'<nav class="seg-nav"[^>]*role="tablist".*?</nav>', off, re.S).group(0)
+    assert "wl-link" not in tabs and "watchlist.html" not in tabs, "the link sits beside the tablist, never inside it (a link is not a tab)"
     for html in (off, on):
         assert wb.URL not in html and wb.HOST not in html and wb.PUBLISHABLE not in html, "the main page never learns the project address or key"
         assert csp_of(html)["connect-src"] == "'self'"

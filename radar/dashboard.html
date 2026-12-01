@@ -56,7 +56,8 @@ button,select,input{font:inherit;color:inherit}
 .home-link:hover{opacity:.75}
 .appbar img{display:block;width:auto}
 .logo-nuvont{height:22px}
-.seg-nav{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--bg);margin-left:auto}
+.nav-group{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:0}
+.seg-nav{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
 .seg-nav button{display:flex;align-items:center;gap:8px;border:0;background:none;padding:7px 15px;border-radius:999px;font-weight:500;font-size:var(--t-sm);color:var(--muted);cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s}
 .seg-nav button i{width:8px;height:8px;border-radius:50%;background:var(--dot);flex:none}
 .seg-nav button:hover{color:var(--brand)}
@@ -70,9 +71,10 @@ button,select,input{font:inherit;color:inherit}
 .wa-join{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--brand-2);color:var(--brand-2);background:var(--panel);border-radius:999px;padding:4px 13px;font-size:var(--t-sm);font-weight:500;text-decoration:none;white-space:nowrap}
 .wa-join:hover{background:#e7eeeb}
 .wa-join[hidden]{display:none}
-.wl-link{font-size:var(--t-sm);font-weight:500;color:var(--brand-2);text-decoration:none;padding:4px 2px;white-space:nowrap}
-.wl-link:hover{text-decoration:underline}
-.wl-link[hidden]{display:none}
+.wl-tab{display:inline-flex;align-items:center;gap:7px;flex:none;border:1px solid var(--brand-2);color:var(--brand-2);background:var(--panel);border-radius:999px;padding:8px 15px;font-weight:500;font-size:var(--t-sm);text-decoration:none;white-space:nowrap;transition:background-color .15s}
+.wl-tab:hover{background:#e7eeeb}
+.wl-tab[hidden]{display:none}
+.wl-tab svg{width:14px;height:14px;flex:none}
 .wa-join svg{width:15px;height:15px;flex:none}
 
 /* section heading */
@@ -416,8 +418,14 @@ body:not(.home) #gate{display:none}
 @media (max-width:720px){
   .bar-in{flex-wrap:wrap;gap:10px 12px;padding-top:10px;padding-bottom:12px}
   .logo-nuvont{height:18px}
-  .seg-nav{order:3;width:100%;margin-left:0;overflow-x:auto;scrollbar-width:none}
+  .nav-group{order:3;width:100%;margin-left:0}
+  .seg-nav{flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
   .seg-nav button{flex:1;justify-content:center;padding:7px 10px;font-size:var(--t-sm)}
+  .wl-tab{padding:8px 12px}
+}
+@media (max-width:440px){
+  .seg-nav button{padding:7px 7px;gap:0} .seg-nav button i{display:none}
+  .wl-tab{padding:8px 10px;gap:5px}
   .bar-right{order:2;margin-left:auto}
   .hero{padding-top:18px}
   .pulse{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -668,13 +676,15 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 <header class="appbar" id="bar">
   <div class="wrap bar-in">
     <a class="home-link" id="home-link" href="./" aria-label="Nuvont Capital. Back to the opening screen"><img class="logo-nuvont" src="assets/nuvont-capital-logo.png" alt="Nuvont Capital"></a>
+    <div class="nav-group">
     <nav class="seg-nav" aria-label="Sections" role="tablist">
       <button type="button" role="tab" id="tab-filings" data-v="filings" style="--dot:#044f48" aria-controls="v-filings" aria-selected="true"><i></i>Filings</button>
       <button type="button" role="tab" id="tab-desk" data-v="desk" style="--dot:#427872" aria-controls="v-desk" aria-selected="false"><i></i>IPO Desk</button>
       <button type="button" role="tab" id="tab-sectors" data-v="sectors" style="--dot:#64908b" aria-controls="v-sectors" aria-selected="false"><i></i>Sector Outlook</button>
     </nav>
+    <a class="wl-tab" id="wl-link" href="watchlist.html" hidden title="Private page for the research team. Sign-in required."><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Watchlist</span></a>
+    </div>
     <div class="bar-right">
-      <a class="wl-link" id="wl-link" href="watchlist.html" hidden title="Private page for the research team. Sign-in required.">Team Watchlist</a>
       <a class="wa-join" id="wa-join" href="#" target="_blank" rel="noopener noreferrer" hidden title="Message us on WhatsApp to be added to the alert list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Get WhatsApp alerts</span></a>
       <span class="pill" id="fresh"><i></i><span>Checking</span></span>
     </div>
