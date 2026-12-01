@@ -650,7 +650,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
       <button type="button" class="logo3d" id="logo3d" aria-label="Nuvont Capital. Press to open the sections" aria-expanded="false" aria-controls="portals"></button>
     </div>
     <nav class="portals" id="portals" aria-label="Sections">
-      <a class="portal" href="#v=filings" data-v="filings" style="--c:#f4eee6"><span class="pn">Filings</span><span class="pd">Every DRHP, approval and addendum the radar has found, with documents.</span><span class="ps" id="ps-filings"></span><span class="go">Open Filings <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+      <a class="portal" href="#v=filings" data-v="filings" style="--c:#f4eee6"><span class="pn">Filings</span><span class="pd">Every DRHP, RHP, approval and addendum the radar has found, with documents.</span><span class="ps" id="ps-filings"></span><span class="go">Open Filings <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
       <a class="portal" href="#v=desk" data-v="desk" style="--c:#64908b"><span class="pn">IPO Desk</span><span class="pd">Open and upcoming issues, key dates, grey market premium and lead managers.</span><span class="ps" id="ps-desk"></span><span class="go">Open IPO Desk <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
       <a class="portal" href="#v=sectors" data-v="sectors" style="--c:#427872"><span class="pn">Sector Outlook</span><span class="pd">Sector returns, FII and DII activity and money flow in one dashboard.</span><span class="ps" id="ps-sectors"></span><span class="go">Open Sector Outlook <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
     </nav>
@@ -679,7 +679,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 
 <div id="v-filings" role="tabpanel" aria-labelledby="tab-filings">
 <section class="wrap hero" aria-labelledby="h1-filings">
-  <div><span class="bar-acc"></span><h1 id="h1-filings">Filings</h1><p>Draft prospectuses, approvals and addenda as they appear on SEBI and the exchanges, SME and mainboard.</p></div>
+  <div><span class="bar-acc"></span><h1 id="h1-filings">Filings</h1><p>Draft and red herring prospectuses, approvals and addenda as they appear on SEBI and the exchanges, SME and mainboard.</p></div>
   <div class="hero-tools"><div class="seg" id="f-mode" role="group" aria-label="Filings view"><button type="button" data-v="filings">All filings</button><button type="button" data-v="bankers">Merchant bankers</button><button type="button" data-v="anchors">Anchor investors</button></div></div>
 </section>
 
@@ -893,7 +893,7 @@ const DATA = JSON.parse($("#data").textContent);
 const C = DATA.companies;
 const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const SEG = { M: { name: "Mainboard", cls: "c-M" }, S: { name: "SME", cls: "c-S" }, U: { name: "Unclassified", cls: "c-U" } };
-const STATUS = { filed: "DRHP filed", refiled: "Refiled", approved: "Approved", addendum: "Addendum", issue: "Issue" };
+const STATUS = { filed: "DRHP filed", refiled: "Refiled", approved: "Approved", addendum: "Addendum", rhp: "RHP filed", issue: "Issue" };
 const pad = n => String(n).padStart(2, "0");
 const isoOf = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
 const parse = iso => new Date(iso + "T00:00:00");

@@ -3,11 +3,12 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-OFFICIAL_SOURCES = {"bse_sme", "sebi", "nse_emerge"}
+OFFICIAL_SOURCES = {"bse_sme", "sebi", "sebi_rhp", "nse_emerge"}
 
 SOURCE_LABELS = {
     "bse_sme": "BSE SME",
     "sebi": "SEBI",
+    "sebi_rhp": "SEBI (RHP)",
     "nse_emerge": "NSE",
     "chittorgarh": "Chittorgarh",
     "rss_ipocentral": "IPOCentral",
@@ -20,9 +21,12 @@ EVENT_LABELS = {
     "approval": "Approval update",
     "issue": "Issue update",
     "addendum": "DRHP addendum",
+    "rhp_filed": "RHP filed",
+    "rhp_addendum": "RHP addendum",
 }
 
-# Events pushed to the channel. Anything else is only recorded and shown on the site.
+# Events pushed to the channel. Anything else (the RHP events included) is only recorded and shown on the site.
+RHP_EVENTS = {"rhp_filed", "rhp_addendum"}
 ALERT_EVENTS = {"drhp_filed", "drhp_refiled", "approval", "issue", "addendum"}
 
 SEGMENT_RANK = {"unknown": 0, "mainboard": 1, "sme": 2}
@@ -44,7 +48,7 @@ def normalize_company(name: str) -> str:
 class Record:
     source: str
     company: str
-    event: str  # drhp_filed | drhp_refiled | approval | issue
+    event: str  # drhp_filed | drhp_refiled | approval | issue | addendum | rhp_filed | rhp_addendum
     segment: str  # sme | mainboard | unknown
     exchange: str  # "BSE SME" | "NSE Emerge" | "SEBI" | ""
     url: str

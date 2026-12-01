@@ -11,7 +11,7 @@ from . import market as market_data
 from . import state as st
 from .documents import exchange_doc_label, find_pdf_links
 from .http import Fetcher
-from .models import ALERT_EVENTS, SEGMENT_RANK, SourceResult, label
+from .models import ALERT_EVENTS, RHP_EVENTS, SEGMENT_RANK, SourceResult, label
 from .sectors import fetch_sector_heatmap
 from .site import build_site
 from .sources import all_sources, ipoplatform
@@ -28,6 +28,7 @@ IST = ZoneInfo("Asia/Kolkata")
 FAIL_THRESHOLD = 3  # failed runs in a row before the admin is told
 EMPTY_LIMIT = 16  # runs in a row with zero items, for a source that used to return items
 MAX_ALERTS = 12  # per run; the rest go out as one digest
+RHP_DOC_FETCHES = 12  # SEBI filing pages read per run to find RHP PDFs; the rest wait for the next run
 HEARTBEAT_HOUR = 9  # IST
 _TRUNC_BANKERS = re.compile(r"\+\s*\d+\s*more\s*$", re.I)
 
@@ -164,6 +165,7 @@ def run_once(sources, fetcher, tg, state, now, alert_segments, site_url="") -> l
             e["alerted"] = True
     for entry in official_updates:
         tg.send_channel(format_official_update(entry), reply_to=entry["message_id"])
+    _attach_rhp_documents(state, fetcher)
 
     _update_health(results, state, tg, stamp)
 
@@ -205,7 +207,7 @@ def _record_key(rec, state) -> str:
     """Normally company|event. A later addendum from the same company is a new filing with its own page,
     so it gets its own key instead of being swallowed as a duplicate of the first one."""
     key = rec.key
-    if rec.event == "addendum":
+    if rec.event in ("addendum", "rhp_addendum"):
         old = state["seen"].get(key)
         if old and old.get("sources", {}).get(rec.source, rec.url) != rec.url:
             m = re.search(r"_(\d+)\.html", rec.url)
@@ -235,12 +237,33 @@ def _attach_documents(entry: dict, fetcher) -> None:
         res = fetcher.get("sebi_filing_page", url)
         if res.ok:
             pdfs = find_pdf_links(res.text, url)
+            if entry.get("event") in RHP_EVENTS:
+                pdfs = [_rhp_doc(d, entry["event"]) for d in pdfs]
             have = [d for d in entry.get("documents", []) if all(d["url"] != p["url"] for p in pdfs)]
             if pdfs or have:
                 entry["documents"] = pdfs + have
             entry["sebi_checked"] = True
     except Exception:  # the alert must still go out with the filing-page link
         pass
+
+
+def _rhp_doc(doc: dict, event: str) -> dict:
+    """A file on an RHP page is the RHP itself (or its addendum), not a draft. The abridged prospectus keeps its name."""
+    if "abridged" in doc["label"].lower():
+        return doc
+    return {**doc, "label": "RHP addendum (PDF)" if event == "rhp_addendum" else "RHP (PDF)"}
+
+
+def _attach_rhp_documents(state: dict, fetcher, limit: int = RHP_DOC_FETCHES) -> None:
+    """RHPs are shown on the site but never alerted, so their PDF links are read here instead of at alert time.
+    A few filing pages per run, newest first, so the first run after this source appears does not hammer SEBI."""
+    todo = [
+        e for e in state["seen"].values()
+        if e.get("event") in RHP_EVENTS and not e.get("sebi_checked") and "sebi.gov.in" in (e.get("official_url") or "")
+    ]
+    todo.sort(key=lambda e: e.get("filed_on") or "", reverse=True)
+    for entry in todo[:limit]:
+        _attach_documents(entry, fetcher)
 
 
 def _update_health(results, state, tg, stamp) -> None:

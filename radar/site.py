@@ -19,9 +19,10 @@ from . import bankers_history
 from .models import label
 
 TEMPLATE = Path(__file__).with_name("dashboard.html")
-STATUS_ORDER = ["filed", "refiled", "approved", "addendum", "issue"]
+STATUS_ORDER = ["filed", "refiled", "approved", "addendum", "rhp", "issue"]
 STATUS_OF = {
     "drhp_filed": "filed", "drhp_refiled": "refiled", "approval": "approved", "addendum": "addendum", "issue": "issue",
+    "rhp_filed": "rhp", "rhp_addendum": "rhp",
 }
 
 
@@ -35,6 +36,8 @@ def _best_name(names: list[str]) -> str:
 
 def _doc_title(doc_label: str, url: str) -> str:
     low = f"{doc_label} {url}".lower()
+    if re.search(r"\brhp\b", doc_label, re.I) and "abridged" not in low:  # "RHP (PDF)", not "DRHP"
+        return "RHP addendum (PDF)" if "addend" in low else "RHP (PDF)"
     if "abridged" in low:
         return "Abridged prospectus (PDF)"
     if "addend" in low:
@@ -113,7 +116,9 @@ def build_companies(state: dict) -> list[dict]:
                 if url and url not in seen_urls:
                     seen_urls.add(url)
                     docs.append([_doc_title(d.get("label", ""), url), url])
-        docs.sort(key=lambda d: (d[0].startswith("Abridged"), d[0].startswith("Addendum")))
+        # the RHP and its addendum lead (a company at that stage is about to list), then the draft, its addendum, the abridged file
+        docs.sort(key=lambda d: (("RHP (PDF)", "RHP addendum (PDF)").index(d[0]) if d[0] in ("RHP (PDF)", "RHP addendum (PDF)") else 2,
+                                 d[0].startswith("Abridged"), d[0].startswith("Addendum")))
         page_label, page_url = _page_link(entries)
         dates = [e["filed_on"] for e in entries if e.get("filed_on")]
         seen_on = [(e.get("first_seen") or "")[:10] for e in entries if e.get("first_seen")]
@@ -131,7 +136,7 @@ def build_companies(state: dict) -> list[dict]:
             "c": info.get("city", ""),
             "b": managers,
             "bm": hidden,
-            "docs": docs[:3],
+            "docs": docs[:4],
             "p": [page_label, page_url] if page_url else [],
             "new": max(fresh) if fresh else "",
         })

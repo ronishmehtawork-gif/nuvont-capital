@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 
-from . import bse_sme, chittorgarh, ipoplatform, nse_emerge, rss, sebi
+from . import bse_sme, chittorgarh, ipoplatform, nse_emerge, rss, sebi, sebi_rhp
 
 DEFAULT_FEEDS = {"rss_ipocentral": "https://ipocentral.in/category/ipo-news/feed/"}
 
@@ -23,6 +23,7 @@ def feeds_from_env() -> dict:
 def all_sources() -> list:
     sources = [
         (sebi.NAME, sebi.fetch),
+        (sebi_rhp.NAME, sebi_rhp.fetch),
         (chittorgarh.NAME, chittorgarh.fetch),
         (ipoplatform.NAME, ipoplatform.fetch),
     ]

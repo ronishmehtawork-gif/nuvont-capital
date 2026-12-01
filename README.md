@@ -11,6 +11,7 @@ alerts to a Telegram channel and, optionally, to WhatsApp. Runs free on GitHub A
 |---|---|
 | BSE SME DRHP page | Official, but its site never answers GitHub's servers, so it is off by default. Set `RADAR_ENABLE_BSE_SME=1` when running from a machine with an Indian IP |
 | SEBI "Draft Offer Documents" | Official. Mainboard filings; alerts carry direct PDF links read from the filing page |
+| SEBI "Red Herring Documents filed with ROC" | Official. The RHP (and its addenda) filed just before an issue opens. Shown on the Filings tab with the RHP PDF; not sent to Telegram |
 | IPO Platform "DRHP filed" lists (SME and mainboard) | Reads company, exchange (BSE SME / NSE Emerge), filing date, status and the exchange-hosted DRHP file link. Covers NSE Emerge and BSE SME. A status change to "approved" sends an approval alert |
 | Chittorgarh IPO news | News trigger only. Alert text is written by this tool and links to the source |
 | IPOCentral RSS | News trigger |
