@@ -1166,8 +1166,9 @@ const NOT_YET = "Not stated yet";
 function waShare(c) {
   const doc = [(c.docs[0] || [])[1], (c.p || [])[1]].find(safeUrl) || "Not available yet";
   const link = location.href.split("#")[0] + "#v=filings&r=all&q=" + encodeURIComponent(c.n);
-  return ["*New DRHP Filed!*", "Company: " + c.n, "Date: " + (c.d ? fmt(c.d) : NOT_YET), "Sector: " + (c.sec || NOT_YET),
-    "Merchant banker: " + (c.b.join(", ") || NOT_YET), "DRHP: " + doc, "Nuvont website: " + link].join("\n");
+  const rhp = c.st.includes("rhp");   // a company at the RHP stage is shared by its RHP, which is the first document listed
+  return [rhp ? "*New RHP Filed!*" : "*New DRHP Filed!*", "Company: " + c.n, "Date: " + (c.d ? fmt(c.d) : NOT_YET), "Sector: " + (c.sec || NOT_YET),
+    "Merchant banker: " + (c.b.join(", ") || NOT_YET), (rhp ? "RHP: " : "DRHP: ") + doc, "Nuvont website: " + link].join("\n");
 }
 function renderTable(items) {
   const k = sort.k, dir = sort.dir;
