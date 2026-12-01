@@ -26,9 +26,9 @@
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 354,
+   "empty_streak": 355,
    "ever_parsed": true,
-   "failures": 339,
+   "failures": 340,
    "last_note": "0 items matched",
    "last_ok": "2026-11-26"
   },
@@ -226,7 +226,7 @@
     }
    ]
   },
-  "updated": "01 Dec 2026, 03:51 PM IST"
+  "updated": "01 Dec 2026, 03:59 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -20259,8 +20259,14 @@
    "alerted": false,
    "baseline": true,
    "company": "Swaraj Green Power & Fuel Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.in/corporate/Swaraj_UDRHP-I.zip"
+    }
+   ],
    "event": "approval",
-   "exchange": "",
+   "exchange": "NSE",
    "filed_on": "2026-03-10",
    "first_seen": "2026-11-23T13:02:53+05:30",
    "info": {
@@ -20279,8 +20285,14 @@
    "alerted": false,
    "baseline": true,
    "company": "Swaraj Green Power & Fuel Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.in/corporate/Swaraj_UDRHP-I.zip"
+    }
+   ],
    "event": "drhp_filed",
-   "exchange": "",
+   "exchange": "NSE",
    "filed_on": "2026-03-10",
    "first_seen": "2026-11-23T13:02:53+05:30",
    "info": {
