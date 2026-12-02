@@ -215,6 +215,30 @@ def demo_activity() -> dict:
     return {"DEMOFORGE": _activity("DEMOFORGE", 260), "DEMOPHARMA": _activity("DEMOPHARMA", 52), "DEMOCHEM": _activity("DEMOCHEM", 45)}
 
 
+def _deal(i: int, ticker: str, day: str, side: str, qty: int, price: float | None, client: str) -> dict:
+    """One invented line of NSE's block-deal file as the database holds it: value in rupees crore, NULL when there is no price."""
+    return {"id": i, "ticker": ticker, "deal_on": day, "client": client, "side": side, "quantity": qty, "price": price,
+            "value_cr": None if price is None else round(qty * price / 1e7, 4)}
+
+
+def demo_blocks() -> list[dict]:
+    """DEMOFORGE: a big pair on the last session (one buyer line, one seller line), more earlier, a deal with no price, a dozen in all, and one
+    far older than the 30-day window. DEMOPHARMA: one in the last week and one old. DEMOCHEM and the rest: none."""
+    rows = [
+        _deal(1, "DEMOFORGE", "2026-11-30", "BUY", 1_250_000, 1265.5, "Demo Growth Fund A"),
+        _deal(2, "DEMOFORGE", "2026-11-30", "SELL", 1_250_000, 1265.5, "Demo Capital Partners LLP"),
+        _deal(3, "DEMOFORGE", "2026-11-27", "BUY", 400_000, 1240.0, "Demo Insurance Co Ltd"),
+        _deal(4, "DEMOFORGE", "2026-11-20", "SELL", 75_000, 1210.25, "Demo Promoter Family Trust"),
+        _deal(5, "DEMOFORGE", "2026-11-12", "BUY", 20_000, None, "Demo Overseas Fund (price not given)"),
+        _deal(6, "DEMOFORGE", "2026-08-15", "BUY", 500_000, 1100.0, "Demo Old Fund"),
+        _deal(20, "DEMOPHARMA", "2026-11-26", "SELL", 300_000, 880.0, "Demo Mutual Fund B"),
+        _deal(21, "DEMOPHARMA", "2026-10-05", "BUY", 150_000, 860.0, "Demo Mutual Fund C"),
+    ]
+    for i in range(1, 7):                       # six small ones early in November, alternating sides, 10,000 x i shares at Rs 1,200
+        rows.append(_deal(10 + i, "DEMOFORGE", f"2026-11-{2 + i:02d}", "BUY" if i % 2 else "SELL", 10_000 * i, 1200.0, f"Demo Small Fund {i}"))
+    return rows
+
+
 def demo_older_filings() -> list[dict]:
     out = []
     for i in range(55):
@@ -258,6 +282,7 @@ class Backend:
         self.anns += demo_older_filings()
         self.history, self.financials = demo_history()
         self.activity = demo_activity()
+        self.blocks = demo_blocks()
         self.items = demo_items()
         self.users = {u["email"]: u for u in (ANALYST, ADMIN)}
         self.log: list[dict] = []
@@ -321,7 +346,7 @@ class Backend:
             return [i for i in self.items if i["list_scope"] == "desk" or i["user_id"] == user["id"]]
         return {"stocks": list(self.stocks.values()), "announcements": self.anns, "news_items": self.news, "stock_briefs": self.briefs,
                 "stock_history": list(self.history.values()), "stock_financials": list(self.financials.values()),
-                "stock_activity": list(self.activity.values())}.get(table, [])
+                "stock_activity": list(self.activity.values()), "block_deals": self.blocks}.get(table, [])
 
     def _filter(self, rows: list[dict], q: dict) -> list[dict]:
         out = list(rows)

@@ -23,6 +23,8 @@ HIST_PATH = SQL_PATH.with_name("watchlist_history.sql")
 HIST = HIST_PATH.read_text(encoding="utf-8")
 VOL_PATH = SQL_PATH.with_name("watchlist_volume.sql")
 VOL = VOL_PATH.read_text(encoding="utf-8")
+BLK_PATH = SQL_PATH.with_name("watchlist_blocks.sql")
+BLK = BLK_PATH.read_text(encoding="utf-8")
 TABLES = ["profiles", "stocks", "watchlist_items", "announcements", "news_items", "stock_briefs"]
 
 
@@ -35,6 +37,7 @@ def _code(text: str) -> str:
 CODE = _code(SQL)
 HCODE = _code(HIST)
 VCODE = _code(VOL)
+BCODE = _code(BLK)
 HIST_TABLES = ["stock_history", "stock_financials"]
 
 
@@ -154,6 +157,38 @@ def test_no_secret_or_key_in_the_activity_file():
     assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}|eyJ[A-Za-z0-9_-]{10,}", VOL)
 
 
+# ------------------------------------------------------------------------------ static: the block-deals file ----
+
+def test_block_deals_table_has_row_level_security_and_is_read_only_for_members():
+    assert "create table if not exists public.block_deals " in BCODE
+    assert "alter table public.block_deals enable row level security" in BCODE
+    assert not re.search(r"create policy \w+ on public\.block_deals for (insert|update|delete|all)", BCODE)
+    assert "revoke all on public.block_deals from anon, authenticated" in BCODE
+    assert "grant select on public.block_deals to authenticated" in BCODE
+    assert not re.search(r"grant [^;]*(insert|update|delete)[^;]* to authenticated", BCODE)
+    assert not re.search(r"grant [^;]* to [^;]*\banon\b", BCODE.replace("revoke", ""))
+    assert "grant select, insert, update, delete on public.block_deals to service_role" in BCODE
+
+
+def test_block_deals_file_is_idempotent_and_changes_nothing_that_exists():
+    for stmt in re.findall(r"create (?:table|index) (?:if not exists )?[\w.]+", BCODE):
+        assert "if not exists" in stmt, stmt
+    for pol in re.findall(r"create policy (\w+) on (public\.\w+)", BCODE):
+        assert f"drop policy if exists {pol[0]} on {pol[1]};" in BCODE, pol
+    assert not re.search(r"\b(drop table|drop column|truncate|delete from|update public\.|alter table public\.stocks)", BCODE), "no destructive statement, no change to stocks"
+
+
+def test_block_deals_rules_are_in_the_table_itself():
+    assert "side text not null check (side in ('buy', 'sell'))" in BCODE
+    assert "value_cr is not distinct from round(quantity * price / 10000000, 4)" in BCODE, "the value is exactly quantity x price in crore"
+    assert "source_hash text not null unique check (source_hash ~ '^[0-9a-f]{64}$')" in BCODE
+    assert "references public.stocks (ticker) on delete cascade" in BCODE
+
+
+def test_no_secret_or_key_in_the_block_deals_file():
+    assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}|eyJ[A-Za-z0-9_-]{10,}", BLK)
+
+
 # ------------------------------------------------------------------------------------------------------ live ----
 
 def _pg_bin() -> str | None:
@@ -238,6 +273,7 @@ def db():
         d.ok(SQL)
         d.ok(HIST)
         d.ok(VOL)
+        d.ok(BLK)
         yield d
     finally:
         subprocess.run(prefix + [f"{PG_BIN}/pg_ctl", "-D", f"{base}/data", "-m", "immediate", "stop"], capture_output=True, timeout=60)
@@ -597,3 +633,118 @@ def test_an_empty_row_is_fine_and_deleting_a_stock_removes_its_activity(db, worl
     db.ok(_act(ACT, "GONEACT"), "service_role")
     db.ok("delete from public.stocks where ticker = 'GONEACT';")
     assert db.count("public.stock_activity where ticker = 'GONEACT'") == 0
+
+
+# ------------------------------------------------------------------------------------------- live: block deals ----
+
+def _blk(ticker="S01", day="2026-11-30", client="Demo Fund A", side="BUY", qty=1_250_000, price="612.35", value="auto", digest=None) -> str:
+    """An insert of one block-deal line. `value` 'auto' is worked out exactly as the worker does (crore, four places, half-up)."""
+    import hashlib
+    from decimal import Decimal
+    from radar import watchlist_blocks as wb
+    if value == "auto":
+        value = None if price is None else str(wb.value_cr(qty, Decimal(price)))
+    h = digest or hashlib.sha256(f"{ticker}|{day}|{client}|{side}|{qty}|{price}".encode()).hexdigest()
+    q = lambda v: "null" if v is None else f"'{v}'"  # noqa: E731
+    return (f"insert into public.block_deals (ticker, deal_on, client, side, quantity, price, value_cr, source_hash) "
+            f"values ('{ticker}', '{day}', {q(client)}, '{side}', {qty}, {q(price)}, {q(value)}, '{h}');")
+
+
+@live
+def test_block_deals_file_applies_twice_and_keeps_the_existing_rows(db, world):
+    before = (db.count("public.stocks"), db.count("public.stock_activity"))
+    db.ok(BLK)
+    db.ok(BLK)
+    assert (db.count("public.stocks"), db.count("public.stock_activity")) == before
+
+
+@live
+def test_block_deals_are_read_only_for_members_and_invisible_to_anon(db, world):
+    db.ok(_blk("S10"), "service_role")
+    db.fails("select count(*) from public.block_deals;", "anon", why="permission denied")
+    assert db.count("public.block_deals where ticker = 'S10'", "authenticated", world["amy"]) == 1
+    for stmt in (_blk("S11"), "update public.block_deals set quantity = 1 where ticker = 'S10';", "delete from public.block_deals where ticker = 'S10';"):
+        db.fails(stmt, "authenticated", world["amy"], why="permission denied")
+
+
+@live
+def test_the_service_role_writes_a_deal_and_the_value_is_in_crore(db, world):
+    db.ok(_blk("S12", qty=1_250_000, price="612.35"), "service_role")
+    # 12,50,000 shares x Rs 612.35 = Rs 76,54,37,500 = Rs 76.54375 crore, which rounds half-up to 76.5438
+    assert db.ok("select quantity, price, value_cr, side from public.block_deals where ticker = 'S12';", "authenticated", world["amy"]) == "1250000|612.35|76.5438|BUY"
+
+
+@live
+def test_a_missing_price_is_null_and_so_is_the_value_never_zero(db, world):
+    db.ok(_blk("S13", price=None), "service_role")
+    assert db.ok("select price is null, value_cr is null from public.block_deals where ticker = 'S13';") == "t|t"
+    db.fails(_blk("S13", client="Demo Fund B", price=None, value="5.0000"), "service_role", why="check")   # a value with no price is refused
+    db.fails(_blk("S13", client="Demo Fund C", price="100.00", value=None), "service_role", why="check")   # and a price with no value
+
+
+@live
+def test_a_value_that_does_not_match_quantity_times_price_is_refused(db, world):
+    for bad in ("76.5437", "76.54", "7654.3750", "0.0000"):
+        db.fails(_blk("S14", value=bad, client="Demo " + bad), "service_role", why="check")
+
+
+@live
+def test_the_database_and_the_worker_round_every_value_the_same_way(db, world):
+    """A few hundred quantities and prices, ties included, must all be accepted: the worker's exact decimals agree with Postgres's round()."""
+    import random
+    rng = random.Random(7)
+    cases = [(500, "1.00"), (1, "0.01"), (99_999_999_999, "9999999.99"), (12_345, "0.05"), (250, "2.00"), (3_333_333, "299.99")]
+    cases += [(rng.randint(1, 50_000_000), f"{rng.uniform(0.05, 9_000):.2f}") for _ in range(300)]
+    script = "".join(_blk("S15", day="2026-11-2" + str(i % 10), client=f"Demo {i}", qty=q, price=p) for i, (q, p) in enumerate(cases) if q * float(p) / 1e7 <= 100_000)
+    db.ok(script, "service_role")
+    assert db.count("public.block_deals where ticker = 'S15'") >= 300
+
+
+@live
+def test_block_deal_rows_must_be_well_formed(db, world):
+    db.fails(_blk("S16", side="HOLD"), "service_role", why="check")
+    db.fails(_blk("S16", side="buy"), "service_role", why="check")
+    db.fails(_blk("S16", qty=0, price=None), "service_role", why="check")
+    db.fails(_blk("S16", qty=100_000_000_001, price=None), "service_role", why="check")
+    db.fails(_blk("S16", price="0.00", value="0.0000"), "service_role", why="check")
+    db.fails(_blk("S16", client="x" * 161), "service_role", why="check")
+    db.fails(_blk("S16", client=""), "service_role", why="check")
+    db.fails(_blk("S16", digest="not-a-hash"), "service_role", why="check")
+    db.fails(_blk("S16", digest="A" * 64), "service_role", why="check")
+    db.fails(_blk("NOSUCH"), "service_role", why="foreign key")
+    db.ok(_blk("S16", client=None), "service_role")          # a line with no client name is allowed
+
+
+@live
+def test_the_same_line_twice_is_one_row(db, world):
+    db.ok(_blk("S17"), "service_role")
+    db.fails(_blk("S17"), "service_role", why="unique")
+    db.ok(_blk("S17").replace(";", " ").replace("values", "values") .rstrip() + " on conflict (source_hash) do nothing;", "service_role")
+    assert db.count("public.block_deals where ticker = 'S17'") == 1
+
+
+@live
+def test_pruning_by_date_and_cascade_on_stock_delete(db, world):
+    db.ok(_blk("S18", day="2026-01-05", client="Old A") + _blk("S18", day="2026-11-30", client="New A"), "service_role")
+    db.fails("delete from public.block_deals where deal_on < '2026-06-01';", "authenticated", world["amy"], why="permission denied")
+    db.ok("delete from public.block_deals where deal_on < '2026-06-01';", "service_role")
+    assert db.count("public.block_deals where ticker = 'S18'") == 1
+    db.ok("insert into public.stocks (ticker, exchange, name) values ('GONEBLK', 'NSE', 'Gone Block');")
+    db.ok(_blk("GONEBLK"), "service_role")
+    db.ok("delete from public.stocks where ticker = 'GONEBLK';")
+    assert db.count("public.block_deals where ticker = 'GONEBLK'") == 0
+
+
+@live
+def test_a_full_retention_window_stays_inside_the_stated_size(db, world):
+    """18,000 rows (100 lines a day for 180 days, several times what block windows usually give) with 40-character client names."""
+    db.ok("""
+      insert into public.block_deals (ticker, deal_on, client, side, quantity, price, value_cr, source_hash)
+      select 'S' || lpad((1 + g % 60)::text, 2, '0'), date '2026-06-01' + (g / 100), 'Demo Investment Fund Number ' || lpad(g::text, 8, '0'),
+             case when g % 2 = 0 then 'BUY' else 'SELL' end, 100000 + g, 250.55,
+             round((100000 + g) * 250.55 / 10000000, 4), encode(sha256(('size' || g)::text::bytea), 'hex')
+      from generate_series(1, 18000) g;""", "service_role")
+    size = int(db.ok("select pg_total_relation_size('public.block_deals');").splitlines()[-1])
+    db.ok("delete from public.block_deals where client like 'Demo Investment Fund Number %';", "service_role")
+    assert size < 12 * 1024 * 1024, f"{size / 1048576:.1f} MB"
+    assert size > 2 * 1024 * 1024, "the estimate is not wildly pessimistic either"

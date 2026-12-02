@@ -80,7 +80,7 @@ const icon = n => { const s = sv("svg", { viewBox: "0 0 16 16", class: "ic", "ar
 /* ---------- state ---------- */
 const S = {
   token: "", refresh: "", exp: 0, uid: "", keep: true, name: "", admin: false,
-  items: [], stocks: new Map(), anns: [], news: [], briefs: new Map(),
+  items: [], stocks: new Map(), anns: [], news: [], briefs: new Map(), blocks: new Map(), blocksOk: false, blocksAt: 0, blkAll: false,
   scope: "personal", sort: "chg", collapsed: new Set(), view: "overview", sel: "", digest: "all", detail: null,
   addGroup: "Core", busy: 0, dirty: false, lastPoll: 0, offline: false, openMove: 0, armed: 0
 };
@@ -135,7 +135,7 @@ function setSession(j) {
 }
 function dropSession() {
   clearTimeout(refreshTimer); clearInterval(pollTimer);
-  S.token = S.refresh = ""; S.uid = ""; S.items = []; S.stocks = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); S.detail = null; S.sel = ""; S.view = "overview";
+  S.token = S.refresh = ""; S.uid = ""; S.items = []; S.stocks = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); S.blocks = new Map(); S.blocksOk = false; S.detail = null; S.sel = ""; S.view = "overview";
   try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* storage unavailable */ }
 }
 function endSession(msg) { dropSession(); showLogin(msg || ""); }
@@ -168,8 +168,9 @@ async function loadAll() {
 }
 async function loadMarket() {
   const t = tickersOf();
-  if (!t.length) { S.stocks = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); return; }
+  if (!t.length) { S.stocks = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); S.blocks = new Map(); S.blocksOk = false; return; }
   const f = inList(t), since = new Date(Date.now() - 3 * DAY).toISOString();
+  const blocksP = fetchBlockCue(f);   // optional: the table may not exist yet
   const [st, an, nw, br] = await Promise.all([
     call("GET", "/rest/v1/stocks" + qs({ select: STOCK_COLS, ticker: f })),
     call("GET", "/rest/v1/announcements" + qs({ select: "id,ticker,source,title,category,detail,pdf_url,published_at", ticker: f, published_at: "gte." + since, order: "published_at.desc", limit: 500 })),
@@ -177,6 +178,7 @@ async function loadMarket() {
     call("GET", "/rest/v1/stock_briefs" + qs({ select: "ticker,brief_date,catalyst_tag,bullets,sources_json,updated_at", ticker: f, brief_date: "gte." + new Date(Date.now() - 10 * DAY).toISOString().slice(0, 10), order: "brief_date.desc", limit: 600 }))
   ]);
   S.stocks = new Map((st || []).map(s => [s.ticker, s]));
+  setBlockCue(await blocksP);
   S.anns = an || []; S.news = nw || [];
   S.briefs = new Map();
   for (const b of br || []) if (!S.briefs.has(b.ticker)) S.briefs.set(b.ticker, b);
@@ -188,17 +190,18 @@ async function loadDetail(ticker) {
   const f = "eq." + ticker;
   const optional = path => call("GET", path).catch(() => null);   // price and results history may not be set up yet: never let that cost the rest of the page
   try {
-    const [an, nw, br, st, hi, fi, ac] = await Promise.all([
+    const [an, nw, br, st, hi, fi, ac, bd] = await Promise.all([
       call("GET", annPath(f, 0)),
       call("GET", "/rest/v1/news_items" + qs({ select: "id,outlet,title,snippet,url,published_at", ticker: f, order: "published_at.desc", limit: 25 })),
       call("GET", "/rest/v1/stock_briefs" + qs({ select: "ticker,brief_date,catalyst_tag,bullets,sources_json,updated_at", ticker: f, order: "brief_date.desc", limit: 1 })),
       S.stocks.has(ticker) ? Promise.resolve(null) : call("GET", "/rest/v1/stocks" + qs({ select: STOCK_COLS, ticker: f })),
       optional("/rest/v1/stock_history" + qs({ select: "closes,points,first_on,last_on,ath,ath_on,atl,atl_on,checked_at", ticker: f })),
       optional("/rest/v1/stock_financials" + qs({ select: "quarterly,annual,fetched_at", ticker: f })),
-      optional("/rest/v1/stock_activity" + qs({ select: "sessions,points,first_on,last_on,through_on,checked_at", ticker: f }))
+      optional("/rest/v1/stock_activity" + qs({ select: "sessions,points,first_on,last_on,through_on,checked_at", ticker: f })),
+      optional("/rest/v1/block_deals" + qs({ select: BLK_COLS, ticker: f, order: "deal_on.desc,id.desc", limit: BLK_FETCH }))
     ]);
     if (st && st[0]) S.stocks.set(ticker, st[0]);
-    if (S.sel === ticker) S.detail = { ticker, anns: an || [], annMore: (an || []).length >= ANN_PAGE, news: nw || [], brief: (br && br[0]) || S.briefs.get(ticker) || null, hist: (hi && hi[0]) || null, fin: (fi && fi[0]) || null, act: (ac && ac[0]) || null };
+    if (S.sel === ticker) S.detail = { ticker, anns: an || [], annMore: (an || []).length >= ANN_PAGE, news: nw || [], brief: (br && br[0]) || S.briefs.get(ticker) || null, hist: (hi && hi[0]) || null, fin: (fi && fi[0]) || null, act: (ac && ac[0]) || null, blocks: Array.isArray(bd) ? blockRows(bd) : null, blocksCapped: Array.isArray(bd) && bd.length >= BLK_FETCH };
   } catch (e) {
     if (S.sel === ticker) S.detail = { ticker, anns: annsOf(ticker), news: newsOf(ticker), brief: S.briefs.get(ticker) || null, failed: true };
   }
@@ -257,6 +260,7 @@ async function poll() {
       S.briefs = new Map();
       for (const b of br || []) if (!S.briefs.has(b.ticker)) S.briefs.set(b.ticker, b);
     }
+    if (Date.now() - S.blocksAt > BLK_REFRESH && setBlockCue(await fetchBlockCue(f))) changed = true;
     hideBanner();
     if (changed) { render(); sayLive("Watchlist updated"); } else renderBar();
   } catch (e) { if (e.status === 0) showBanner("Can't reach the database. Showing the last data; retrying."); }
@@ -345,7 +349,7 @@ async function removeItem(item) {
     S.items = S.items.filter(i => i.id !== item.id); S.armed = 0;
     if (S.sel === item.ticker && !S.items.some(i => i.ticker === item.ticker)) { S.sel = ""; S.detail = null; go("overview", "rail"); }
     toast(item.ticker + " removed.");
-    if (!tickersOf().length) { S.stocks = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); }
+    if (!tickersOf().length) { S.stocks = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); S.blocks = new Map(); S.blocksOk = false; }
   } catch (e) { toast(friendly(e), true); } finally { busy(false); render(); }
 }
 async function renameGroup(scope, from, to) {
@@ -656,17 +660,18 @@ function renderOverview(w) {
     e.append(el("b", null, S.scope === "desk" ? "Desk Core is empty" : "Nothing here yet"), el("span", null, canEdit() ? "Use the search box in the Watchlist panel to add your first company. Prices, filings and news appear here." : "A desk admin adds the team's core names here."));
     w.appendChild(e); return;
   }
-  const counts = { all: rows.length, today: rows.filter(r => r.fresh.total).length, filings: rows.filter(r => r.fresh.a).length, news: rows.filter(r => r.fresh.n).length };
+  if (S.digest === "blocks" && !S.blocksOk) S.digest = "all";
+  const counts = { all: rows.length, today: rows.filter(r => r.fresh.total).length, filings: rows.filter(r => r.fresh.a).length, news: rows.filter(r => r.fresh.n).length, blocks: rows.filter(r => blocksOf(r.item.ticker).length).length };
   const dg = el("div", "digest"), left = el("div");
   left.append(el("div", "d-t", "Marketplace Digest"), el("div", "d-s", counts.today ? counts.today + " of " + rows.length + " stocks have a filing or headline in the last 24 hours" : "No new filings or headlines in the last 24 hours"));
   const chips = el("div", "chips"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Filter the digest");
-  for (const [k, t] of [["all", "All"], ["today", "With updates today"], ["filings", "Filings"], ["news", "News"]]) {
+  for (const [k, t] of [["all", "All"], ["today", "With updates today"], ["filings", "Filings"], ["news", "News"], ...(S.blocksOk ? [["blocks", "Block deals"]] : [])]) {
     const c = el("button", "chip", t); c.type = "button"; c.setAttribute("aria-pressed", String(S.digest === k)); c.appendChild(el("b", null, String(counts[k])));
     c.addEventListener("click", () => { S.digest = k; renderWork(); }); chips.appendChild(c);
   }
   dg.append(left, chips); w.appendChild(dg);
-  const shown = rows.filter(r => S.digest === "all" || (S.digest === "today" && r.fresh.total) || (S.digest === "filings" && r.fresh.a) || (S.digest === "news" && r.fresh.n));
-  if (!shown.length) { const e = el("div", "empty-work"); e.append(el("b", null, "Nothing in this view"), el("span", null, "Choose All to see every stock.")); w.appendChild(e); return; }
+  const shown = rows.filter(r => S.digest === "all" || (S.digest === "today" && r.fresh.total) || (S.digest === "filings" && r.fresh.a) || (S.digest === "news" && r.fresh.n) || (S.digest === "blocks" && blocksOf(r.item.ticker).length));
+  if (!shown.length) { const e = el("div", "empty-work"); e.append(el("b", null, "Nothing in this view"), el("span", null, S.digest === "blocks" ? "None of these stocks has a block deal in the last " + BLK_CUE_DAYS + " days. Choose All to see every stock." : "Choose All to see every stock.")); w.appendChild(e); return; }
   const grid = el("div", "cards");
   for (const r of sortRows(shown.slice())) grid.appendChild(cardEl(r));
   w.appendChild(grid);
@@ -687,6 +692,8 @@ function cardEl(r) {
   const line = briefHead(t);
   b.append(h, p, fx, el("div", "ai" + (line ? "" : " none"), line ? line.text : "No filings or headlines in the last 3 months."));
   if (line && line.tag) b.appendChild(el("div", "ai-src", line.tag));
+  const bl = blocksOf(t);
+  if (bl.length) { b.appendChild(el("div", "c-blk", cueText(bl))); b.setAttribute("aria-label", "Open " + (s && s.name ? s.name : t) + ". " + cueText(bl)); }
   b.addEventListener("click", () => openStock(t));
   return b;
 }
@@ -796,6 +803,82 @@ function histPanel(s, d) {
   const first = isoDay(h.first_on);
   if (first && Date.UTC(first.getUTCFullYear() + 1, first.getUTCMonth() + 1, 1) < ser.days[ser.px.length - 1].getTime())
     b.appendChild(el("p", "mut hist-note", "Closing prices from " + dayText(first) + ": daily for the last year or so, weekly before that. The all-time high and low are on closing prices."));
+  return p;
+}
+
+/* ---------- block deals: NSE's daily file of large negotiated trades ---------- */
+/* One row per client line as NSE reports it: date, client, BUY or SELL, shares, the trade price in rupees and the value in ₹ crore
+   (the worker works that out as shares x price; a price NSE leaves blank leaves the value blank too, never zero). A trade can be
+   listed once for its buyer and once for its seller, so the two sides are totalled separately and never added together.
+   The table may not exist yet, or may be empty: both are shown in words, and nothing else on the page depends on it. */
+const BLK_COLS = "id,deal_on,client,side,quantity,price,value_cr", BLK_FETCH = 300, BLK_SHOW = 8, BLK_WINDOW = 30, BLK_CUE_DAYS = 7, BLK_REFRESH = 15 * 60e3;
+const istDay = back => new Date(Date.now() + 19800000 - back * DAY).toISOString().slice(0, 10);
+function blockRows(rows) {
+  const out = [];
+  for (const r of Array.isArray(rows) ? rows : []) {
+    if (!r || typeof r !== "object") continue;
+    const side = r.side === "BUY" || r.side === "SELL" ? r.side : "", qty = wholeNum(r.quantity), day = typeof r.deal_on === "string" ? isoDay(r.deal_on) : null;
+    if (!side || !qty || !day || dayKey(day) < 19900101) continue;
+    const px = nn(r.price), val = nn(r.value_cr);
+    out.push({ ticker: typeof r.ticker === "string" ? r.ticker : "", day: r.deal_on.slice(0, 10), date: day, side, qty,
+      client: typeof r.client === "string" ? r.client.replace(/\s+/g, " ").trim().slice(0, 160) : "", px: px !== null && px > 0 ? px : null, val: val !== null && val >= 0 ? val : null });
+  }
+  return out;
+}
+const fetchBlockCue = f => call("GET", "/rest/v1/block_deals" + qs({ select: "ticker,deal_on,side,quantity,value_cr", ticker: f, deal_on: "gte." + istDay(BLK_CUE_DAYS), order: "deal_on.desc", limit: 500 })).catch(() => null);
+const blockSig = () => S.blocksOk + "|" + [...S.blocks].map(([t, a]) => t + ":" + a.length + ":" + (a[0] ? a[0].day : "")).join(",");
+/* the recent-deals cue for the overview; returns whether anything the page shows has changed */
+function setBlockCue(rows) {
+  const before = blockSig();
+  S.blocksAt = Date.now(); S.blocksOk = Array.isArray(rows); S.blocks = new Map();
+  if (S.blocksOk) for (const r of blockRows(rows)) { if (!r.ticker) continue; if (!S.blocks.has(r.ticker)) S.blocks.set(r.ticker, []); S.blocks.get(r.ticker).push(r); }
+  return blockSig() !== before;
+}
+const blocksOf = t => S.blocks.get(t) || [];
+const shortDay = d => d.getUTCDate() + " " + MON[d.getUTCMonth()];
+const cueText = a => "Block deals in the last " + BLK_CUE_DAYS + " days · latest " + shortDay(a[0].date);
+function blockSums(rows) {
+  const out = { BUY: { n: 0, q: 0, v: 0, blank: 0 }, SELL: { n: 0, q: 0, v: 0, blank: 0 } };
+  for (const r of rows) { const o = out[r.side]; o.n++; o.q += r.qty; if (r.val === null) o.blank++; else o.v += r.val; }
+  for (const k of ["BUY", "SELL"]) out[k].v = Math.round(out[k].v * 1e4) / 1e4;
+  return out;
+}
+function blocksPanel(d) {
+  const [p, b] = panel("Block deals", "NSE · information only");
+  if (!d) { b.appendChild(el("p", "mut", "Loading…")); return p; }
+  if (!Array.isArray(d.blocks)) { b.appendChild(el("p", "mut", "Block deals are not available right now. They appear once the database has been set up for them.")); return p; }
+  if (!d.blocks.length) { b.appendChild(el("p", "mut", "No block deals stored for this stock yet. NSE reports them after the close, and the last 180 days are kept.")); return p; }
+  const cut = istDay(BLK_WINDOW), rows = S.blkAll ? d.blocks : d.blocks.filter(r => r.day >= cut);
+  const chips = el("div", "chips rngs"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Block deals period");
+  for (const [all, t] of [[false, "Last " + BLK_WINDOW + " days"], [true, "All stored"]]) {
+    const c = el("button", "chip", t); c.type = "button"; c.setAttribute("aria-pressed", String(S.blkAll === all));
+    c.addEventListener("click", () => { S.blkAll = all; renderWork(); }); chips.appendChild(c);
+  }
+  b.appendChild(chips);
+  if (!rows.length) { b.appendChild(el("p", "mut", "No block deals in the last " + BLK_WINDOW + " days. Choose All stored to see older ones.")); return p; }
+  const sums = blockSums(rows), sum = el("div", "blk-sum");
+  for (const [k, t] of [["BUY", "Buy side"], ["SELL", "Sell side"]]) {
+    const o = sums[k], box = el("div"), line = o.n ? o.n + (o.n === 1 ? " deal" : " deals") + " · " + shares(o.q) + " shares" : "No deals";
+    box.append(el("div", "k", t), el("div", "v", o.n && o.blank < o.n ? worth(o.v) : "—"), el("div", "mut", line + (o.blank && o.n ? " · " + o.blank + " without a price" : "")));
+    sum.appendChild(box);
+  }
+  b.appendChild(sum);
+  /* two lines a deal, so the value in crore is always in view: side, client and date above; shares, price and value below */
+  const ul = el("ul", "blk-list");
+  for (const r of d.blkMore ? rows : rows.slice(0, BLK_SHOW)) {
+    const li = el("li", "blk"), cl = el("span", "b-c", r.client || "—");
+    if (r.client) cl.title = r.client;
+    li.append(el("span", "tag side " + (r.side === "BUY" ? "buy" : "sell"), r.side === "BUY" ? "Buy" : "Sell"), cl, el("span", "b-d", dayText(r.date)),
+      el("span", "b-q", shares(r.qty) + " shares" + (r.px === null ? " · price not given" : " at ₹ " + price(r.px))), el("span", "b-v", worth(r.val)));
+    ul.appendChild(li);
+  }
+  b.appendChild(ul);
+  if (rows.length > BLK_SHOW) {
+    const mb = el("button", "btn sm older", d.blkMore ? "Show fewer" : "Show all " + rows.length); mb.type = "button";
+    mb.addEventListener("click", () => { d.blkMore = !d.blkMore; renderWork(); }); b.appendChild(mb);
+  }
+  b.appendChild(el("p", "mut hist-note", "Buy and sell are totalled separately because a trade may be listed for both its buyer and its seller. Value is shares × price in ₹ crore. NSE can revise a day's deals after publishing them." +
+    (d.blocksCapped ? " Showing the latest " + BLK_FETCH + " entries for this stock." : "")));
   return p;
 }
 
@@ -1068,6 +1151,7 @@ function renderStock(w) {
 
   const fin = d ? resPanel(d.fin) : null;
   if (fin) main.appendChild(fin);
+  main.appendChild(blocksPanel(d));
 
   const anns = d ? d.anns : annsOf(t), isNse = a => a.pdf_url ? /(^|\.)nseindia\.(com|in)$/.test((() => { try { return new URL(a.pdf_url).hostname; } catch (e) { return ""; } })()) : a.source === "nse";
   [p, b] = panel("Exchange announcements", d ? "" : "Loading");
