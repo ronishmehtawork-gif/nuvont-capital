@@ -26,9 +26,9 @@
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 438,
+   "empty_streak": 439,
    "ever_parsed": true,
-   "failures": 425,
+   "failures": 426,
    "last_note": "0 items matched",
    "last_ok": "2026-11-26"
   },
@@ -226,7 +226,7 @@
     }
    ]
   },
-  "updated": "02 Dec 2026, 04:52 PM IST"
+  "updated": "02 Dec 2026, 05:22 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -11794,6 +11794,31 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/mehta-hitech-industries-ipo/4566"
+   }
+  },
+  "mehta hitech industries|rhp_filed": {
+   "alerted": false,
+   "baseline": false,
+   "company": "Mehta Hitech Industries Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796211671274.pdf"
+    },
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Mehta%20Hitech%20Industries%20Limitd%20-%20Abridged%20Prospectus_p.pdf"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-12-01",
+   "first_seen": "2026-12-02T17:22:43+05:30",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/mehta-hitech-industries-limited-rhp_82713.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/dec-2026/mehta-hitech-industries-limited-rhp_82713.html"
    }
   },
   "meir commodities india|drhp_filed": {
