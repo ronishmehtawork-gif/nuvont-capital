@@ -524,6 +524,114 @@ def test_the_first_news_search_for_a_stock_reaches_back_ninety_days_and_later_on
     assert later and all("when%3A3d" in u for u in later)
 
 
+CONSENT = FakeResp(200, "<html><head><title>Before you continue</title></head><body><form>Accept all</form></body></html>", "text/html")
+NO_HEADLINES = FakeResp(200, rss(), "application/xml")
+
+
+def news_stamps(db):
+    return {t: stock(db, t).get("news_checked_at") for t in ("RELIANCE", "SMARTEN", "500325")}
+
+
+def google_rows(db):
+    return [n for n in db.rows("news_items") if n["outlet"] != "Mint"]
+
+
+def test_a_google_reply_that_is_not_a_feed_does_not_mark_the_stock_checked_and_it_is_asked_again_next_run(capsys):
+    db = world()
+    web = Web(routes(**{"news.google.com": CONSENT}))
+    code, _ = run(db, web)
+    out = capsys.readouterr().out
+    assert code == 0
+    assert not any(news_stamps(db).values()), "an unreadable answer is not a look-up, so no stock is stamped"
+    assert not google_rows(db)
+    first = [u for u, _ in web.calls if "news.google.com" in u]
+    assert first and all("when%3A90d" in u for u in first)
+    assert "google_unreadable=2" in out and "google_checked=0" in out and "google_failed=2" in out and "google_searches=2" in out, "it stops after two unreadable answers in a row"
+    # the next run, Google answering properly: every stock is still new to the news search, so the wide search is made
+    web2 = Web(routes())
+    run(db, web2, now=NOW + timedelta(hours=5))
+    again = [u for u, _ in web2.calls if "news.google.com" in u]
+    assert len(again) == 3 and all("when%3A90d" in u for u in again)
+    assert all(news_stamps(db).values()) and google_rows(db)
+
+
+def test_a_stock_already_checked_keeps_its_old_stamp_when_the_next_answer_is_not_a_feed():
+    db = world()
+    old = (NOW - timedelta(hours=10)).isoformat()
+    for t in ("RELIANCE", "SMARTEN", "500325"):
+        stock(db, t)["news_checked_at"] = old
+    web = Web(routes(**{"news.google.com": CONSENT}))
+    run(db, web)
+    assert set(news_stamps(db).values()) == {old}
+    assert all("when%3A3d" in u for u, _ in web.calls if "news.google.com" in u), "an earlier check means the short window"
+
+
+def test_a_readable_feed_with_no_headlines_still_marks_the_stock_checked(capsys):
+    db = world()
+    web = Web(routes(**{"news.google.com": NO_HEADLINES}))
+    code, _ = run(db, web)
+    out = capsys.readouterr().out
+    assert code == 0 and all(news_stamps(db).values()), "looked and found none is a real result"
+    assert not google_rows(db)
+    assert "google_checked=3" in out and "google_failed=0" in out and "google_headlines=0" in out and "google_unreadable" not in out
+    # and the next run uses the short window, since each stock has now had its first search
+    web2 = Web(routes(**{"news.google.com": NO_HEADLINES}))
+    run(db, web2, now=NOW + timedelta(hours=5))
+    assert all("when%3A3d" in u for u, _ in web2.calls if "news.google.com" in u)
+
+
+def test_a_refused_google_search_is_a_failed_check_and_the_stock_is_not_stamped(capsys):
+    db = world()
+    code, _ = run(db, Web(routes(**{"news.google.com": FakeResp(429, "slow down", "text/plain")})))
+    out = capsys.readouterr().out
+    assert code == 0 and not any(news_stamps(db).values())
+    assert "google_checked=0" in out and "google_failed=1" in out and "google_unreadable" not in out
+
+
+def test_one_odd_google_answer_does_not_stop_the_other_stocks_being_checked(capsys):
+    db = world()
+    seen = []
+
+    def sometimes_consent(url, headers):
+        seen.append(url)
+        return CONSENT if len(seen) == 1 else FakeResp(200, rss(item("Reliance Industries shares rise after results", link="https://news.example.com/x", when=NOW - timedelta(hours=2))), "application/xml")
+
+    run(db, Web(routes(**{"news.google.com": sometimes_consent})))
+    out = capsys.readouterr().out
+    stamps = news_stamps(db)
+    assert sum(1 for v in stamps.values() if v) == 2 and sum(1 for v in stamps.values() if not v) == 1, "only the stock whose answer was unreadable stays unstamped"
+    assert "google_searches=3" in out and "google_checked=2" in out and "google_failed=1" in out and "google_unreadable=1" in out
+    # that stock is the first asked next run, with the wide search, because it has never had a readable answer
+    web2 = Web(routes())
+    run(db, web2, now=NOW + timedelta(hours=5))
+    wide = [u for u, _ in web2.calls if "news.google.com" in u and "when%3A90d" in u]
+    assert len(wide) == 1 and all(news_stamps(db).values())
+
+
+def test_the_run_summary_counts_news_searches_without_naming_a_stock_a_headline_or_a_company(capsys):
+    db = world()
+    code, _ = run(db)
+    out = capsys.readouterr().out
+    line = next(l for l in out.splitlines() if l.startswith("watchlist sync ("))
+    assert code == 0
+    # three searches, all readable; the one headline that names a company is kept and the other two searches' headline is dropped
+    assert "google_searches=3" in line and "google_checked=3" in line and "google_failed=0" in line
+    assert "google_headlines=1" in line and "google_unmatched=2" in line
+    for secret in ("RELIANCE", "SMARTEN", "500325", "NOTWATCHED", "Reliance", "Smarten", "Orient", "Industries", "shares rise", "after results",
+                   "news.example.com", "livemint.com/1", "Power Systems"):
+        assert secret not in out, f"{secret!r} must never reach the public log"
+    # the counts are all plain integers
+    assert all(re.fullmatch(r"google_\w+=\d+", part.strip()) for part in line.split(". ")[0].split(", ") if part.strip().startswith("google_"))
+
+
+def test_the_summary_log_stays_free_of_tickers_when_google_fails_too(capsys):
+    db = world()
+    run(db, Web(routes(**{"news.google.com": CONSENT})))
+    out = capsys.readouterr().out
+    for secret in ("RELIANCE", "SMARTEN", "500325", "Reliance", "Smarten", "Before you continue", "Accept all"):
+        assert secret not in out
+
+
 def test_without_a_gemini_key_nothing_is_summarised_and_nothing_is_asked():
     db = world()
     web = Web(routes())

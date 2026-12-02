@@ -104,6 +104,50 @@ def test_fetch_google_asks_a_quoted_company_query_and_reports_failure():
     assert nw.fetch_google(wn.Net(bad, sleep=lambda _x: None), "X", "Name Here Ltd", NOW) == ([], False)
 
 
+CONSENT_PAGE = "<html><head><title>Before you continue</title></head><body><form action='x'>Accept all</form></body></html>"
+
+
+def test_is_feed_accepts_any_readable_feed_even_an_empty_one_and_nothing_else():
+    assert nw.is_feed(rss(item("A headline"))) and nw.is_feed(rss()), "a feed with no items is still a feed"
+    assert nw.is_feed(rss().encode("utf-8"))
+    assert nw.is_feed('<feed xmlns="http://www.w3.org/2005/Atom"><title>t</title></feed>')
+    assert nw.is_feed('<?xml version="1.0"?><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"></rdf:RDF>')
+    for bad in ("", b"", "not xml at all", "<!DOCTYPE html><html><body>Not a feed</body></html>", CONSENT_PAGE,
+                "<html><body>unusual traffic</body></html>", '{"error": "blocked"}', "<rss",
+                '<!DOCTYPE rss [<!ENTITY x "y">]><rss version="2.0"><channel></channel></rss>', "<!ENTITY x 'y'><rss/>",
+                "<rss version='2.0'>" + "x" * (nw.MAX_FEED_BYTES + 1) + "</rss>"):
+        assert nw.is_feed(bad) is False, bad[:40]
+
+
+def test_a_readable_feed_with_no_headlines_is_a_real_empty_result_and_counts_as_checked():
+    empty = FakeWeb({"news.google.com/rss/search": FakeResp(200, rss(), "application/xml")})
+    assert nw.fetch_google(wn.Net(empty, sleep=lambda _x: None), "SMARTEN", "Smarten Power Systems Limited", NOW) == ([], True)
+    found = nw.search_google(wn.Net(FakeWeb({"news.google.com/rss/search": FakeResp(200, rss(), "application/xml")}), sleep=lambda _x: None),
+                             "SMARTEN", "Smarten Power Systems Limited", NOW)
+    assert (found.state, found.rows, found.seen) == ("ok", [], 0)
+    # headlines that do not name the company are counted as seen but dropped
+    other = FakeWeb({"news.google.com/rss/search": FakeResp(200, rss(item("Sensex ends higher"), item("Nifty slips")), "application/xml")})
+    found = nw.search_google(wn.Net(other, sleep=lambda _x: None), "SMARTEN", "Smarten Power Systems Limited", NOW)
+    assert (found.state, found.rows, found.seen) == ("ok", [], 2)
+
+
+def test_a_reply_that_is_not_a_feed_is_a_failed_look_up_whatever_its_status_code_says():
+    for body, ctype in ((CONSENT_PAGE, "text/html"), ("<!DOCTYPE html><html></html>", "text/html"), ("not a feed", "text/plain"),
+                        ('{"error":"unusual traffic"}', "application/json"), ("<rss", "application/xml")):
+        web = FakeWeb({"news.google.com": FakeResp(200, body, ctype)})
+        net = wn.Net(web, sleep=lambda _x: None)
+        assert nw.fetch_google(net, "SMARTEN", "Smarten Power Systems Limited", NOW) == ([], False), body[:30]
+        found = nw.search_google(wn.Net(FakeWeb({"news.google.com": FakeResp(200, body, ctype)}), sleep=lambda _x: None),
+                                 "SMARTEN", "Smarten Power Systems Limited", NOW)
+        assert (found.state, found.rows) == ("unreadable", [])
+    for status in (403, 429, 500, 503):
+        found = nw.search_google(wn.Net(FakeWeb({"news.google.com": FakeResp(status, "slow down")}), sleep=lambda _x: None),
+                                 "SMARTEN", "Smarten Power Systems Limited", NOW)
+        assert (found.state, found.rows) == ("failed", [])
+    blank = nw.search_google(wn.Net(FakeWeb({"news.google.com": FakeResp(200, "")}), sleep=lambda _x: None), "X", "Name Here Ltd", NOW)
+    assert blank.state == "failed", "an empty body is no answer at all"
+
+
 def test_a_wide_google_search_keeps_headlines_from_across_the_review_period():
     old, recent, ancient = NOW - timedelta(days=60), NOW - timedelta(days=2), NOW - timedelta(days=120)
     feed = rss(item("Smarten Power Systems wins an order", link="https://e.example/1", when=old, source="ET"),

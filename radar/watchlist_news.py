@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import re
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import quote_plus
@@ -52,6 +53,23 @@ def _when(text: str | None) -> datetime | None:
         except ValueError:
             return None
     return d.astimezone(timezone.utc) if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def is_feed(raw: str | bytes) -> bool:
+    """True when the answer is an RSS or Atom document, even one that holds no items at all. A consent page, a block page or
+    any other HTML sent back with HTTP 200 is not a feed: it says nothing about a company's headlines, so it must not be
+    taken for "looked, found none"."""
+    data = raw.encode("utf-8") if isinstance(raw, str) else raw
+    if not data or len(data) > MAX_FEED_BYTES:
+        return False
+    head = data[:65536].lower()
+    if b"<!doctype" in head or b"<!entity" in head:
+        return False
+    try:
+        root = ET.fromstring(data)
+    except ET.ParseError:
+        return False
+    return _local(root.tag).lower() in ("rss", "feed", "rdf")
 
 
 def parse_feed(raw: str | bytes, now: datetime, max_age_days: int = NEWS_DAYS) -> list[dict]:
@@ -143,12 +161,35 @@ def google_query(ticker: str, name: str, days: int = GOOGLE_DAYS) -> str:
     return quote_plus(f'"{sn}" (shares OR stock OR results OR NSE) when:{int(days)}d')
 
 
-def fetch_google(net: Net, ticker: str, name: str, now: datetime, days: int = GOOGLE_DAYS) -> tuple[list[dict], bool]:
+@dataclass
+class Search:
+    """What one Google News search for one company brought back.
+
+    state "ok": a readable feed answered (it may hold no headlines, or none that name the company), so the company was looked up.
+    state "unreadable": Google answered with HTTP success but the body is not a feed (a consent or block page, say).
+    state "failed": no usable HTTP answer (refused, timed out, empty).
+    Only "ok" counts as a check. `seen` is how many headlines the feed held; `rows` are those that name the company."""
+    state: str
+    rows: list[dict]
+    seen: int = 0
+
+
+def search_google(net: Net, ticker: str, name: str, now: datetime, days: int = GOOGLE_DAYS) -> Search:
     """Headlines for one company from the last `days` days (the first search for a stock goes back over the whole review period)."""
     r = net.get(GOOGLE.format(q=google_query(ticker, name, days)), gap=GOOGLE_GAP, headers={"Accept": "application/rss+xml, application/xml, text/xml"})
     if not r.ok:
-        return [], False
-    return to_rows(ticker, parse_feed(r.text, now, max(NEWS_DAYS, int(days))), matcher(ticker, name)), True
+        return Search("failed", [])
+    if not is_feed(r.text):
+        return Search("unreadable", [])
+    items = parse_feed(r.text, now, max(NEWS_DAYS, int(days)))
+    return Search("ok", to_rows(ticker, items, matcher(ticker, name)), len(items))
+
+
+def fetch_google(net: Net, ticker: str, name: str, now: datetime, days: int = GOOGLE_DAYS) -> tuple[list[dict], bool]:
+    """(headlines that name the company, whether the company was really looked up). A reply that is not a readable feed is a
+    failed look-up, never an empty result; a readable feed with no headlines is a real, empty result."""
+    found = search_google(net, ticker, name, now, days)
+    return found.rows, found.state == "ok"
 
 
 def fetch_outlets(net: Net, now: datetime) -> tuple[list[tuple[str, list[dict]]], int]:

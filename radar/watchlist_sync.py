@@ -667,22 +667,36 @@ class Sync:
         self.note("news_feeds_answered", answered)
         rows = wnews.match_outlets(feeds, stocks)
         checked = []
-        asked = 0
+        asked = headlines = unmatched = unreadable_run = 0
         for s in sorted(stocks, key=lambda x: (x.get("news_checked_at") or "", x["ticker"])):
             if asked >= self.plan.google_max or GOOGLE_HOST in self.net.refused:
                 break
             if _age_hours(s.get("news_checked_at"), self.now) < self.plan.google_min_age_h:
                 break
             first = not s.get("news_checked_at")
-            got, ok = wnews.fetch_google(self.net, s["ticker"], s["name"], self.now, FIRST_NEWS_DAYS if first else wnews.GOOGLE_DAYS)
+            found = wnews.search_google(self.net, s["ticker"], s["name"], self.now, FIRST_NEWS_DAYS if first else wnews.GOOGLE_DAYS)
             asked += 1
-            if ok:
-                rows.extend(got)
+            unreadable_run = unreadable_run + 1 if found.state == "unreadable" else 0
+            if found.state == "ok":  # only a readable feed counts as a look-up; a stock whose answer was not one is asked again next run
+                rows.extend(found.rows)
                 checked.append(s)
+                headlines += len(found.rows)
+                unmatched += max(found.seen - len(found.rows), 0)
+            elif found.state == "unreadable":
+                self.note("google_unreadable")
+                if unreadable_run >= 2:
+                    # Two answers in a row that are not a feed (a consent or block page, say): Google is not serving this
+                    # worker. Asking more is not polite and will not help; the stocks left over are asked next run. One odd
+                    # answer alone does not stop the others.
+                    break
         unique = list({r["source_hash"]: r for r in rows}.values())
         self.note("news_items", self.put("news_items", unique, "source_hash", ignore=True))
         self.put("stocks", [self._apply(s, {"news_checked_at": self.iso}) for s in checked], "ticker")
         self.note("google_searches", asked)
+        self.note("google_checked", len(checked))
+        self.note("google_headlines", headlines)      # headlines that name the stock, kept
+        self.note("google_unmatched", unmatched)      # headlines Google returned that do not name it, dropped
+        self.note("google_failed", asked - len(checked))
 
     def briefs(self, stocks: list[dict]) -> None:
         """One review per stock covering the last 90 days (or since the listing day for a stock listed less than 90 days ago):
