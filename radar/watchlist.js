@@ -148,22 +148,39 @@ async function loadMarket() {
   S.briefs = new Map();
   for (const b of br || []) if (!S.briefs.has(b.ticker)) S.briefs.set(b.ticker, b);
 }
+const ANN_COLS = "id,source,title,category,detail,pdf_url,published_at", ANN_PAGE = 40;
+const annPath = (f, offset) => "/rest/v1/announcements" + qs({ select: ANN_COLS, ticker: f, order: "published_at.desc,id.desc", limit: ANN_PAGE, offset });
 async function loadDetail(ticker) {
   S.detail = { ticker, loading: true };
   const f = "eq." + ticker;
+  const optional = path => call("GET", path).catch(() => null);   // price and results history may not be set up yet: never let that cost the rest of the page
   try {
-    const [an, nw, br, st] = await Promise.all([
-      call("GET", "/rest/v1/announcements" + qs({ select: "id,source,title,category,detail,pdf_url,published_at", ticker: f, order: "published_at.desc", limit: 40 })),
+    const [an, nw, br, st, hi, fi] = await Promise.all([
+      call("GET", annPath(f, 0)),
       call("GET", "/rest/v1/news_items" + qs({ select: "id,outlet,title,snippet,url,published_at", ticker: f, order: "published_at.desc", limit: 25 })),
       call("GET", "/rest/v1/stock_briefs" + qs({ select: "ticker,brief_date,catalyst_tag,bullets,sources_json,updated_at", ticker: f, order: "brief_date.desc", limit: 1 })),
-      S.stocks.has(ticker) ? Promise.resolve(null) : call("GET", "/rest/v1/stocks" + qs({ select: STOCK_COLS, ticker: f }))
+      S.stocks.has(ticker) ? Promise.resolve(null) : call("GET", "/rest/v1/stocks" + qs({ select: STOCK_COLS, ticker: f })),
+      optional("/rest/v1/stock_history" + qs({ select: "closes,points,first_on,last_on,ath,ath_on,atl,atl_on,checked_at", ticker: f })),
+      optional("/rest/v1/stock_financials" + qs({ select: "quarterly,annual,fetched_at", ticker: f }))
     ]);
     if (st && st[0]) S.stocks.set(ticker, st[0]);
-    if (S.sel === ticker) S.detail = { ticker, anns: an || [], news: nw || [], brief: (br && br[0]) || S.briefs.get(ticker) || null };
+    if (S.sel === ticker) S.detail = { ticker, anns: an || [], annMore: (an || []).length >= ANN_PAGE, news: nw || [], brief: (br && br[0]) || S.briefs.get(ticker) || null, hist: (hi && hi[0]) || null, fin: (fi && fi[0]) || null };
   } catch (e) {
     if (S.sel === ticker) S.detail = { ticker, anns: annsOf(ticker), news: newsOf(ticker), brief: S.briefs.get(ticker) || null, failed: true };
   }
   if (S.sel === ticker) renderWork();
+}
+async function moreAnns() {
+  const d = S.detail;
+  if (!d || d.loading || d.annBusy || !d.annMore) return;
+  d.annBusy = true; d.annErr = false; renderWork();
+  const t = d.ticker;
+  try {
+    const rows = await call("GET", annPath("eq." + t, d.anns.length));
+    if (S.detail === d) { d.anns = d.anns.concat(rows || []); d.annMore = (rows || []).length >= ANN_PAGE; }
+  } catch (e) { d.annErr = true; }
+  d.annBusy = false;
+  if (S.detail === d && S.sel === t) renderWork();
 }
 const annsOf = t => S.anns.filter(a => a.ticker === t);
 const newsOf = t => S.news.filter(n => n.ticker === t);
@@ -637,14 +654,17 @@ function cardEl(r) {
 }
 
 /* ---------- selected stock ---------- */
-function chartEl(vals) {
+function chartEl(vals, o) {
+  o = o || {};
   const v = (vals || []).map(num).filter(x => x !== null), wrap = el("div", "chwrap");
   if (v.length < 2) { wrap.appendChild(el("p", "mut", "The chart fills in after a few sessions of prices.")); return wrap; }
   const small = window.innerWidth <= 900;
   const W = small ? Math.max(300, window.innerWidth - 70) : Math.max(420, Math.min(720, Math.round((window.innerWidth - 424) * .6 - 42))), H = small ? 190 : 230, L = 50, Rr = 10, T = 12, B = 26, n = v.length;
   const lo = Math.min(...v), hi = Math.max(...v), pad = ((hi - lo) || hi * .02 || 1) * .08, a = lo - pad, b = hi + pad;
   const X = i => L + i / (n - 1) * (W - L - Rr), Y = x => T + (1 - (x - a) / (b - a)) * (H - T - B);
-  const svg = sv("svg", { viewBox: "0 0 " + W + " " + H, class: "chart", role: "img", tabindex: "0", "aria-label": "Price over the last " + n + " sessions, from " + price(v[0]) + " to " + price(v[n - 1]) + ". Use the arrow keys to move along the line." });
+  const ago = i => i === n - 1 ? "latest" : (n - 1 - i) + (n - 1 - i === 1 ? " session ago" : " sessions ago");
+  const stamp = o.label || ago;
+  const svg = sv("svg", { viewBox: "0 0 " + W + " " + H, class: "chart", role: "img", tabindex: "0", "aria-label": (o.aria || "Price over the last " + n + " sessions") + ", from " + price(v[0]) + " to " + price(v[n - 1]) + ". Use the arrow keys to move along the line." });
   for (let k = 0; k < 4; k++) {
     const val = a + (b - a) * k / 3, y = Y(val);
     svg.appendChild(sv("line", { x1: L, x2: W - Rr, y1: y.toFixed(1), y2: y.toFixed(1), class: "grid" }));
@@ -653,8 +673,10 @@ function chartEl(vals) {
   const pts = v.map((x, i) => X(i).toFixed(1) + "," + Y(x).toFixed(1));
   svg.appendChild(sv("polygon", { points: pts.join(" ") + " " + X(n - 1).toFixed(1) + "," + (H - B) + " " + X(0).toFixed(1) + "," + (H - B), class: "area" }));
   svg.appendChild(sv("polyline", { points: pts.join(" "), class: "line" }));
-  const t0 = sv("text", { x: L, y: H - 6 }); t0.textContent = (n - 1) + " sessions ago"; svg.appendChild(t0);
-  const t1 = sv("text", { x: W - Rr, y: H - 6, "text-anchor": "end" }); t1.textContent = "Latest"; svg.appendChild(t1);
+  const ticks = o.ticks ? o.ticks(n) : [[0, (n - 1) + " sessions ago", "start"], [n - 1, "Latest", "end"]];
+  for (const [i, text, anchor] of ticks) {
+    const t = sv("text", { x: i === 0 ? L : i === n - 1 ? W - Rr : X(i).toFixed(1), y: H - 6, "text-anchor": anchor || "middle" }); t.textContent = text; svg.appendChild(t);
+  }
   const cross = sv("line", { x1: 0, x2: 0, y1: T, y2: H - B, class: "cross", visibility: "hidden" }), dot = sv("circle", { r: 4, cx: 0, cy: 0, fill: "#044f48", stroke: "#fff", "stroke-width": 2, visibility: "hidden" });
   svg.append(cross, dot);
   const tip = el("div", "ctip"); tip.hidden = true; wrap.append(svg, tip);
@@ -662,7 +684,7 @@ function chartEl(vals) {
     i = Math.max(0, Math.min(n - 1, i));
     cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
     dot.setAttribute("cx", X(i)); dot.setAttribute("cy", Y(v[i])); dot.setAttribute("visibility", "visible");
-    tip.textContent = "₹ " + price(v[i]) + " · " + (i === n - 1 ? "latest" : (n - 1 - i) + (n - 1 - i === 1 ? " session ago" : " sessions ago"));
+    tip.textContent = "₹ " + price(v[i]) + " · " + stamp(i);
     tip.style.left = (X(i) / W * 100) + "%"; tip.style.top = (Y(v[i]) / H * 100) + "%"; tip.hidden = false; svg.dataset.i = i;
   };
   const off = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); tip.hidden = true; };
@@ -670,6 +692,114 @@ function chartEl(vals) {
   svg.addEventListener("pointerleave", off); svg.addEventListener("blur", off);
   svg.addEventListener("keydown", e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); at((svg.dataset.i === undefined ? n - 1 : +svg.dataset.i) + (e.key === "ArrowLeft" ? -1 : 1)); } else if (e.key === "Escape") off(); });
   return wrap;
+}
+
+/* ---------- all-time data: price history, all-time high and low, results ---------- */
+const UTCDAY = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+const dayInt = n => new Date(Date.UTC(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100));
+const isoDay = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || "")); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null; };
+const dayText = d => d ? UTCDAY.format(d) : "—";
+const RANGES = [["1M", 1], ["6M", 6], ["1Y", 12], ["5Y", 60], ["All", 0]];
+function histSeries(h) {
+  const c = h && h.closes, d = c && c.d, p = c && c.c;
+  if (!Array.isArray(d) || !Array.isArray(p) || d.length !== p.length || d.length < 2) return null;
+  const days = [], px = [];
+  for (let i = 0; i < d.length; i++) { const x = num(p[i]); if (x !== null && Number.isInteger(d[i])) { days.push(dayInt(d[i])); px.push(x); } }
+  return px.length >= 2 ? { days, px } : null;
+}
+/* the slice of the series for one range: from `months` before the last day, or all of it */
+function histSlice(ser, months) {
+  const n = ser.px.length;
+  if (!months) return { from: 0, ok: true };
+  const cut = new Date(ser.days[n - 1]); cut.setUTCMonth(cut.getUTCMonth() - months);
+  let from = 0; while (from < n - 1 && ser.days[from] < cut) from++;
+  return { from, ok: ser.days[0] <= new Date(cut.getTime() + 10 * DAY) && n - from >= 2 };
+}
+function histPanel(s, d) {
+  const ser = d ? histSeries(d.hist) : null;
+  if (!ser) {
+    const [p, b] = panel("Price, last 30 sessions", "Daily closes"); b.appendChild(chartEl(s.sparkline_json));
+    if (d) b.appendChild(el("p", "mut hist-note", "The full price history, with the all-time high and low, appears here once it has been loaded for this stock."));
+    return p;
+  }
+  const h = d.hist, [p, b] = panel("Price history", "Closing prices");
+  const chips = el("div", "chips rngs"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Chart range");
+  const body = el("div");
+  const ok = {}; for (const [k, m] of RANGES) ok[k] = k === "All" || histSlice(ser, m).ok;
+  let cur = ok[S.range] ? S.range : ok["1Y"] ? "1Y" : "All";
+  const draw = () => {
+    for (const c of chips.children) c.setAttribute("aria-pressed", String(c.dataset.r === cur));
+    clear(body);
+    const m = RANGES.find(r => r[0] === cur)[1], { from } = histSlice(ser, m), px = ser.px.slice(from), days = ser.days.slice(from), n = px.length;
+    body.appendChild(chartEl(px, {
+      aria: "Closing price, " + dayText(days[0]) + " to " + dayText(days[n - 1]),
+      label: i => dayText(days[i]),
+      ticks: k => [[0, dayText(days[0]), "start"], [Math.round((k - 1) / 2), dayText(days[Math.round((k - 1) / 2)]), "middle"], [k - 1, dayText(days[k - 1]), "end"]]
+    }));
+    const chg = px[0] ? (px[n - 1] / px[0] - 1) * 100 : null, st = el("dl", "stats");
+    const cell = (k, v, sub, cls) => { const x = el("div"); x.append(el("dt", null, k), el("dd", cls || "", v)); if (sub) x.appendChild(el("span", "mut", sub)); st.appendChild(x); };
+    cell(cur === "All" ? "Since " + dayText(days[0]) : "Over " + cur, chg === null ? "—" : signed(chg), "", tone(chg));
+    cell("All-time high", "₹ " + price(h.ath), dayText(isoDay(h.ath_on)));
+    cell("All-time low", "₹ " + price(h.atl), dayText(isoDay(h.atl_on)));
+    body.appendChild(st);
+  };
+  for (const [k] of RANGES) {
+    const c = el("button", "chip", k); c.type = "button"; c.dataset.r = k; c.disabled = !ok[k];
+    if (!ok[k]) c.title = "This stock has not traded for that long";
+    c.addEventListener("click", () => { cur = S.range = k; draw(); }); chips.appendChild(c);
+  }
+  b.append(chips, body); draw();
+  const first = isoDay(h.first_on);
+  if (first && Date.UTC(first.getUTCFullYear() + 1, first.getUTCMonth() + 1, 1) < ser.days[ser.px.length - 1].getTime())
+    b.appendChild(el("p", "mut hist-note", "Closing prices from " + dayText(first) + ": daily for the last year or so, weekly before that. The all-time high and low are on closing prices."));
+  return p;
+}
+
+const RES_ORDER = ["Sales", "Revenue", "Expenses", "Operating Profit", "Financing Profit", "OPM %", "Financing Margin %", "Other Income", "Interest", "Depreciation", "Profit before tax", "Tax %", "Net Profit", "Net margin %", "EPS in Rs", "Dividend Payout %"];
+function resRows(block) {
+  const r = block && block.r && typeof block.r === "object" ? block.r : null, p = block && Array.isArray(block.p) ? block.p : null;
+  if (!r || !p || !p.length) return null;
+  const rows = {};
+  for (const k of Object.keys(r)) if (Array.isArray(r[k]) && r[k].length === p.length) rows[k] = r[k].map(num);
+  const top = rows.Sales || rows.Revenue, np = rows["Net Profit"];
+  if (top && np) rows["Net margin %"] = top.map((x, i) => x && np[i] !== null && x > 0 ? np[i] / x * 100 : null);
+  const rank = k => { const i = RES_ORDER.indexOf(k); return i < 0 ? RES_ORDER.length : i; };
+  const keys = Object.keys(rows).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  return keys.length ? { p, keys, rows } : null;
+}
+/* one row, one precision: whole crores when the row reaches 100 anywhere, otherwise two decimals */
+const resCell = (k, v, whole) => v === null ? "—" : (/%$/.test(k) ? plain(v, 1) + "%" : /^EPS/.test(k) ? nf2.format(v) : (whole ? nf0 : nf2).format(v)).replace("-", "−");
+function resPanel(fin) {
+  const blocks = [["Quarterly", resRows(fin && fin.quarterly)], ["Annual", resRows(fin && fin.annual)]].filter(x => x[1]);
+  if (!blocks.length) return null;
+  const [p, b] = panel("Results", "₹ crore, as Screener shows them" + (fin.fetched_at ? " · updated " + dayOf(fin.fetched_at) : ""));
+  const holder = el("div"), chips = el("div", "chips rngs"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Results period");
+  let cur = blocks.some(x => x[0] === S.period) ? S.period : blocks[0][0];
+  const draw = () => {
+    for (const c of chips.children) c.setAttribute("aria-pressed", String(c.dataset.r === cur));
+    clear(holder);
+    const { p: periods, keys, rows } = blocks.find(x => x[0] === cur)[1];
+    const wrap = el("div", "res-wrap"); wrap.tabIndex = 0; wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", cur + " results, scroll sideways for earlier periods");
+    const t = el("table", "fintab"), hr = el("tr"); hr.appendChild(el("th", null, ""));
+    for (const x of periods) { const th = el("th", null, x); th.scope = "col"; hr.appendChild(th); }
+    const th0 = el("thead"); th0.appendChild(hr); t.appendChild(th0);
+    const tb = el("tbody");
+    for (const k of keys) {
+      const tr = el("tr", /%$/.test(k) || /^EPS/.test(k) ? "sm" : ""), lh = el("th", null, k); lh.scope = "row";
+      if (k === "Net margin %") lh.title = "Net Profit divided by " + (rows.Sales ? "Sales" : "Revenue");
+      tr.appendChild(lh);
+      const whole = rows[k].some(v => v !== null && Math.abs(v) >= 100);
+      for (const v of rows[k]) tr.appendChild(el("td", v !== null && v < 0 ? "neg" : "", resCell(k, v, whole)));
+      tb.appendChild(tr);
+    }
+    t.appendChild(tb); wrap.appendChild(t); holder.appendChild(wrap);
+    requestAnimationFrame(() => { wrap.scrollLeft = wrap.scrollWidth; });
+  };
+  if (blocks.length > 1) for (const [k] of blocks) {
+    const c = el("button", "chip", k); c.type = "button"; c.dataset.r = k; c.addEventListener("click", () => { cur = S.period = k; draw(); }); chips.appendChild(c);
+  }
+  if (blocks.length > 1) b.appendChild(chips);
+  b.appendChild(holder); draw(); return p;
 }
 function rangeEl(title, lo, hi, cur) {
   lo = num(lo); hi = num(hi); cur = num(cur);
@@ -747,11 +877,14 @@ function renderStock(w) {
   hd.append(hl, pr); w.appendChild(hd);
 
   const grid = el("div", "grid2"), main = el("div", "stack"), side = el("div", "stack");
-  let [p, b] = panel("Price, last 30 sessions", "Daily closes"); b.appendChild(chartEl(s.sparkline_json)); main.appendChild(p);
+  let p = histPanel(s, d), b; main.appendChild(p);
 
   const brief = d ? d.brief : S.briefs.get(t) || null;
   const tagNode = brief && brief.catalyst_tag ? el("span", "tag" + (brief.catalyst_tag === "No Update" ? " none" : ""), brief.catalyst_tag) : null;
   [p, b] = panel("AI Marketplace Brief", tagNode || ""); b.appendChild(briefEl(brief)); main.appendChild(p);
+
+  const fin = d ? resPanel(d.fin) : null;
+  if (fin) main.appendChild(fin);
 
   const anns = d ? d.anns : annsOf(t), isNse = a => a.pdf_url ? /(^|\.)nseindia\.(com|in)$/.test((() => { try { return new URL(a.pdf_url).hostname; } catch (e) { return ""; } })()) : a.source === "nse";
   [p, b] = panel("Exchange announcements", d ? "" : "Loading");
@@ -759,6 +892,11 @@ function renderStock(w) {
   if (d && d.failed) b.appendChild(el("p", "mut", "Could not load the full list. Showing the last 3 days."));
   b.appendChild(el("h3", "sub-h", "BSE")); b.appendChild(bse.length ? annList(bse) : el("p", "mut", d ? "No BSE announcements recorded." : "Loading…"));
   b.appendChild(el("h3", "sub-h", "NSE")); b.appendChild(nse.length ? annList(nse) : el("p", "mut", d ? "No NSE announcements recorded." : "Loading…"));
+  if (d && d.annMore) {
+    const mb = el("button", "btn sm older", d.annBusy ? "Loading older filings…" : "Show older filings"); mb.type = "button"; mb.disabled = !!d.annBusy;
+    mb.addEventListener("click", moreAnns); b.appendChild(mb);
+    if (d.annErr) b.appendChild(el("p", "mut", "Could not load older filings. Try again."));
+  }
   main.appendChild(p);
 
   const news = d ? d.news : newsOf(t);

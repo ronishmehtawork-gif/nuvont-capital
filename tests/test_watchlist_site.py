@@ -493,7 +493,169 @@ def test_a_company_opens_with_price_range_fundamentals_brief_filings_and_news(op
     assert page.locator("textarea.note-ta").input_value() == "Watching order book and capacity."
     # it asked for the company's own filings and news, newest first
     ann = [r for r in reqs(be, "GET", "/announcements") if r["query"].get("ticker") == "eq.DEMOFORGE"][0]
-    assert ann["query"]["order"] == "published_at.desc"
+    assert ann["query"]["order"] == "published_at.desc,id.desc" and ann["query"]["limit"] == "40" and ann["query"]["offset"] == "0"
+    assert page.problems == []
+
+
+def open_company(page, ticker):
+    row(page, ticker).locator(".row-main").click()
+    page.wait_for_selector(".note-ta")
+    wait_until(page, "document.querySelector('#work').innerText.includes('Loading') === false")
+
+
+def chart_points(page) -> int:
+    return len(page.locator("#work svg.chart polyline.line").first.get_attribute("points").split())
+
+
+def chip_state(page, group="Chart range"):
+    return {c.inner_text(): (c.get_attribute("aria-pressed"), c.is_disabled()) for c in page.locator(f'[aria-label="{group}"] .chip').all()}
+
+
+def test_the_price_history_has_range_chips_and_the_all_time_high_and_low_with_their_dates(open_page):
+    page, be = open_page()
+    open_company(page, "DEMOFORGE")
+    h = be.history["DEMOFORGE"]
+    assert page.locator(".panel h2", has_text="Price history").count() == 1
+    state = chip_state(page)
+    assert list(state) == ["1M", "6M", "1Y", "5Y", "All"] and all(not off for _, off in state.values())
+    assert state["1Y"][0] == "true" and sum(v[0] == "true" for v in state.values()) == 1, "one year is the default"
+    w = page.inner_text("#work")
+    assert f"₹ {h['ath']:,.2f}" in w and f"₹ {h['atl']:,.2f}" in w
+    ath_day, atl_day = datetime.fromisoformat(h["ath_on"]), datetime.fromisoformat(h["atl_on"])
+    assert "All-time high" in w and "All-time low" in w
+    assert re.search(rf"{ath_day.day} {ath_day.strftime('%b')}\w* {ath_day.year}", w) and re.search(rf"{atl_day.day} {atl_day.strftime('%b')}\w* {atl_day.year}", w)
+    assert "daily for the last year or so, weekly before that" in w
+    counts = {}
+    for r in ("1M", "6M", "1Y", "5Y", "All"):
+        page.click(f'[aria-label="Chart range"] .chip[data-r="{r}"]')
+        assert chip_state(page)[r][0] == "true"
+        counts[r] = chart_points(page)
+    assert counts["1M"] < counts["6M"] < counts["1Y"] < counts["5Y"] < counts["All"], counts
+    assert counts["All"] == h["points"]
+    assert "Since" in page.inner_text("#work .stats"), "the all-range change says where it starts"
+    page.click('[aria-label="Chart range"] .chip[data-r="6M"]')
+    assert "Over 6M" in page.inner_text("#work .stats")
+    open_company(page, "DEMOPHARMA")
+    open_company(page, "DEMOFORGE")
+    assert chip_state(page)["6M"][0] == "true", "the chosen range is kept while moving between companies"
+    assert page.problems == []
+
+
+def test_a_recently_listed_stock_cannot_pick_a_range_longer_than_it_has_traded(open_page):
+    page, be = open_page()
+    open_company(page, "DEMOPHARMA")
+    state = chip_state(page)
+    assert state["1M"] == ("false", False)
+    assert [state[k][1] for k in ("6M", "1Y", "5Y")] == [True, True, True], "ranges longer than the history are disabled"
+    assert state["All"] == ("true", False), "it opens on All because a year is not available"
+    assert page.locator('[aria-label="Chart range"] .chip[data-r="1Y"]').get_attribute("title") == "This stock has not traded for that long"
+    assert chart_points(page) == be.history["DEMOPHARMA"]["points"]
+    assert page.problems == []
+
+
+def test_a_stock_without_stored_history_keeps_the_thirty_session_chart_and_says_more_is_coming(open_page):
+    page, _ = open_page()
+    open_company(page, "DEMOCHEM")
+    assert page.locator(".panel h2", has_text="Price, last 30 sessions").count() == 1 and page.locator('[aria-label="Chart range"]').count() == 0
+    assert "appears here once it has been loaded" in page.inner_text("#work")
+    assert page.locator("#work svg.chart polyline.line").count() == 1
+    assert page.problems == []
+
+
+def test_results_show_quarterly_and_annual_tables_in_a_readable_order_in_crores(open_page):
+    page, be = open_page()
+    open_company(page, "DEMOFORGE")
+    assert page.locator(".panel h2", has_text="Results").count() == 1
+    assert "₹ crore" in page.inner_text("#work") and "lakh" not in page.inner_text("#work").lower()
+    state = chip_state(page, "Results period")
+    assert state == {"Quarterly": ("true", False), "Annual": ("false", False)}
+    labels = page.eval_on_selector_all("#work table.fintab tbody th", "els => els.map(e => e.textContent)")
+    assert labels[:4] == ["Sales", "Expenses", "Operating Profit", "OPM %"], "ordered like a results page, not alphabetically"
+    assert labels.index("Net Profit") < labels.index("EPS in Rs")
+    heads = page.eval_on_selector_all("#work table.fintab thead th", "els => els.map(e => e.textContent)")
+    assert heads[1] == "Dec 2024" and heads[-1] == "Sep 2026"
+    sales = page.eval_on_selector_all("#work table.fintab tbody tr:first-child td", "els => els.map(e => e.textContent)")
+    assert sales[0] == "310" and sales[2] == "341" and sales[-1] == "402", "three figures or more show whole crores"
+    op = page.eval_on_selector_all("#work table.fintab tbody tr:nth-child(3) td", "els => els.map(e => e.textContent)")
+    assert op[0] == "48.00" and op[2] == "55.50" and op[-1] == "71.00", "a row that never reaches 100 keeps its paise, every cell alike"
+    assert page.eval_on_selector_all("#work table.fintab tbody tr:nth-child(5) td", "els => els.map(e => e.textContent)")[2] == "2.40"
+    other = page.eval_on_selector_all("#work table.fintab tbody tr:nth-child(5) td", "els => els.map(e => e.textContent)")
+    assert other[1] == "—", "a missing figure is a dash, not a zero"
+    eps = page.eval_on_selector_all("#work table.fintab tbody tr:last-child td", "els => els.map(e => e.textContent)")
+    assert eps[-1] == "−0.50" and "neg" in page.locator("#work table.fintab tbody tr:last-child td").last.get_attribute("class")
+    assert page.eval_on_selector("#work table.fintab tbody tr:nth-child(4) td", "e => e.textContent").endswith("%")
+    assert page.eval_on_selector("#work .res-wrap", "e => e.scrollLeft > 0"), "it opens scrolled to the latest period"
+    page.click('[aria-label="Results period"] .chip[data-r="Annual"]')
+    assert chip_state(page, "Results period")["Annual"][0] == "true"
+    assert page.eval_on_selector_all("#work table.fintab thead th", "els => els.map(e => e.textContent)")[-1] == "TTM"
+    assert page.eval_on_selector("#work table.fintab tbody tr:last-child th", "e => e.textContent") == "Dividend Payout %"
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    assert page.problems == []
+
+
+def test_a_bank_that_reports_other_headings_and_only_quarters_shows_those_as_they_are(open_page):
+    page, _ = open_page()
+    open_company(page, "DEMOBANK")
+    assert page.locator('[aria-label="Results period"]').count() == 0, "one table needs no switch"
+    labels = page.eval_on_selector_all("#work table.fintab tbody th", "els => els.map(e => e.textContent)")
+    assert labels == ["Revenue", "Financing Profit", "Financing Margin %", "Net Profit", "Net margin %"]
+    assert page.problems == []
+
+
+def test_older_filings_load_forty_at_a_time_on_request_and_the_button_goes_when_there_are_no_more(open_page):
+    page, be = open_page()
+    total = len([a for a in be.anns if a["ticker"] == "DEMOLOGI"])
+    assert total > 40
+    open_company(page, "DEMOLOGI")
+    assert page.locator(".feed li").count() == 40 and page.locator("button.older").count() == 1
+    page.click("button.older")
+    wait_until(page, f"document.querySelectorAll('.feed li').length === {total}")
+    assert page.locator("button.older").count() == 0, "the last page was shorter than a full page"
+    asked = [r["query"] for r in reqs(be, "GET", "/announcements") if r["query"].get("ticker") == "eq.DEMOLOGI"]
+    assert [q["offset"] for q in asked] == ["0", "40"] and all(q["limit"] == "40" for q in asked)
+    assert len(set(page.eval_on_selector_all(".feed li .ttl", "els => els.map(e => e.textContent)"))) == total, "no filing is shown twice"
+    assert page.problems == []
+
+
+def test_a_failure_loading_older_filings_is_said_and_can_be_retried(open_page):
+    page, be = open_page()
+    open_company(page, "DEMOLOGI")
+    be.fail["announcements"] = 500
+    page.click("button.older")
+    wait_until(page, "document.querySelector('#work').innerText.includes('Could not load older filings')")
+    assert page.locator(".feed li").count() == 40 and page.locator("button.older").is_enabled()
+    be.fail.pop("announcements")
+    page.click("button.older")
+    wait_until(page, "document.querySelectorAll('.feed li').length > 40")
+    assert "Could not load older filings" not in page.inner_text("#work")
+
+
+def test_a_project_without_the_history_tables_still_opens_every_company(open_page):
+    def drop(be):
+        be.fail["stock_history"] = 404
+        be.fail["stock_financials"] = 404
+    page, be = open_page(setup=drop)
+    open_company(page, "DEMOFORGE")
+    w = page.inner_text("#work")
+    assert "Demo Forge Industries Ltd" in w and "Price, last 30 sessions" in w and "Demo: Outcome of board meeting" in w
+    assert page.locator(".panel h2", has_text="Results").count() == 0 and page.locator('[aria-label="Chart range"]').count() == 0
+    assert toast(page) == "", "nothing is announced as an error"
+    assert page.problems == []
+
+
+def test_history_and_results_text_from_the_database_is_shown_as_text_and_never_run(open_page):
+    hostile = '<img src=x onerror="window.__pwned=1">'
+
+    def poison(be):
+        be.financials["DEMOFORGE"]["quarterly"]["p"][0] = hostile
+        be.financials["DEMOFORGE"]["quarterly"]["r"][hostile] = [1] * 8
+        be.history["DEMOFORGE"]["ath_on"] = hostile
+        be.history["DEMOFORGE"]["closes"]["c"][3] = hostile
+    page, _ = open_page(setup=poison)
+    open_company(page, "DEMOFORGE")
+    assert page.locator("#work img, #work table.fintab img").count() == 0
+    assert hostile in page.inner_text("#work table.fintab"), "shown as the characters it is made of"
+    assert page.evaluate("window.__pwned") is None
     assert page.problems == []
 
 

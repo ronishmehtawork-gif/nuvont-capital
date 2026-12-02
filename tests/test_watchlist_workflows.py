@@ -16,12 +16,13 @@ def load(name):
     return yaml.safe_load((WF / name).read_text(encoding="utf-8"))
 
 
-@pytest.mark.parametrize("name", ["watchlist-sync.yml", "watchlist-daily.yml"])
+@pytest.mark.parametrize("name", ["watchlist-sync.yml", "watchlist-daily.yml", "watchlist-history.yml"])
 def test_the_watchlist_workflows_are_pinned_read_only_and_do_nothing_without_a_project(name):
     text = (WF / name).read_text(encoding="utf-8")
     wf = load(name)
     assert wf["permissions"] == {"contents": "read"}
-    assert wf["concurrency"] == {"group": "watchlist", "cancel-in-progress": False}
+    group = "watchlist-history" if name == "watchlist-history.yml" else "watchlist"
+    assert wf["concurrency"] == {"group": group, "cancel-in-progress": False}
     (job,) = wf["jobs"].values()
     assert job["if"] == "vars.SUPABASE_URL != ''"
     for step in job["steps"]:
@@ -74,3 +75,19 @@ def test_the_radars_own_steps_and_schedule_are_untouched():
     assert sorted(k for k in env if "SUPABASE" in k) == ["SUPABASE_PUBLISHABLE_KEY", "SUPABASE_URL"], "the page build gets the two public values only"
     assert all(str(env[k]).startswith("${{ vars.") for k in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY")), "both are variables, not secrets"
     assert "SUPABASE_SECRET_KEY" not in str(steps[3]) and "GEMINI" not in str(steps[3]), "the radar step never sees the secret key"
+
+
+def test_the_history_load_has_its_own_queue_a_budget_that_fits_the_job_and_only_the_secrets_it_needs():
+    from radar import watchlist_sync as sync
+    wf = load("watchlist-history.yml")
+    (job,) = wf["jobs"].values()
+    assert wf["concurrency"]["group"] != load("watchlist-sync.yml")["concurrency"]["group"], "it must never hold up the five-minute sync"
+    assert job["timeout-minutes"] * 60 > sync.HISTORY.history_s + 600, "the run stops itself before the job is cut off"
+    assert job["timeout-minutes"] <= 360, "GitHub's own limit for one job"
+    (holder,) = [s for s in job["steps"] if "env" in s]
+    assert holder["run"] == "python -m radar.watchlist_sync --history"
+    assert set(holder["env"]) == {"SUPABASE_URL", "SUPABASE_SECRET_KEY", "WATCHLIST_NSE_ANNOUNCEMENTS", "WATCHLIST_FILINGS_DAYS"}, "no AI key: it never calls the AI"
+    assert holder["env"]["SUPABASE_SECRET_KEY"] == "${{ secrets.SUPABASE_SECRET_KEY }}"
+    on = wf.get(True) or wf.get("on")
+    (cron,) = [c["cron"] for c in on["schedule"]]
+    assert cron.split()[1] == "*/6", "every six hours: each run carries on where the last stopped"

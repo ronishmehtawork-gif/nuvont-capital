@@ -251,9 +251,10 @@ def screener_slug(ticker: str) -> str:
     return quote(ticker, safe="&.-")
 
 
-def fetch_screener(net: Net, ticker: str) -> tuple[dict | None, str | None, str]:
+def fetch_screener(net: Net, ticker: str, parse=parse_screener) -> tuple[dict | None, str | None, str]:
     """(parsed page or None, canonical screener_url or None, outcome). Outcome is 'ok', 'missing' (404 or not a company
-    page: remember we looked) or 'failed' (refused or unreachable: try again later)."""
+    page: remember we looked) or 'failed' (refused or unreachable: try again later). `parse` may be a richer parser that
+    still returns the `recognised` and `blank` flags of parse_screener."""
     slug = screener_slug(ticker)
     for suffix in ("/consolidated/", "/"):
         url = f"https://www.screener.in/company/{slug}{suffix}"
@@ -262,7 +263,7 @@ def fetch_screener(net: Net, ticker: str) -> tuple[dict | None, str | None, str]
             continue
         if not r.ok:
             return None, None, "failed"
-        page = parse_screener(r.text)
+        page = parse(r.text)
         if page["blank"]:
             continue  # no consolidated accounts: Screener answers 200 with empty boxes, so look at the standalone page
         if not page["recognised"]:

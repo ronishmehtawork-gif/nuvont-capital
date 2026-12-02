@@ -108,6 +108,78 @@ def demo_content() -> tuple[list[dict], list[dict], list[dict]]:
     return anns, news, briefs
 
 
+def _weekdays(start, end):
+    d = start
+    while d <= end:
+        if d.weekday() < 5:
+            yield d
+        d += timedelta(days=1)
+
+
+def _closes(ticker: str, last: float, years: float, daily_days: int, weekly: bool = True) -> dict:
+    """An invented price history: weekly closes for the long past, daily closes for the last `daily_days` days, ending at `last`."""
+    rng = random.Random("history-" + ticker)
+    end = NOW.date()
+    first = end - timedelta(days=int(365 * years))
+    cut = end - timedelta(days=daily_days)
+    days = [d for d in _weekdays(first, cut - timedelta(days=1)) if d.weekday() == 4] if weekly else []
+    days += list(_weekdays(max(first, cut), end))
+    v, raw = 100.0, []
+    for _ in days:
+        v *= 1 + rng.uniform(-0.03, 0.034)
+        raw.append(v)
+    scale = last / raw[-1]
+    px = [round(x * scale, 2) for x in raw]
+    return {"d": [int(d.strftime("%Y%m%d")) for d in days], "c": px}
+
+
+def _history_row(ticker: str, closes: dict) -> dict:
+    px, d = closes["c"], closes["d"]
+    hi, lo = max(range(len(px)), key=lambda i: px[i]), min(range(len(px)), key=lambda i: px[i])
+    iso = lambda n: f"{n // 10000:04d}-{n // 100 % 100:02d}-{n % 100:02d}"  # noqa: E731
+    return {"ticker": ticker, "closes": closes, "points": len(px), "first_on": iso(d[0]), "last_on": iso(d[-1]),
+            "ath": px[hi], "ath_on": iso(d[hi]), "atl": px[lo], "atl_on": iso(d[lo]), "checked_at": _iso(60 * 3)}
+
+
+def _block(periods: list[str], rows: dict) -> dict:
+    # jsonb keeps object keys in length-then-alphabetical order, not the order they were written: do the same
+    return {"p": periods, "r": dict(sorted(rows.items(), key=lambda kv: (len(kv[0]), kv[0])))}
+
+
+def demo_history() -> tuple[dict, dict]:
+    hist = {"DEMOFORGE": _history_row("DEMOFORGE", _closes("DEMOFORGE", 1296.5, 11, 400)),
+            "DEMOPHARMA": _history_row("DEMOPHARMA", _closes("DEMOPHARMA", 842.3, 0.2, 400, weekly=False))}
+    q = ["Dec 2024", "Mar 2025", "Jun 2025", "Sep 2025", "Dec 2025", "Mar 2026", "Jun 2026", "Sep 2026"]
+    y = ["Mar 2021", "Mar 2022", "Mar 2023", "Mar 2024", "Mar 2025", "Mar 2026", "TTM"]
+    fin = {
+        "DEMOFORGE": {"ticker": "DEMOFORGE", "fetched_at": _iso(60 * 20),
+                      "quarterly": _block(q, {"Sales": [310, 325, 340.5, 352, 366, 371.25, 389, 402], "Expenses": [262, 274, 285, 294, 303, 310, 322, 331],
+                                              "Operating Profit": [48, 51, 55.5, 58, 63, 61.25, 67, 71], "OPM %": [15.5, 15.7, 16.3, 16.5, 17.2, 16.5, 17.2, 17.7],
+                                              "Other Income": [2.1, None, 2.4, 2.2, 2.8, 3, 2.9, 3.1], "Interest": [6, 6, 5.5, 5.5, 5, 5, 4.5, 4.5],
+                                              "Depreciation": [9, 9.5, 9.5, 10, 10, 10.5, 11, 11], "Profit before tax": [35, 36.5, 42, 44.5, 50.5, 47.5, 54.5, 58.5],
+                                              "Tax %": [25, 25, 24, 26, 25, 25, 26, 25], "Net Profit": [26.25, 27.4, 31.9, 32.9, 37.9, 35.6, 40.3, 43.9],
+                                              "EPS in Rs": [5.1, 5.3, 6.2, 6.4, 7.4, 6.9, 7.8, -0.5]}),
+                      "annual": _block(y, {"Sales": [980, 1105, 1190, 1250, 1360, 1465, 1520], "Operating Profit": [140, 160, 178, 190, 215, 238, 250],
+                                           "OPM %": [14.3, 14.5, 15, 15.2, 15.8, 16.2, 16.4], "Net Profit": [70, 82, 95, 104, 121, 138, 148], "EPS in Rs": [13.6, 15.9, 18.4, 20.2, 23.5, 26.8, 28.7],
+                                           "Dividend Payout %": [10, 12, 12, 14, 15, 15, None]})},
+        # a bank reports under other headings; the page must show whatever the table holds
+        "DEMOBANK": {"ticker": "DEMOBANK", "fetched_at": _iso(60 * 20), "annual": None,
+                     "quarterly": _block(q[-4:], {"Revenue": [1210, 1260, 1305, 1342], "Financing Profit": [410, 433, 450, 462], "Financing Margin %": [34, 34, 34, 34],
+                                                   "Net Profit": [122, 131, 140, 148]})},
+    }
+    return hist, fin
+
+
+def demo_older_filings() -> list[dict]:
+    out = []
+    for i in range(55):
+        nse = i % 2 == 0
+        out.append({"id": 1000 + i, "ticker": "DEMOLOGI", "source": "nse" if nse else "bse", "title": f"Demo: older filing number {i + 1}", "category": "Company Update", "detail": "",
+                    "pdf_url": (f"https://nsearchives.nseindia.in/corporate/demo-old-{i}.pdf" if nse else f"https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-old-{i}.pdf"),
+                    "published_at": _iso(60 * 24 * (6 + 6 * i))})
+    return out
+
+
 def demo_items() -> list[dict]:
     mk = lambda i, uid, t, scope, grp, note="": {"id": i, "user_id": uid, "ticker": t, "list_scope": scope, "group_name": grp, "notes": note, "added_at": _iso(60 * 24)}
     a, d = ANALYST["id"], ADMIN["id"]
@@ -138,6 +210,8 @@ class Backend:
     def __init__(self, user: dict = ANALYST):
         self.stocks = {s["ticker"]: s for s in demo_stocks()}
         self.anns, self.news, self.briefs = demo_content()
+        self.anns += demo_older_filings()
+        self.history, self.financials = demo_history()
         self.items = demo_items()
         self.users = {u["email"]: u for u in (ANALYST, ADMIN)}
         self.log: list[dict] = []
@@ -199,12 +273,13 @@ class Backend:
             return [{"id": u["id"], "display_name": u["name"], "is_admin": u["admin"]} for u in self.users.values()]
         if table == "watchlist_items":
             return [i for i in self.items if i["list_scope"] == "desk" or i["user_id"] == user["id"]]
-        return {"stocks": list(self.stocks.values()), "announcements": self.anns, "news_items": self.news, "stock_briefs": self.briefs}.get(table, [])
+        return {"stocks": list(self.stocks.values()), "announcements": self.anns, "news_items": self.news, "stock_briefs": self.briefs,
+                "stock_history": list(self.history.values()), "stock_financials": list(self.financials.values())}.get(table, [])
 
     def _filter(self, rows: list[dict], q: dict) -> list[dict]:
         out = list(rows)
         for col, spec in q.items():
-            if col in ("select", "order", "limit"):
+            if col in ("select", "order", "limit", "offset"):
                 continue
             if col == "or":
                 inner = spec.strip("()")
@@ -228,8 +303,11 @@ class Backend:
     def _get(self, table, q, body, user):
         rows = self._filter(self._rows(table, user), q)
         if q.get("order"):
-            col, _, direction = q["order"].partition(".")
-            rows.sort(key=lambda r: (r.get(col) is None, str(r.get(col)) if not isinstance(r.get(col), (int, float)) else r.get(col)), reverse=direction == "desc")
+            for spec in reversed(q["order"].split(",")):   # a stable sort per column, last column first
+                col, _, direction = spec.partition(".")
+                rows.sort(key=lambda r: (r.get(col) is None, str(r.get(col)) if not isinstance(r.get(col), (int, float)) else r.get(col)), reverse=direction == "desc")
+        if q.get("offset"):
+            rows = rows[int(q["offset"]):]
         if q.get("limit"):
             rows = rows[: int(q["limit"])]
         if q.get("select") and q["select"] != "*":

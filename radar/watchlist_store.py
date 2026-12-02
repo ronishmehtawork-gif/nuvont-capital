@@ -119,9 +119,9 @@ class Store:
                 return out
             offset += PAGE
 
-    def has_rows(self, table: str, column: str) -> bool:
-        """Is there at least one row? One tiny request, instead of reading the table to count it."""
-        return bool(self._call("GET", table, params={"select": column, "limit": 1}).json())
+    def has_rows(self, table: str, column: str, where: dict | None = None) -> bool:
+        """Is there at least one row (matching `where`, if given)? One tiny request, instead of reading the table to count it."""
+        return bool(self._call("GET", table, params={**(where or {}), "select": column, "limit": 1}).json())
 
     def select_in(self, table: str, column: str, values: Iterable[str], params: dict | None = None, size: int = 100) -> list[dict]:
         vals = sorted(set(values))
@@ -145,6 +145,12 @@ class Store:
                 self._call("POST", table, params={"on_conflict": on_conflict, "columns": ",".join(cols)},
                            body=group[i:i + CHUNK], prefer=f"resolution={resolution},return=minimal")
         return len(rows)
+
+    def update(self, table: str, params: dict, values: dict) -> None:
+        """Set `values` on every row matching `params` (a filter is required: an unfiltered update would touch every row)."""
+        if not params or not values:
+            raise ValueError("an update needs a filter and values")
+        self._call("PATCH", table, params=params, body=values, prefer="return=minimal")
 
     def delete(self, table: str, params: dict) -> None:
         if not params:

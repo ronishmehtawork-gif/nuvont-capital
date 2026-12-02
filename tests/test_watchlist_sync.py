@@ -50,12 +50,14 @@ class MemStore:
         return self
 
     def rows(self, table):
+        if table not in self.t:  # PostgREST: "could not find the table in the schema cache"
+            raise ws.StoreError(404, "PGRST205")
         v = self.t[table]
         return list(v.values()) if isinstance(v, dict) else v
 
     # the Store interface
-    def has_rows(self, table, column):
-        return bool(self.rows(table))
+    def has_rows(self, table, column, where=None):
+        return bool(self._filter(self.rows(table), where))
 
     def _filter(self, rows, params):
         out = list(rows)
@@ -407,7 +409,9 @@ def test_the_daily_run_reaches_further_prunes_old_rows_and_refreshes_the_symbols
     assert code == 0
     assert any("from_date=27-11-2026" in u for u, _ in web.calls), "four days back, not two"
     cut = (NOW - timedelta(days=180)).astimezone(timezone.utc).isoformat(timespec="seconds")
-    assert ("announcements", {"published_at": f"lt.{cut}"}) in db.deleted and ("news_items", {"published_at": f"lt.{cut}"}) in db.deleted
+    year = (NOW - timedelta(days=365)).astimezone(timezone.utc).isoformat(timespec="seconds")
+    assert ("announcements", {"published_at": f"lt.{year}"}) in db.deleted, "filings are kept for a year"
+    assert ("news_items", {"published_at": f"lt.{cut}"}) in db.deleted
     assert ("stock_briefs", {"brief_date": "lt.2026-06-04"}) in db.deleted
     assert any(t == "stocks" and r[0].get("series") == "EQ" for t, r, _ in db.puts), "the daily run refreshes the symbol list"
     regular = world()

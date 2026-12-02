@@ -19,6 +19,8 @@ import pytest
 
 SQL_PATH = Path(__file__).resolve().parent.parent / "sql" / "watchlist_schema.sql"
 SQL = SQL_PATH.read_text(encoding="utf-8")
+HIST_PATH = SQL_PATH.with_name("watchlist_history.sql")
+HIST = HIST_PATH.read_text(encoding="utf-8")
 TABLES = ["profiles", "stocks", "watchlist_items", "announcements", "news_items", "stock_briefs"]
 
 
@@ -29,6 +31,8 @@ def _code(text: str) -> str:
 
 
 CODE = _code(SQL)
+HCODE = _code(HIST)
+HIST_TABLES = ["stock_history", "stock_financials"]
 
 
 # ---------------------------------------------------------------------------------------------------- static ----
@@ -89,6 +93,37 @@ def test_idempotent_by_construction():
 
 def test_no_secret_or_key_in_the_schema():
     assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}|eyJ[A-Za-z0-9_-]{10,}", SQL), "a real-looking key is in the schema"
+
+
+# ------------------------------------------------------------------------- static: the history file ----
+
+def test_history_tables_have_row_level_security_and_are_read_only_for_members():
+    for t in HIST_TABLES:
+        assert f"create table if not exists public.{t} " in HCODE, t
+        assert f"alter table public.{t} enable row level security" in HCODE, t
+        assert not re.search(rf"create policy \w+ on public\.{t} for (insert|update|delete|all)", HCODE), t
+    assert "revoke all on public.stock_history, public.stock_financials from anon, authenticated" in HCODE
+    assert "grant select on public.stock_history, public.stock_financials to authenticated" in HCODE
+    assert not re.search(r"grant [^;]*(insert|update|delete)[^;]* to authenticated", HCODE)
+    assert not re.search(r"grant [^;]* to [^;]*\banon\b", HCODE.replace("revoke", ""))
+    assert "grant select, insert, update, delete on public.stock_history, public.stock_financials to service_role" in HCODE
+
+
+def test_history_file_is_idempotent_and_changes_nothing_that_exists():
+    for stmt in re.findall(r"create table (?:if not exists )?public\.\w+", HCODE):
+        assert "if not exists" in stmt, stmt
+    for stmt in re.findall(r"create (?:unique )?index (?:if not exists )?\w+", HCODE):
+        assert "if not exists" in stmt, stmt
+    for stmt in re.findall(r"add column (?:if not exists )?\w+", HCODE):
+        assert "if not exists" in stmt, stmt
+    for pol in re.findall(r"create policy (\w+) on (public\.\w+)", HCODE):
+        assert f"drop policy if exists {pol[0]} on {pol[1]};" in HCODE, pol
+    assert not re.search(r"\b(drop table|drop column|truncate|delete from|update public\.)", HCODE), "no destructive statement"
+
+
+def test_no_secret_or_key_in_the_history_file():
+    assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}|eyJ[A-Za-z0-9_-]{10,}", HIST)
+
 
 
 # ------------------------------------------------------------------------------------------------------ live ----
@@ -173,6 +208,7 @@ def db():
     try:
         d.ok(SHIM)
         d.ok(SQL)
+        d.ok(HIST)
         yield d
     finally:
         subprocess.run(prefix + [f"{PG_BIN}/pg_ctl", "-D", f"{base}/data", "-m", "immediate", "stop"], capture_output=True, timeout=60)
@@ -409,3 +445,68 @@ def test_every_row_the_sync_would_seed_from_the_real_symbol_file_is_accepted(db,
           "service_role")
     assert db.count("public.stocks where ticker = 'M&M'", "service_role") in (0, 1)
     assert db.count("public.stocks", "service_role") >= len(rows)
+
+
+HISTORY = '{"d": [20200102, 20200103, 20200106], "c": [10.5, 12, 11.25]}'
+
+
+@live
+def test_history_file_applies_twice_and_keeps_the_existing_rows(db, world):
+    before = db.count("public.stocks")
+    db.ok(HIST)
+    db.ok(HIST)
+    assert db.count("public.stocks") == before
+    cols = db.ok("select string_agg(column_name, ',' order by column_name) from information_schema.columns "
+                 "where table_schema = 'public' and table_name = 'stocks' and column_name in "
+                 "('screener_company_id', 'history_checked_at', 'filings_history_at');")
+    assert cols == "filings_history_at,history_checked_at,screener_company_id"
+
+
+@live
+def test_history_tables_are_read_only_for_members_and_invisible_to_anon(db, world):
+    for t in HIST_TABLES:
+        db.fails(f"select count(*) from public.{t};", "anon", why="permission denied")
+        db.ok(f"select count(*) from public.{t};", "authenticated", world["amy"])
+    db.fails(f"insert into public.stock_history (ticker, closes) values ('S01', '{HISTORY}');", "authenticated", world["amy"], why="permission denied")
+    db.fails("insert into public.stock_financials (ticker) values ('S01');", "authenticated", world["amy"], why="permission denied")
+    db.fails("update public.stock_history set ath = 1;", "authenticated", world["amy"], why="permission denied")
+    db.fails("delete from public.stock_financials;", "authenticated", world["amy"], why="permission denied")
+    db.fails("update public.stocks set screener_company_id = 5 where ticker = 'S01';", "authenticated", world["amy"], why="permission denied")
+
+
+@live
+def test_the_service_role_writes_history_and_a_member_can_read_it(db, world):
+    db.ok(f"insert into public.stock_history (ticker, closes, points, first_on, last_on, ath, ath_on, atl, atl_on) "
+          f"values ('S02', '{HISTORY}', 3, '2020-01-02', '2020-01-06', 12, '2020-01-03', 10.5, '2020-01-02') "
+          f"on conflict (ticker) do update set closes = excluded.closes;", "service_role")
+    db.ok("insert into public.stock_financials (ticker, quarterly, annual) values ('S02', "
+          "'{\"p\": [\"Mar 2025\"], \"r\": {\"Sales\": [9.52]}}', '{\"p\": [], \"r\": {}}') "
+          "on conflict (ticker) do update set quarterly = excluded.quarterly;", "service_role")
+    assert db.ok("select ath from public.stock_history where ticker = 'S02';", "authenticated", world["amy"]) == "12.00"
+    assert db.ok("select quarterly -> 'r' -> 'Sales' ->> 0 from public.stock_financials where ticker = 'S02';",
+                 "authenticated", world["ben"]) == "9.52"
+
+
+@live
+def test_history_rows_must_be_well_formed(db, world):
+    bad = [
+        '{"d": [1, 2], "c": [1]}',            # arrays of different lengths
+        '{"d": [1]}',                          # no closes
+        '[1, 2, 3]',                           # not an object
+        '{"d": "x", "c": "y"}',                # not arrays
+    ]
+    for payload in bad:
+        db.fails(f"insert into public.stock_history (ticker, closes) values ('S03', '{payload}');", "service_role", why="check constraint")
+    db.fails("insert into public.stock_history (ticker, closes) values ('NOPE', '%s');" % HISTORY, "service_role", why="foreign key")
+    db.fails("insert into public.stock_financials (ticker, quarterly) values ('S03', '{\"p\": 1, \"r\": {}}');", "service_role", why="check constraint")
+    db.fails("update public.stocks set screener_company_id = 0 where ticker = 'S03';", "service_role", why="check constraint")
+
+
+@live
+def test_deleting_a_stock_removes_its_history(db, world):
+    db.ok("insert into public.stocks (ticker, exchange, name) values ('GONE', 'NSE', 'Gone Ltd');", "service_role")
+    db.ok(f"insert into public.stock_history (ticker, closes) values ('GONE', '{HISTORY}');", "service_role")
+    db.ok("insert into public.stock_financials (ticker) values ('GONE');", "service_role")
+    db.ok("delete from public.stocks where ticker = 'GONE';", "service_role")
+    assert db.count("public.stock_history where ticker = 'GONE'", "service_role") == 0
+    assert db.count("public.stock_financials where ticker = 'GONE'", "service_role") == 0

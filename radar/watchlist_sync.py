@@ -2,6 +2,8 @@
 
     python -m radar.watchlist_sync            every few minutes: prices, filings, news, AI summaries
     python -m radar.watchlist_sync --daily    once a day: the same, with larger budgets, plus the symbol list and clean-up
+    python -m radar.watchlist_sync --history  the one-time load of all-time data for every stock (price history, results
+                                              history, a year of exchange announcements); run until nothing is left to do
 
 What it does, in order, for the union of every stock any member (or the desk) watches:
   1. seed the `stocks` table from data/nse_symbols.json when it is empty (daily: refresh it);
@@ -10,7 +12,10 @@ What it does, in order, for the union of every stock any member (or the desk) wa
   4. the stalest Screener pages: fundamentals, sector, BSE announcements, and the price of a BSE-only company;
   5. news: four outlet feeds, then Google News for the stalest companies;
   6. the AI summary of what changed, only for stocks whose sources changed (and only with a GEMINI_API_KEY);
-  7. daily: delete anything older than 180 days.
+  7. daily: delete news and summaries older than 180 days, and announcements older than a year.
+
+Price and results history (sql/watchlist_history.sql) is switched on only when the database has its tables: without them
+the run behaves exactly as before and says so once.
 
 It does nothing, and exits cleanly, when SUPABASE_URL or SUPABASE_SECRET_KEY is not set. A source that fails is
 reported and skipped; the others carry on. The log holds counts and host names only: no tickers, no people, no keys.
@@ -30,6 +35,7 @@ from pathlib import Path
 from . import cadence
 from . import watchlist_ai as ai
 from . import watchlist_filings as wf
+from . import watchlist_history as wh
 from . import watchlist_news as wnews
 from . import watchlist_quotes as wq
 from .watchlist_net import Net
@@ -37,10 +43,16 @@ from .watchlist_store import Store, StoreConfigError, StoreError
 
 IST = timezone(timedelta(hours=5, minutes=30))
 SYMBOLS = Path(__file__).resolve().parent.parent / "data" / "nse_symbols.json"
-RETENTION_DAYS = 180
+RETENTION_DAYS = 180           # news and AI summaries
+ANNOUNCEMENT_DAYS = 365        # exchange announcements are kept for a year, so the page can show older filings
+FILINGS_BACKFILL_DAYS = 360
+CHART_MIN_AGE_H = 20           # a stock's price history is reloaded about once a day
+MISSING_STREAK = 25            # this many "no such company" answers in a row means Screener is not serving pages
+NSE_HOST = "www.nseindia.com"
 YAHOO_HOST, SCREENER_HOST, GOOGLE_HOST, GEMINI_HOST = "query1.finance.yahoo.com", "www.screener.in", "news.google.com", "generativelanguage.googleapis.com"
 STOCK_COLUMNS = ("ticker,name,exchange,segment,screener_url,bse_code,sector,quote_source,quote_asof,sparkline_json,"
                  "screener_checked_at,news_checked_at,w52_high,w52_low")
+HISTORY_COLUMNS = ",screener_company_id,history_checked_at"
 
 
 @dataclass(frozen=True)
@@ -53,10 +65,12 @@ class Plan:
     google_max: int        # Google News searches
     google_min_age_h: int
     ai_max: int            # AI summaries
+    history_s: int = 0     # seconds the all-time backfill may run; 0 means this is not a history run
 
 
 REGULAR = Plan(daily=False, nse_days=2, screener_s=150, screener_min_age_h=4, google_max=25, google_min_age_h=3, ai_max=40)
 DAILY = Plan(daily=True, nse_days=4, screener_s=900, screener_min_age_h=0, google_max=150, google_min_age_h=0, ai_max=120)
+HISTORY = Plan(daily=False, nse_days=2, screener_s=0, screener_min_age_h=4, google_max=0, google_min_age_h=0, ai_max=0, history_s=19_500)
 
 
 class Abort(Exception):
@@ -148,6 +162,12 @@ class Sync:
         self.gemini_key = (env.get("GEMINI_API_KEY") or "").strip()
         model = (env.get("GEMINI_MODEL") or "").strip() or ai.MODEL
         self.model = model if ai.MODEL_RE.match(model) else ai.MODEL
+        self.history_on = False
+        self.columns = STOCK_COLUMNS
+        try:
+            self.filings_days = min(400, max(30, int((env.get("WATCHLIST_FILINGS_DAYS") or "").strip() or FILINGS_BACKFILL_DAYS)))
+        except ValueError:
+            self.filings_days = FILINGS_BACKFILL_DAYS
         self.count: Counter = Counter()
         self.iso = now.astimezone(timezone.utc).isoformat(timespec="seconds")
         self.today = now.astimezone(IST).date()
@@ -217,11 +237,28 @@ class Sync:
             return
         self.note("seeded", self.put("stocks", seed_rows(data), "ticker"))
 
+    def probe_history(self) -> None:
+        """Turn the history work on only when the database has what it needs, so a sync that runs before the SQL file has
+        been applied carries on exactly as it always did."""
+        try:
+            self.store.has_rows("stock_history", "ticker")
+            self.store.has_rows("stock_financials", "ticker")
+            self.store.has_rows("stocks", "ticker" + HISTORY_COLUMNS + ",filings_history_at")
+        except StoreError as e:
+            self._escalate(e)
+            if e.status is not None and e.status < 500 and e.status != 429:
+                self.note("history_off")
+                self.warn("price and results history is off: the database does not have its tables yet (run sql/watchlist_history.sql in Supabase)")
+                return
+            raise
+        self.history_on = True
+        self.columns = STOCK_COLUMNS + HISTORY_COLUMNS
+
     def watched(self) -> list[dict]:
         items = self.store.select("watchlist_items", {"select": "ticker"})
         tickers = {i["ticker"] for i in items if isinstance(i.get("ticker"), str)}
         self.note("stocks_watched", len(tickers))
-        return self.store.select_in("stocks", "ticker", tickers, {"select": STOCK_COLUMNS}) if tickers else []
+        return self.store.select_in("stocks", "ticker", tickers, {"select": self.columns}) if tickers else []
 
     def quotes(self, stocks: list[dict]) -> None:
         rows, fallback = [], []
@@ -266,12 +303,13 @@ class Sync:
 
     def screener(self, stocks: list[dict]) -> None:
         budget = Budget(self.plan.screener_s, self.clock)
+        parse = wh.parse_page if self.history_on else wf.parse_screener
         for s in sorted(stocks, key=lambda x: (x.get("screener_checked_at") or "", x["ticker"])):
             if not budget.has(wf.SCREENER_GAP + 15) or SCREENER_HOST in self.net.refused:
                 break
             if _age_hours(s.get("screener_checked_at"), self.now) < self.plan.screener_min_age_h:
                 break  # sorted stalest first, so every later stock is fresher still
-            page, url, outcome = wf.fetch_screener(self.net, s["ticker"])
+            page, url, outcome = wf.fetch_screener(self.net, s["ticker"], parse=parse)
             if outcome == "failed":
                 self.note("screener_failed")
                 continue
@@ -279,10 +317,104 @@ class Sync:
             if outcome == "ok" and page is not None:
                 row.update(self._screener_row(s, page, url))
                 self._screener_announcements(s, page)
+                if self.history_on:
+                    row.update(self._history_columns(s, page))
+                    cid = row.get("screener_company_id") or s.get("screener_company_id")
+                    if cid and _age_hours(s.get("history_checked_at"), self.now) >= CHART_MIN_AGE_H and budget.has(2 * wf.SCREENER_GAP + 15):
+                        if self._chart(s, cid):
+                            row["history_checked_at"] = self.iso
                 self.note("screener_ok")
             else:
                 self.note("screener_missing")
             self.put("stocks", [self._apply(s, row)], "ticker")
+
+    # -- history: price history and results history, for the watched stocks (here) and for every stock (backfill) ---
+    def _history_columns(self, s: dict, page: dict) -> dict:
+        """Store the results tables from a Screener page; return the `stocks` columns this page adds."""
+        cols: dict = {}
+        cid = page.get("company_id")
+        if cid and cid != s.get("screener_company_id"):
+            cols["screener_company_id"] = cid
+        fin = wh.financials_row(s["ticker"], page.get("results"), self.iso)
+        if fin:
+            self.note("financials", self.put("stock_financials", [fin], "ticker"))
+        return cols
+
+    def _chart(self, s: dict, company_id: int) -> bool | None:
+        """Fetch and store one stock's whole price history. True: stored, or Screener holds none (do not ask again soon).
+        None: Screener did not answer (ask again later)."""
+        chart, outcome = wh.fetch_chart(self.net, company_id)
+        if outcome == "failed":
+            self.note("charts_failed")
+            return None
+        if chart:
+            self.note("charts", self.put("stock_history", [wh.history_row(s["ticker"], chart, self.iso)], "ticker"))
+        else:
+            self.note("charts_empty")
+        return True
+
+    def history_backfill(self, budget: Budget) -> None:
+        """Load price history and results history for every stock that has none yet, watched ones first, then main-board,
+        then SME. A stock is marked done only once Screener has answered for it, so a run that is cut short, refused or
+        killed simply carries on from the same place next time."""
+        todo = self.store.select("stocks", {"select": "ticker,name,exchange,segment,screener_company_id,history_checked_at",
+                                            "history_checked_at": "is.null", "order": "ticker.asc"})
+        watched = {w["ticker"] for w in self.store.select("watchlist_items", {"select": "ticker"}) if isinstance(w.get("ticker"), str)}
+        todo.sort(key=lambda x: (x["ticker"] not in watched, x["segment"] != "M", x["ticker"]))
+        self.note("history_todo", len(todo))
+        unmarked: list[dict] = []   # "no such company" answers, written only once a real page proves Screener is serving
+        for s in todo:
+            if not budget.has(4 * wf.SCREENER_GAP + 40) or SCREENER_HOST in self.net.refused:
+                break
+            page, _url, outcome = wf.fetch_screener(self.net, s["ticker"], parse=wh.parse_page)
+            if outcome == "failed":
+                self.note("history_failed")
+                continue
+            if outcome != "ok" or page is None:
+                unmarked.append(s)
+                if len(unmarked) >= MISSING_STREAK:
+                    self.warn("history: Screener has stopped answering with company pages; stopping so nothing is wrongly marked")
+                    self.note("history_blocked")
+                    return
+                continue
+            if unmarked:
+                self.put("stocks", [self._apply(x, {"history_checked_at": self.iso}) for x in unmarked], "ticker")
+                self.note("history_missing", len(unmarked))
+                unmarked = []
+            row = self._history_columns(s, page)
+            cid = row.get("screener_company_id") or s.get("screener_company_id")
+            if cid and self._chart(s, cid) is None:
+                self.put("stocks", [self._apply(s, row)], "ticker") if row else None
+                continue   # the page was fine but the chart was not: leave the stock to be tried again
+            self.put("stocks", [self._apply(s, {**row, "history_checked_at": self.iso})], "ticker")
+            self.note("history_done")
+
+    def filings_backfill(self, budget: Budget) -> None:
+        """A year of exchange announcements for every stock, once. NSE answers one dated question for all companies, so this
+        is about two requests (main board, SME) per day. Done when every day has been answered; then every stock is marked
+        and this never runs again. A refusal or a shortage of time just leaves it for the next run (repeats are ignored)."""
+        if self.store.has_rows("stocks", "ticker", {"filings_history_at": "not.is.null"}):
+            return
+        tickers = {x["ticker"] for x in self.store.select("stocks", {"select": "ticker"}) if isinstance(x.get("ticker"), str)}
+        complete = True
+        for back in range(self.filings_days + 1):
+            day = self.today - timedelta(days=back)
+            for index in ("equities", "sme"):
+                if not budget.has(wf.NSE_GAP + 70) or NSE_HOST in self.net.refused:
+                    complete = False
+                    break
+                rows, answered = wh.fetch_nse_day(self.net, self.now, day, tickers, index)
+                if not answered:
+                    complete = False
+                    self.note("filings_days_failed")
+                    continue
+                self.note("filings_backfilled", self.put("announcements", rows, "source_hash", ignore=True))
+            else:
+                continue
+            break
+        self.note("filings_backfill_complete" if complete else "filings_backfill_partial")
+        if complete:
+            self.store.update("stocks", {"filings_history_at": "is.null"}, {"filings_history_at": self.iso})
 
     def _screener_row(self, s: dict, page: dict, url: str | None) -> dict:
         r = page["ratios"]
@@ -394,7 +526,8 @@ class Sync:
     def prune(self) -> None:
         cut = self.now - timedelta(days=RETENTION_DAYS)
         stamp = cut.astimezone(timezone.utc).isoformat(timespec="seconds")
-        self.store.delete("announcements", {"published_at": f"lt.{stamp}"})
+        ann_cut = (self.now - timedelta(days=ANNOUNCEMENT_DAYS)).astimezone(timezone.utc).isoformat(timespec="seconds")
+        self.store.delete("announcements", {"published_at": f"lt.{ann_cut}"})
         self.store.delete("news_items", {"published_at": f"lt.{stamp}"})
         self.store.delete("stock_briefs", {"brief_date": f"lt.{cut.astimezone(IST).date().isoformat()}"})
         self.note("pruned_before_days", RETENTION_DAYS)
@@ -402,6 +535,10 @@ class Sync:
     # -- the run ------------------------------------------------------------------------------------------------
     def run(self) -> None:
         self.step("seed", self.seed)
+        self.step("history_check", self.probe_history)
+        if self.plan.history_s:
+            self.run_history()
+            return
         stocks: list[dict] = []
         try:
             stocks = self.watched()
@@ -414,10 +551,20 @@ class Sync:
         if self.plan.daily:
             self.step("prune", self.prune)
 
+    def run_history(self) -> None:
+        if not self.history_on:
+            self.warn("the history load needs sql/watchlist_history.sql to be applied first; nothing was done")
+            return
+        budget = Budget(self.plan.history_s, self.clock)
+        if self.nse_on:
+            self.step("filings_backfill", self.filings_backfill, budget)
+        self.step("history_backfill", self.history_backfill, budget)
+
 
 def summary(sync: Sync) -> str:
     counts = ", ".join(f"{k}={v}" for k, v in sorted(sync.count.items())) or "nothing to do"
-    return f"watchlist sync ({'daily' if sync.plan.daily else 'regular'}): {counts}. {sync.net.summary()}"
+    kind = "history" if sync.plan.history_s else "daily" if sync.plan.daily else "regular"
+    return f"watchlist sync ({kind}): {counts}. {sync.net.summary()}"
 
 
 def main(argv: list[str] | None = None, env: dict | None = None, now: datetime | None = None, store: Store | None = None,
@@ -432,7 +579,8 @@ def main(argv: list[str] | None = None, env: dict | None = None, now: datetime |
     if store is None:
         print("Team Watchlist sync is off: SUPABASE_URL and SUPABASE_SECRET_KEY are not both set.")
         return 0
-    sync = Sync(store, net or Net(), now or datetime.now(timezone.utc), DAILY if "--daily" in argv else REGULAR, env, clock)
+    plan = HISTORY if "--history" in argv else DAILY if "--daily" in argv else REGULAR
+    sync = Sync(store, net or Net(), now or datetime.now(timezone.utc), plan, env, clock)
     try:
         sync.run()
     except Abort as e:
