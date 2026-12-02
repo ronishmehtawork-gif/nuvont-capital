@@ -23,7 +23,8 @@
   "flows": {
     "asof": "2026-12-01",
     "days": 5,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -67,10 +68,10 @@
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "missing_prev_examples": [
-      "360ONE: no bar on 2026-12-01, last bars 2026-11-26, 2026-11-27, 2026-11-30",
       "ACMESOLAR: no bar on 2026-12-01, last bars 2026-11-26, 2026-11-27, 2026-11-30",
-      "ABB: no bar on 2026-12-01, last bars 2026-11-26, 2026-11-27, 2026-11-30",
-      "AIAENG: no bar on 2026-12-01, last bars 2026-11-26, 2026-11-27, 2026-11-30"
+      "360ONE: no bar on 2026-12-01, last bars 2026-11-26, 2026-11-27, 2026-11-30",
+      "AIAENG: no bar on 2026-12-01, last bars 2026-11-26, 2026-11-27, 2026-11-30",
+      "ABB: no bar on 2026-12-01, last bars 2026-11-26, 2026-11-27, 2026-11-30"
     ],
     "note": "kept previous data: new data (2026-11-30) is older than the saved data (2026-12-01)",
     "ok": false,
