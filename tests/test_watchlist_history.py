@@ -77,6 +77,19 @@ def test_a_table_that_is_not_a_results_table_is_refused():
     assert wh.parse_results(short_row)["quarterly"] is None, "a row that does not line up with the periods is dropped"
 
 
+def test_a_year_that_was_not_twelve_months_long_keeps_its_note_and_does_not_cost_the_table():
+    def annual(heads):
+        th = "".join(f"<th>{h}</th>" for h in heads)
+        tds = "".join(f"<td>{i + 1}</td>" for i in range(len(heads)))
+        return (f'<section id="profit-loss"><p class="sub">Figures in Rs. Crores</p><table><thead><tr><th></th>{th}</tr></thead>'
+                f'<tbody><tr><td>Sales</td>{tds}</tr></tbody></table></section>')
+    got = wh.parse_results(annual(["Mar 2015 15m", "Mar 2016", "Mar 2017 9m", "TTM"]))["annual"]
+    assert got["p"] == ["Mar 2015 15m", "Mar 2016", "Mar 2017 9m", "TTM"] and got["r"]["Sales"] == [1.0, 2.0, 3.0, 4.0]
+    assert wh.parse_results(annual(["Mar 2024*", "Mar 2025"]))["annual"]["p"] == ["Mar 2024*", "Mar 2025"]
+    for bad in (["Mar 2015", "Not a period"], ["Mar 2015", "2016"], ["Mar 2015", "Mar 2016 a very long trailing note"]):
+        assert wh.parse_results(annual(bad))["annual"] is None, bad
+
+
 def test_a_very_long_table_is_cut_to_the_most_recent_forty_periods():
     periods = [f"{m} {y}" for y in range(2000, 2020) for m in ("Mar", "Jun", "Sep", "Dec")]
     head = "".join(f"<th>{p}</th>" for p in periods)

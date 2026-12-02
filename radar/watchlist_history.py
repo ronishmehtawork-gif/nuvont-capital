@@ -33,6 +33,9 @@ MAX_POINTS = 4000      # the table's own limit
 MAX_PERIODS = 40       # likewise, for each results table
 MAX_ROWS = 16          # line items kept per table
 MAX_LABEL = 40
+# A column head: "Mar 2025", "TTM", or a month and year with a short note after it, which Screener adds to a year that
+# was not twelve months long ("Mar 2016 15m"). One odd head must not cost the whole table.
+PERIOD = re.compile(r"[A-Za-z]{3} \d{4}(?: ?\S{1,8})?|TTM")
 PRICE_LO, PRICE_HI = 0.01, 10_000_000
 # Line items a table may carry that are not figures of the business: the growth toggle, the filing link, the payout.
 SKIP_LABELS = ("raw pdf", "yoy sales growth", "sales growth", "yoy profit growth", "profit growth")
@@ -71,7 +74,7 @@ def parse_results_table(section) -> dict | None:
     if table is None:
         return None
     heads = [re.sub(r"\s+", " ", th.get_text(" ", strip=True)) for th in table.select("thead th")][1:]
-    if not heads or not all(re.fullmatch(r"[A-Za-z]{3} \d{4}|TTM", h) for h in heads):
+    if not heads or not all(PERIOD.fullmatch(h) for h in heads):
         return None
     sub = section.select_one("p.sub")
     unit = sub.get_text(" ", strip=True) if sub is not None else ""
