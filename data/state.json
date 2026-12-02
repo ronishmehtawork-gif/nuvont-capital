@@ -21,14 +21,14 @@
    "empty_streak": 0,
    "ever_parsed": true,
    "failures": 0,
-   "last_note": "844 items",
+   "last_note": "854 items",
    "last_ok": "2026-12-02"
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 427,
+   "empty_streak": 428,
    "ever_parsed": true,
-   "failures": 414,
+   "failures": 415,
    "last_note": "0 items matched",
    "last_ok": "2026-11-26"
   },
@@ -57,13 +57,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -0.29,
-      "1M": 10.51,
-      "1W": -2.52,
-      "1Y": 1.97,
-      "3M": -2.62,
-      "3Y": 75.34,
-      "6M": 8.51
+      "1D": -0.36,
+      "1M": 10.44,
+      "1W": -2.59,
+      "1Y": 1.9,
+      "3M": -2.69,
+      "3Y": 75.22,
+      "6M": 8.44
      },
      "symbol": "^CNXAUTO"
     }
@@ -72,39 +72,39 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -0.7,
-      "1M": 16.51,
-      "1W": 0.02,
-      "1Y": 8.24,
-      "3M": 10.82,
-      "3Y": 47.09,
-      "6M": 18.78
+      "1D": -0.9,
+      "1M": 16.28,
+      "1W": -0.18,
+      "1Y": 8.02,
+      "3M": 10.59,
+      "3Y": 46.79,
+      "6M": 18.54
      },
      "symbol": "^NSEBANK"
     },
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": -0.62,
-      "1M": 16.15,
-      "1W": -0.32,
-      "1Y": 12.52,
-      "3M": 11.16,
-      "3Y": 94.11,
-      "6M": 19.47
+      "1D": -0.8,
+      "1M": 15.94,
+      "1W": -0.49,
+      "1Y": 12.32,
+      "3M": 10.97,
+      "3Y": 93.77,
+      "6M": 19.27
      },
      "symbol": "^CNXPSUBANK"
     },
     {
      "name": "Financial Services",
      "returns": {
-      "1D": -0.8,
-      "1M": 15.71,
-      "1W": -0.59,
-      "1Y": 2.63,
-      "3M": 8.78,
-      "3Y": 48.61,
-      "6M": 14.34
+      "1D": -0.96,
+      "1M": 15.52,
+      "1W": -0.76,
+      "1Y": 2.46,
+      "3M": 8.6,
+      "3Y": 48.36,
+      "6M": 14.15
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -113,13 +113,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": -1.69,
-      "1M": 11.88,
-      "1W": -2.7,
-      "1Y": -11.97,
-      "3M": 4.22,
-      "3Y": -4.67,
-      "6M": 1.13
+      "1D": -1.82,
+      "1M": 11.73,
+      "1W": -2.83,
+      "1Y": -12.09,
+      "3M": 4.08,
+      "3Y": -4.8,
+      "6M": 0.99
      },
      "symbol": "^CNXFMCG"
     }
@@ -128,13 +128,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": -0.36,
-      "1M": 8.75,
-      "1W": 1.85,
-      "1Y": 30.02,
-      "3M": 9.28,
-      "3Y": 98.85,
-      "6M": 21.82
+      "1D": -0.44,
+      "1M": 8.66,
+      "1W": 1.77,
+      "1Y": 29.91,
+      "3M": 9.19,
+      "3Y": 98.68,
+      "6M": 21.72
      },
      "symbol": "^CNXPHARMA"
     }
@@ -143,13 +143,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -0.3,
-      "1M": 0.8,
-      "1W": 2.6,
-      "1Y": 14.38,
-      "3M": -12.17,
-      "3Y": 83.66,
-      "6M": -12.05
+      "1D": -0.38,
+      "1M": 0.72,
+      "1W": 2.52,
+      "1Y": 14.29,
+      "3M": -12.24,
+      "3Y": 83.52,
+      "6M": -12.12
      },
      "symbol": "^CNXMETAL"
     }
@@ -158,13 +158,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": -0.98,
-      "1M": 6.09,
-      "1W": 1.14,
-      "1Y": 2.36,
-      "3M": -2.41,
-      "3Y": 38.18,
-      "6M": -7.87
+      "1D": -1.07,
+      "1M": 6.0,
+      "1W": 1.05,
+      "1Y": 2.27,
+      "3M": -2.49,
+      "3Y": 38.06,
+      "6M": -7.94
      },
      "symbol": "^CNXENERGY"
     }
@@ -173,26 +173,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": -1.1,
-      "1M": 17.7,
-      "1W": 1.69,
-      "1Y": 3.81,
-      "3M": 5.4,
-      "3Y": 60.88,
-      "6M": 24.7
+      "1D": -1.24,
+      "1M": 17.53,
+      "1W": 1.55,
+      "1Y": 3.66,
+      "3M": 5.25,
+      "3Y": 60.65,
+      "6M": 24.52
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": -1.34,
-      "1M": 7.23,
-      "1W": -1.7,
-      "1Y": -2.66,
-      "3M": 2.08,
-      "3Y": 54.29,
-      "6M": 2.14
+      "1D": -1.41,
+      "1M": 7.15,
+      "1W": -1.77,
+      "1Y": -2.73,
+      "3M": 2.0,
+      "3Y": 54.18,
+      "6M": 2.07
      },
      "symbol": "^CNXINFRA"
     }
@@ -201,13 +201,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": -2.36,
-      "1M": -0.3,
-      "1W": 0.93,
-      "1Y": -11.87,
-      "3M": 3.92,
-      "3Y": 5.61,
-      "6M": 8.89
+      "1D": -2.41,
+      "1M": -0.36,
+      "1W": 0.88,
+      "1Y": -11.91,
+      "3M": 3.87,
+      "3Y": 5.56,
+      "6M": 8.83
      },
      "symbol": "^CNXIT"
     },
@@ -226,7 +226,7 @@
     }
    ]
   },
-  "updated": "02 Dec 2026, 02:52 PM IST"
+  "updated": "02 Dec 2026, 03:01 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -2631,6 +2631,31 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/beautex-communication-ipo/4413"
+   }
+  },
+  "beauty garage|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Beauty Garage Limited",
+   "documents": [
+    {
+     "label": "DRHP file on NSE",
+     "url": "https://nsearchives.nseindia.com/corporate/Registration_28072026223431_BeautyGarageLimitedDRHP.pdf"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE",
+   "filed_on": "2026-07-28",
+   "first_seen": "2026-12-02T15:01:26+05:30",
+   "info": {
+    "bankers": "Systematix Corporate Services Limited",
+    "city": "Mumbai",
+    "sector": "Healthcare - Personal Care"
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/beauty-garage-ipo/4748"
    }
   },
   "beauty garage|drhp_filed": {
@@ -5424,6 +5449,25 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/electromech-infraprojects-ipo/4833"
    }
   },
+  "emerald jewel industry|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Emerald Jewel Industry Limited",
+   "event": "approval",
+   "exchange": "",
+   "filed_on": "2026-06-26",
+   "first_seen": "2026-12-02T15:01:26+05:30",
+   "info": {
+    "bankers": "Axis Capital Limited",
+    "city": "Coimbatore",
+    "sector": "Jewellery"
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/emerald-jewel-industry-ipo/4749"
+   }
+  },
   "emerald jewel industry|drhp_filed": {
    "alerted": false,
    "baseline": true,
@@ -6415,6 +6459,31 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/garuda-aerospace-ipo/4757"
    }
   },
+  "gaurik fashions|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Gaurik Fashions Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.com/corporate/Registration_10052026085443_DRHP.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE",
+   "filed_on": "2026-05-10",
+   "first_seen": "2026-12-02T15:01:26+05:30",
+   "info": {
+    "bankers": "Unistone Capital Private Limited, Credora Partners Private Limited",
+    "city": "New Delhi",
+    "sector": "Retail"
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/gaurik-fashions-ipo/4683"
+   }
+  },
   "gaurik fashions|drhp_filed": {
    "alerted": false,
    "baseline": true,
@@ -6491,6 +6560,31 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/geeta-glasses-india-ipo/4794"
+   }
+  },
+  "gemini edibles and fats india|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Gemini Edibles & Fats India Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.com/corporate/d_GeminiEdiblesFats.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE",
+   "filed_on": "2021-08-07",
+   "first_seen": "2026-12-02T15:01:26+05:30",
+   "info": {
+    "bankers": "Axis Capital Limited, Credit Suisse Securities (India) Private Limited, Kotak Mahindra Capital Company Limited, Nomura Financial Advisory And Securities (India) Private Limited",
+    "city": "Hyderabad",
+    "sector": "FMCG"
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/gemini-edibles-fats-india-ipo/4788"
    }
   },
   "gemini edibles and fats india|drhp_filed": {
@@ -8536,6 +8630,31 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/iris-global-services-ipo/4822"
    }
   },
+  "isspl|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "ISSPL Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on BSE",
+     "url": "https://www.bsesme.com/download/386192/SME_IPO%20InPrinciple/2ProjectClassDRHP20260910_20260910214036.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "BSE SME",
+   "filed_on": "2026-09-10",
+   "first_seen": "2026-12-02T15:01:26+05:30",
+   "info": {
+    "bankers": "Arihant Capital Markets Limited",
+    "city": "Mumbai",
+    "sector": "Consultancy - Business Operations"
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/isspl-ipo/4806"
+   }
+  },
   "isspl|drhp_filed": {
    "alerted": false,
    "baseline": true,
@@ -9657,6 +9776,31 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/kataline-ipo/4879"
    }
   },
+  "kataria dhulchand pannalal jewellers|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Kataria Dhulchand Pannalal Jewellers Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.com/corporate/Registration_27082026115234_DRHPandDraftAbridgedProspectus_Kataria.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE",
+   "filed_on": "2026-08-26",
+   "first_seen": "2026-12-02T15:01:26+05:30",
+   "info": {
+    "bankers": "Smart Horizon Capital Advisors Private Limited",
+    "city": "Ratlam",
+    "sector": "Jewellery"
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/kataria-dhulchand-pannalal-jewellers-ipo/4792"
+   }
+  },
   "kataria dhulchand pannalal jewellers|drhp_filed": {
    "alerted": false,
    "baseline": true,
@@ -10646,6 +10790,31 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/mkc-agro-fresh-ipo/4803"
+   }
+  },
+  "m p steel india|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "M P Steel (India) Limited",
+   "documents": [
+    {
+     "label": "DRHP file",
+     "url": "https://www.chittorgarh.com/ipo/m-p-steel-ipo/3229/"
+    }
+   ],
+   "event": "approval",
+   "exchange": "",
+   "filed_on": "2026-08-21",
+   "first_seen": "2026-12-02T15:01:26+05:30",
+   "info": {
+    "bankers": "Monarch Networth Capital Limited",
+    "city": "Ahmedabad",
+    "sector": "Steel"
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/mp-steel-india-ipo/4784"
    }
   },
   "m p steel india|drhp_filed": {
@@ -13105,6 +13274,31 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/nnt-developers-ipo/4875"
+   }
+  },
+  "nobel hygiene|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Nobel Hygiene Limited",
+   "documents": [
+    {
+     "label": "DRHP file on NSE",
+     "url": "https://nsearchives.nseindia.com/corporate/Registration_21082026043217_2DRHPNobelhygiene.pdf"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE",
+   "filed_on": "2026-08-20",
+   "first_seen": "2026-12-02T15:01:26+05:30",
+   "info": {
+    "bankers": "ICICI Securities Limited, Motilal Oswal Investment Advisors Limited, SBI Capital Markets Limited",
+    "city": "Mumbai",
+    "sector": "Healthcare - Personal Care"
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/nobel-hygiene-ipo/4782"
    }
   },
   "nobel hygiene|drhp_filed": {
@@ -19708,6 +19902,31 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/star-agriwarehousing-and-collateral-management-ipo/3861"
    }
   },
+  "steam equipments|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Steam Equipments Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on BSE",
+     "url": "https://www.bsesme.com/download/374440/SME_IPO%20InPrinciple/DRHP_20260930033428.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "BSE SME",
+   "filed_on": "2026-09-29",
+   "first_seen": "2026-12-02T15:01:26+05:30",
+   "info": {
+    "bankers": "Sobhagya Capital Options Limited",
+    "city": "Pune",
+    "sector": "Engineering"
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/steam-equipments-ipo/4883"
+   }
+  },
   "steam equipments|drhp_filed": {
    "alerted": false,
    "baseline": true,
@@ -19810,6 +20029,31 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/steelbuild-infra-projects-ipo/4841"
+   }
+  },
+  "sterlite electric|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Sterlite Electric Limited",
+   "documents": [
+    {
+     "label": "DRHP file on NSE",
+     "url": "https://nsearchives.nseindia.com/corporate/sbhatnagar_01102025164001_Sterlite_Electric_Limited_DRHP.pdf"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE",
+   "filed_on": "2025-09-29",
+   "first_seen": "2026-12-02T15:01:26+05:30",
+   "info": {
+    "bankers": "Axis Capital Limited, Motilal Oswal Investment Advisors Limited, Nuvama Wealth Management Limited",
+    "city": "Pune",
+    "sector": "Power and Energy"
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/sterlite-electric-ipo/4484"
    }
   },
   "sterlite electric|drhp_filed": {
@@ -20174,6 +20418,31 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/suvira-industries-ipo/4854"
+   }
+  },
+  "svatantra microfin|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Svatantra Microfin Limited",
+   "documents": [
+    {
+     "label": "DRHP file on NSE",
+     "url": "https://nsearchives.nseindia.com/corporate/Registration_13082026231409_DRHP.pdf"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE",
+   "filed_on": "2026-08-13",
+   "first_seen": "2026-12-02T15:01:26+05:30",
+   "info": {
+    "bankers": "Avendus Capital Private Limited, Axis Capital Limited, IIFL Securities Limited, Kotak Mahindra Capital Company Limited, SBI Capital Markets Limited",
+    "city": "Mumbai",
+    "sector": "Banking and Finance"
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/svatantra-microfin-ipo/4767"
    }
   },
   "svatantra microfin|drhp_filed": {
