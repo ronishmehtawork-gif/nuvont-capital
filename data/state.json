@@ -26,9 +26,9 @@
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 422,
+   "empty_streak": 423,
    "ever_parsed": true,
-   "failures": 409,
+   "failures": 410,
    "last_note": "0 items matched",
    "last_ok": "2026-11-26"
   },
@@ -57,13 +57,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -0.37,
-      "1M": 10.43,
-      "1W": -2.6,
-      "1Y": 1.89,
-      "3M": -2.7,
-      "3Y": 75.2,
-      "6M": 8.43
+      "1D": -0.3,
+      "1M": 10.51,
+      "1W": -2.52,
+      "1Y": 1.96,
+      "3M": -2.62,
+      "3Y": 75.33,
+      "6M": 8.51
      },
      "symbol": "^CNXAUTO"
     }
@@ -72,39 +72,39 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -1.15,
-      "1M": 15.99,
-      "1W": -0.43,
-      "1Y": 7.75,
-      "3M": 10.32,
-      "3Y": 46.43,
-      "6M": 18.24
+      "1D": -1.05,
+      "1M": 16.1,
+      "1W": -0.33,
+      "1Y": 7.85,
+      "3M": 10.43,
+      "3Y": 46.57,
+      "6M": 18.36
      },
      "symbol": "^NSEBANK"
     },
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": -1.07,
-      "1M": 15.63,
-      "1W": -0.76,
-      "1Y": 12.02,
-      "3M": 10.66,
-      "3Y": 93.24,
-      "6M": 18.94
+      "1D": -1.04,
+      "1M": 15.66,
+      "1W": -0.74,
+      "1Y": 12.04,
+      "3M": 10.69,
+      "3Y": 93.29,
+      "6M": 18.97
      },
      "symbol": "^CNXPSUBANK"
     },
     {
      "name": "Financial Services",
      "returns": {
-      "1D": -1.12,
-      "1M": 15.33,
-      "1W": -0.92,
-      "1Y": 2.29,
-      "3M": 8.42,
-      "3Y": 48.12,
-      "6M": 13.96
+      "1D": -1.01,
+      "1M": 15.46,
+      "1W": -0.81,
+      "1Y": 2.41,
+      "3M": 8.54,
+      "3Y": 48.29,
+      "6M": 14.09
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -113,13 +113,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": -1.72,
-      "1M": 11.85,
-      "1W": -2.73,
-      "1Y": -12.0,
-      "3M": 4.19,
-      "3Y": -4.7,
-      "6M": 1.1
+      "1D": -1.59,
+      "1M": 11.99,
+      "1W": -2.6,
+      "1Y": -11.89,
+      "3M": 4.32,
+      "3Y": -4.58,
+      "6M": 1.22
      },
      "symbol": "^CNXFMCG"
     }
@@ -128,13 +128,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": -0.3,
-      "1M": 8.81,
-      "1W": 1.91,
-      "1Y": 30.1,
-      "3M": 9.35,
-      "3Y": 98.97,
-      "6M": 21.89
+      "1D": -0.31,
+      "1M": 8.8,
+      "1W": 1.9,
+      "1Y": 30.08,
+      "3M": 9.34,
+      "3Y": 98.95,
+      "6M": 21.88
      },
      "symbol": "^CNXPHARMA"
     }
@@ -143,13 +143,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -0.43,
-      "1M": 0.68,
-      "1W": 2.47,
-      "1Y": 14.24,
-      "3M": -12.28,
-      "3Y": 83.44,
-      "6M": -12.16
+      "1D": -0.33,
+      "1M": 0.77,
+      "1W": 2.57,
+      "1Y": 14.34,
+      "3M": -12.2,
+      "3Y": 83.61,
+      "6M": -12.08
      },
      "symbol": "^CNXMETAL"
     }
@@ -158,13 +158,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": -1.12,
-      "1M": 5.95,
-      "1W": 1.01,
-      "1Y": 2.22,
-      "3M": -2.54,
-      "3Y": 37.99,
-      "6M": -7.99
+      "1D": -1.07,
+      "1M": 6.0,
+      "1W": 1.05,
+      "1Y": 2.27,
+      "3M": -2.5,
+      "3Y": 38.05,
+      "6M": -7.95
      },
      "symbol": "^CNXENERGY"
     }
@@ -173,26 +173,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": -1.03,
-      "1M": 17.78,
-      "1W": 1.76,
-      "1Y": 3.88,
-      "3M": 5.47,
-      "3Y": 60.99,
-      "6M": 24.79
+      "1D": -1.12,
+      "1M": 17.67,
+      "1W": 1.67,
+      "1Y": 3.79,
+      "3M": 5.38,
+      "3Y": 60.84,
+      "6M": 24.67
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": -1.41,
-      "1M": 7.15,
-      "1W": -1.77,
-      "1Y": -2.72,
-      "3M": 2.01,
-      "3Y": 54.18,
-      "6M": 2.07
+      "1D": -1.36,
+      "1M": 7.21,
+      "1W": -1.72,
+      "1Y": -2.67,
+      "3M": 2.06,
+      "3Y": 54.26,
+      "6M": 2.12
      },
      "symbol": "^CNXINFRA"
     }
@@ -201,13 +201,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": -2.52,
-      "1M": -0.47,
-      "1W": 0.77,
-      "1Y": -12.01,
-      "3M": 3.75,
-      "3Y": 5.44,
-      "6M": 8.71
+      "1D": -2.41,
+      "1M": -0.36,
+      "1W": 0.88,
+      "1Y": -11.92,
+      "3M": 3.86,
+      "3Y": 5.56,
+      "6M": 8.83
      },
      "symbol": "^CNXIT"
     },
@@ -226,7 +226,7 @@
     }
    ]
   },
-  "updated": "02 Dec 2026, 02:08 PM IST"
+  "updated": "02 Dec 2026, 02:16 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -7032,6 +7032,31 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/gujarat-victory-forgings-ipo/4645"
+   }
+  },
+  "gujarat victory forgings|rhp_filed": {
+   "alerted": false,
+   "baseline": false,
+   "company": "Gujarat Victory Forgings Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796200663505.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Tribhovandas%20Bhimji%20Zaveri%20Limited-lof_p.pdf"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-12-02",
+   "first_seen": "2026-12-02T14:16:53+05:30",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/gujarat-victory-forgings-limited-rhp_80600.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/dec-2026/gujarat-victory-forgings-limited-rhp_80600.html"
    }
   },
   "harekrishna rubber industries|drhp_filed": {
