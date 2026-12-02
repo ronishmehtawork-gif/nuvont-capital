@@ -194,6 +194,21 @@ def test_fetch_screener_tries_consolidated_then_standalone_and_canonicalises():
     assert [u for u, _ in web.calls] == ["https://www.screener.in/company/SMARTEN/consolidated/", "https://www.screener.in/company/SMARTEN/"]
 
 
+def test_a_blank_consolidated_page_falls_through_to_the_standalone_page():
+    """Screener answers /consolidated/ with HTTP 200 and empty ratio boxes for a company with standalone accounts only
+    (an SME, say). That is not a usable page: the standalone address must be tried."""
+    blank = screener_html(ratios=[ratio("Market Cap", f"₹ {num('')} Cr."), ratio("Current Price", f"₹ {num('')}"),
+                                  ratio("High / Low", f"₹ {num('')} / {num('')}"), ratio("Stock P/E", num("")),
+                                  ratio("ROCE", f"{num('')} %"), ratio("ROE", f"{num('')} %")])
+    assert wf.parse_screener(blank)["blank"] and not wf.parse_screener(blank)["recognised"]
+    web = FakeWeb({"/company/APSISAERO/consolidated/": FakeResp(200, blank, "text/html"),
+                   "/company/APSISAERO/": FakeResp(200, screener_html(), "text/html")})
+    page, url, outcome = wf.fetch_screener(wn.Net(web, sleep=lambda _x: None), "APSISAERO")
+    assert outcome == "ok" and url == "https://www.screener.in/company/APSISAERO/" and page["ratios"]["market_cap_cr"] > 0
+    both_blank = FakeWeb({"screener.in": FakeResp(200, blank, "text/html")})
+    assert wf.fetch_screener(wn.Net(both_blank, sleep=lambda _x: None), "ZZZ") == (None, None, "missing")
+
+
 def test_fetch_screener_outcomes():
     sleepless = dict(sleep=lambda _x: None)
     gone = FakeWeb({"screener.in": FakeResp(404, "nf", "text/html")})

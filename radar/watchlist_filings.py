@@ -197,13 +197,17 @@ def parse_screener(html: str) -> dict:
         if m:
             bse_code = m.group(1)
             break
+    figures = {k: v for k, v in ratios.items() if v is not None}
     return {
-        "recognised": seen >= 3 and bool(ratios),
+        "recognised": seen >= 3 and bool(figures),
+        # a real company page whose ratio boxes are empty: what Screener serves at /consolidated/ for a company that
+        # only reports standalone accounts
+        "blank": seen >= 3 and not figures,
         "name": name or None,
         "sector": titled("Sector", "Broad Sector", "Broad Industry"),
         "industry": titled("Industry"),
         "bse_code": bse_code,
-        "ratios": {k: v for k, v in ratios.items() if v is not None},
+        "ratios": figures,
         "announcements": _screener_announcements(soup),
     }
 
@@ -259,6 +263,8 @@ def fetch_screener(net: Net, ticker: str) -> tuple[dict | None, str | None, str]
         if not r.ok:
             return None, None, "failed"
         page = parse_screener(r.text)
+        if page["blank"]:
+            continue  # no consolidated accounts: Screener answers 200 with empty boxes, so look at the standalone page
         if not page["recognised"]:
             return None, None, "missing"
         final = (r.url or url).split("?")[0].split("#")[0]
