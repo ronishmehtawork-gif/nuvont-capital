@@ -104,6 +104,22 @@ def test_fetch_google_asks_a_quoted_company_query_and_reports_failure():
     assert nw.fetch_google(wn.Net(bad, sleep=lambda _x: None), "X", "Name Here Ltd", NOW) == ([], False)
 
 
+def test_a_wide_google_search_keeps_headlines_from_across_the_review_period():
+    old, recent, ancient = NOW - timedelta(days=60), NOW - timedelta(days=2), NOW - timedelta(days=120)
+    feed = rss(item("Smarten Power Systems wins an order", link="https://e.example/1", when=old, source="ET"),
+               item("Smarten Power Systems shares rise", link="https://e.example/2", when=recent, source="Mint"),
+               item("Smarten Power Systems ancient story", link="https://e.example/3", when=ancient, source="Mint"))
+    web = FakeWeb({"news.google.com/rss/search": FakeResp(200, feed, "application/xml")})
+    rows, answered = nw.fetch_google(wn.Net(web, sleep=lambda _x: None), "SMARTEN", "Smarten Power Systems Limited", NOW, days=90)
+    assert answered and sorted(r["title"] for r in rows) == ["Smarten Power Systems shares rise", "Smarten Power Systems wins an order"]
+    assert "when%3A90d" in web.calls[0][0]
+    web2 = FakeWeb({"news.google.com/rss/search": FakeResp(200, feed, "application/xml")})
+    rows, _ = nw.fetch_google(wn.Net(web2, sleep=lambda _x: None), "SMARTEN", "Smarten Power Systems Limited", NOW)
+    assert [r["title"] for r in rows] == ["Smarten Power Systems shares rise"], "a routine search still keeps only the last week"
+    assert "when%3A3d" in web2.calls[0][0] and nw.GOOGLE_DAYS == 3
+    assert "when:7d" in __import__("urllib.parse", fromlist=["unquote_plus"]).unquote_plus(nw.google_query("X", "Name Here Ltd", 7))
+
+
 def test_outlet_feeds_are_matched_to_watched_stocks_and_keep_the_feed_name():
     web = FakeWeb({"livemint.com": FakeResp(200, rss(item("Reliance Industries Q2 profit rises", link="https://livemint.com/1"), item("Sensex ends higher", link="https://livemint.com/2")), "application/xml"),
                    "economictimes": FakeResp(200, rss(item("Tata Consultancy Services bags deal", link="https://et.com/1")), "application/xml"),

@@ -483,7 +483,7 @@ def test_a_company_opens_with_price_range_fundamentals_brief_filings_and_news(op
     assert "Order Win" in w and "The board noted new orders of Rs 120 Cr in the quarter." in w
     cites = {a.inner_text(): a.get_attribute("href") for a in page.locator(".brief li a.cite").all()}
     assert cites == {"1": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-0001.pdf", "2": "https://example.com/demo-forge-capacity",
-                     "3": "https://nsearchives.nseindia.in/corporate/demo-0002.pdf"}
+                     "3": "https://nsearchives.nseindia.in/corporate/demo-0002.pdf", "4": "https://www.screener.in/company/DEMOFORGE/consolidated/"}
     feed = page.locator(".feed").all()
     assert len(feed) == 3
     assert "Demo: Outcome of board meeting" in feed[0].inner_text() and "Demo: Disclosure of order received" in feed[1].inner_text()
@@ -494,6 +494,81 @@ def test_a_company_opens_with_price_range_fundamentals_brief_filings_and_news(op
     # it asked for the company's own filings and news, newest first
     ann = [r for r in reqs(be, "GET", "/announcements") if r["query"].get("ticker") == "eq.DEMOFORGE"][0]
     assert ann["query"]["order"] == "published_at.desc,id.desc" and ann["query"]["limit"] == "40" and ann["query"]["offset"] == "0"
+    assert page.problems == []
+
+
+def test_every_brief_bullet_shows_its_date_source_and_link(open_page):
+    page, _ = open_page()
+    open_company(page, "DEMOFORGE")
+    assert page.inner_text(".brief .win") == "Reviewed over the last 90 days, 2 Sep 2026 to 1 Dec 2026."
+    tags = page.locator(".brief li").evaluate_all("lis => lis.map(li => [...li.querySelectorAll('.btag .bt')].map(b => [b.textContent, (b.querySelector('a') || {}).href || '']))")
+    assert tags == [
+        [["1 Dec 2026 · BSE filing", "https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-0001.pdf"]],
+        [["1 Dec 2026 · Demo Business Wire", "https://example.com/demo-forge-capacity"], ["1 Dec 2026 · NSE filing", "https://nsearchives.nseindia.in/corporate/demo-0002.pdf"]],
+        [["30 Nov 2026 · Price history", "https://www.screener.in/company/DEMOFORGE/consolidated/"]]]
+    for a in page.locator(".btag a").all():
+        assert a.get_attribute("target") == "_blank" and "noopener" in a.get_attribute("rel") and "(opens in a new tab)" in a.get_attribute("aria-label")
+    assert page.locator(".brief .src > div").count() == 4, "the numbered source list still shows what each citation is"
+    assert "Amounts are in rupees crore" in page.inner_text(".ai-note")
+    assert page.problems == []
+
+
+def test_a_brief_from_before_the_tags_still_shows_a_date_and_source(open_page):
+    page, _ = open_page()
+    open_company(page, "DEMOAUTO")
+    assert page.locator(".brief .btag .bt").all_inner_texts() == ["1 Dec 2026 · Exchange filing"]
+    assert page.locator(".brief .btag a").count() == 0, "no link was stored, so none is invented"
+    assert page.locator(".brief .win").count() == 0, "an old brief does not claim a review period it never recorded"
+    assert page.problems == []
+
+
+def test_the_brief_says_what_period_it_covers_and_what_an_empty_one_means(open_page):
+    def ipo(be):
+        be.briefs[0]["sources_json"][-1] = {"k": "win", "d": "2026-11-10", "e": "2026-12-01", "ipo": True}
+        be.briefs[2]["sources_json"] = [{"k": "win", "d": "2026-11-10", "e": "2026-12-01", "ipo": True}]
+    page, _ = open_page(setup=ipo)
+    open_company(page, "DEMOFORGE")
+    assert page.inner_text(".brief .win") == "Reviewed from the listing day, 10 Nov 2026 to 1 Dec 2026, as it listed less than 90 days ago."
+    open_company(page, "DEMOGREEN")
+    assert page.inner_text(".brief") == "No filings or headlines since the listing on 10 Nov 2026, so there is nothing to summarise."
+    page2, _ = open_page()
+    open_company(page2, "DEMOGREEN")
+    assert page2.inner_text(".brief") == "No filings or headlines in the last 3 months (since 2 Sep 2026), so there is nothing to summarise."
+    assert page.problems == [] and page2.problems == []
+
+
+def test_the_overview_card_carries_the_date_and_source_of_the_line_it_shows(open_page):
+    page, _ = open_page()
+    forge = page.locator("#work .card", has_text="Demo Forge")
+    assert forge.locator(".ai").inner_text().startswith("The board noted new orders") and forge.locator(".ai-src").inner_text() == "1 Dec 2026 · BSE filing"
+    assert forge.locator("a").count() == 0, "a card is one button, so the source is text here and a link inside the stock"
+    green = page.locator("#work .card", has_text="Demo Green Energy")
+    assert "No filings or headlines in the last 3 months." in green.inner_text() and green.locator(".ai-src").count() == 0
+    assert page.problems == []
+
+
+def test_a_hostile_date_source_or_link_in_a_tag_is_shown_as_text_or_dropped(open_page):
+    hostile = '<img src=x onerror="window.__pwned=1">'
+
+    def evil(be):
+        g = be.briefs[0]["bullets"][0]["g"]
+        g[0] = {"d": hostile, "w": hostile, "u": "javascript:alert(1)"}
+        be.briefs[0]["bullets"][1]["g"] = [{"d": "2026-12-01", "w": "Plain http source", "u": "http://example.com/x"},
+                                           {"d": "2026-13-45", "w": "Odd date", "u": "https://news.example/\"><script>window.__pwned=2</script>"},
+                                           "junk", None, {"d": "2026-12-01", "w": 5, "u": 7}]
+        be.briefs[0]["bullets"][2]["g"] = "not a list"
+    page, _ = open_page(setup=evil)
+    open_company(page, "DEMOFORGE")
+    page.wait_for_timeout(200)
+    assert page.evaluate("window.__pwned") is None and page.locator("#work img").count() == 0
+    texts = page.locator(".brief .btag .bt").all_inner_texts()
+    assert hostile in " ".join(texts), "shown as the characters it is made of"
+    assert "Plain http source" in " ".join(t for t in texts if "1 Dec 2026" in t) and "Odd date" in " ".join(texts)
+    hrefs = page.eval_on_selector_all(".btag a", "els => els.map(e => e.href)")
+    assert hrefs and all(h.startswith("https://") and "javascript:" not in h and "<" not in h and '"' not in h for h in hrefs), "markup in a link is encoded, never run"
+    assert page.locator("#work script").count() == 0
+    assert not [t for t in texts if "Plain http source" in t and page.locator(".btag a", has_text="Plain http source").count()], "an http link is not offered"
+    assert page.locator(".brief li").nth(2).locator(".btag").count() == 1, "a malformed tag list falls back to the sources the bullet cites"
     assert page.problems == []
 
 

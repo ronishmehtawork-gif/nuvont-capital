@@ -95,15 +95,25 @@ def demo_content() -> tuple[list[dict], list[dict], list[dict]]:
     ]
     briefs = [
         {"ticker": "DEMOFORGE", "brief_date": "2026-12-01", "catalyst_tag": "Order Win",
-         "bullets": [{"t": "The board noted new orders of Rs 120 Cr in the quarter.", "c": [0]}, {"t": "Capacity at the second plant is set to rise by a fifth.", "c": [1, 2]}],
-         "sources_json": [{"k": "ann", "id": 1, "l": "Demo: Outcome of board meeting, order inflow update", "u": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-0001.pdf", "d": "2026-12-01"},
-                          {"k": "news", "id": 1, "l": "Demo Forge adds capacity at its second plant", "u": "https://example.com/demo-forge-capacity", "d": "2026-12-01"},
-                          {"k": "ann", "id": 2, "l": "Demo: Disclosure of order received", "u": "https://nsearchives.nseindia.in/corporate/demo-0002.pdf", "d": "2026-12-01"}],
+         "bullets": [{"t": "The board noted new orders of Rs 120 Cr in the quarter.", "c": [0],
+                      "g": [{"d": "2026-12-01", "w": "BSE filing", "u": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-0001.pdf"}]},
+                     {"t": "Capacity at the second plant is set to rise by a fifth.", "c": [1, 2],
+                      "g": [{"d": "2026-12-01", "w": "Demo Business Wire", "u": "https://example.com/demo-forge-capacity"},
+                            {"d": "2026-12-01", "w": "NSE filing", "u": "https://nsearchives.nseindia.in/corporate/demo-0002.pdf"}]},
+                     {"t": "The closing price rose 12.0% over the period.", "c": [3],
+                      "g": [{"d": "2026-11-30", "w": "Price history", "u": "https://www.screener.in/company/DEMOFORGE/consolidated/"}]}],
+         "sources_json": [{"k": "ann", "id": 1, "l": "Demo: Outcome of board meeting, order inflow update", "u": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-0001.pdf", "d": "2026-12-01", "w": "BSE filing"},
+                          {"k": "news", "id": 1, "l": "Demo Forge adds capacity at its second plant", "u": "https://example.com/demo-forge-capacity", "d": "2026-12-01", "w": "Demo Business Wire"},
+                          {"k": "ann", "id": 2, "l": "Demo: Disclosure of order received", "u": "https://nsearchives.nseindia.in/corporate/demo-0002.pdf", "d": "2026-12-01", "w": "NSE filing"},
+                          {"k": "px", "id": 0, "l": "Closing price rose 12.0% from Rs 1,150.00 on 3 Sep 2026 to Rs 1,288.00 on 30 Nov 2026", "u": "https://www.screener.in/company/DEMOFORGE/consolidated/", "d": "2026-11-30", "w": "Price history"},
+                          {"k": "win", "d": "2026-09-02", "e": "2026-12-01", "ipo": False}],
          "updated_at": _iso(40)},
+        # a brief written before dates and sources were attached to each bullet: the page works them out from its sources
         {"ticker": "DEMOAUTO", "brief_date": "2026-12-01", "catalyst_tag": "Corporate Action",
          "bullets": [{"t": "A dividend record date has been announced.", "c": [0]}],
          "sources_json": [{"k": "ann", "id": 5, "l": "Demo: Intimation of dividend record date", "u": "", "d": "2026-12-01"}], "updated_at": _iso(50)},
-        {"ticker": "DEMOGREEN", "brief_date": "2026-12-01", "catalyst_tag": "No Update", "bullets": [], "sources_json": [], "updated_at": _iso(50)},
+        {"ticker": "DEMOGREEN", "brief_date": "2026-12-01", "catalyst_tag": "No Update", "bullets": [],
+         "sources_json": [{"k": "win", "d": "2026-09-02", "e": "2026-12-01", "ipo": False}], "updated_at": _iso(50)},
     ]
     return anns, news, briefs
 

@@ -51,8 +51,10 @@ MISSING_STREAK = 25            # this many "no such company" answers in a row me
 NSE_HOST = "www.nseindia.com"
 YAHOO_HOST, SCREENER_HOST, GOOGLE_HOST, GEMINI_HOST = "query1.finance.yahoo.com", "www.screener.in", "news.google.com", "generativelanguage.googleapis.com"
 STOCK_COLUMNS = ("ticker,name,exchange,segment,screener_url,bse_code,sector,quote_source,quote_asof,sparkline_json,"
-                 "screener_checked_at,news_checked_at,w52_high,w52_low")
+                 "screener_checked_at,news_checked_at,w52_high,w52_low,listed_on")
 HISTORY_COLUMNS = ",screener_company_id,history_checked_at"
+ACTIVE_DAYS = 2               # a regular run revisits only stocks with a filing or headline published this recently
+FIRST_NEWS_DAYS = 90          # the first news search for a stock reaches back over the whole review period
 
 
 @dataclass(frozen=True)
@@ -258,7 +260,17 @@ class Sync:
         items = self.store.select("watchlist_items", {"select": "ticker"})
         tickers = {i["ticker"] for i in items if isinstance(i.get("ticker"), str)}
         self.note("stocks_watched", len(tickers))
-        return self.store.select_in("stocks", "ticker", tickers, {"select": self.columns}) if tickers else []
+        if not tickers:
+            return []
+        try:
+            return self.store.select_in("stocks", "ticker", tickers, {"select": self.columns})
+        except StoreError as e:
+            if e.status != 400 or ",listed_on" not in self.columns:
+                raise
+            # A database without the listing-date column still gets everything else; only the recent-IPO window is lost.
+            self.columns = self.columns.replace(",listed_on", "")
+            self.note("listing_dates_unavailable")
+            return self.store.select_in("stocks", "ticker", tickers, {"select": self.columns})
 
     def quotes(self, stocks: list[dict]) -> None:
         rows, fallback = [], []
@@ -467,7 +479,8 @@ class Sync:
                 break
             if _age_hours(s.get("news_checked_at"), self.now) < self.plan.google_min_age_h:
                 break
-            got, ok = wnews.fetch_google(self.net, s["ticker"], s["name"], self.now)
+            first = not s.get("news_checked_at")
+            got, ok = wnews.fetch_google(self.net, s["ticker"], s["name"], self.now, FIRST_NEWS_DAYS if first else wnews.GOOGLE_DAYS)
             asked += 1
             if ok:
                 rows.extend(got)
@@ -478,43 +491,79 @@ class Sync:
         self.note("google_searches", asked)
 
     def briefs(self, stocks: list[dict]) -> None:
+        """One review per stock covering the last 90 days (or since the listing day for a stock listed less than 90 days ago):
+        its filings, its headlines and a summary of its price history. The daily run looks at every stock; the other runs only
+        at stocks with a filing or headline published in the last two days, so the wide read stays small."""
         if not self.gemini_key or not stocks:
             return
-        tickers = [s["ticker"] for s in stocks]
-        since = (self.now - timedelta(days=ai.ANN_DAYS + 1)).astimezone(timezone.utc).isoformat(timespec="seconds")
-        anns = self._by_ticker(self.store.select_in("announcements", "ticker", tickers, {
-            "select": "id,ticker,title,detail,pdf_url,published_at", "published_at": f"gte.{since}", "order": "published_at.desc"}))
-        news = self._by_ticker(self.store.select_in("news_items", "ticker", tickers, {
+        by_t = {s["ticker"]: s for s in stocks}
+        if self.plan.daily:
+            todo = list(by_t)
+        else:
+            recent = (self.now - timedelta(days=ACTIVE_DAYS)).astimezone(timezone.utc).isoformat(timespec="seconds")
+            active: set[str] = set()
+            for table in ("announcements", "news_items"):
+                active |= {r["ticker"] for r in self.store.select_in(table, "ticker", list(by_t), {"select": "ticker", "published_at": f"gte.{recent}"})}
+            todo = [t for t in by_t if t in active]
+        if not todo:
+            self.note("ai_calls", 0)
+            return
+        hist: dict[str, dict] = {}
+        if self.history_on:
+            try:  # the dates only, not the prices: the prices are read below for the stocks that need a new brief
+                hist = {r["ticker"]: r for r in self.store.select_in("stock_history", "ticker", todo, {"select": "ticker,first_on,last_on"})}
+            except StoreError as e:
+                self._escalate(e)
+        windows = {t: ai.window_start(self.now, by_t[t].get("listed_on") or (hist.get(t) or {}).get("first_on")) for t in todo}
+        since = ai.since_iso(min(w[0] for w in windows.values()))
+        anns = self._by_ticker(self.store.select_in("announcements", "ticker", todo, {
+            "select": "id,ticker,source,category,title,detail,pdf_url,published_at", "published_at": f"gte.{since}", "order": "published_at.desc"}))
+        news = self._by_ticker(self.store.select_in("news_items", "ticker", todo, {
             "select": "id,ticker,outlet,title,snippet,url,published_at", "published_at": f"gte.{since}", "order": "published_at.desc"}))
         latest: dict[str, dict] = {}
-        for b in self.store.select_in("stock_briefs", "ticker", tickers, {
-                "select": "ticker,brief_date,input_hash,catalyst_tag", "brief_date": f"gte.{(self.today - timedelta(days=14)).isoformat()}",
+        for b in self.store.select_in("stock_briefs", "ticker", todo, {
+                "select": "ticker,brief_date,input_hash,catalyst_tag", "brief_date": f"gte.{(self.today - timedelta(days=ai.WINDOW_DAYS + 10)).isoformat()}",
                 "order": "brief_date.desc"}):
             latest.setdefault(b["ticker"], b)
         rows, calls = [], 0
-        for s in stocks:
-            t = s["ticker"]
-            keys = ai.source_keys(anns.get(t, []), news.get(t, []), self.now)
-            digest = ai.input_hash(keys, self.model)
+        for t in todo:
+            start, ipo = windows[t]
+            win = ai.window_meta(start, self.today, ipo)
+            keys = ai.source_keys(anns.get(t, []), news.get(t, []), self.now, start)
+            digest = ai.input_hash(keys, self.model, ai.digest_extra(start, ipo, (hist.get(t) or {}).get("last_on")))
             prev = latest.get(t)
             if not keys:
                 if prev and prev["catalyst_tag"] != "No Update":  # what the last brief covered has aged out
-                    rows.append(ai.brief_row(t, self.today.isoformat(), "No Update", [], [], digest, self.model, self.now))
+                    rows.append(ai.brief_row(t, self.today.isoformat(), "No Update", [], [], digest, self.model, self.now, win))
                 continue
             if prev and prev["input_hash"] == digest:
                 continue
             if calls >= self.plan.ai_max or GEMINI_HOST in self.net.refused:
                 break
-            sources = ai.collect_sources(anns.get(t, []), news.get(t, []), self.now)
-            out = ai.make_brief(self.net, self.gemini_key, self.model, s["name"], t, sources)
+            price = self._price(by_t[t], start) if t in hist else None
+            sources = ai.collect_sources(anns.get(t, []), news.get(t, []), self.now, start, price)
+            out = ai.make_brief(self.net, self.gemini_key, self.model, by_t[t]["name"], t, sources, start, self.today, ipo)
             calls += 1
             if out is None:
                 self.note("ai_unavailable")
                 continue
             tag, bullets, _extracts, _outcome = out
-            rows.append(ai.brief_row(t, self.today.isoformat(), tag, bullets, sources, digest, self.model, self.now))
+            rows.append(ai.brief_row(t, self.today.isoformat(), tag, bullets, sources, digest, self.model, self.now, win))
         self.note("ai_calls", calls)
         self.note("briefs", self.put("stock_briefs", rows, "ticker,brief_date"))
+
+    def _price(self, stock: dict, start) -> dict | None:
+        """The price-move source for one stock's brief, from the daily closes on file; None when there are none to use."""
+        t = stock["ticker"]
+        try:
+            got = self.store.select_in("stock_history", "ticker", [t], {"select": "ticker,closes"})
+        except StoreError as e:
+            self._escalate(e)
+            return None
+        url = str(stock.get("screener_url") or "")
+        if not url.startswith("https://www.screener.in/"):
+            url = f"https://www.screener.in/company/{t}/" if wf.TICKER_RE.match(t) else ""
+        return ai.price_source(got[0].get("closes"), start, self.today, url) if got else None
 
     @staticmethod
     def _by_ticker(rows: list[dict]) -> dict[str, list[dict]]:

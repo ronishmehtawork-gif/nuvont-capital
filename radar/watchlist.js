@@ -35,6 +35,39 @@ const ago = iso => {
 const safeHttp = u => { try { const x = new URL(u); return x.protocol === "https:" || x.protocol === "http:" ? x.href : ""; } catch (e) { return ""; } };
 const PDF_HOST = /(^|\.)(bseindia\.com|nseindia\.com|nseindia\.in)$/;
 const safePdf = u => { try { const x = new URL(u); return x.protocol === "https:" && PDF_HOST.test(x.hostname) ? x.href : ""; } catch (e) { return ""; } };
+const safeHttps = u => { try { const x = new URL(u); return x.protocol === "https:" ? x.href : ""; } catch (e) { return ""; } };
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const briefDay = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof s === "string" ? s : ""); return m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31 ? (+m[3]) + " " + MON[+m[2] - 1] + " " + m[1] : ""; };
+const KIND = { ann: "Exchange filing", news: "News", px: "Price history" };
+/* The date, source and link of what a bullet cites: written by the worker from its own rows (b.g); briefs from before that
+   change get the same from the sources they list. Only https links are kept. */
+function tagsOf(b, srcs) {
+  const out = [];
+  if (Array.isArray(b.g)) for (const x of b.g.slice(0, 3)) {
+    if (!x || typeof x !== "object") continue;
+    const day = briefDay(x.d), who = typeof x.w === "string" ? x.w.slice(0, 60) : "";
+    if (day || who) out.push({ day, who, url: typeof x.u === "string" && x.u ? safeHttps(x.u) : "" });
+  }
+  if (out.length || !Array.isArray(b.c)) return out;
+  for (const i of b.c.slice(0, 3)) {
+    const x = Number.isInteger(i) ? srcs[i] : null;
+    if (!x || typeof x !== "object" || x.k === "win") continue;
+    out.push({ day: briefDay(x.d), who: typeof x.w === "string" && x.w ? x.w.slice(0, 60) : KIND[x.k] || "Source", url: typeof x.u === "string" && x.u ? safeHttps(x.u) : "" });
+  }
+  return out;
+}
+const tagText = t => [t.day, t.who].filter(Boolean).join(" · ");
+function tagEl(tags) {
+  const box = el("span", "btag");
+  for (const t of tags) {
+    const one = el("span", "bt");
+    one.appendChild(t.url ? link(tagText(t), t.url, "bt-a") : document.createTextNode(tagText(t)));
+    if (t.url) one.lastChild.setAttribute("aria-label", "Source: " + tagText(t) + " (opens in a new tab)");
+    box.appendChild(one);
+  }
+  return box;
+}
+const winOf = srcs => srcs.find(x => x && typeof x === "object" && x.k === "win") || null;
 const link = (text, href, cls) => { const a = el("a", cls, text); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
 const sayLive = t => { $("#live").textContent = t; };
 
@@ -269,11 +302,14 @@ function sortRows(rows) {
   return rows.sort((a, b) => by(a, b) || a.item.ticker.localeCompare(b.item.ticker));
 }
 const rowsOf = scope => myItems(scope).map(item => { const stock = S.stocks.get(item.ticker) || null; return { item, stock, chg: stock ? chgOf(stock) : null, fresh: freshOf(item.ticker) }; });
-const briefLine = t => {
-  const b = S.briefs.get(t);
-  if (b && b.catalyst_tag !== "No Update" && Array.isArray(b.bullets) && b.bullets.length && typeof b.bullets[0].t === "string") return b.bullets[0].t;
+const briefHead = t => {
+  const b = S.briefs.get(t), f = b && b.catalyst_tag !== "No Update" && Array.isArray(b.bullets) ? b.bullets[0] : null;
+  if (f && typeof f.t === "string") {
+    const tag = tagsOf(f, Array.isArray(b.sources_json) ? b.sources_json : [])[0];
+    return { text: f.t, tag: tag ? tagText(tag) : "" };
+  }
   const a = annsOf(t)[0];
-  return a ? a.title : "";
+  return a ? { text: a.title, tag: [dayOf(a.published_at), a.source === "nse" ? "NSE filing" : a.source === "bse" ? "BSE filing" : "Exchange filing"].filter(Boolean).join(" · ") } : null;
 };
 
 /* ---------- changes the member makes ---------- */
@@ -647,8 +683,9 @@ function cardEl(r) {
   else pl.append(el("div", "px none", "No price yet"), el("div", "fx", "Prices arrive after the next sync"));
   p.append(pl, spark(s ? s.sparkline_json : []));
   const fx = el("div", "fx", s ? "M-Cap " + crore(s.market_cap_cr) + " · P/E " + plain(s.pe) + " · ROCE " + pctOf(s.roce_pct) : "");
-  const line = briefLine(t);
-  b.append(h, p, fx, el("div", "ai" + (line ? "" : " none"), line || "No new filings or headlines in the last 3 days."));
+  const line = briefHead(t);
+  b.append(h, p, fx, el("div", "ai" + (line ? "" : " none"), line ? line.text : "No filings or headlines in the last 3 months."));
+  if (line && line.tag) b.appendChild(el("div", "ai-src", line.tag));
   b.addEventListener("click", () => openStock(t));
   return b;
 }
@@ -822,11 +859,23 @@ function briefEl(brief) {
   const box = el("div", "brief");
   const srcs = brief && Array.isArray(brief.sources_json) ? brief.sources_json : [];
   const bullets = brief && Array.isArray(brief.bullets) ? brief.bullets.filter(b => b && typeof b.t === "string" && Array.isArray(b.c)) : [];
-  if (!brief || brief.catalyst_tag === "No Update" || !bullets.length) { box.appendChild(el("p", "mut", "No new filings or headlines in the last 3 days, so there is nothing to summarise.")); return box; }
+  const win = winOf(srcs), from = win ? briefDay(win.d) : "", to = win ? briefDay(win.e) : "";
+  const period = !from ? "" : win.ipo === true
+    ? "Reviewed from the listing day, " + from + (to ? " to " + to : "") + ", as it listed less than 90 days ago."
+    : "Reviewed over the last 90 days, " + from + (to ? " to " + to : "") + ".";
+  if (!brief || brief.catalyst_tag === "No Update" || !bullets.length) {
+    box.appendChild(el("p", "mut", !from ? "No filings or headlines in the last 3 months, so there is nothing to summarise."
+      : win.ipo === true ? "No filings or headlines since the listing on " + from + ", so there is nothing to summarise."
+      : "No filings or headlines in the last 3 months (since " + from + "), so there is nothing to summarise."));
+    return box;
+  }
+  if (period) box.appendChild(el("p", "win", period));
   const ul = el("ul"), used = new Set();
   for (const b of bullets) {
     const li = el("li"); li.appendChild(document.createTextNode(b.t));
-    for (const i of b.c) if (Number.isInteger(i) && srcs[i]) { used.add(i); li.appendChild(citeEl(srcs[i], i)); }
+    for (const i of b.c) if (Number.isInteger(i) && srcs[i] && srcs[i].k !== "win") { used.add(i); li.appendChild(citeEl(srcs[i], i)); }
+    const tags = tagsOf(b, srcs);
+    if (tags.length) li.appendChild(tagEl(tags));
     ul.appendChild(li);
   }
   box.appendChild(ul);
@@ -840,7 +889,7 @@ function briefEl(brief) {
     }
     box.appendChild(sl);
   }
-  box.appendChild(el("p", "ai-note", "A short summary of the cited filings and headlines only. Open the source before you rely on it."));
+  box.appendChild(el("p", "ai-note", "A short summary of the cited filings, headlines and price history only. Amounts are in rupees crore. Open the source before you rely on it."));
   return box;
 }
 function annList(items) {

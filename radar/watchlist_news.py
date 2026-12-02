@@ -29,6 +29,7 @@ GOOGLE_GAP = 1.5
 OUTLET_GAP = 1.0
 MAX_FEED_BYTES = 2_000_000
 NEWS_DAYS = 7
+GOOGLE_DAYS = 3                 # how far back a routine Google News search for one company reaches
 URL_OK = re.compile(r"""^https?://[^\s<>"'\\]{4,990}$""")
 SUFFIX = re.compile(r"\b(limited|ltd\.?|private|pvt\.?|corporation|corp\.?|company|co\.?|incorporated|inc\.?)\s*$", re.I)
 GENERIC = {"india", "indian", "global", "industries", "enterprises", "infra", "power", "energy", "bank", "finance", "capital",
@@ -137,16 +138,17 @@ def to_rows(ticker: str, items: list[dict], hit=None) -> list[dict]:
     return rows
 
 
-def google_query(ticker: str, name: str) -> str:
+def google_query(ticker: str, name: str, days: int = GOOGLE_DAYS) -> str:
     sn = short_name(name) or ticker
-    return quote_plus(f'"{sn}" (shares OR stock OR results OR NSE) when:3d')
+    return quote_plus(f'"{sn}" (shares OR stock OR results OR NSE) when:{int(days)}d')
 
 
-def fetch_google(net: Net, ticker: str, name: str, now: datetime) -> tuple[list[dict], bool]:
-    r = net.get(GOOGLE.format(q=google_query(ticker, name)), gap=GOOGLE_GAP, headers={"Accept": "application/rss+xml, application/xml, text/xml"})
+def fetch_google(net: Net, ticker: str, name: str, now: datetime, days: int = GOOGLE_DAYS) -> tuple[list[dict], bool]:
+    """Headlines for one company from the last `days` days (the first search for a stock goes back over the whole review period)."""
+    r = net.get(GOOGLE.format(q=google_query(ticker, name, days)), gap=GOOGLE_GAP, headers={"Accept": "application/rss+xml, application/xml, text/xml"})
     if not r.ok:
         return [], False
-    return to_rows(ticker, parse_feed(r.text, now), matcher(ticker, name)), True
+    return to_rows(ticker, parse_feed(r.text, now, max(NEWS_DAYS, int(days))), matcher(ticker, name)), True
 
 
 def fetch_outlets(net: Net, now: datetime) -> tuple[list[tuple[str, list[dict]]], int]:

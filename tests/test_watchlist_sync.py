@@ -283,14 +283,245 @@ def test_a_new_headline_regenerates_only_that_stocks_brief():
     assert len(web.ai.calls) == 1 and "Reliance Industries Limited" in web.ai.calls[0]["body"]["contents"][0]["parts"][0]["text"]
 
 
-def test_when_sources_age_out_the_brief_says_no_update_without_calling_the_ai():
+def test_a_regular_run_leaves_a_quiet_stocks_brief_alone():
+    db = world()
+    run(db)
+    before = json.dumps(db.rows("stock_briefs"), sort_keys=True, default=str)
+    web = Web(routes())
+    run(db, web, now=NOW + timedelta(days=10))
+    assert not web.ai.calls, "the sources are still inside the 90-day review, and nothing new came in"
+    assert json.dumps(db.rows("stock_briefs"), sort_keys=True, default=str) == before
+
+
+def test_when_everything_ages_out_of_the_ninety_days_the_daily_run_says_no_update_without_calling_the_ai():
     db = world()
     run(db)
     web = Web(routes())
-    run(db, web, now=NOW + timedelta(days=10))
+    run(db, web, argv=("--daily",), now=NOW + timedelta(days=95))
     latest = {b["ticker"]: b for b in sorted(db.rows("stock_briefs"), key=lambda b: b["brief_date"])}
     assert all(b["catalyst_tag"] == "No Update" and b["bullets"] == [] for b in latest.values())
+    assert all(b["sources_json"] == [{"k": "win", "d": "2026-12-06", "e": "2027-03-06", "ipo": False}] for b in latest.values()), "the review period is recorded"
     assert not web.ai.calls
+
+
+# ------------------------------------------------------------------------------------- the 90-day brief ----
+
+class SpyStore(MemStore):
+    def __init__(self):
+        super().__init__()
+        self.reads: list[tuple[str, tuple, dict]] = []
+
+    def select_in(self, table, column, values, params=None, size=100):
+        self.reads.append((table, tuple(sorted(values)), dict(params or {})))
+        return super().select_in(table, column, values, params, size)
+
+
+def put_ann(db, i, ticker, title, days, source="nse", hours=0):
+    t = (NOW - timedelta(days=days, hours=hours)).astimezone(timezone.utc).isoformat(timespec="seconds")
+    db.t["announcements"][(f"{i:064x}",)] = {"id": i, "ticker": ticker, "source": source, "source_hash": f"{i:064x}", "title": title, "category": None,
+                                             "detail": None, "pdf_url": "https://www.nseindia.com/a.pdf", "published_at": t}
+
+
+def put_news(db, i, ticker, title, days, hours=0, outlet="Mint"):
+    t = (NOW - timedelta(days=days, hours=hours)).astimezone(timezone.utc).isoformat(timespec="seconds")
+    db.t["news_items"][(f"{i:064x}",)] = {"id": i, "ticker": ticker, "source_hash": f"{i:064x}", "outlet": outlet, "title": title, "snippet": None,
+                                         "url": "https://livemint.com/n", "published_at": t}
+
+
+def put_history(db, ticker, first_on, days=40, last_on=None, start_px=100.0):
+    last = date(2026, 12, 1)
+    pts = [(last - timedelta(days=days - 1 - i), start_px + i) for i in range(days)]
+    db.t.setdefault("stock_history", {})[(ticker,)] = {
+        "ticker": ticker, "first_on": first_on, "last_on": last_on or last.isoformat(),
+        "closes": {"d": [int(d.strftime("%Y%m%d")) for d, _ in pts], "c": [c for _, c in pts]}}
+    db.KEYS = {**MemStore.KEYS, "stock_history": ("ticker",)}
+
+
+def briefer(db, web=None, plan=sync.DAILY, now=NOW, history=False):
+    web = web or Web(routes())
+    s = sync.Sync(db, wn.Net(web, sleep=lambda _x: None), now, plan, {"GEMINI_API_KEY": GEMINI})
+    s.history_on = history
+    return s, web
+
+
+def request_of(web, n=0):
+    return json.loads(web.ai.calls[n]["body"]["contents"][0]["parts"][0]["text"])
+
+
+def test_the_brief_reads_the_last_ninety_days_and_records_the_period():
+    db = MemStore().stock("RELIANCE", "Reliance Industries Limited", "M").watch("RELIANCE")
+    put_ann(db, 1, "RELIANCE", "Financial results for the quarter", 3)
+    put_ann(db, 2, "RELIANCE", "Dividend declared by the board", 45, source="bse")
+    put_ann(db, 3, "RELIANCE", "Order received from a utility", 80)
+    put_ann(db, 4, "RELIANCE", "Results for the earlier quarter", 100)
+    put_news(db, 5, "RELIANCE", "Reliance wins a contract", 60)
+    put_news(db, 6, "RELIANCE", "A story from long ago", 120)
+    s, web = briefer(db)
+    s.briefs(s.watched())
+    [call] = web.ai.calls
+    user = json.loads(call["body"]["contents"][0]["parts"][0]["text"])
+    assert user["review_period"] == {"from": "2026-09-02", "to": "2026-12-01", "basis": "the last 90 days"}
+    assert len(user["sources"]) == 4 and {x["kind"] for x in user["sources"]} == {"exchange filing", "news"}
+    [row] = db.rows("stock_briefs")
+    assert [x["id"] for x in row["sources_json"] if x["k"] != "win"] == [1, 2, 3, 5]
+    assert row["sources_json"][-1] == {"k": "win", "d": "2026-09-02", "e": "2026-12-01", "ipo": False}
+    assert all(x["w"] and x["d"] for x in row["sources_json"][:-1]) and {x["w"] for x in row["sources_json"][:-1]} >= {"NSE filing", "BSE filing", "Mint"}
+    assert len(row["bullets"]) == 2 and all(b["g"] and b["g"][0]["d"] == "2026-11-28" for b in row["bullets"]), "tagged with the date and source of the filing cited"
+
+
+def test_a_recent_ipo_is_reviewed_from_its_listing_day_with_everything_since():
+    listed = (NOW.astimezone(IST).date() - timedelta(days=30)).isoformat()
+    db = MemStore().stock("NEWCO", "Newco Limited", "M", listed_on=listed).watch("NEWCO")
+    put_ann(db, 1, "NEWCO", "Draft offer document filed", 60)
+    put_ann(db, 2, "NEWCO", "Listing of equity shares on the exchange", 30)
+    put_ann(db, 3, "NEWCO", "Financial results for the half year", 4)
+    put_news(db, 4, "NEWCO", "Newco IPO subscribed many times", 45)
+    put_news(db, 5, "NEWCO", "Newco shares list at a premium", 29)
+    s, web = briefs_for(db)
+    user = request_of(web)
+    assert user["review_period"] == {"from": listed, "to": "2026-12-01", "basis": "since the listing day"}
+    [row] = db.rows("stock_briefs")
+    assert sorted(x["id"] for x in row["sources_json"] if x["k"] != "win") == [2, 3, 5], "nothing from before the listing day"
+    assert row["sources_json"][-1] == {"k": "win", "d": listed, "e": "2026-12-01", "ipo": True}
+
+
+def briefs_for(db, **kw):
+    s, web = briefer(db, **kw)
+    s.briefs(s.watched())
+    return s, web
+
+
+def test_a_stock_without_a_listing_date_uses_the_first_day_of_its_price_history():
+    first = (NOW.astimezone(IST).date() - timedelta(days=20)).isoformat()
+    db = MemStore().stock("NEWCO", "Newco Limited", "M").watch("NEWCO")
+    put_ann(db, 1, "NEWCO", "Draft offer document filed", 50)
+    put_ann(db, 2, "NEWCO", "Financial results for the half year", 4)
+    put_history(db, "NEWCO", first, days=20)
+    _s, web = briefs_for(db, history=True)
+    assert request_of(web)["review_period"]["basis"] == "since the listing day"
+    assert [x["id"] for x in db.rows("stock_briefs")[0]["sources_json"] if x["k"] == "ann"] == [2]
+    old = MemStore().stock("OLDCO", "Oldco Limited", "M").watch("OLDCO")
+    put_ann(old, 1, "OLDCO", "Financial results for the half year", 4)
+    put_history(old, "OLDCO", "2010-01-04", days=60)
+    _s, web = briefs_for(old, history=True)
+    assert request_of(web)["review_period"]["basis"] == "the last 90 days", "a long-listed stock is not mistaken for an IPO"
+
+
+def test_the_price_move_is_one_more_numbered_source_and_the_brief_follows_the_price_week():
+    db = MemStore().stock("RELIANCE", "Reliance Industries Limited", "M", screener_url="https://www.screener.in/company/RELIANCE/consolidated/").watch("RELIANCE")
+    put_ann(db, 1, "RELIANCE", "Financial results for the quarter", 3)
+    put_history(db, "RELIANCE", "2010-01-04", days=40)
+    s, web = briefs_for(db, history=True)
+    user = request_of(web)
+    assert [x["kind"] for x in user["sources"]] == ["exchange filing", "price history"]
+    assert "Closing price rose 39.0% from Rs 100.00 on 23 Oct 2026 to Rs 139.00 on 1 Dec 2026" in user["sources"][1]["text"]
+    [row] = db.rows("stock_briefs")
+    px = [x for x in row["sources_json"] if x["k"] == "px"][0]
+    assert px["u"] == "https://www.screener.in/company/RELIANCE/consolidated/" and px["w"] == "Price history" and px["d"] == "2026-12-01"
+    # the same day: nothing changed, so no second call
+    s2, web2 = briefs_for(db, history=True)
+    assert not web2.ai.calls
+    # a later price week (same filings): the brief is refreshed so its price summary is not stale
+    db.t["stock_history"][("RELIANCE",)]["last_on"] = "2026-12-08"
+    s3, web3 = briefs_for(db, history=True)
+    assert len(web3.ai.calls) == 1
+
+
+def test_without_history_tables_no_price_source_is_asked_for():
+    db = SpyStore().stock("RELIANCE", "Reliance Industries Limited", "M").watch("RELIANCE")
+    put_ann(db, 1, "RELIANCE", "Financial results for the quarter", 3)
+    _s, web = briefs_for(db, history=False)
+    assert [x["kind"] for x in request_of(web)["sources"]] == ["exchange filing"]
+    assert not [r for r in db.reads if r[0] == "stock_history"]
+
+
+def test_a_failing_price_read_costs_only_the_price_summary():
+    class Flaky(MemStore):
+        def select_in(self, table, column, values, params=None, size=100):
+            if table == "stock_history" and "closes" in (params or {}).get("select", ""):
+                raise ws.StoreError(400, "bad")
+            return super().select_in(table, column, values, params, size)
+    db = Flaky().stock("RELIANCE", "Reliance Industries Limited", "M").watch("RELIANCE")
+    put_ann(db, 1, "RELIANCE", "Financial results for the quarter", 3)
+    put_history(db, "RELIANCE", "2010-01-04", days=40)
+    _s, web = briefs_for(db, history=True)
+    assert [x["kind"] for x in request_of(web)["sources"]] == ["exchange filing"] and db.rows("stock_briefs")
+
+
+def test_a_regular_run_only_reads_ninety_days_for_stocks_with_something_new():
+    db = SpyStore().stock("RELIANCE", "Reliance Industries Limited", "M").stock("SMARTEN", "Smarten Power Systems Limited", "S")
+    db.watch("RELIANCE").watch("SMARTEN")
+    for i, t in enumerate(("RELIANCE", "SMARTEN")):
+        put_ann(db, 10 + i, t, "Financial results for the quarter", 20)
+    s, web = briefer(db, plan=sync.REGULAR)
+    s.briefs(s.watched())
+    assert not web.ai.calls and not db.rows("stock_briefs"), "a quiet regular run does not even read the 90 days"
+    assert not [r for r in db.reads if "title" in r[2].get("select", "")]
+    put_news(db, 20, "SMARTEN", "Smarten bags a new order", 0, hours=2)
+    db.reads.clear()
+    s, web = briefer(db, plan=sync.REGULAR)
+    s.briefs(s.watched())
+    wide = [r for r in db.reads if r[0] in ("announcements", "news_items") and "title" in r[2].get("select", "")]
+    assert wide and all(r[1] == ("SMARTEN",) for r in wide), "only the stock with something new"
+    assert len(web.ai.calls) == 1 and [b["ticker"] for b in db.rows("stock_briefs")] == ["SMARTEN"]
+    assert len([x for x in db.rows("stock_briefs")[0]["sources_json"] if x["k"] == "ann"]) == 1, "its filing from 20 days ago is part of the review"
+
+
+def test_the_daily_run_looks_at_every_watched_stock():
+    db = SpyStore().stock("RELIANCE", "Reliance Industries Limited", "M").stock("SMARTEN", "Smarten Power Systems Limited", "S")
+    db.watch("RELIANCE").watch("SMARTEN")
+    for i, t in enumerate(("RELIANCE", "SMARTEN")):
+        put_ann(db, 10 + i, t, "Financial results for the quarter", 20)
+    _s, web = briefs_for(db)
+    assert len(web.ai.calls) == 2 and {b["ticker"] for b in db.rows("stock_briefs")} == {"RELIANCE", "SMARTEN"}
+
+
+def test_a_database_without_the_listing_date_column_still_gets_its_briefs():
+    class NoListing(MemStore):
+        def select_in(self, table, column, values, params=None, size=100):
+            if table == "stocks" and "listed_on" in (params or {}).get("select", ""):
+                raise ws.StoreError(400, "42703")
+            return super().select_in(table, column, values, params, size)
+    db = NoListing().stock("RELIANCE", "Reliance Industries Limited", "M", listed_on="2026-11-10").watch("RELIANCE")
+    put_ann(db, 1, "RELIANCE", "Financial results for the quarter", 3)
+    s, web = briefer(db)
+    stocks = s.watched()
+    assert [x["ticker"] for x in stocks] == ["RELIANCE"] and s.count["listing_dates_unavailable"] == 1 and "listed_on" not in s.columns
+    s.briefs(stocks)
+    assert len(web.ai.calls) == 1
+    other = NoListing().stock("X", "X Limited", "M").watch("X")
+    other.fail = None
+    class Down(NoListing):
+        def select_in(self, table, column, values, params=None, size=100):
+            if table == "stocks":
+                raise ws.StoreError(503, "")
+            return super().select_in(table, column, values, params, size)
+    s2, _ = briefer(Down().stock("X", "X Limited", "M").watch("X"))
+    with pytest.raises(ws.StoreError):
+        s2.watched()
+
+
+def test_the_ai_budget_still_caps_the_calls_in_a_run():
+    db = MemStore()
+    for i in range(5):
+        t = f"STK{i}"
+        db.stock(t, f"Stock {i} Limited", "M").watch(t)
+        put_ann(db, 100 + i, t, "Financial results for the quarter", 5)
+    s, web = briefer(db, plan=sync.Plan(daily=True, nse_days=4, screener_s=0, screener_min_age_h=0, google_max=0, google_min_age_h=0, ai_max=2))
+    s.briefs(s.watched())
+    assert len(web.ai.calls) == 2 and len(db.rows("stock_briefs")) == 2
+
+
+def test_the_first_news_search_for_a_stock_reaches_back_ninety_days_and_later_ones_three():
+    db = world()
+    web = Web(routes())
+    run(db, web)
+    first = [u for u, _ in web.calls if "news.google.com" in u]
+    assert first and all("when%3A90d" in u for u in first)
+    web2 = Web(routes())
+    run(db, web2, now=NOW + timedelta(hours=5))
+    later = [u for u, _ in web2.calls if "news.google.com" in u]
+    assert later and all("when%3A3d" in u for u in later)
 
 
 def test_without_a_gemini_key_nothing_is_summarised_and_nothing_is_asked():
