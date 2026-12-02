@@ -26,9 +26,9 @@
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 431,
+   "empty_streak": 432,
    "ever_parsed": true,
-   "failures": 418,
+   "failures": 419,
    "last_note": "0 items matched",
    "last_ok": "2026-11-26"
   },
@@ -57,13 +57,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -0.33,
-      "1M": 10.47,
-      "1W": -2.56,
-      "1Y": 1.92,
-      "3M": -2.66,
-      "3Y": 75.27,
-      "6M": 8.47
+      "1D": 0.08,
+      "1M": 10.92,
+      "1W": -2.16,
+      "1Y": 2.34,
+      "3M": -2.26,
+      "3Y": 75.99,
+      "6M": 8.91
      },
      "symbol": "^CNXAUTO"
     }
@@ -72,13 +72,13 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -0.89,
-      "1M": 16.3,
-      "1W": -0.16,
-      "1Y": 8.04,
-      "3M": 10.62,
-      "3Y": 46.82,
-      "6M": 18.56
+      "1D": -0.6,
+      "1M": 16.64,
+      "1W": 0.13,
+      "1Y": 8.35,
+      "3M": 10.94,
+      "3Y": 47.25,
+      "6M": 18.91
      },
      "symbol": "^NSEBANK"
     },
@@ -86,7 +86,7 @@
      "name": "PSU Banks",
      "returns": {
       "1D": -0.44,
-      "1M": 16.37,
+      "1M": 16.36,
       "1W": -0.13,
       "1Y": 12.73,
       "3M": 11.37,
@@ -98,13 +98,13 @@
     {
      "name": "Financial Services",
      "returns": {
-      "1D": -0.95,
-      "1M": 15.53,
-      "1W": -0.75,
-      "1Y": 2.47,
-      "3M": 8.61,
-      "3Y": 48.37,
-      "6M": 14.16
+      "1D": -0.65,
+      "1M": 15.88,
+      "1W": -0.45,
+      "1Y": 2.78,
+      "3M": 8.94,
+      "3Y": 48.82,
+      "6M": 14.5
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -128,13 +128,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": 0.04,
-      "1M": 9.18,
+      "1D": 0.03,
+      "1M": 9.17,
       "1W": 2.25,
-      "1Y": 30.53,
+      "1Y": 30.52,
       "3M": 9.71,
-      "3Y": 99.63,
-      "6M": 22.3
+      "3Y": 99.62,
+      "6M": 22.29
      },
      "symbol": "^CNXPHARMA"
     }
@@ -143,13 +143,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -0.19,
-      "1M": 0.92,
-      "1W": 2.72,
-      "1Y": 14.51,
-      "3M": -12.07,
-      "3Y": 83.88,
-      "6M": -11.94
+      "1D": -0.16,
+      "1M": 0.95,
+      "1W": 2.75,
+      "1Y": 14.54,
+      "3M": -12.04,
+      "3Y": 83.93,
+      "6M": -11.92
      },
      "symbol": "^CNXMETAL"
     }
@@ -174,11 +174,11 @@
      "name": "Nifty Realty",
      "returns": {
       "1D": -1.02,
-      "1M": 17.8,
-      "1W": 1.78,
-      "1Y": 3.9,
-      "3M": 5.49,
-      "3Y": 61.01,
+      "1M": 17.79,
+      "1W": 1.77,
+      "1Y": 3.89,
+      "3M": 5.48,
+      "3Y": 61.0,
       "6M": 24.8
      },
      "symbol": "^CNXREALTY"
@@ -186,13 +186,13 @@
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": -1.45,
-      "1M": 7.11,
-      "1W": -1.81,
-      "1Y": -2.77,
-      "3M": 1.96,
-      "3Y": 54.11,
-      "6M": 2.02
+      "1D": -1.2,
+      "1M": 7.38,
+      "1W": -1.56,
+      "1Y": -2.51,
+      "3M": 2.23,
+      "3Y": 54.51,
+      "6M": 2.29
      },
      "symbol": "^CNXINFRA"
     }
@@ -201,13 +201,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": -2.34,
-      "1M": -0.29,
-      "1W": 0.95,
-      "1Y": -11.85,
-      "3M": 3.94,
-      "3Y": 5.63,
-      "6M": 8.91
+      "1D": -2.24,
+      "1M": -0.18,
+      "1W": 1.05,
+      "1Y": -11.76,
+      "3M": 4.05,
+      "3Y": 5.74,
+      "6M": 9.02
      },
      "symbol": "^CNXIT"
     },
@@ -226,7 +226,7 @@
     }
    ]
   },
-  "updated": "02 Dec 2026, 03:28 PM IST"
+  "updated": "02 Dec 2026, 03:36 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -11736,11 +11736,12 @@
     "sector": "Data Centre"
    },
    "message_id": null,
-   "official_url": "",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/meganet-technologies-global-limited-drhp_82612.html",
    "segment": "mainboard",
    "sources": {
     "chittorgarh": "https://www.chittorgarh.com/news-detail/ipo/upcoming-ipo/meganet-technologies-global-ipo/22735/",
-    "ipoplatform": "https://www.ipoplatform.com/ipo/meganet-technologies-global-ipo/4947"
+    "ipoplatform": "https://www.ipoplatform.com/ipo/meganet-technologies-global-ipo/4947",
+    "sebi": "https://www.sebi.gov.in/filings/public-issues/dec-2026/meganet-technologies-global-limited-drhp_82612.html"
    }
   },
   "mehta hitech industries|approval": {
