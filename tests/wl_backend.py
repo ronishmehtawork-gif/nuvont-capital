@@ -180,6 +180,41 @@ def demo_history() -> tuple[dict, dict]:
     return hist, fin
 
 
+# the newest session whose exchange file is out when the clock reads Tuesday 11:30: Monday
+EOD = (NOW - timedelta(days=1)).date()
+# one fully known end-of-day session, the figures the readout and the panel must show
+LAST_EOD = {"v": 2_468_135, "t": 312.4567, "n": 41_287, "w": 1265.89, "q": 1_049_237, "p": 42.51}
+
+
+def _activity(ticker: str, sessions: int) -> dict:
+    """Invented end-of-day trading activity, one row per weekday up to the last published file, newest last. Two older sessions carry the gaps
+    the real file has: a missing trade count, price, delivered quantity and delivery % ("-" in the file) and a missing turnover."""
+    rng = random.Random("activity-" + ticker)
+    days = list(_weekdays(EOD - timedelta(days=int(sessions * 1.6) + 10), EOD))[-sessions:]
+    cols = {k: [] for k in "dvtnwqp"}
+    for i, d in enumerate(days):
+        cols["d"].append(int(d.strftime("%Y%m%d")))
+        if i == len(days) - 1:
+            for k, x in LAST_EOD.items():
+                cols[k].append(x)
+            continue
+        v = int(1_800_000 * rng.uniform(0.35, 1.9)); w = round(1200 * rng.uniform(0.97, 1.03), 2); pc = round(rng.uniform(25, 70), 2)
+        cols["v"].append(v); cols["t"].append(round(v * w / 1e7, 4)); cols["n"].append(max(1, int(v / rng.uniform(40, 70))))
+        cols["w"].append(w); cols["q"].append(int(v * pc / 100)); cols["p"].append(pc)
+        if i == len(days) - 6:
+            for k in "nwqp":
+                cols[k][-1] = None
+        if i == len(days) - 9:
+            cols["t"][-1] = None
+    iso = lambda n: f"{n // 10000:04d}-{n // 100 % 100:02d}-{n % 100:02d}"  # noqa: E731
+    return {"ticker": ticker, "sessions": dict(sorted(cols.items())), "points": len(days), "first_on": iso(cols["d"][0]), "last_on": iso(cols["d"][-1]),
+            "through_on": iso(cols["d"][-1]), "checked_at": _iso(60 * 3)}
+
+
+def demo_activity() -> dict:
+    return {"DEMOFORGE": _activity("DEMOFORGE", 260), "DEMOPHARMA": _activity("DEMOPHARMA", 52), "DEMOCHEM": _activity("DEMOCHEM", 45)}
+
+
 def demo_older_filings() -> list[dict]:
     out = []
     for i in range(55):
@@ -222,6 +257,7 @@ class Backend:
         self.anns, self.news, self.briefs = demo_content()
         self.anns += demo_older_filings()
         self.history, self.financials = demo_history()
+        self.activity = demo_activity()
         self.items = demo_items()
         self.users = {u["email"]: u for u in (ANALYST, ADMIN)}
         self.log: list[dict] = []
@@ -284,7 +320,8 @@ class Backend:
         if table == "watchlist_items":
             return [i for i in self.items if i["list_scope"] == "desk" or i["user_id"] == user["id"]]
         return {"stocks": list(self.stocks.values()), "announcements": self.anns, "news_items": self.news, "stock_briefs": self.briefs,
-                "stock_history": list(self.history.values()), "stock_financials": list(self.financials.values())}.get(table, [])
+                "stock_history": list(self.history.values()), "stock_financials": list(self.financials.values()),
+                "stock_activity": list(self.activity.values())}.get(table, [])
 
     def _filter(self, rows: list[dict], q: dict) -> list[dict]:
         out = list(rows)

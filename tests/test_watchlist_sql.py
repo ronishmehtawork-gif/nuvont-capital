@@ -21,6 +21,8 @@ SQL_PATH = Path(__file__).resolve().parent.parent / "sql" / "watchlist_schema.sq
 SQL = SQL_PATH.read_text(encoding="utf-8")
 HIST_PATH = SQL_PATH.with_name("watchlist_history.sql")
 HIST = HIST_PATH.read_text(encoding="utf-8")
+VOL_PATH = SQL_PATH.with_name("watchlist_volume.sql")
+VOL = VOL_PATH.read_text(encoding="utf-8")
 TABLES = ["profiles", "stocks", "watchlist_items", "announcements", "news_items", "stock_briefs"]
 
 
@@ -32,6 +34,7 @@ def _code(text: str) -> str:
 
 CODE = _code(SQL)
 HCODE = _code(HIST)
+VCODE = _code(VOL)
 HIST_TABLES = ["stock_history", "stock_financials"]
 
 
@@ -126,6 +129,31 @@ def test_no_secret_or_key_in_the_history_file():
 
 
 
+# --------------------------------------------------------------------------- static: the trading activity file ----
+
+def test_activity_table_has_row_level_security_and_is_read_only_for_members():
+    assert "create table if not exists public.stock_activity " in VCODE
+    assert "alter table public.stock_activity enable row level security" in VCODE
+    assert not re.search(r"create policy \w+ on public\.stock_activity for (insert|update|delete|all)", VCODE)
+    assert "revoke all on public.stock_activity from anon, authenticated" in VCODE
+    assert "grant select on public.stock_activity to authenticated" in VCODE
+    assert not re.search(r"grant [^;]*(insert|update|delete)[^;]* to authenticated", VCODE)
+    assert not re.search(r"grant [^;]* to [^;]*\banon\b", VCODE.replace("revoke", ""))
+    assert "grant select, insert, update, delete on public.stock_activity to service_role" in VCODE
+
+
+def test_activity_file_is_idempotent_and_changes_nothing_that_exists():
+    for stmt in re.findall(r"create table (?:if not exists )?public\.\w+", VCODE):
+        assert "if not exists" in stmt, stmt
+    for pol in re.findall(r"create policy (\w+) on (public\.\w+)", VCODE):
+        assert f"drop policy if exists {pol[0]} on {pol[1]};" in VCODE, pol
+    assert not re.search(r"\b(drop table|drop column|truncate|delete from|update public\.|alter table public\.stocks)", VCODE), "no destructive statement, no change to stocks"
+
+
+def test_no_secret_or_key_in_the_activity_file():
+    assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}|eyJ[A-Za-z0-9_-]{10,}", VOL)
+
+
 # ------------------------------------------------------------------------------------------------------ live ----
 
 def _pg_bin() -> str | None:
@@ -209,6 +237,7 @@ def db():
         d.ok(SHIM)
         d.ok(SQL)
         d.ok(HIST)
+        d.ok(VOL)
         yield d
     finally:
         subprocess.run(prefix + [f"{PG_BIN}/pg_ctl", "-D", f"{base}/data", "-m", "immediate", "stop"], capture_output=True, timeout=60)
@@ -510,3 +539,61 @@ def test_deleting_a_stock_removes_its_history(db, world):
     db.ok("delete from public.stocks where ticker = 'GONE';", "service_role")
     assert db.count("public.stock_history where ticker = 'GONE'", "service_role") == 0
     assert db.count("public.stock_financials where ticker = 'GONE'", "service_role") == 0
+
+
+ACT = {"d": [20261127, 20261130], "v": [50000, 61000], "t": [0.51, 0.0042], "n": [300, None], "w": [102.25, None], "q": [20000, None], "p": [40.0, None]}
+
+
+def _act(sessions: dict, ticker="S01", through="2026-11-30") -> str:
+    import json as _j
+    return (f"insert into public.stock_activity (ticker, sessions, points, through_on) values ('{ticker}', '{_j.dumps(sessions)}'::jsonb, "
+            f"{len(sessions['d'])}, '{through}') on conflict (ticker) do update set sessions = excluded.sessions, points = excluded.points, through_on = excluded.through_on;")
+
+
+@live
+def test_activity_file_applies_twice_and_keeps_the_existing_rows(db, world):
+    before = db.count("public.stocks")
+    db.ok(VOL)
+    db.ok(VOL)
+    assert db.count("public.stocks") == before
+
+
+@live
+def test_activity_is_read_only_for_members_and_invisible_to_anon(db, world):
+    db.ok(_act(ACT))
+    db.fails("select count(*) from public.stock_activity;", "anon", why="permission denied")
+    assert db.count("public.stock_activity", "authenticated", world["amy"]) >= 1
+    for stmt in (_act(ACT, "S02"), "update public.stock_activity set points = 1 where ticker = 'S01';", "delete from public.stock_activity where ticker = 'S01';"):
+        db.fails(stmt, "authenticated", world["amy"], why="permission denied")
+
+
+@live
+def test_the_service_role_writes_activity_and_null_stays_null(db, world):
+    db.ok(_act(ACT, "S03"), "service_role")
+    assert db.ok("select sessions -> 'n' ->> 1 is null, (sessions -> 't' ->> 1)::numeric from public.stock_activity where ticker = 'S03';", "authenticated", world["amy"]) == "t|0.0042"
+    db.ok("update public.stock_activity set through_on = '2026-12-01' where ticker = 'S03';", "service_role")
+    assert db.ok("select through_on from public.stock_activity where ticker = 'S03';") == "2026-12-01"
+
+
+@live
+def test_activity_rows_must_be_well_formed(db, world):
+    bad = [
+        {**ACT, "v": [1]},                                           # an array of another length
+        {k: v for k, v in ACT.items() if k != "p"},                  # a missing array
+        {**ACT, "d": list(range(261)), "v": list(range(261)), "t": list(range(261)), "n": list(range(261)), "w": list(range(261)), "q": list(range(261)), "p": list(range(261))},  # too many sessions
+    ]
+    for b in bad:
+        db.fails(_act(b, "S04"), "service_role", why="check")
+    db.fails("insert into public.stock_activity (ticker, sessions, through_on) values ('S04', '[]'::jsonb, '2026-12-01');", "service_role", why="check")
+    db.fails("insert into public.stock_activity (ticker, sessions) values ('S04', '{}'::jsonb);", "service_role")
+    db.fails(_act(ACT, "NOSUCH"), "service_role", why="foreign key")
+
+
+@live
+def test_an_empty_row_is_fine_and_deleting_a_stock_removes_its_activity(db, world):
+    empty = {"d": [], "v": [], "t": [], "n": [], "w": [], "q": [], "p": []}
+    db.ok(_act(empty, "S05"), "service_role")
+    db.ok("insert into public.stocks (ticker, exchange, name) values ('GONEACT', 'NSE', 'Gone Activity');")
+    db.ok(_act(ACT, "GONEACT"), "service_role")
+    db.ok("delete from public.stocks where ticker = 'GONEACT';")
+    assert db.count("public.stock_activity where ticker = 'GONEACT'") == 0

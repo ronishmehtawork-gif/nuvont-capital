@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4SU+1ebuMmougIharkVOKGSo5q1AC9CxYgHtUM/OWwY='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ovf8SbLhdP1Ei8wsNyrLygua3mSa6BsMTEmzulDCKX4='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="color-scheme" content="light">
@@ -221,6 +221,20 @@ button.card:hover{border-color:var(--g4)}
 .stats dd.pos{color:var(--pos)} .stats dd.neg{color:var(--neg)}
 .stats .mut{font-size:var(--t-xs)}
 .hist-note{font-size:var(--t-xs);margin:12px 0 0}
+.vol{margin-top:10px}
+.vcap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;font-size:var(--t-xs);color:var(--muted);margin:0 0 2px}
+.volbars{width:100%;height:auto;display:block;touch-action:none}
+.volbars text{font:var(--t-xs) var(--sans);font-variant-numeric:tabular-nums;fill:var(--faint)}
+.volbars .grid{stroke:var(--line-2);stroke-width:1} .volbars .base{stroke:var(--line);stroke-width:1}
+.volbars .bar{fill:var(--g3)} .volbars .bar.on{fill:var(--brand)}
+.volbars:focus-visible{outline:2px solid var(--brand-2);outline-offset:2px;border-radius:var(--r-sm)}
+.vread{margin-top:4px;min-height:2.7em;font-size:var(--t-xs);color:var(--muted);font-variant-numeric:tabular-nums}
+.vr{display:flex;flex-wrap:wrap;gap:0 14px} .vr b{color:var(--brand)} .vr em{font-style:normal;color:var(--faint)}
+.act-s .k,.act-e .k{font-size:var(--t-xs);color:var(--muted);margin:0 0 2px}
+.act-s .v{font:400 var(--t-xl)/1.15 var(--serif);color:var(--brand);overflow-wrap:anywhere}
+.act-e{margin-top:16px;padding-top:12px;border-top:1px solid var(--line-2)}
+.act-e .k{margin-bottom:8px}
+.fund dd.act-n{font:400 var(--t-md)/1.3 var(--sans);overflow-wrap:anywhere;white-space:normal}
 .res-wrap{overflow-x:auto;border:1px solid var(--line-2);border-radius:var(--r-sm)}
 .fintab{border-collapse:collapse;width:100%;font-size:var(--t-sm);font-variant-numeric:tabular-nums}
 .fintab th,.fintab td{padding:7px 12px;text-align:right;white-space:nowrap;border-top:1px solid var(--line-2)}
@@ -558,16 +572,17 @@ async function loadDetail(ticker) {
   const f = "eq." + ticker;
   const optional = path => call("GET", path).catch(() => null);   // price and results history may not be set up yet: never let that cost the rest of the page
   try {
-    const [an, nw, br, st, hi, fi] = await Promise.all([
+    const [an, nw, br, st, hi, fi, ac] = await Promise.all([
       call("GET", annPath(f, 0)),
       call("GET", "/rest/v1/news_items" + qs({ select: "id,outlet,title,snippet,url,published_at", ticker: f, order: "published_at.desc", limit: 25 })),
       call("GET", "/rest/v1/stock_briefs" + qs({ select: "ticker,brief_date,catalyst_tag,bullets,sources_json,updated_at", ticker: f, order: "brief_date.desc", limit: 1 })),
       S.stocks.has(ticker) ? Promise.resolve(null) : call("GET", "/rest/v1/stocks" + qs({ select: STOCK_COLS, ticker: f })),
       optional("/rest/v1/stock_history" + qs({ select: "closes,points,first_on,last_on,ath,ath_on,atl,atl_on,checked_at", ticker: f })),
-      optional("/rest/v1/stock_financials" + qs({ select: "quarterly,annual,fetched_at", ticker: f }))
+      optional("/rest/v1/stock_financials" + qs({ select: "quarterly,annual,fetched_at", ticker: f })),
+      optional("/rest/v1/stock_activity" + qs({ select: "sessions,points,first_on,last_on,through_on,checked_at", ticker: f }))
     ]);
     if (st && st[0]) S.stocks.set(ticker, st[0]);
-    if (S.sel === ticker) S.detail = { ticker, anns: an || [], annMore: (an || []).length >= ANN_PAGE, news: nw || [], brief: (br && br[0]) || S.briefs.get(ticker) || null, hist: (hi && hi[0]) || null, fin: (fi && fi[0]) || null };
+    if (S.sel === ticker) S.detail = { ticker, anns: an || [], annMore: (an || []).length >= ANN_PAGE, news: nw || [], brief: (br && br[0]) || S.briefs.get(ticker) || null, hist: (hi && hi[0]) || null, fin: (fi && fi[0]) || null, act: (ac && ac[0]) || null };
   } catch (e) {
     if (S.sel === ticker) S.detail = { ticker, anns: annsOf(ticker), news: newsOf(ticker), brief: S.briefs.get(ticker) || null, failed: true };
   }
@@ -1061,12 +1076,16 @@ function cardEl(r) {
 }
 
 /* ---------- selected stock ---------- */
+/* one width and one pair of side margins for the price line and the volume bars under it, so a bar sits under its own day */
+function plotBox() {
+  const small = window.innerWidth <= 900;
+  return { small, W: small ? Math.max(300, window.innerWidth - 70) : Math.max(420, Math.min(720, Math.round((window.innerWidth - 424) * .6 - 42))), L: 50, Rr: 10 };
+}
 function chartEl(vals, o) {
   o = o || {};
   const v = (vals || []).map(num).filter(x => x !== null), wrap = el("div", "chwrap");
   if (v.length < 2) { wrap.appendChild(el("p", "mut", "The chart fills in after a few sessions of prices.")); return wrap; }
-  const small = window.innerWidth <= 900;
-  const W = small ? Math.max(300, window.innerWidth - 70) : Math.max(420, Math.min(720, Math.round((window.innerWidth - 424) * .6 - 42))), H = small ? 190 : 230, L = 50, Rr = 10, T = 12, B = 26, n = v.length;
+  const { small, W, L, Rr } = plotBox(), H = small ? 190 : 230, T = 12, B = 26, n = v.length;
   const lo = Math.min(...v), hi = Math.max(...v), pad = ((hi - lo) || hi * .02 || 1) * .08, a = lo - pad, b = hi + pad;
   const X = i => L + i / (n - 1) * (W - L - Rr), Y = x => T + (1 - (x - a) / (b - a)) * (H - T - B);
   const ago = i => i === n - 1 ? "latest" : (n - 1 - i) + (n - 1 - i === 1 ? " session ago" : " sessions ago");
@@ -1126,10 +1145,11 @@ function histPanel(s, d) {
   const ser = d ? histSeries(d.hist) : null;
   if (!ser) {
     const [p, b] = panel("Price, last 30 sessions", "Daily closes"); b.appendChild(chartEl(s.sparkline_json));
+    const vb = d ? volumeEl(actRows(d.act), { last: 30 }) : null; if (vb) b.appendChild(vb);
     if (d) b.appendChild(el("p", "mut hist-note", "The full price history, with the all-time high and low, appears here once it has been loaded for this stock."));
     return p;
   }
-  const h = d.hist, [p, b] = panel("Price history", "Closing prices");
+  const h = d.hist, acts = actRows(d.act), [p, b] = panel("Price history", "Closing prices");
   const chips = el("div", "chips rngs"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Chart range");
   const body = el("div");
   const ok = {}; for (const [k, m] of RANGES) ok[k] = k === "All" || histSlice(ser, m).ok;
@@ -1143,6 +1163,7 @@ function histPanel(s, d) {
       label: i => dayText(days[i]),
       ticks: k => [[0, dayText(days[0]), "start"], [Math.round((k - 1) / 2), dayText(days[Math.round((k - 1) / 2)]), "middle"], [k - 1, dayText(days[k - 1]), "end"]]
     }));
+    const vb = volumeEl(acts, { days }); if (vb) body.appendChild(vb);
     const chg = px[0] ? (px[n - 1] / px[0] - 1) * 100 : null, st = el("dl", "stats");
     const cell = (k, v, sub, cls) => { const x = el("div"); x.append(el("dt", null, k), el("dd", cls || "", v)); if (sub) x.appendChild(el("span", "mut", sub)); st.appendChild(x); };
     cell(cur === "All" ? "Since " + dayText(days[0]) : "Over " + cur, chg === null ? "—" : signed(chg), "", tone(chg));
@@ -1159,6 +1180,133 @@ function histPanel(s, d) {
   const first = isoDay(h.first_on);
   if (first && Date.UTC(first.getUTCFullYear() + 1, first.getUTCMonth() + 1, 1) < ser.days[ser.px.length - 1].getTime())
     b.appendChild(el("p", "mut hist-note", "Closing prices from " + dayText(first) + ": daily for the last year or so, weekly before that. The all-time high and low are on closing prices."));
+  return p;
+}
+
+/* ---------- trading activity: volume, turnover and the exchange's end-of-day figures ---------- */
+/* One row per session from the NSE daily file (volume in shares, turnover in crores, trades, VWAP in rupees, delivered shares, delivery %).
+   Anything the exchange left out is null and is shown as a dash, never as zero. No live order book is held or shown: free feeds do not carry it. */
+const ACT_MAX = 260, nf4 = nf(4);
+const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+const nn = v => typeof v === "number" || typeof v === "string" ? num(v) : null;   // a figure is a number or its text: an array or true is not one
+const wholeNum = v => { const x = nn(v); return x === null || x < 0 ? null : Math.round(x); };
+const shares = v => wholeNum(v) === null ? "—" : nf0.format(wholeNum(v));
+/* turnover is stored in crores: two decimals, four when it is under one crore */
+const worth = v => { const x = nn(v); return x === null || x < 0 ? "—" : "₹ " + (x >= 1 ? nf2 : nf4).format(x) + " Cr"; };
+const dayKey = d => d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+function actRows(a) {
+  const c = a && a.sessions, d = c && typeof c === "object" ? c.d : null;
+  if (!Array.isArray(d) || !d.length) return null;
+  const col = k => Array.isArray(c[k]) && c[k].length === d.length ? c[k] : [];   // a column that is missing or the wrong length is simply unknown
+  const v = col("v"), t = col("t"), n = col("n"), w = col("w"), q = col("q"), p = col("p"), out = [];
+  for (let i = 0; i < d.length; i++) {
+    const day = d[i], dt = Number.isInteger(day) && day >= 19900101 && day <= 21001231 ? dayInt(day) : null;
+    if (!dt || dayKey(dt) !== day || (out.length && out[out.length - 1].day >= day)) continue;
+    const tv = nn(t[i]), nt = nn(n[i]), wv = nn(w[i]), pv = nn(p[i]);
+    out.push({ day, date: dt, v: wholeNum(v[i]), t: tv !== null && tv >= 0 ? tv : null, n: nt !== null && nt >= 1 ? Math.round(nt) : null,
+      w: wv !== null && wv > 0 ? wv : null, q: wholeNum(q[i]), p: pv !== null && pv >= 0 && pv <= 100 ? pv : null });
+  }
+  return out.length ? out.slice(-ACT_MAX) : null;
+}
+/* the readout line under the bars: the date, then every figure the exchange gave for that session */
+function actLine(r) {
+  const box = el("span", "vr");
+  box.appendChild(el("b", null, dayText(r.date)));
+  for (const [k, v] of [["Volume", r.v === null ? "—" : shares(r.v) + " shares"], ["Turnover", worth(r.t)], ["Trades", r.n === null ? "—" : nf0.format(r.n)], ["Delivery", pctOf(r.p)]]) {
+    const i = el("span"); i.append(el("em", null, k), document.createTextNode(" " + v)); box.appendChild(i);
+  }
+  return box;
+}
+/* Volume bars. With `o.days` (the dates of the price line above) a bar sits on the same column as its day's price point when the
+   line is daily there; otherwise (weekly points, or no dates) the bars take the full width and carry their own dates. */
+function volumeEl(rows, o) {
+  o = o || {};
+  const have = (rows || []).filter(r => r.v !== null);
+  if (have.length < 2) return null;
+  let bars, aligned = false, nDays = 0;
+  if (o.days && o.days.length >= 2) {
+    const by = new Map(rows.map(r => [r.day, r])), hit = [];
+    o.days.forEach((d, i) => { const r = by.get(dayKey(d)); if (r && r.v !== null) hit.push([i, r]); });
+    nDays = o.days.length;
+    if (hit.length >= 2 && hit.length >= nDays * .6) { aligned = true; bars = hit; }
+  }
+  if (!bars) {
+    let pool = rows;
+    if (o.days && o.days.length >= 2) { const a = dayKey(o.days[0]), z = dayKey(o.days[o.days.length - 1]); pool = rows.filter(r => r.day >= a && r.day <= z); }
+    if (o.last) pool = pool.slice(-o.last);
+    if (pool.filter(r => r.v !== null).length < 2) return null;
+    bars = pool.map((r, j) => [j, r]).filter(b => b[1].v !== null); nDays = pool.length;
+  }
+  const { small, W, L, Rr } = plotBox(), H = small ? 84 : 96, T = 8, B = aligned ? 4 : 20, span = W - L - Rr;
+  const X = aligned ? i => L + i / (nDays - 1) * span : j => L + (j + .5) / nDays * span, slot = aligned ? span / (nDays - 1) : span / nDays;
+  const bw = Math.max(1, Math.min(14, slot * .72)), max = Math.max(...bars.map(b => b[1].v)) || 1, Y = v => T + (1 - v / max) * (H - T - B);
+  const first = bars[0][1], last = bars[bars.length - 1][1];
+  const wrap = el("div", "chwrap vol"), cap = el("div", "vcap");
+  cap.append(el("span", null, "Volume, shares traded each session"), el("span", null, "End of day · NSE daily file"));
+  const svg = sv("svg", { viewBox: "0 0 " + W + " " + H, class: "volbars", role: "img", tabindex: "0",
+    "aria-label": "Daily volume, " + dayText(first.date) + " to " + dayText(last.date) + ", up to " + shares(max) + " shares in a session. Use the arrow keys to move along the bars." });
+  for (const [val, y] of [[max, Y(max)], [0, H - B]]) {
+    svg.appendChild(sv("line", { x1: L, x2: W - Rr, y1: y.toFixed(1), y2: y.toFixed(1), class: val ? "grid" : "base" }));
+    const tx = sv("text", { x: L - 8, y: (y + (val ? 8 : 4)).toFixed(1), "text-anchor": "end" }); tx.textContent = val ? compact.format(val) : "0"; svg.appendChild(tx);
+  }
+  const rects = bars.map(([i, r]) => {
+    const y = Y(r.v), rc = sv("rect", { x: (X(i) - bw / 2).toFixed(1), width: bw.toFixed(1), y: y.toFixed(1), height: Math.max(r.v > 0 ? 1 : 0, H - B - y).toFixed(1), class: "bar" });
+    svg.appendChild(rc); return rc;
+  });
+  if (!aligned) for (const [i, text, anchor] of [[0, dayText(first.date), "start"], [bars.length - 1, dayText(last.date), "end"]]) {
+    const t = sv("text", { x: anchor === "start" ? L : W - Rr, y: H - 5, "text-anchor": anchor }); t.textContent = text; svg.appendChild(t);
+  }
+  const read = el("div", "vread"); wrap.append(cap, svg, read);
+  let cur = -1;
+  const at = k => {
+    k = Math.max(0, Math.min(bars.length - 1, k));
+    if (cur >= 0) rects[cur].classList.remove("on");
+    cur = k; rects[k].classList.add("on"); clear(read); read.appendChild(actLine(bars[k][1])); svg.dataset.i = k;
+  };
+  const rest = () => { if (cur >= 0) rects[cur].classList.remove("on"); cur = -1; delete svg.dataset.i; clear(read); read.appendChild(actLine(last)); };
+  rest();
+  svg.addEventListener("pointermove", e => {
+    const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W;
+    let best = 0, gap = Infinity;
+    bars.forEach(([i], k) => { const d = Math.abs(X(i) - x); if (d < gap) { gap = d; best = k; } });
+    at(best);
+  });
+  svg.addEventListener("pointerleave", rest);
+  svg.addEventListener("blur", () => { read.setAttribute("aria-live", "off"); rest(); });
+  svg.addEventListener("focus", () => read.setAttribute("aria-live", "polite"));
+  svg.addEventListener("keydown", e => {
+    const from = svg.dataset.i === undefined ? bars.length - 1 : +svg.dataset.i;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); at(from + (e.key === "ArrowLeft" ? -1 : 1)); }
+    else if (e.key === "Home") { e.preventDefault(); at(0); } else if (e.key === "End") { e.preventDefault(); at(bars.length - 1); }
+    else if (e.key === "Escape") rest();
+  });
+  return wrap;
+}
+/* the side panel: today's session as the quote reports it, then the last end-of-day figures, each labelled for what it is */
+function activityPanel(s, d) {
+  const rows = d ? actRows(d.act) : null, [p, b] = panel("Trading activity", "Information only");
+  const sess = el("div", "act-s"), v = wholeNum(s.volume), tag = stamp(s) || (v === null ? "" : "Latest quote");
+  sess.append(el("div", "k", "Session volume" + (tag ? " · " + tag : "")), el("div", "v", v === null ? "—" : shares(v) + " shares"));
+  if (s.quote_asof && v !== null) sess.appendChild(el("div", "mut", "As of " + when(s.quote_asof)));
+  b.appendChild(sess);
+  const last = rows ? rows[rows.length - 1] : null;
+  const eod = el("div", "act-e");
+  if (last) {
+    eod.appendChild(el("div", "k", "End of day · " + dayText(last.date) + " · NSE daily file"));
+    const dl = el("dl", "fund");
+    for (const [k, x] of [["Volume", last.v === null ? "—" : shares(last.v) + " shares"], ["Turnover", worth(last.t)], ["Trades", last.n === null ? "—" : nf0.format(last.n)], ["Average price (VWAP)", last.w === null ? "—" : "₹ " + price(last.w)],
+      ["Delivered", last.q === null ? "—" : shares(last.q) + " shares"], ["Delivery", pctOf(last.p)]]) {
+      const div = el("div"); div.append(el("dt", null, k), el("dd", "act-n", x)); dl.appendChild(div);
+    }
+    eod.appendChild(dl);
+    const recent = rows.slice(-20).filter(r => r.v !== null);
+    if (recent.length >= 5) eod.appendChild(el("p", "mut hist-note", "Average volume over the last " + recent.length + " sessions: " + shares(recent.reduce((a, r) => a + r.v, 0) / recent.length) + " shares."));
+  } else {
+    eod.appendChild(el("p", "mut", s.exchange === "BSE" ? "End-of-day turnover, trades and delivery come from the NSE daily file, so they are not shown for BSE-only listings."
+      : "End-of-day turnover, trades and delivery appear here once the NSE daily file has been loaded for this stock."));
+  }
+  b.appendChild(eod);
+  b.appendChild(el("p", "mut hist-note", "Session volume is labelled with how fresh its quote is. Bid and offer depth is not shown: free exchange data does not carry the order book."));
   return p;
 }
 
@@ -1335,9 +1483,10 @@ function renderStock(w) {
   main.appendChild(p);
 
   [p, b] = panel("Range"); b.append(rangeEl("Today", s.day_low, s.day_high, s.ltp), rangeEl("52 weeks", s.w52_low, s.w52_high, s.ltp)); side.appendChild(p);
+  side.appendChild(activityPanel(s, d));
   [p, b] = panel("Fundamentals", s.fundamentals_asof ? "As of " + dayOf(s.fundamentals_asof) : "Not fetched yet");
   const dl = el("dl", "fund");
-  for (const [k, v, txt] of [["Market cap", crore(s.market_cap_cr)], ["P/E", plain(s.pe)], ["ROE", pctOf(s.roe_pct)], ["ROCE", pctOf(s.roce_pct)], ["Volume", num(s.volume) === null ? "—" : nf0.format(num(s.volume))], ["Sector", s.sector || "—", 1]]) {
+  for (const [k, v, txt] of [["Market cap", crore(s.market_cap_cr)], ["P/E", plain(s.pe)], ["ROE", pctOf(s.roe_pct)], ["ROCE", pctOf(s.roce_pct)], ["Sector", s.sector || "—", 1]]) {
     const div = el("div"); div.append(el("dt", null, k), el("dd", txt ? "t" : "", v)); dl.appendChild(div);
   }
   b.appendChild(dl); side.appendChild(p);

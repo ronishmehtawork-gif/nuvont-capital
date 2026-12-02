@@ -15,7 +15,9 @@ What it does, in order, for the union of every stock any member (or the desk) wa
   7. daily: delete news and summaries older than 180 days, and announcements older than a year.
 
 Price and results history (sql/watchlist_history.sql) is switched on only when the database has its tables: without them
-the run behaves exactly as before and says so once.
+the run behaves exactly as before and says so once. Trading activity (sql/watchlist_volume.sql: volume, traded value in
+crore, trades, average price and delivery for the last year of sessions, from NSE's daily files) works the same way: a
+stock's row is topped up by the regular run, and the history run loads every stock once.
 
 It does nothing, and exits cleanly, when SUPABASE_URL or SUPABASE_SECRET_KEY is not set. A source that fails is
 reported and skipped; the others carry on. The log holds counts and host names only: no tickers, no people, no keys.
@@ -33,6 +35,7 @@ from datetime import date, datetime, time as dtime, timedelta, timezone
 from pathlib import Path
 
 from . import cadence
+from . import watchlist_activity as wa
 from . import watchlist_ai as ai
 from . import watchlist_filings as wf
 from . import watchlist_history as wh
@@ -55,6 +58,8 @@ STOCK_COLUMNS = ("ticker,name,exchange,segment,screener_url,bse_code,sector,quot
 HISTORY_COLUMNS = ",screener_company_id,history_checked_at"
 ACTIVE_DAYS = 2               # a regular run revisits only stocks with a filing or headline published this recently
 FIRST_NEWS_DAYS = 90          # the first news search for a stock reaches back over the whole review period
+ACTIVITY_STALE_DAYS = 28      # the history run tops up a stock nobody watches only when its activity is this old
+ACTIVITY_BATCH = 40           # rows per write: each carries a year of sessions
 
 
 @dataclass(frozen=True)
@@ -68,11 +73,14 @@ class Plan:
     google_min_age_h: int
     ai_max: int            # AI summaries
     history_s: int = 0     # seconds the all-time backfill may run; 0 means this is not a history run
+    activity_files: int = 0  # NSE daily files one run may read for trading activity
+    activity_s: int = 0      # and the seconds it may spend on them
 
 
-REGULAR = Plan(daily=False, nse_days=2, screener_s=150, screener_min_age_h=4, google_max=25, google_min_age_h=3, ai_max=40)
-DAILY = Plan(daily=True, nse_days=4, screener_s=900, screener_min_age_h=0, google_max=150, google_min_age_h=0, ai_max=120)
-HISTORY = Plan(daily=False, nse_days=2, screener_s=0, screener_min_age_h=4, google_max=0, google_min_age_h=0, ai_max=0, history_s=19_500)
+REGULAR = Plan(daily=False, nse_days=2, screener_s=150, screener_min_age_h=4, google_max=25, google_min_age_h=3, ai_max=40, activity_files=4, activity_s=120)
+DAILY = Plan(daily=True, nse_days=4, screener_s=900, screener_min_age_h=0, google_max=150, google_min_age_h=0, ai_max=120, activity_files=80, activity_s=900)
+HISTORY = Plan(daily=False, nse_days=2, screener_s=0, screener_min_age_h=4, google_max=0, google_min_age_h=0, ai_max=0, history_s=19_500,
+               activity_files=300, activity_s=3_000)
 
 
 class Abort(Exception):
@@ -165,6 +173,8 @@ class Sync:
         model = (env.get("GEMINI_MODEL") or "").strip() or ai.MODEL
         self.model = model if ai.MODEL_RE.match(model) else ai.MODEL
         self.history_on = False
+        self.activity_on = False
+        self._bhav_days: dict[date, dict] = {}   # the end-of-day file the price step has already read, for the activity step
         self.columns = STOCK_COLUMNS
         try:
             self.filings_days = min(400, max(30, int((env.get("WATCHLIST_FILINGS_DAYS") or "").strip() or FILINGS_BACKFILL_DAYS)))
@@ -256,6 +266,21 @@ class Sync:
         self.history_on = True
         self.columns = STOCK_COLUMNS + HISTORY_COLUMNS
 
+    def probe_activity(self) -> None:
+        """Trading activity is switched on only when its table exists, so a run before sql/watchlist_volume.sql has been
+        applied carries on exactly as it always did. The daily and history runs say so; the frequent ones stay quiet."""
+        try:
+            self.store.has_rows("stock_activity", "ticker,through_on")
+        except StoreError as e:
+            self._escalate(e)
+            if e.status is not None and e.status < 500 and e.status != 429:
+                self.note("activity_off")
+                if self.plan.daily or self.plan.history_s:
+                    self.warn("trading activity is off: the database does not have its table yet (run sql/watchlist_volume.sql in Supabase)")
+                return
+            raise
+        self.activity_on = True
+
     def watched(self) -> list[dict]:
         items = self.store.select("watchlist_items", {"select": "ticker"})
         tickers = {i["ticker"] for i in items if isinstance(i.get("ticker"), str)}
@@ -292,6 +317,7 @@ class Sync:
             got = wq.fetch_bhav(self.net, self.now)
             if got:
                 day, table = got
+                self._bhav_days = {day: table}
                 for s in eod:
                     row = table.get(s["ticker"])
                     q = wq.quote_from_bhav(row, day, s.get("sparkline_json"), s.get("quote_asof")) if row else None
@@ -302,6 +328,99 @@ class Sync:
             else:
                 self.note("bhavcopy_missing")
         self.put("stocks", rows, "ticker")
+
+    # -- trading activity: volume, traded value, trades, average price and delivery, a year of sessions per stock --------
+    def activity(self, stocks: list[dict]) -> None:
+        """Top up the watched stocks' activity with the sessions published since their last one. A stock with no row yet
+        needs a whole year, not a few days, so it waits for the history run."""
+        if not self.activity_on or not self.plan.activity_files:
+            return
+        newest = wq.newest_published(self.now)
+        tickers = [s["ticker"] for s in stocks if s.get("exchange") == "NSE"]
+        if not tickers:
+            return
+        rows = self.store.select_in("stock_activity", "ticker", tickers, {"select": "ticker,through_on"})
+        start = {r["ticker"]: d + timedelta(days=1) for r in rows if (d := wa.iso_day(r.get("through_on"))) and d < newest}
+        if start:
+            budget = Budget(self.plan.activity_s, self.clock)
+            self._activity_load(sorted(start), start, set(start), newest, self.plan.activity_files, budget.has)
+
+    def activity_backfill(self, budget: Budget) -> None:
+        """Every NSE stock's last year of activity, once, from NSE's daily files (about 260 requests for all of them). Also
+        tops up a stock nobody watches when its row has fallen ACTIVITY_STALE_DAYS behind, and finishes a load a shorter
+        run left half done. Stocks are marked by the session they were read up to, so a cut-short run just carries on."""
+        if not self.activity_on:
+            return
+        newest = wq.newest_published(self.now)
+        try:
+            universe = self.store.select("stocks", {"select": "ticker,exchange,listed_on"})
+        except StoreError as e:
+            if e.status != 400:
+                raise
+            universe = self.store.select("stocks", {"select": "ticker,exchange"})   # no listing dates: the whole window for everyone
+        have = {r["ticker"]: wa.iso_day(r.get("through_on")) for r in self.store.select("stock_activity", {"select": "ticker,through_on"})}
+        window = newest - timedelta(days=wa.WINDOW_DAYS)
+        stale = newest - timedelta(days=ACTIVITY_STALE_DAYS)
+        start: dict[str, date] = {}
+        existing: set[str] = set()
+        for s in universe:
+            t = s.get("ticker")
+            if not isinstance(t, str) or s.get("exchange") != "NSE":
+                continue
+            done = have.get(t)
+            if done is None:
+                listed = wa.iso_day(s.get("listed_on"))
+                start[t] = max(window, listed) if listed else window
+            elif done < stale:
+                start[t] = done + timedelta(days=1)
+                existing.add(t)
+        start = {t: d for t, d in start.items() if d <= newest}
+        self.note("activity_todo", len(start))
+        if not start:
+            return
+        mine = Budget(self.plan.activity_s, self.clock)
+        self._activity_load(sorted(start), start, existing, newest, self.plan.activity_files, lambda sec: budget.has(sec) and mine.has(sec))
+
+    def _activity_load(self, tickers: list[str], start: dict[str, date], existing: set[str], newest: date, max_files: int, has) -> None:
+        """Read NSE's daily files from the earliest starting day up to `newest` (at most `max_files`, oldest first) and fold
+        each stock's sessions into its row. A weekday with no file is skipped only when a later file exists (a holiday); a
+        refusal or a fault stops the run at that day, so no day is ever skipped by mistake. A stock is marked read up to the
+        last file that was read, whether or not it traded that day."""
+        if not start:
+            return
+        wanted: dict[str, list[tuple[date, dict]]] = {t: [] for t in tickers}
+        last_ok: date | None = None
+        for day in wa.weekdays(min(start.values()), newest)[:max_files]:
+            if not has(wf.NSE_GAP + 30) or wa.BHAV_HOST in self.net.refused:
+                break
+            table = self._bhav_days.get(day)
+            outcome = "ok"
+            if table is None:
+                table, outcome = wa.fetch_day(self.net, day)
+            if outcome == "failed":
+                self.note("activity_days_failed")
+                break
+            if outcome == "missing":
+                self.note("activity_days_missing")
+                continue
+            self.note("activity_days")
+            last_ok = day
+            for t in tickers:
+                if start[t] <= day:
+                    rec = wa.record(table.get(t))
+                    if rec:
+                        wanted[t].append((day, rec))
+        if last_ok is None:
+            return
+        ready = [t for t in tickers if start[t] <= last_ok]
+        old: dict[str, dict | None] = {}
+        keep = sorted(t for t in ready if t in existing)
+        if keep:
+            for r in self.store.select_in("stock_activity", "ticker", keep, {"select": "ticker,sessions"}):
+                old[r["ticker"]] = wa.parse_sessions(r.get("sessions"))
+        rows = [wa.row_for(t, wa.merge(old.get(t), wanted[t]), last_ok, self.iso) for t in ready]
+        for i in range(0, len(rows), ACTIVITY_BATCH):
+            self.note("activity_rows", self.put("stock_activity", rows[i:i + ACTIVITY_BATCH], "ticker"))
 
     def nse(self, stocks: list[dict]) -> None:
         if not self.nse_on:
@@ -585,6 +704,7 @@ class Sync:
     def run(self) -> None:
         self.step("seed", self.seed)
         self.step("history_check", self.probe_history)
+        self.step("activity_check", self.probe_activity)
         if self.plan.history_s:
             self.run_history()
             return
@@ -595,7 +715,7 @@ class Sync:
             self._escalate(e)
             self.warn(f"reading the watchlists failed ({e})")
         if stocks:
-            for name, fn in (("quotes", self.quotes), ("nse", self.nse), ("screener", self.screener), ("news", self.news), ("briefs", self.briefs)):
+            for name, fn in (("quotes", self.quotes), ("activity", self.activity), ("nse", self.nse), ("screener", self.screener), ("news", self.news), ("briefs", self.briefs)):
                 self.step(name, fn, stocks)
         if self.plan.daily:
             self.step("prune", self.prune)
@@ -607,6 +727,7 @@ class Sync:
         budget = Budget(self.plan.history_s, self.clock)
         if self.nse_on:
             self.step("filings_backfill", self.filings_backfill, budget)
+        self.step("activity_backfill", self.activity_backfill, budget)
         self.step("history_backfill", self.history_backfill, budget)
 
 

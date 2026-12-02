@@ -175,14 +175,20 @@ def to_row(ticker: str, q: dict) -> dict:
     return row
 
 
+def newest_published(now: datetime) -> date:
+    """The newest session whose end-of-day file can be out by `now`: today's after the evening publish (18:30 IST), else the
+    last weekday before today. A market holiday is not known here: its file simply never appears."""
+    t = now.astimezone(IST)
+    sessions = last_sessions(now, 2)
+    return sessions[0] if (t.time() >= dtime(18, 30) or sessions[0] != t.date()) else (sessions[1] if len(sessions) > 1 else sessions[0])
+
+
 def bhav_needed(stocks: list[dict], now: datetime) -> bool:
     """Worth downloading the end-of-day file? Only when some stock that relies on it has not got the latest session:
     that is every SME stock, every stock Yahoo could not price, and (after the evening publish) the main-board lot."""
     if not stocks:
         return False
-    t = now.astimezone(IST)
-    sessions = last_sessions(now, 2)
-    newest_possible = sessions[0] if (t.time() >= dtime(18, 30) or sessions[0] != t.date()) else (sessions[1] if len(sessions) > 1 else sessions[0])
+    newest_possible = newest_published(now)
     for s in stocks:
         asof = (s.get("quote_asof") or "")[:19]
         if not asof:

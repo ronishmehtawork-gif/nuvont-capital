@@ -734,6 +734,217 @@ def test_history_and_results_text_from_the_database_is_shown_as_text_and_never_r
     assert page.problems == []
 
 
+# ----- trading activity: volume bars, readout and the end-of-day panel ------------------------------------------------------------------
+
+def indian(n) -> str:
+    """Whole numbers the way the page writes them: 24,68,135."""
+    s = str(int(round(n)))
+    head, tail = s[:-3], s[-3:]
+    parts = []
+    while len(head) > 2:
+        parts.insert(0, head[-2:])
+        head = head[:-2]
+    if head:
+        parts.insert(0, head)
+    return ",".join(parts + [tail]) if parts else tail
+
+
+def vol_bars(page) -> int:
+    return page.locator("#work svg.volbars rect.bar").count()
+
+
+def readout(page) -> str:
+    return " ".join(page.inner_text("#work .vread").split())
+
+
+def panel_text(page, title) -> str:
+    return " ".join(page.locator(".panel", has=page.locator("h2", has_text=title)).first.inner_text().split())
+
+
+def test_volume_bars_sit_under_the_price_line_one_per_session_on_the_same_columns(open_page):
+    page, be = open_page()
+    open_company(page, "DEMOFORGE")
+    assert page.locator("#work svg.volbars").count() == 1
+    cap = page.inner_text("#work .vcap")
+    assert "Volume, shares traded each session" in cap and "End of day · NSE daily file" in cap, "the bars say what they are and how fresh"
+    # a year is the default range: today's price has no exchange file yet, and 260 held sessions start a day after the year's first price
+    assert chart_points(page) - vol_bars(page) == 2
+    days, have = be.history["DEMOFORGE"]["closes"]["d"], set(be.activity["DEMOFORGE"]["sessions"]["d"])
+    assert vol_bars(page) == len([d for d in days if d >= 20251201 and d in have])
+    box = lambda sel: page.eval_on_selector(sel, "e => e.getAttribute('viewBox')").split()  # noqa: E731
+    assert box("#work svg.volbars")[2] == box("#work svg.chart")[2], "one width, so a bar sits under its own day"
+    xs = [float(p.split(",")[0]) for p in page.locator("#work svg.chart polyline.line").first.get_attribute("points").split()]
+    centres = page.eval_on_selector_all("#work svg.volbars rect.bar", "els => els.map(e => +e.getAttribute('x') + +e.getAttribute('width') / 2)")
+    assert all(min(abs(c - x) for x in xs) < 0.3 for c in centres), "every bar is on a price point"
+    heights = page.eval_on_selector_all("#work svg.volbars rect.bar", "els => els.map(e => +e.getAttribute('height'))")
+    assert max(heights) > 5 * min(h for h in heights if h > 0), "heights follow the volumes"
+    page.click('[aria-label="Chart range"] .chip[data-r="1M"]')
+    assert vol_bars(page) == chart_points(page) - 1, "the bars follow the range"
+    assert page.problems == []
+
+
+def test_over_longer_ranges_where_the_line_is_weekly_the_bars_take_the_width_and_carry_their_own_dates(open_page):
+    page, be = open_page()
+    open_company(page, "DEMOFORGE")
+    page.click('[aria-label="Chart range"] .chip[data-r="All"]')
+    n = be.activity["DEMOFORGE"]["points"]
+    assert vol_bars(page) == n == 260, "all the daily volumes held, not one per weekly price point"
+    ticks = " ".join(page.locator("#work svg.volbars text").all_text_contents())
+    assert "2 Dec 2025" in ticks and "30 Nov 2026" in ticks, "its own first and last day"
+    assert page.problems == []
+
+
+def test_hovering_or_using_the_arrow_keys_reads_out_each_sessions_figures_with_dashes_for_what_the_exchange_left_out(open_page):
+    page, be = open_page()
+    open_company(page, "DEMOFORGE")
+    s = be.activity["DEMOFORGE"]["sessions"]
+    at_rest = readout(page)
+    assert "30 Nov 2026" in at_rest and f"Volume {indian(2468135)} shares" in at_rest and "Turnover ₹ 312.46 Cr" in at_rest
+    assert "Trades 41,287" in at_rest and "Delivery 42.5%" in at_rest, "the newest session is read out until something else is chosen"
+    assert page.locator("#work rect.bar.on").count() == 0
+    # the mouse: the sixth session from the end is one where the file had no trade count or delivery
+    n = vol_bars(page)
+    b = page.locator("#work svg.volbars rect.bar").nth(n - 6).bounding_box()
+    sb = page.locator("#work svg.volbars").bounding_box()
+    page.mouse.move(b["x"] + b["width"] / 2, sb["y"] + sb["height"] / 2)
+    got = readout(page)
+    assert "23 Nov 2026" in got and f"Volume {indian(s['v'][-6])} shares" in got and f"Turnover ₹ {s['t'][-6]:,.2f} Cr" in got
+    assert "Trades — Delivery —" in got, "missing is a dash, never a zero"
+    assert page.locator("#work rect.bar.on").count() == 1
+    page.mouse.move(5, 5)
+    assert readout(page) == at_rest and page.locator("#work rect.bar.on").count() == 0
+    # the keyboard: eight steps back is a session with no turnover
+    page.focus("#work svg.volbars")
+    for _ in range(8):
+        page.keyboard.press("ArrowLeft")
+    got = readout(page)
+    assert "18 Nov 2026" in got and "Turnover —" in got and f"Trades {indian(s['n'][-9])}" in got
+    page.keyboard.press("Home")
+    assert dayfmt(s["d"][-260]) in readout(page)
+    page.keyboard.press("End")
+    assert "30 Nov 2026" in readout(page)
+    page.keyboard.press("Escape")
+    assert page.locator("#work rect.bar.on").count() == 0
+    assert page.problems == []
+
+
+def dayfmt(n: int) -> str:
+    d = datetime(n // 10000, n // 100 % 100, n % 100)
+    return f"{d.day} {d.strftime('%b')} {d.year}"
+
+
+def test_the_trading_activity_panel_labels_delayed_and_end_of_day_figures_and_shows_no_order_book(open_page):
+    page, be = open_page()
+    open_company(page, "DEMOFORGE")
+    t = panel_text(page, "Trading activity")
+    assert t.startswith("Trading activity Information only")
+    assert "Session volume · ~15 min delayed" in t and f"{indian(1834220)} shares" in t, "the quote's own volume says it is delayed"
+    assert "End of day · 30 Nov 2026 · NSE daily file" in t, "the exchange-file figures say they are end of day, and when"
+    for k, v in (("Volume", f"{indian(2468135)} shares"), ("Turnover", "₹ 312.46 Cr"), ("Trades", "41,287"), ("Average price (VWAP)", "₹ 1,265.89"),
+                 ("Delivered", f"{indian(1049237)} shares"), ("Delivery", "42.5%")):
+        assert f"{k} {v}" in t, (k, v)
+    s = be.activity["DEMOFORGE"]["sessions"]["v"][-20:]
+    assert f"Average volume over the last 20 sessions: {indian(sum(s) / 20)} shares." in t
+    assert "Bid and offer depth is not shown" in t
+    for word in ("buy", "sell", "target", "recommend"):
+        assert word not in t.lower().replace("shares", ""), word
+    assert "Volume" not in panel_text(page, "Fundamentals"), "the old unlabelled volume cell is gone"
+    assert "lakh" not in page.inner_text("#work").lower()
+    # a stock whose quote is the end-of-day file says so
+    open_company(page, "DEMOPACK")
+    assert "Session volume · End of day" in panel_text(page, "Trading activity")
+    assert page.problems == []
+
+
+def test_a_company_without_loaded_activity_says_when_it_will_appear_and_a_bse_only_company_says_why_not(open_page):
+    page, _ = open_page()
+    open_company(page, "DEMOBANK")
+    t = panel_text(page, "Trading activity")
+    assert "appear here once the NSE daily file has been loaded" in t and "Session volume · ~15 min delayed" in t
+    assert vol_bars(page) == 0 and "Turnover" not in t
+    open_company(page, "DEMOFAB")
+    t = panel_text(page, "Trading activity")
+    assert "not shown for BSE-only listings" in t and "Session volume —" in t
+    assert page.problems == []
+
+
+def test_a_project_without_the_activity_table_still_opens_every_company_with_the_quotes_own_volume(open_page):
+    page, be = open_page(setup=lambda be: be.fail.__setitem__("stock_activity", 404))
+    open_company(page, "DEMOFORGE")
+    t = panel_text(page, "Trading activity")
+    assert "Session volume · ~15 min delayed" in t and "appear here once the NSE daily file has been loaded" in t
+    assert vol_bars(page) == 0 and page.locator('[aria-label="Chart range"]').count() == 1, "the price history is unaffected"
+    assert "Results" in page.inner_text("#work") and toast(page) == ""
+    assert page.problems == []
+
+
+def test_without_stored_price_history_the_thirty_session_chart_gets_the_last_thirty_volume_bars(open_page):
+    page, _ = open_page()
+    open_company(page, "DEMOCHEM")
+    assert page.locator(".panel h2", has_text="Price, last 30 sessions").count() == 1
+    assert vol_bars(page) == 30, "45 sessions are held; the last thirty are drawn"
+    assert "30 Nov 2026" in readout(page) and f"{indian(2468135)} shares" in readout(page)
+    page2, _ = open_page(setup=lambda be: be.fail.__setitem__("stock_history", 404))
+    open_company(page2, "DEMOFORGE")
+    assert vol_bars(page2) == 30 and page2.locator(".panel h2", has_text="Price, last 30 sessions").count() == 1
+    assert page.problems == [] and page2.problems == []
+
+
+def test_odd_values_in_the_activity_row_become_dashes_or_drop_the_session_and_are_never_run(open_page):
+    hostile = '<img src=x onerror="window.__pwned=1">'
+
+    def poison(be):
+        s = be.activity["DEMOFORGE"]["sessions"]
+        s["t"][-2] = -5                  # a negative turnover is not a turnover
+        s["v"][-3] = hostile             # volume that is text and not a figure: that session has no bar
+        s["p"][-4] = 150                 # a delivery above 100 % is not a percentage
+        s["n"][-5] = "-"                 # the file's own dash
+        s["w"][-5] = 0                   # a zero price is not a price
+        s["d"][-7] = "2026-11-20"        # a day that is not a day number: the session is dropped
+        s["q"] = s["q"][:-1]             # a column of the wrong length is unknown for every session
+        s["t"][-8] = [1]                 # an array is not a figure either
+    page, be = open_page(setup=poison)
+    open_company(page, "DEMOFORGE")
+    assert vol_bars(page) == chart_points(page) - 2 - 2, "the hostile-volume session and the badly dated one have no bar"
+    assert page.locator("#work img").count() == 0 and page.evaluate("window.__pwned") is None
+    t = panel_text(page, "Trading activity")
+    assert "Delivered —" in t and "Turnover ₹ 312.46 Cr" in t, "an unusable column is a dash; the rest still shows"
+    page.focus("#work svg.volbars")
+    page.keyboard.press("ArrowLeft")
+    assert "27 Nov 2026" in readout(page) and "Turnover —" in readout(page), "negative turnover: a dash, not minus five"
+    page.keyboard.press("ArrowLeft")
+    assert "Delivery —" in readout(page), "a delivery over 100 % is a dash"
+    page.keyboard.press("ArrowLeft")
+    assert "Trades —" in readout(page), "the file's dash is a dash"
+    assert page.problems == []
+
+
+def test_the_company_view_reads_the_activity_row_once_by_ticker_with_named_columns_and_never_writes_it(open_page):
+    page, be = open_page()
+    open_company(page, "DEMOFORGE")
+    got = [r for r in be.log if r["path"].endswith("/stock_activity")]
+    assert len(got) == 1 and got[0]["method"] == "GET" and got[0]["query"]["ticker"] == "eq.DEMOFORGE"
+    assert got[0]["query"]["select"] == "sessions,points,first_on,last_on,through_on,checked_at" and "*" not in got[0]["query"]["select"]
+    assert got[0]["auth"].startswith("Bearer ") and got[0]["apikey"] == wb.PUBLISHABLE
+    open_company(page, "DEMOPHARMA")
+    assert len([r for r in be.log if r["path"].endswith("/stock_activity")]) == 2
+    assert not [r for r in be.log if r["path"].endswith("/stock_activity") and r["method"] != "GET"]
+    assert be.foreign == []
+
+
+def test_on_a_phone_the_volume_bars_fit_the_screen_and_the_readout_stays_visible(open_page):
+    page, _ = open_page(viewport=(390, 844))
+    page.locator("#rail-list li.row", has_text="DEMOFORGE").locator(".row-main").click()
+    page.wait_for_selector(".note-ta")
+    wait_until(page, "document.querySelector('#work').innerText.includes('Loading') === false")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    sb = page.locator("#work svg.volbars").bounding_box()
+    assert sb["x"] >= 0 and sb["x"] + sb["width"] <= 390 and sb["height"] > 40
+    assert vol_bars(page) > 100 and "30 Nov 2026" in readout(page)
+    assert page.locator("#work .vread").is_visible()
+    assert page.problems == []
+
+
 def test_every_outside_link_opens_safely_and_only_to_the_places_it_should(open_page):
     def evil(be):
         be.stocks["DEMOFORGE"]["screener_url"] = "https://evil.example/company/DEMOFORGE/"
