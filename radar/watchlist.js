@@ -110,13 +110,17 @@ const ICON = {
 const icon = n => { const s = sv("svg", { viewBox: "0 0 16 16", class: "ic", "aria-hidden": "true" }); s.appendChild(sv("path", { d: ICON[n] })); return s; };
 
 /* ---------- state ---------- */
+/* Team call-outs: the recent ones by id, whether the table could be read (null: not asked yet), when it was last read in full, the newest update seen, when this member last
+   opened the list (null: never), the last-visit mark the open list is showing "New" against, and the on-demand archive list. */
+const coBlank = () => ({ rows: new Map(), ok: null, at: 0, max: "", seen: null, since: null, marking: false, markAt: 0, filter: "all", topic: "", showArch: false, archT: "",
+  arch: { key: "", state: "idle", rows: [], busy: false, capped: false }, drafts: new Map(), arm: 0 });
 const S = {
   token: "", refresh: "", exp: 0, uid: "", keep: true, name: "", admin: false,
   items: [], stocks: new Map(), anns: [], news: [], briefs: new Map(), blocks: new Map(), blocksOk: false, blocksAt: 0, blkAll: false, sig: new Map(), sigAt: 0,
   scope: "personal", sort: "chg", collapsed: new Set(), view: "overview", sub: "digest", sel: "", digest: "all", detail: null,
   gl: { key: "", state: "idle", busy: false, at: 0, fin: new Map(), anns: [], capped: false, sort: "new", dir: "desc" },
   imp: true, cap: { anns: false, news: false }, briefMax: "",
-  addGroup: "Core", busy: 0, dirty: false, lastPoll: 0, offline: false, openMove: 0, armed: 0
+  addGroup: "Core", busy: 0, dirty: false, lastPoll: 0, offline: false, openMove: 0, armed: 0, co: coBlank()
 };
 try {
   const p = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
@@ -127,7 +131,7 @@ try {
 const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify({ sort: S.sort, collapsed: [...S.collapsed], imp: S.imp })); } catch (e) { /* storage unavailable */ } };
 
 /* ---------- talking to Supabase ---------- */
-class ApiError extends Error { constructor(status, code) { super("request failed"); this.status = status; this.code = code || ""; } }
+class ApiError extends Error { constructor(status, code, msg) { super("request failed"); this.status = status; this.code = code || ""; this.msg = msg || ""; } }
 async function call(method, path, o = {}) {
   const headers = { apikey: CFG.key, Accept: "application/json" };
   if (S.token && !o.anon) headers.Authorization = "Bearer " + S.token;
@@ -140,9 +144,9 @@ async function call(method, path, o = {}) {
   S.offline = false;
   if (r.status === 401 && !o.anon && !o.retried && S.refresh && await refreshSession()) return call(method, path, Object.assign({}, o, { retried: true }));
   if (!r.ok) {
-    let code = "";
-    try { const j = await r.json(); const c = j.code || j.error_code; code = typeof c === "string" ? c.slice(0, 40) : ""; } catch (e) { /* no body */ }
-    throw new ApiError(r.status, code);
+    let code = "", msg = "";
+    try { const j = await r.json(); const c = j.code || j.error_code; code = typeof c === "string" ? c.slice(0, 40) : ""; msg = typeof j.message === "string" ? j.message.slice(0, 200) : ""; } catch (e) { /* no body */ }
+    throw new ApiError(r.status, code, msg);   // the message is only matched against, to tell one refusal from another; it is never shown
   }
   const t = r.status === 204 ? "" : await r.text();
   return t ? JSON.parse(t) : null;
@@ -170,7 +174,7 @@ function setSession(j) {
 }
 function dropSession() {
   clearTimeout(refreshTimer); clearInterval(pollTimer);
-  S.token = S.refresh = ""; S.uid = ""; S.items = []; S.stocks = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); S.briefMax = ""; S.cap = { anns: false, news: false }; S.blocks = new Map(); S.blocksOk = false; S.detail = null; S.sel = ""; S.view = "overview";
+  S.token = S.refresh = ""; S.uid = ""; S.items = []; S.stocks = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); S.briefMax = ""; S.cap = { anns: false, news: false }; S.blocks = new Map(); S.blocksOk = false; S.detail = null; S.sel = ""; S.view = "overview"; S.co = coBlank();
   try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* storage unavailable */ }
 }
 function endSession(msg) { dropSession(); showLogin(msg || ""); }
@@ -334,6 +338,7 @@ async function poll() {
     if (mergeBriefs(br)) changed = true;
     if (Date.now() - S.blocksAt > BLK_REFRESH && setBlockCue(await fetchBlockCue(f))) changed = true;
     if (Date.now() - S.sigAt > SIG_REFRESH && setSignals(await fetchSignals(f))) changed = true;
+    if (await coPoll()) changed = true;
     hideBanner();
     if (S.view === "overview" && S.sub === "glance") loadGlance();   // a no-op until the results are 15 minutes old
     if (changed) { render(); sayLive("Watchlist updated"); } else renderBar();
@@ -739,6 +744,7 @@ function render() { renderBar(); if (R.list) renderRail(); renderWork(); }
 function renderWork() {
   const ae = document.activeElement;
   if (ae && ae.closest && ae.closest("#work") && (ae.tagName === "TEXTAREA" || ae.tagName === "INPUT")) return;
+  if (!(S.view === "overview" && S.sub === "callouts")) S.co.since = null;   // leaving the list: the next visit starts from the new last-visit time
   const w = clear($("#work"));
   const tabs = el("div", "wtabs"), nav = el("div", "seg-nav"); nav.setAttribute("role", "tablist"); nav.setAttribute("aria-label", "Workspace");
   const bo = el("button", null, "Desk Overview"), bs = el("button", null, "Selected Stock");
@@ -760,6 +766,7 @@ function renderOverview(w) {
   }
   w.appendChild(subNav());
   if (S.sub === "glance") { renderGlance(w, rows); return; }
+  if (S.sub === "callouts") { renderCallouts(w, rows); return; }
   if (S.digest === "blocks" && !S.blocksOk) S.digest = "all";
   const counts = { all: rows.length, today: rows.filter(r => r.fresh.total).length, filings: rows.filter(r => r.fresh.a).length, news: rows.filter(r => r.fresh.n).length, blocks: rows.filter(r => blocksOf(r.item.ticker).length).length };
   const dg = el("div", "digest"), left = el("div", "d-l"), what = S.imp ? "an important filing or headline" : "a filing or headline";
@@ -806,11 +813,14 @@ function cardEl(r) {
 }
 
 /* ---------- Desk Overview sections ---------- */
-const SUBS = [["digest", "Digest"], ["glance", "Results at a Glance"]];
+const SUBS = [["digest", "Digest"], ["glance", "Results at a Glance"], ["callouts", "Team call-outs"]];
 function subNav() {
   const nav = el("div", "subtabs"); nav.setAttribute("role", "tablist"); nav.setAttribute("aria-label", "Desk Overview sections");
   for (const [k, t] of SUBS) {
     const b = el("button", null, t); b.type = "button"; b.dataset.sub = k; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(S.sub === k));
+    /* what is new since this member last opened the list, counted from the database's own last-visit time so every device agrees */
+    const n = k === "callouts" && S.sub !== k && S.co.ok ? CO.fresh(coAll(), S.uid, S.co.seen, Date.now()).length : 0;
+    if (n) { b.appendChild(el("b", "sub-n", nf0.format(n))); b.setAttribute("aria-label", t + ", " + n + " new since your last visit"); }
     b.addEventListener("click", () => { if (S.sub === k) return; S.sub = k; renderWork(); });
     nav.appendChild(b);
   }
@@ -1098,7 +1108,7 @@ function blockRows(rows) {
     const side = r.side === "BUY" || r.side === "SELL" ? r.side : "", qty = wholeNum(r.quantity), day = typeof r.deal_on === "string" ? isoDay(r.deal_on) : null;
     if (!side || !qty || !day || dayKey(day) < 19900101) continue;
     const px = nn(r.price), val = nn(r.value_cr);
-    out.push({ ticker: typeof r.ticker === "string" ? r.ticker : "", day: r.deal_on.slice(0, 10), date: day, side, qty,
+    out.push({ id: Number.isInteger(r.id) ? r.id : 0, ticker: typeof r.ticker === "string" ? r.ticker : "", day: r.deal_on.slice(0, 10), date: day, side, qty,
       client: typeof r.client === "string" ? r.client.replace(/\s+/g, " ").trim().slice(0, 160) : "", px: px !== null && px > 0 ? px : null, val: val !== null && val >= 0 ? val : null });
   }
   return out;
@@ -1408,6 +1418,7 @@ function resPanel(fin) {
 /* The rules live in watchlist_facts.js (the builder places that file ahead of this script). This part only hands it checked figures:
    a value that is not a number, a date that is not a date or a list that is the wrong length is left out, never repaired. */
 const FX = WLFacts;
+const CO = FX.CO;
 const SIG_COLS = "ticker,session_on,volume,avg_volume_20,delivery_pct,avg_delivery_20", SIG_REFRESH = 15 * 60e3;
 /* optional read-only database view with the end-of-day volume and delivery of each stock against its own 20-session average; until it exists the overview simply shows no such fact */
 const fetchSignals = f => call("GET", "/rest/v1/watchlist_signals" + qs({ select: SIG_COLS, ticker: f, limit: 1000 })).catch(() => null);
@@ -1613,10 +1624,309 @@ function renderStock(w) {
   coScroll();
 }
 
-/* Team call-outs have their own panel and chip from the start so the page layout does not change when they are switched on */
+/* ---------- Team call-outs ----------
+   Short factual notes the team shares about a stock or about one of its filings, headlines or block deals. The database holds them (sql/watchlist_callouts.sql) and
+   decides what is allowed: 3 to 280 characters, no phrase that tells anyone what to do with a share, at most 30 open per member. A link under a call-out is copied by
+   the database from the real filing or headline; this page never accepts a web address, a file or an image from a member. The page asks for the last 30 days at
+   sign-in, then once a minute (five when the market is closed) for what changed since, and reads the whole list again every 10 minutes so a deletion shows up too. */
+const CO_COLS = "id,user_id,ticker,topic,note,ref_kind,ref_id,link_label,link_url,archived_at,created_at,updated_at,profiles(display_name)";
+const CO_PATH = "/rest/v1/team_callouts", CO_RECON = 10 * 60e3, CO_OVERLAP = 2 * 60e3, CO_LOAD = 300, CO_ARCH = 200;
+const CO_KINDS = ["announcement", "news", "block_deal"];
+const coAll = () => [...S.co.rows.values()];
+const coCut = () => new Date(Date.now() - CO.VISIBLE_DAYS * DAY).toISOString();
+/* a row from the database, checked and trimmed to what the page draws; anything that does not fit is dropped, not repaired */
+function coRow(r) {
+  if (!r || typeof r !== "object" || !Number.isInteger(r.id) || typeof r.ticker !== "string" || typeof r.user_id !== "string" || typeof r.note !== "string" || !CO.isTopic(r.topic) || !tms(r.created_at)) return null;
+  const p = r.profiles && typeof r.profiles === "object" ? r.profiles : null;
+  return { id: r.id, user_id: r.user_id, ticker: r.ticker, topic: r.topic, note: r.note.slice(0, 280), ref_kind: CO_KINDS.includes(r.ref_kind) ? r.ref_kind : "",
+    link_label: typeof r.link_label === "string" ? r.link_label.slice(0, 160) : "", link_url: typeof r.link_url === "string" ? safeHttps(r.link_url) : "",
+    archived_at: typeof r.archived_at === "string" && tms(r.archived_at) ? r.archived_at : null, created_at: r.created_at, updated_at: tms(r.updated_at) ? r.updated_at : r.created_at,
+    name: p && typeof p.display_name === "string" ? p.display_name.slice(0, 80) : "" };
+}
+const coSig = () => coAll().map(r => r.id + ":" + r.updated_at).sort().join(",");
+async function coLoad() {
+  const c = S.co, before = coSig();
+  try {
+    const [rows, prof] = await Promise.all([
+      call("GET", CO_PATH + qs({ select: CO_COLS, created_at: "gte." + coCut(), order: "created_at.desc", limit: CO_LOAD })),
+      call("GET", "/rest/v1/profiles" + qs({ select: "callouts_seen_at", id: "eq." + S.uid })).catch(() => null)
+    ]);
+    const next = new Map(); let max = "";
+    for (const x of Array.isArray(rows) ? rows : []) { const r = coRow(x); if (r) { next.set(r.id, r); if (tms(r.updated_at) > tms(max)) max = r.updated_at; } }
+    c.rows = next; c.max = max; c.ok = true; c.at = Date.now();
+    if (Array.isArray(prof) && prof[0]) c.seen = prof[0].callouts_seen_at && tms(prof[0].callouts_seen_at) ? tms(prof[0].callouts_seen_at) : null;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 0) throw e;   // offline: the caller's banner says so; what is held stays
+    c.ok = false; c.at = Date.now();                        // the table is not there yet, or could not be read: the page says so in words and tries again later
+  }
+  return coSig() !== before;
+}
+/* one small question a minute: only call-outs changed after the newest one held (two minutes earlier, so a slow commit is not missed) */
+async function coPoll() {
+  const c = S.co;
+  if (c.ok !== true || Date.now() - c.at > CO_RECON) return coLoad();
+  const from = new Date(Math.max(tms(c.max) || tms(coCut()), tms(coCut())) - CO_OVERLAP).toISOString();
+  let rows;
+  try { rows = await call("GET", CO_PATH + qs({ select: CO_COLS, updated_at: "gt." + from, order: "updated_at.asc", limit: 200 })); }
+  catch (e) { if (e instanceof ApiError && e.status === 0) throw e; return false; }
+  let changed = false;
+  for (const x of Array.isArray(rows) ? rows : []) {
+    const r = coRow(x); if (!r) continue;
+    if (tms(r.updated_at) > tms(c.max)) c.max = r.updated_at;
+    const cur = c.rows.get(r.id);
+    if (!cur || cur.updated_at !== r.updated_at) { c.rows.set(r.id, r); coFix(r); changed = true; }
+  }
+  return changed;
+}
+/* the on-demand list: archived call-outs and open ones older than 30 days, for the whole team or for one stock */
+async function coLoadArch(ticker) {
+  const a = S.co.arch, key = ticker || "";
+  if (a.busy && a.key === key) return;
+  a.key = key; a.state = "loading"; a.busy = true; a.rows = []; a.capped = false;
+  renderWork();
+  try {
+    const q = { select: CO_COLS, or: "(archived_at.not.is.null,created_at.lt." + coCut() + ")", order: "created_at.desc", limit: CO_ARCH };
+    if (key) q.ticker = "eq." + key;
+    const rows = await call("GET", CO_PATH + qs(q));
+    if (a.key !== key) return;
+    a.rows = (Array.isArray(rows) ? rows : []).map(coRow).filter(Boolean); a.capped = Array.isArray(rows) && rows.length >= CO_ARCH; a.state = "ok";
+  } catch (e) { if (a.key === key) a.state = "fail"; }
+  finally { if (a.key === key) a.busy = false; }
+  if (a.key === key) renderWork();
+}
+const coArchRows = key => { const a = S.co.arch; return a.key === key && a.state === "ok" ? a.rows : null; };
+/* a changed row replaces its old self everywhere it is held */
+function coFix(r) {
+  const a = S.co.arch, i = a.rows.findIndex(x => x.id === r.id);
+  if (i < 0) return;
+  if (!r.archived_at && Date.now() - tms(r.created_at) <= CO.VISIBLE_DAYS * DAY) a.rows.splice(i, 1);   // restored and recent: it is back in the open list
+  else a.rows[i] = r;
+}
+function coApply(r) { S.co.rows.set(r.id, r); if (tms(r.updated_at) > tms(S.co.max)) S.co.max = r.updated_at; coFix(r); }
+function coDrop(id) { S.co.rows.delete(id); const a = S.co.arch; a.rows = a.rows.filter(x => x.id !== id); }
+const canCallout = t => S.items.some(i => i.ticker === t && (i.list_scope === "desk" || i.user_id === S.uid));
+const canChange = r => r.user_id === S.uid || S.admin;
+
+/* what a refusal means, in words; the database's own message is only matched, never shown */
+function coFriendly(e, what) {
+  if (!(e instanceof ApiError)) return "Something went wrong. Try again.";
+  const m = e.msg || "";
+  if (e.status === 0) return "Can't reach the database. Check your connection and try again.";
+  if (e.code === "23505") return /dup_ref/.test(m) ? "You already have an open call-out on this item. Archive it first, or leave the item out." : "You already have an open call-out with this note on this stock.";
+  if (e.code === "23514") return /at most 30/.test(m) ? "You have 30 open call-outs, the most allowed. Archive one first." : "The note was refused. A call-out is a short fact or question of 3 to 280 characters, without a call on what to do with a share.";
+  if (e.code === "23503") return "That item is no longer available for this stock. Choose another, or leave it out.";
+  if (e.status === 401 || e.status === 403 || e.code === "42501") return what === "post" ? "You can post a call-out only on a stock that is on your own list or on Desk Core." : "Only the author or a desk admin can change a call-out.";
+  if (e.status === 429) return "Too many requests. Wait a moment and try again.";
+  return "Something went wrong (" + (e.code || e.status) + "). Try again.";
+}
+async function coAdd(ticker, topic, note, ref, ui) {
+  const issue = CO.noteIssue(note); if (issue) return;
+  const body = { ticker, topic, note: CO.tidy(note) };
+  if (ref) { body.ref_kind = ref.kind; body.ref_id = ref.id; }
+  busy(true); ui.btn.disabled = true; ui.status.textContent = "Posting"; ui.status.className = "tc-say";
+  let ok = false;
+  try {
+    const rows = await call("POST", CO_PATH + qs({ select: CO_COLS }), { body, prefer: "return=representation" });
+    const r = Array.isArray(rows) ? coRow(rows[0]) : null;
+    if (r) coApply(r); else await coLoad().catch(() => {});
+    S.co.drafts.delete(ticker); ok = true;
+    toast("Call-out posted."); sayLive("Call-out posted");
+  } catch (e) { ui.status.textContent = coFriendly(e, "post"); ui.status.className = "tc-say bad"; ui.btn.disabled = false; }
+  finally { busy(false); }
+  if (ok) renderWork();
+}
+async function coSet(r, archived) {
+  busy(true);
+  try {
+    const rows = await call("PATCH", CO_PATH + qs({ id: "eq." + r.id, select: CO_COLS }), { body: { archived_at: archived ? new Date().toISOString() : null }, prefer: "return=representation" });
+    const n = Array.isArray(rows) && rows[0] ? coRow(rows[0]) : null;
+    if (n) { coApply(n); toast(archived ? "Call-out archived." : "Call-out restored."); }
+    else { toast("That call-out is no longer there, or it is not yours to change.", true); await coLoad().catch(() => {}); }
+  } catch (e) { toast(coFriendly(e, "change"), true); }
+  finally { busy(false); }
+  renderWork();
+}
+async function coDel(r) {
+  S.co.arm = 0; busy(true);
+  try { await call("DELETE", CO_PATH + qs({ id: "eq." + r.id }), { prefer: "return=minimal" }); coDrop(r.id); toast("Call-out deleted."); }
+  catch (e) { toast(coFriendly(e, "change"), true); }
+  finally { busy(false); }
+  renderWork();
+}
+/* opening the list moves this member's last-visit time forward (on their own profile row, so every device agrees); the "New" marks on screen keep the old time until they leave */
+async function coMark() {
+  const c = S.co, newest = coAll().reduce((m, r) => Math.max(m, tms(r.created_at)), 0);
+  if (c.marking || (c.seen !== null && c.seen >= newest) || Date.now() - c.markAt < 30e3) return;
+  c.marking = true; c.markAt = Date.now();
+  try {
+    const got = await call("PATCH", "/rest/v1/profiles" + qs({ id: "eq." + S.uid, select: "callouts_seen_at" }), { body: { callouts_seen_at: new Date(Math.max(Date.now(), newest)).toISOString() }, prefer: "return=representation" });
+    const v = Array.isArray(got) && got[0] && got[0].callouts_seen_at ? tms(got[0].callouts_seen_at) : 0;
+    if (v) c.seen = v;
+  } catch (e) { /* the badge may show again on another device; nothing else depends on it */ }
+  finally { c.marking = false; }
+}
+
+/* one call-out: who, when, topic, the note, the real item it is about, and what its author or a desk admin can do */
+function coItem(r, o) {
+  const c = S.co, mine = r.user_id === S.uid, isNew = !r.archived_at && !mine && tms(r.created_at) > (o.since === undefined ? (c.seen || 0) : o.since);
+  const li = el("li", "tc-item" + (r.archived_at ? " arch" : "")), head = el("div", "tc-head");
+  if (o.stock) {
+    const s = S.stocks.get(r.ticker), nm = s && s.name ? s.name : r.ticker;
+    const b = el("button", "tc-stock", nm); b.type = "button"; b.setAttribute("aria-label", "Open " + nm); b.addEventListener("click", () => openStock(r.ticker));
+    head.append(b, el("span", "tc-tk", r.ticker));
+  }
+  head.appendChild(el("span", "tc-topic", CO.topicLabel(r.topic)));
+  if (isNew) head.appendChild(el("span", "fact-new tc-new", "New"));
+  li.append(head, el("p", "tc-note", r.note));
+  if (r.link_label) {
+    const ref = el("p", "tc-ref"); ref.appendChild(el("span", "mut", "About: "));
+    ref.appendChild(r.link_url ? link(r.link_label, r.link_url) : document.createTextNode(r.link_label)); li.appendChild(ref);
+  }
+  const foot = el("div", "tc-foot");
+  foot.appendChild(el("span", "tc-by", (mine ? "You" : r.name || "A team member") + " · " + when(r.created_at) + (r.archived_at ? " · archived " + dayOf(r.archived_at) : "")));
+  if (canChange(r)) {
+    const act = el("span", "tc-act");
+    const a = el("button", "btn sm", r.archived_at ? "Restore" : "Archive"); a.type = "button"; a.addEventListener("click", () => coSet(r, !r.archived_at));
+    const d = el("button", "btn sm" + (S.co.arm === r.id ? " danger" : ""), S.co.arm === r.id ? "Confirm delete" : "Delete"); d.type = "button";
+    d.setAttribute("aria-label", (S.co.arm === r.id ? "Confirm delete of this call-out" : "Delete this call-out"));
+    d.addEventListener("click", () => {
+      if (S.co.arm === r.id) { coDel(r); return; }
+      S.co.arm = r.id; renderWork();
+      setTimeout(() => { if (S.co.arm === r.id) { S.co.arm = 0; renderWork(); } }, 4000);
+    });
+    act.append(a, d); foot.appendChild(act);
+  }
+  li.appendChild(foot);
+  return li;
+}
+
+/* ---------- Desk Overview > Team call-outs ---------- */
+const CO_REMINDER = "Call-outs are short facts and questions for the team: what was filed, what changed, what needs clearing up. Say what a filing or figure shows. Do not write what anyone should do with a share.";
+function renderCallouts(w, rows) {
+  const c = S.co, now = Date.now();
+  const bar = el("div", "gl-bar"), left = el("div", "gl-l");
+  left.appendChild(el("div", "d-t", "Team call-outs"));
+  if (c.ok === null || c.ok === false) {
+    left.appendChild(el("div", "d-s", c.ok === null ? "Loading call-outs…" : "Call-outs could not be loaded"));
+    bar.appendChild(left); w.appendChild(bar);
+    if (c.ok === false) {
+      const e = el("div", "empty-work"); e.append(el("b", null, "Call-outs are not available right now"), el("span", null, "The team's call-outs could not be read. Nothing else on this page is affected."));
+      const rb = el("button", "btn solid", "Try again"); rb.type = "button"; rb.style.marginTop = "14px"; rb.addEventListener("click", async () => { rb.disabled = true; try { await coLoad(); } catch (er) { /* offline */ } renderWork(); });
+      e.appendChild(rb); w.appendChild(e);
+    }
+    return;
+  }
+  if (c.since === null) c.since = c.seen || 0;
+  const onList = new Set(rows.map(r => r.item.ticker));
+  const open = CO.visible(coAll(), now), news = open.filter(r => r.user_id !== S.uid && tms(r.created_at) > c.since).length;
+  const arch = c.showArch ? coArchRows("") : null;
+  const base = c.showArch ? (arch || []) : open;
+  const pass = r => (c.filter === "all" || (c.filter === "list" && onList.has(r.ticker)) || (c.filter === "mine" && r.user_id === S.uid)) && (!c.topic || r.topic === c.topic);
+  const shown = base.filter(pass);
+  left.appendChild(el("div", "d-s", c.showArch
+    ? "Archived call-outs, and open ones written more than " + CO.VISIBLE_DAYS + " days ago. Anything older than " + CO.KEEP_DAYS + " days is removed each day."
+    : nf0.format(open.length) + (open.length === 1 ? " open call-out" : " open call-outs") + " from the last " + CO.VISIBLE_DAYS + " days" + (news ? " · " + nf0.format(news) + " new since your last visit" : "")));
+  const ctl = el("div", "chips"); ctl.setAttribute("role", "group"); ctl.setAttribute("aria-label", "Filter call-outs");
+  const cnt = { all: base.length, list: base.filter(r => onList.has(r.ticker)).length, mine: base.filter(r => r.user_id === S.uid).length };
+  for (const [k, t] of [["all", "All"], ["list", S.scope === "desk" ? "On Desk Core" : "On my watchlist"], ["mine", "Written by me"]]) {
+    const b = el("button", "chip", t); b.type = "button"; b.setAttribute("aria-pressed", String(c.filter === k)); b.appendChild(el("b", null, nf0.format(cnt[k])));
+    b.addEventListener("click", () => { c.filter = k; renderWork(); }); ctl.appendChild(b);
+  }
+  const ar = el("button", "chip", "Archived and older"); ar.type = "button"; ar.setAttribute("aria-pressed", String(c.showArch));
+  ar.addEventListener("click", () => { c.showArch = !c.showArch; if (c.showArch) coLoadArch(""); else renderWork(); });
+  ctl.appendChild(ar);
+  const sel = el("select"); sel.id = "tc-topic-f"; sel.setAttribute("aria-label", "Filter by topic");
+  sel.appendChild(new Option("All topics", ""));
+  for (const [k, t] of CO.TOPICS) sel.appendChild(new Option(t, k));
+  sel.value = c.topic; sel.addEventListener("change", () => { c.topic = sel.value; renderWork(); });
+  const right = el("div", "gl-ctl"); right.append(ctl, sel);
+  bar.append(left, right); w.appendChild(bar);
+  if (c.showArch && (!arch)) {
+    const e = el("div", "empty-work"); e.append(el("b", null, c.arch.key === "" && c.arch.state === "fail" ? "Could not load the archive" : "Loading…"), el("span", null, c.arch.state === "fail" ? "Try again in a moment." : ""));
+    w.appendChild(e); return;
+  }
+  if (!shown.length) {
+    const e = el("div", "empty-work");
+    e.append(el("b", null, base.length ? "Nothing in this view" : c.showArch ? "No archived or older call-outs" : "No call-outs yet"),
+      el("span", null, base.length ? "Choose All, or clear the topic, to see more." : c.showArch ? "Call-outs you archive, and open ones older than " + CO.VISIBLE_DAYS + " days, appear here." : "Open a company and add a short factual note in its Team call-outs panel."));
+    w.appendChild(e);
+  } else {
+    const p = el("section", "panel"), b = el("div", "pb"), ul = el("ul", "tc-list");
+    for (const r of shown) ul.appendChild(coItem(r, { stock: true, since: c.since }));
+    b.appendChild(ul); p.appendChild(b); w.appendChild(p);
+    if (c.showArch && c.arch.capped) w.appendChild(el("p", "cap-note", "Showing the latest " + CO_ARCH + " archived or older call-outs."));
+  }
+  const foot = el("p", "gl-foot", CO_REMINDER + " Open call-outs show for " + CO.VISIBLE_DAYS + " days. Links open the filing or headline a call-out is about.");
+  w.appendChild(foot);
+  setTimeout(coMark, 0);
+}
+
+/* ---------- Company View > Team call-outs ---------- */
+/* the items a call-out can be about are the ones the Catalysts feed shows: its filings and headlines back to the time that feed can be trusted to, and the stored block deals */
+function coRefs(t) {
+  const d = S.detail && S.detail.ticker === t && !S.detail.loading ? S.detail : null; if (!d) return null;
+  const cut = (x, n) => String(x || "").replace(/\s+/g, " ").trim().slice(0, n), h = catHorizon(d), all = catItems(d).filter(x => x.at >= h && Number.isInteger(x.id) && x.id > 0);
+  const anns = all.filter(x => x.kind === "nse" || x.kind === "bse").slice(0, 12).map(x => ({ kind: "announcement", id: x.id, text: dayOf(x.iso) + " · " + cut(x.title, 90) }));
+  const news = all.filter(x => x.kind === "news").slice(0, 8).map(x => ({ kind: "news", id: x.id, text: dayOf(x.iso) + " · " + cut((x.chip.startsWith("News · ") ? x.chip.slice(7) + " · " : "") + x.title, 90) }));
+  const blks = (d.blocks || []).slice(0, 5).filter(r => r.id).map(r => ({ kind: "block_deal", id: r.id, text: dayOf(r.day) + " · Block deal, " + (r.side === "BUY" ? "buy" : "sell") + " side, " + nf0.format(r.qty) + " shares" }));
+  return [["Filings", anns], ["Headlines", news], ["Block deals", blks]].filter(g => g[1].length);
+}
+function coForm(t) {
+  const c = S.co, dr = c.drafts.get(t) || { topic: "other", note: "", ref: "" };
+  const form = el("form", "tc-form"); form.noValidate = true; form.setAttribute("aria-label", "Post a call-out");
+  form.addEventListener("submit", e => e.preventDefault());
+  const row = el("div", "tc-row"), l1 = el("label", null, "Topic"), l2 = el("label", null, "About");
+  const topic = el("select"); topic.id = "tc-topic"; for (const [k, v] of CO.TOPICS) topic.appendChild(new Option(v, k)); topic.value = CO.isTopic(dr.topic) ? dr.topic : "other";
+  const ref = el("select"); ref.id = "tc-ref"; ref.appendChild(new Option("The stock in general", ""));
+  const groups = coRefs(t);
+  if (!groups) { ref.disabled = true; ref.options[0].text = "Loading filings and headlines…"; }
+  else for (const [label, items] of groups) { const g = document.createElement("optgroup"); g.label = label; for (const it of items) g.appendChild(new Option(it.text, it.kind + ":" + it.id)); ref.appendChild(g); }
+  ref.value = [...ref.options].some(o => o.value === dr.ref) ? dr.ref : "";
+  l1.appendChild(topic); l2.appendChild(ref); row.append(l1, l2);
+  const l3 = el("label", null, "Note"), ta = el("textarea", "tc-ta"); ta.id = "tc-note"; ta.maxLength = 280; ta.value = dr.note; ta.rows = 3; ta.placeholder = "What was filed, what changed, or what needs clearing up";
+  ta.setAttribute("aria-describedby", "tc-rem tc-warn"); l3.appendChild(ta);
+  const rem = el("p", "tc-rem", CO_REMINDER); rem.id = "tc-rem";
+  const warn = el("p", "tc-warn"); warn.id = "tc-warn"; warn.hidden = true; warn.setAttribute("aria-live", "polite");
+  const foot = el("div", "tc-f"), count = el("span", null, "0 / 280"), status = el("span", "tc-say"), btn = el("button", "btn sm solid", "Post call-out"); btn.type = "button";
+  const right = el("span", "tc-r"); right.append(status, btn); foot.append(count, right);
+  const sync = () => {
+    const n = Array.from(ta.value).length, issue = CO.noteIssue(ta.value);
+    count.textContent = n + " / 280"; status.textContent = ""; status.className = "tc-say";
+    warn.hidden = issue !== "advice";
+    warn.textContent = issue === "advice" ? "This reads like a call on what to do with a share, so it cannot be posted as written. Say what the filing or the figure shows instead, or ask the question you need answered." : "";
+    btn.disabled = issue !== "";
+    c.drafts.set(t, { topic: topic.value, note: ta.value, ref: ref.value });
+  };
+  ta.addEventListener("input", sync); topic.addEventListener("change", sync);
+  ref.addEventListener("change", () => { const k = ref.value.split(":")[0]; if (topic.value === "other" && (k === "news" || k === "block_deal")) topic.value = k === "news" ? "news" : "block"; sync(); });
+  btn.addEventListener("click", () => {
+    const [k, id] = ref.value ? ref.value.split(":") : [];
+    coAdd(t, topic.value, ta.value, k ? { kind: k, id: Number(id) } : null, { btn, status });
+  });
+  form.append(row, l3, rem, warn, foot);
+  sync(); status.textContent = "";
+  return form;
+}
 function teamPanel(t, s) {
-  const [p, b] = panel("Team call-outs", "Shared with the team");
-  b.appendChild(el("p", "mut", "Team call-outs are not switched on yet."));
+  const c = S.co;
+  const open = c.ok ? CO.visible(coAll().filter(r => r.ticker === t), Date.now()) : [];
+  const [p, b] = panel("Team call-outs", c.ok ? (open.length ? nf0.format(open.length) + " open · last " + CO.VISIBLE_DAYS + " days" : "Shared with the team") : "");
+  if (c.ok === null) { b.appendChild(el("p", "mut", "Loading…")); return p; }
+  if (c.ok === false) {
+    b.appendChild(el("p", "mut", "Team call-outs could not be loaded. The rest of this page is not affected."));
+    const rb = el("button", "btn sm", "Try again"); rb.type = "button"; rb.addEventListener("click", async () => { rb.disabled = true; try { await coLoad(); } catch (er) { /* offline */ } renderWork(); }); b.appendChild(rb);
+    return p;
+  }
+  if (canCallout(t)) b.appendChild(coForm(t));
+  else b.appendChild(el("p", "mut tc-gap", "This stock is on nobody's list you can post to. Add it to My Watchlist to write a call-out; you can read the team's here."));
+  const showA = c.archT === t, arch = showA ? coArchRows(t) : null;
+  const list = showA ? (arch || []) : open;
+  if (showA && !arch) b.appendChild(el("p", "mut", c.arch.state === "fail" ? "The archive could not be loaded. Try again." : "Loading…"));
+  else if (!list.length) b.appendChild(el("p", "mut tc-none", showA ? "No archived or older call-outs on this stock." : "No call-outs on this stock in the last " + CO.VISIBLE_DAYS + " days."));
+  else { const ul = el("ul", "tc-list"); for (const r of list) ul.appendChild(coItem(r, { stock: false })); b.appendChild(ul); }
+  const tg = el("button", "btn sm tc-arch", showA ? "Back to recent call-outs" : "Archived and older"); tg.type = "button"; tg.setAttribute("aria-pressed", String(showA));
+  tg.addEventListener("click", () => { if (showA) { c.archT = ""; renderWork(); } else { c.archT = t; coLoadArch(t); } });
+  b.appendChild(tg);
   return p;
 }
 
@@ -1653,6 +1963,7 @@ function showLogin(msg) {
 }
 async function start() {
   await loadAll();
+  await coLoad();
   $("#login").hidden = true; $("#app").hidden = false;
   buildRail(); S.view = "overview"; S.sel = ""; document.body.dataset.m = "rail";
   S.lastPoll = Date.now(); render(); startPolling();

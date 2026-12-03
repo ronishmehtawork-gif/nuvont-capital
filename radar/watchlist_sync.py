@@ -51,6 +51,7 @@ from .watchlist_store import Store, StoreConfigError, StoreError
 IST = timezone(timedelta(hours=5, minutes=30))
 SYMBOLS = Path(__file__).resolve().parent.parent / "data" / "nse_symbols.json"
 RETENTION_DAYS = 180           # news and AI summaries
+CALLOUT_DAYS = 180            # team call-outs: the daily run deletes the ones written longer ago than this
 ANNOUNCEMENT_DAYS = 365        # exchange announcements are kept for a year, so the page can show older filings
 FILINGS_BACKFILL_DAYS = 360
 CHART_MIN_AGE_H = 20           # a stock's price history is reloaded about once a day
@@ -791,6 +792,24 @@ class Sync:
         if self.blocks_on:
             self.store.delete("block_deals", {"deal_on": f"lt.{(self.today - timedelta(days=wb.KEEP_DAYS)).isoformat()}"})
             self.note("blocks_pruned_before_days", wb.KEEP_DAYS)
+        self.prune_callouts()
+
+    def prune_callouts(self) -> None:
+        """Team call-outs older than CALLOUT_DAYS go. The table may not exist yet (sql/watchlist_callouts.sql), so a refusal that says so
+        is a quiet skip, as with the other optional tables. Only counts are logged: never a note, a ticker or a name."""
+        cut = (self.now - timedelta(days=CALLOUT_DAYS)).astimezone(timezone.utc).isoformat(timespec="seconds")
+        try:
+            old = self.store.select("team_callouts", {"select": "id", "created_at": f"lt.{cut}"})
+        except StoreError as e:
+            self._escalate(e)
+            if e.status is not None and e.status < 500 and e.status != 429:
+                self.note("callouts_off")
+                return
+            raise
+        if old:
+            self.store.delete("team_callouts", {"created_at": f"lt.{cut}"})
+        self.note("callouts_pruned", len(old))
+        self.note("callouts_pruned_before_days", CALLOUT_DAYS)
 
     # -- the run ------------------------------------------------------------------------------------------------
     def run(self) -> None:

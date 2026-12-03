@@ -156,11 +156,12 @@ def test_chips_move_below_the_connection_banner_when_it_shows(open_page):
     assert abs(box(page, ".co-nav")["t"] - box(page, ".appbar")["b"]) < 1.5
 
 
-def test_the_team_slot_is_reserved_and_says_plainly_it_is_not_on_yet(open_page):
+def test_the_team_panel_keeps_its_place_in_the_right_column_and_opens_with_the_form_and_the_reminder(open_page):
     page, be = open_page(viewport=(1440, 900))
     open_company(page, "DEMOFORGE")
     t = " ".join(page.inner_text("#co-team").split())
-    assert t == "Team call-outs Shared with the team Team call-outs are not switched on yet."
+    assert t.startswith("Team call-outs Shared with the team Topic Results Orders")
+    assert "Do not write what anyone should do with a share" in t and "No call-outs on this stock in the last 30 days." in t
 
 
 def test_the_active_chip_uses_the_house_colours(open_page):
