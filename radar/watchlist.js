@@ -1489,7 +1489,8 @@ function ownerPanel(d) {
   if (ow.state !== "ok") return profNone(title, "", "The shareholding pattern for this stock has not been read from Screener yet. It is added on a schedule.");
   const [p, b] = panel(title, "Shareholding pattern · % of shares" + (pf.profile_fetched_at ? " · updated " + dayOf(pf.profile_fetched_at) : ""));
   const top = el("div", "ow-top");
-  top.appendChild(el("div", "ow-when", (ow.view === "q" ? "Quarter ended " : "Year ended ") + ow.period));
+  /* "As at": a shareholding column is dated as Screener prints it, which is not always a quarter end (an "Oct 2026" column) */
+  top.appendChild(el("div", "ow-when", "As at " + ow.period));
   const bar = el("div", "ow-bar"); bar.setAttribute("role", "img");
   bar.setAttribute("aria-label", "Shareholding at " + ow.period + ": " + ow.parts.map(x => x.k + " " + nf2.format(x.pct) + "%").join(", "));
   const base = Math.max(100, ow.total);

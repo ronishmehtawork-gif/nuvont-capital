@@ -33,9 +33,10 @@ MAX_POINTS = 4000      # the table's own limit
 MAX_PERIODS = 40       # likewise, for each results table
 MAX_ROWS = 16          # line items kept per table
 MAX_LABEL = 40
-# A column head: "Mar 2025", "TTM", or a month and year with a short note after it, which Screener adds to a year that
-# was not twelve months long ("Mar 2016 15m"). One odd head must not cost the whole table.
-PERIOD = re.compile(r"[A-Za-z]{3} \d{4}(?: ?\S{1,8})?|TTM")
+# A column head: "Mar 2025", "TTM", or a month and year with one or two short notes after it. Screener adds a note to a year that
+# was not twelve months long ("Mar 2016 15m") and a "(S)" to a year shown from the standalone accounts because consolidated ones
+# are not available; a year can carry both ("Mar 2015 (S) 15m", "Mar 2015 (S) 6m"). One odd head must not cost the whole table.
+PERIOD = re.compile(r"[A-Za-z]{3} \d{4}(?: ?\S{1,8})?(?: \S{1,8})?|TTM")
 PRICE_LO, PRICE_HI = 0.01, 10_000_000
 # Line items a table may carry that are not figures of the business: the growth toggle, the filing link, the payout.
 SKIP_LABELS = ("raw pdf", "yoy sales growth", "sales growth", "yoy profit growth", "profit growth")

@@ -176,7 +176,7 @@ def test_ownership_shows_a_stacked_bar_a_legend_and_a_quarterly_table_with_india
     page, _ = open_page(viewport=(1440, 900))
     open_company(page, "DEMOFORGE")
     ow = panel(page, "Ownership")
-    assert "Quarter ended Sep 2026" in ow.inner_text()
+    assert "As at Sep 2026" in ow.inner_text() and "Quarter ended" not in ow.inner_text()
     label = ow.locator(".ow-bar").get_attribute("aria-label")
     assert label == "Shareholding at Sep 2026: Promoters 61.00%, FIIs 15.10%, DIIs 11.90%, Government 0.05%, Public 11.95%"
     assert ow.locator(".ow-bar").get_attribute("role") == "img"
@@ -227,7 +227,7 @@ def test_stock_with_only_a_yearly_table_still_shows_ownership(open_page):
     page, _ = open_page(setup=only_y, viewport=(1440, 900))
     open_company(page, "DEMOFORGE")
     ow = panel(page, "Ownership")
-    assert "Year ended Mar 2026" in ow.inner_text() and ow.get_by_role("button", name="Quarterly").count() == 0
+    assert "As at Mar 2026" in ow.inner_text() and "Year ended" not in ow.inner_text() and ow.get_by_role("button", name="Quarterly").count() == 0
     assert page.problems == []
 
 
@@ -264,3 +264,14 @@ def test_the_published_page_still_carries_one_hashed_script_and_no_new_host(tmp_
     assert "sha256-" in str(csp_of(html)) and "innerHTML" not in script_of(html) and "eval(" not in script_of(html)
     hosts = set(re.findall(r"https?://([a-z0-9.-]+)", script_of(html)))
     assert not (hosts - {"www.screener.in", "www.bseindia.com", "www.nseindia.com", "www.w3.org", "fonts.googleapis.com", "fonts.gstatic.com"}), hosts
+
+
+def test_ownership_dates_the_split_as_at_the_column_screener_prints_even_when_it_is_not_a_quarter_end(open_page):
+    def october(be):
+        be.financials["DEMOFORGE"]["shareholding"]["q"]["p"][-1] = "Oct 2026"
+    page, _ = open_page(setup=october, viewport=(1440, 900))
+    open_company(page, "DEMOFORGE")
+    ow = panel(page, "Ownership")
+    assert ow.locator(".ow-when").inner_text() == "As at Oct 2026"
+    assert ow.locator(".ow-bar").get_attribute("aria-label").startswith("Shareholding at Oct 2026:")
+    assert not BANNED.search(ow.inner_text()) and page.problems == []

@@ -213,3 +213,64 @@ def test_one_nse_day_is_asked_for_each_index_and_kept_only_for_known_tickers():
     with pytest.raises(ValueError):
         wh.fetch_nse_day(net, NOW, date(2026, 1, 5), {"X"}, "debt")
     assert wh.fetch_nse_day(wn.Net(FakeWeb({"corporate": FakeResp(403, "no")}), sleep=lambda _x: None), NOW, date(2026, 1, 5), {"X"}, "equities") == ([], False)
+
+
+# ---- two notes in one heading: "(S)" (standalone figures shown) together with a short year ("15m", "6m") ----------------------------
+
+TWO_NOTES = ["Mar 2015 (S) 15m", "Mar 2015 (S) 6m", "Mar 2015 15m (S)", "Mar 2016 (S)", "Mar 2017", "TTM"]
+
+
+def test_a_heading_with_two_notes_is_a_period_and_a_malformed_one_still_is_not():
+    for ok in TWO_NOTES + ["Mar 2016 15m", "Mar 2024*", "Mar 2012 9m"]:
+        assert wh.PERIOD.fullmatch(ok), ok
+    for bad in ("", "weird", "2016", "Mar 2015 a b c", "Mar 2015 (S) 15m extra", "Mar 2015 (S) 15m 18m", "Mar 2015 toolongnotehere", "Mar 2016 a very long trailing note",
+                "Mar 2015 (S) toolongnotehere", "Mar  2015", "March 2015 (S) 15m"):
+        assert not wh.PERIOD.fullmatch(bad), bad
+
+
+def _table(section_id, heads, rows, unit="Consolidated Figures in Rs. Crores / View Standalone"):
+    th = "".join(f"<th>{h}</th>" for h in heads)
+    body = "".join(f"<tr><td>{label}</td>" + "".join(f"<td>{v}</td>" for v in vals) + "</tr>" for label, vals in rows)
+    return (f'<section id="{section_id}"><p class="sub">{unit}</p><table><thead><tr><th></th>{th}</tr></thead><tbody>{body}</tbody></table></section>')
+
+
+def test_the_annual_results_table_survives_a_two_note_first_year_and_a_non_bank_and_a_bank_layout_both_read():
+    n = len(TWO_NOTES)
+    nonbank = [("Sales", range(1, n + 1)), ("Operating Profit", range(2, n + 2)), ("Net Profit", range(3, n + 3)), ("EPS in Rs", [1.5] * n)]
+    bank = [("Revenue", range(1, n + 1)), ("Financing Profit", range(2, n + 2)), ("Financing Margin %", [34] * n), ("Net Profit", range(3, n + 3))]
+    for rows, first in ((nonbank, "Sales"), (bank, "Revenue")):
+        got = wh.parse_results(_table("profit-loss", TWO_NOTES, rows))["annual"]
+        assert got and got["p"] == TWO_NOTES and list(got["r"])[0] == first and got["r"]["Net Profit"][0] == 3.0
+    assert wh.financials_row("X", wh.parse_results(_table("profit-loss", TWO_NOTES, nonbank)), "2026-12-03T00:00:00+00:00")["annual"]["p"] == TWO_NOTES
+
+
+def test_the_quarterly_table_is_unaffected_and_one_malformed_heading_still_costs_the_table():
+    n = len(TWO_NOTES)
+    rows = [("Sales", range(1, n + 1)), ("Net Profit", range(2, n + 2))]
+    assert wh.parse_results(_table("quarters", TWO_NOTES, rows))["quarterly"]["p"] == TWO_NOTES
+    broken = TWO_NOTES[:3] + ["Mar 2015 (S) 15m extra"] + TWO_NOTES[4:]
+    assert wh.parse_results(_table("profit-loss", broken, rows))["annual"] is None
+
+
+def test_the_balance_sheet_and_the_cash_flow_tables_survive_two_note_headings_too():
+    from radar import watchlist_profile as wp
+    n = len(TWO_NOTES)
+    html = ("<html><body>"
+            + _table("balance-sheet", TWO_NOTES, [("Equity Capital", [196] * n), ("Reserves", range(100, 100 + n)), ("Borrowings +", range(10, 10 + n)), ("Total Liabilities", range(500, 500 + n))])
+            + _table("cash-flow", TWO_NOTES, [("Cash from Operating Activity +", range(50, 50 + n)), ("Cash from Investing Activity +", [-5] * n),
+                                              ("Cash from Financing Activity +", [-9] * n), ("Net Cash Flow", [1] * n)])
+            + "</body></html>")
+    got = wp.parse_profile(html)
+    assert got["balance"]["p"] == TWO_NOTES and list(got["balance"]["r"]) == ["Equity Capital", "Reserves", "Borrowings", "Total Liabilities"]
+    assert got["balance"]["r"]["Borrowings"][0] == 10.0
+    assert got["cashflow"]["p"] == TWO_NOTES and got["cashflow"]["r"]["Operating"][0] == 50.0 and got["cashflow"]["r"]["Investing"] == [-5.0] * n
+    bad = html.replace("Mar 2015 (S) 6m", "Mar 2015 (S) 6m 9m")
+    assert "balance" not in wp.parse_profile(bad) and "cashflow" not in wp.parse_profile(bad), "a malformed heading still costs the table, never half of it"
+
+
+def test_the_shareholding_tables_read_two_note_headings_as_well():
+    from radar import watchlist_profile as wp
+    heads = ["Mar 2015 (S) 15m", "Mar 2016 (S)", "Mar 2017"]
+    q = f'<div id="quarterly-shp"><table><thead><tr><th></th>{"".join(f"<th>{h}</th>" for h in heads)}</tr></thead><tbody><tr><td>Promoters +</td><td>60%</td><td>61%</td><td>62%</td></tr></tbody></table></div>'
+    html = f'<section id="shareholding">{q}</section>'
+    assert wp.parse_profile(html)["shareholding"]["q"]["p"] == heads
