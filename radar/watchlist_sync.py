@@ -63,6 +63,8 @@ STOCK_COLUMNS = ("ticker,name,exchange,segment,screener_url,bse_code,sector,quot
                  "screener_checked_at,news_checked_at,w52_high,w52_low,series,listed_on")
 HISTORY_COLUMNS = ",screener_company_id,history_checked_at"
 ACTIVE_DAYS = 2               # a regular run revisits only stocks with a filing or headline published this recently
+FIRST_BRIEFS_MAX = 5          # a regular run writes at most this many FIRST briefs (stocks that have none), so adding many stocks never stalls it
+FIRST_LOOK_MAX = 15           # and reads the filings and headlines of at most this many such stocks, the rest wait for a later run
 FIRST_NEWS_DAYS = 90          # the first news search for a stock reaches back over the whole review period
 ACTIVITY_STALE_DAYS = 28      # the history run tops up a stock nobody watches only when its activity is this old
 PROFILE_STALE_DAYS = 40       # a stock's profile (shareholding changes each quarter) is read again when it is this old
@@ -798,10 +800,13 @@ class Sync:
     def briefs(self, stocks: list[dict]) -> None:
         """One review per stock covering the last 90 days (or since the listing day for a stock listed less than 90 days ago):
         its filings, its headlines and a summary of its price history. The daily run looks at every stock; the other runs only
-        at stocks with a filing or headline published in the last two days, so the wide read stays small."""
+        at stocks with a filing or headline published in the last two days, so the wide read stays small, and at stocks that
+        have no brief at all yet (a newly added stock gets its first one on the next run, not the next day), at most
+        FIRST_BRIEFS_MAX of those per run."""
         if not self.gemini_key or not stocks:
             return
         by_t = {s["ticker"]: s for s in stocks}
+        first: set[str] = set()      # stocks with no brief yet that a regular run takes up, in ticker order
         if self.plan.daily:
             todo = list(by_t)
         else:
@@ -809,7 +814,12 @@ class Sync:
             active: set[str] = set()
             for table in ("announcements", "news_items"):
                 active |= {r["ticker"] for r in self.store.select_in(table, "ticker", list(by_t), {"select": "ticker", "published_at": f"gte.{recent}"})}
-            todo = [t for t in by_t if t in active]
+            have = self._have_brief(list(by_t))
+            without = sorted(t for t in by_t if t not in have)
+            first = set(without[:FIRST_LOOK_MAX])
+            if len(without) > len(first):
+                self.note("ai_first_waiting", len(without) - len(first))   # not even read this run
+            todo = [t for t in by_t if t in active or t in first]
         if not todo:
             self.note("ai_calls", 0)
             return
@@ -830,7 +840,7 @@ class Sync:
                 "select": "ticker,brief_date,input_hash,catalyst_tag", "brief_date": f"gte.{(self.today - timedelta(days=ai.WINDOW_DAYS + 10)).isoformat()}",
                 "order": "brief_date.desc"}):
             latest.setdefault(b["ticker"], b)
-        rows, calls = [], 0
+        rows, calls, firsts = [], 0, 0
         for t in todo:
             start, ipo = windows[t]
             win = ai.window_meta(start, self.today, ipo)
@@ -838,13 +848,18 @@ class Sync:
             digest = ai.input_hash(keys, self.model, ai.digest_extra(start, ipo, (hist.get(t) or {}).get("last_on")))
             prev = latest.get(t)
             if not keys:
-                if prev and prev["catalyst_tag"] != "No Update":  # what the last brief covered has aged out
+                if prev is None or prev["catalyst_tag"] != "No Update":  # nothing in the window: either no brief yet, or what the last brief covered has aged out
                     rows.append(ai.brief_row(t, self.today.isoformat(), "No Update", [], [], digest, self.model, self.now, win))
                 continue
             if prev and prev["input_hash"] == digest:
                 continue
             if calls >= self.plan.ai_max or GEMINI_HOST in self.net.refused:
                 break
+            if prev is None and not self.plan.daily:
+                if firsts >= FIRST_BRIEFS_MAX:          # a regular run writes only a few first briefs; the rest wait for the next run
+                    self.note("ai_first_waiting")
+                    continue
+                firsts += 1
             price = self._price(by_t[t], start) if t in hist else None
             sources = ai.collect_sources(anns.get(t, []), news.get(t, []), self.now, start, price)
             out = ai.make_brief(self.net, self.gemini_key, self.model, by_t[t]["name"], t, sources, start, self.today, ipo)
@@ -855,7 +870,19 @@ class Sync:
             tag, bullets, _extracts, _outcome = out
             rows.append(ai.brief_row(t, self.today.isoformat(), tag, bullets, sources, digest, self.model, self.now, win))
         self.note("ai_calls", calls)
+        if firsts:
+            self.note("ai_first_briefs", firsts)
         self.note("briefs", self.put("stock_briefs", rows, "ticker,brief_date"))
+
+    def _have_brief(self, tickers: list[str]) -> set[str]:
+        """The stocks that already have a brief from the review period (the same window the briefs step reads its latest one from).
+        If the database cannot answer (other than an outage or a refused key, which stop the run), no stock is treated as new."""
+        since = (self.today - timedelta(days=ai.WINDOW_DAYS + 10)).isoformat()
+        try:
+            return {r["ticker"] for r in self.store.select_in("stock_briefs", "ticker", tickers, {"select": "ticker", "brief_date": f"gte.{since}"})}
+        except StoreError as e:
+            self._escalate(e)
+            return set(tickers)
 
     def _price(self, stock: dict, start) -> dict | None:
         """The price-move source for one stock's brief, from the daily closes on file; None when there are none to use."""

@@ -453,9 +453,10 @@ def test_a_regular_run_only_reads_ninety_days_for_stocks_with_something_new():
     db.watch("RELIANCE").watch("SMARTEN")
     for i, t in enumerate(("RELIANCE", "SMARTEN")):
         put_ann(db, 10 + i, t, "Financial results for the quarter", 20)
+        db.t["stock_briefs"][(t, "2026-11-28")] = {"ticker": t, "brief_date": "2026-11-28", "input_hash": "0" * 64, "catalyst_tag": "Earnings", "bullets": []}   # both already have a brief
     s, web = briefer(db, plan=sync.REGULAR)
     s.briefs(s.watched())
-    assert not web.ai.calls and not db.rows("stock_briefs"), "a quiet regular run does not even read the 90 days"
+    assert not web.ai.calls and len(db.rows("stock_briefs")) == 2, "a quiet regular run does not even read the 90 days"
     assert not [r for r in db.reads if "title" in r[2].get("select", "")]
     put_news(db, 20, "SMARTEN", "Smarten bags a new order", 0, hours=2)
     db.reads.clear()
@@ -463,8 +464,9 @@ def test_a_regular_run_only_reads_ninety_days_for_stocks_with_something_new():
     s.briefs(s.watched())
     wide = [r for r in db.reads if r[0] in ("announcements", "news_items") and "title" in r[2].get("select", "")]
     assert wide and all(r[1] == ("SMARTEN",) for r in wide), "only the stock with something new"
-    assert len(web.ai.calls) == 1 and [b["ticker"] for b in db.rows("stock_briefs")] == ["SMARTEN"]
-    assert len([x for x in db.rows("stock_briefs")[0]["sources_json"] if x["k"] == "ann"]) == 1, "its filing from 20 days ago is part of the review"
+    assert len(web.ai.calls) == 1 and sorted((b["ticker"], b["brief_date"]) for b in db.rows("stock_briefs")) == [("RELIANCE", "2026-11-28"), ("SMARTEN", "2026-11-28"), ("SMARTEN", "2026-12-01")]
+    new = [b for b in db.rows("stock_briefs") if b["brief_date"] == "2026-12-01"][0]
+    assert len([x for x in new["sources_json"] if x["k"] == "ann"]) == 1, "its filing from 20 days ago is part of the review"
 
 
 def test_the_daily_run_looks_at_every_watched_stock():
