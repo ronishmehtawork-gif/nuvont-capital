@@ -14,21 +14,21 @@
    "ever_parsed": true,
    "failures": 0,
    "last_note": "12 headlines matched",
-   "last_ok": "2026-12-03"
+   "last_ok": "2026-12-04"
   },
   "ipoplatform": {
    "down_alerted": false,
-   "empty_streak": 13,
+   "empty_streak": 14,
    "ever_parsed": true,
    "failures": 0,
    "last_note": "sme: answered, nothing parsed; mainboard: answered, nothing parsed",
-   "last_ok": "2026-12-03"
+   "last_ok": "2026-12-04"
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 533,
+   "empty_streak": 534,
    "ever_parsed": true,
-   "failures": 521,
+   "failures": 522,
    "last_note": "0 items matched",
    "last_ok": "2026-11-26"
   },
@@ -38,7 +38,7 @@
    "ever_parsed": true,
    "failures": 0,
    "last_note": "24 entries parsed",
-   "last_ok": "2026-12-03"
+   "last_ok": "2026-12-04"
   },
   "sebi_rhp": {
    "down_alerted": false,
@@ -46,7 +46,7 @@
    "ever_parsed": true,
    "failures": 0,
    "last_note": "25 entries parsed",
-   "last_ok": "2026-12-03"
+   "last_ok": "2026-12-04"
   }
  },
  "last_heartbeat": "2026-12-01",
@@ -57,13 +57,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -0.25,
-      "1M": 9.19,
-      "1W": -1.73,
-      "1Y": 2.15,
-      "3M": -2.47,
-      "3Y": 76.73,
-      "6M": 7.86
+      "1D": 0.08,
+      "1M": 10.92,
+      "1W": -2.16,
+      "1Y": 2.34,
+      "3M": -2.26,
+      "3Y": 75.99,
+      "6M": 8.91
      },
      "symbol": "^CNXAUTO"
     }
@@ -72,39 +72,39 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -0.8,
-      "1M": 15.04,
-      "1W": -0.41,
-      "1Y": 7.55,
-      "3M": 9.05,
-      "3Y": 45.06,
-      "6M": 17.8
+      "1D": -0.6,
+      "1M": 16.64,
+      "1W": 0.13,
+      "1Y": 8.35,
+      "3M": 10.94,
+      "3Y": 47.25,
+      "6M": 18.91
      },
      "symbol": "^NSEBANK"
     },
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": -1.76,
-      "1M": 12.78,
-      "1W": -1.22,
-      "1Y": 12.35,
-      "3M": 9.34,
-      "3Y": 90.78,
-      "6M": 16.95
+      "1D": -0.44,
+      "1M": 16.36,
+      "1W": -0.13,
+      "1Y": 12.73,
+      "3M": 11.37,
+      "3Y": 94.47,
+      "6M": 19.7
      },
      "symbol": "^CNXPSUBANK"
     },
     {
      "name": "Financial Services",
      "returns": {
-      "1D": -0.08,
-      "1M": 14.92,
-      "1W": -0.37,
-      "1Y": 3.8,
-      "3M": 8.82,
-      "3Y": 48.99,
-      "6M": 15.09
+      "1D": -0.65,
+      "1M": 15.88,
+      "1W": -0.45,
+      "1Y": 2.78,
+      "3M": 8.94,
+      "3Y": 48.82,
+      "6M": 14.5
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -113,13 +113,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": -0.22,
-      "1M": 10.98,
-      "1W": -1.76,
-      "1Y": -12.08,
-      "3M": 6.03,
-      "3Y": -4.8,
-      "6M": 0.39
+      "1D": -1.45,
+      "1M": 12.15,
+      "1W": -2.47,
+      "1Y": -11.76,
+      "3M": 4.47,
+      "3Y": -4.44,
+      "6M": 1.37
      },
      "symbol": "^CNXFMCG"
     }
@@ -128,13 +128,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": 0.94,
-      "1M": 10.28,
-      "1W": 2.75,
-      "1Y": 32.37,
-      "3M": 9.95,
-      "3Y": 100.85,
-      "6M": 24.51
+      "1D": 0.03,
+      "1M": 9.17,
+      "1W": 2.25,
+      "1Y": 30.52,
+      "3M": 9.71,
+      "3Y": 99.62,
+      "6M": 22.29
      },
      "symbol": "^CNXPHARMA"
     }
@@ -143,13 +143,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -0.61,
-      "1M": -2.79,
-      "1W": 0.94,
-      "1Y": 16.58,
-      "3M": -10.38,
-      "3Y": 83.25,
-      "6M": -12.79
+      "1D": -0.16,
+      "1M": 0.95,
+      "1W": 2.75,
+      "1Y": 14.54,
+      "3M": -12.04,
+      "3Y": 83.93,
+      "6M": -11.92
      },
      "symbol": "^CNXMETAL"
     }
@@ -158,13 +158,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": 0.33,
-      "1M": 2.55,
-      "1W": 1.02,
-      "1Y": 3.92,
-      "3M": -1.82,
-      "3Y": 39.1,
-      "6M": -7.3
+      "1D": -0.86,
+      "1M": 6.23,
+      "1W": 1.27,
+      "1Y": 2.49,
+      "3M": -2.29,
+      "3Y": 38.35,
+      "6M": -7.75
      },
      "symbol": "^CNXENERGY"
     }
@@ -173,26 +173,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": -0.51,
-      "1M": 16.0,
-      "1W": -1.95,
-      "1Y": 5.33,
-      "3M": 5.5,
-      "3Y": 58.18,
-      "6M": 23.34
+      "1D": -1.02,
+      "1M": 17.79,
+      "1W": 1.77,
+      "1Y": 3.89,
+      "3M": 5.48,
+      "3Y": 61.0,
+      "6M": 24.8
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": 0.18,
-      "1M": 3.74,
-      "1W": -1.44,
-      "1Y": -2.02,
-      "3M": 3.12,
-      "3Y": 55.3,
-      "6M": 2.59
+      "1D": -1.2,
+      "1M": 7.38,
+      "1W": -1.56,
+      "1Y": -2.51,
+      "3M": 2.23,
+      "3Y": 54.51,
+      "6M": 2.29
      },
      "symbol": "^CNXINFRA"
     }
@@ -201,13 +201,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": -0.77,
-      "1M": -0.45,
-      "1W": -3.26,
-      "1Y": -12.8,
-      "3M": 3.54,
-      "3Y": 4.27,
-      "6M": 3.79
+      "1D": -2.24,
+      "1M": -0.18,
+      "1W": 1.05,
+      "1Y": -11.76,
+      "3M": 4.05,
+      "3Y": 5.74,
+      "6M": 9.02
      },
      "symbol": "^CNXIT"
     },
@@ -226,7 +226,7 @@
     }
    ]
   },
-  "updated": "03 Dec 2026, 11:56 PM IST"
+  "updated": "04 Dec 2026, 12:27 AM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
