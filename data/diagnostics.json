@@ -17,28 +17,30 @@
       "A": 849,
       "M": 118,
       "S": 110
-    }
+    },
+    "skipped": true
   },
   "flows": {
     "asof": "2026-12-02",
     "days": 6,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
+    "detail_fetched": 1,
     "detail_skipped": 0,
     "note": "saved",
     "ok": true,
-    "rows": 18,
-    "shown": 18,
-    "with_allotment": 17,
-    "with_bankers": 18,
-    "with_gmp": 18,
-    "with_listing": 18,
-    "with_lot": 15,
-    "with_sector": 18,
-    "with_size": 17
+    "rows": 19,
+    "shown": 19,
+    "with_allotment": 18,
+    "with_bankers": 19,
+    "with_gmp": 19,
+    "with_listing": 19,
+    "with_lot": 16,
+    "with_sector": 19,
+    "with_size": 18
   },
   "listings": {
     "awaiting_price": [],
