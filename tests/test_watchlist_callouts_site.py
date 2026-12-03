@@ -358,6 +358,7 @@ def test_a_project_without_the_call_outs_table_says_so_and_nothing_else_is_affec
     assert "Team call-outs could not be loaded. The rest of this page is not affected." in t and page.locator(f"{PANEL} .tc-form").count() == 0
     assert page.locator(f"{PANEL} button:has-text('Try again')").count() == 1
     page.locator("#rail-list li.row", has_text="DEMOFORGE").locator(".row-main").click()
+    page.wait_for_selector("#co-results")       # the company is read again on the click: wait for it instead of racing it
     assert page.locator("#co-overview").count() == 1 and page.locator("#co-results").count() == 1
     be.fail.clear()
     page.click(f"{PANEL} button:has-text('Try again')")
