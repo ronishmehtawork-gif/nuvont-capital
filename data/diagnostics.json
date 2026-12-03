@@ -23,11 +23,10 @@
   "flows": {
     "asof": "2026-12-02",
     "days": 6,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
-    "note": "kept previous data: HTTP 502",
+    "note": "kept previous data: ReadTimeout",
     "ok": false
   },
   "listings": {
@@ -36,7 +35,7 @@
     "note": "saved",
     "official": 0,
     "ok": true,
-    "priced": 3,
+    "priced": 4,
     "tracked": 4
   },
   "market": {
