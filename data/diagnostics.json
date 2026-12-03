@@ -17,14 +17,12 @@
       "A": 849,
       "M": 118,
       "S": 110
-    },
-    "skipped": true
+    }
   },
   "flows": {
     "asof": "2026-12-03",
     "days": 7,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "note": "kept previous data: no table with IPO name, GMP and status columns was found",
