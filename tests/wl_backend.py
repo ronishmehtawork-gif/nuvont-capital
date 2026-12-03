@@ -156,6 +156,28 @@ def _block(periods: list[str], rows: dict) -> dict:
     return {"p": periods, "r": dict(sorted(rows.items(), key=lambda kv: (len(kv[0]), kv[0])))}
 
 
+def demo_profile(bank: bool) -> dict:
+    """Invented profile figures as the workers store them (sql/watchlist_profile.sql): book value, dividend yield, face value, shareholding,
+    a compact balance sheet and cash flow, in rupees crore."""
+    sq = ["Dec 2025", "Mar 2026", "Jun 2026", "Sep 2026"]
+    sy = ["Mar 2024", "Mar 2025", "Mar 2026"]
+    own = {"q": {"p": sq, "r": {"Promoters": [61.2, 61.2, 61.1, 61.0], "FIIs": [14.5, 14.7, 14.9, 15.1], "DIIs": [12.1, 12.0, 12.0, 11.9],
+                                "Government": [0.05, 0.05, 0.05, 0.05], "Public": [12.15, 12.05, 11.95, 11.95],
+                                "No. of Shareholders": [2336016, 2300000, 2250000, 2203209]}},
+           "y": {"p": sy, "r": {"Promoters": [62.0, 61.5, 61.2], "FIIs": [13.0, 14.0, 14.7], "DIIs": [11.5, 11.8, 12.0], "Government": [0.05, 0.05, 0.05],
+                                "Public": [13.45, 12.65, 12.05], "No. of Shareholders": [1900000, 2100000, 2300000]}}}
+    if bank:
+        return {"book_value": 612.5, "dividend_yield_pct": 1.2, "face_value": 2.0, "profile_fetched_at": _iso(60 * 5), "shareholding": own,
+                "balance": {"p": ["Mar 2025", "Mar 2026", "Sep 2026"], "r": {"Borrowing": [9000.5, 9500, 9800], "Deposits": [62000, 66000.25, 69000], "Equity Capital": [120, 120, 120],
+                                                                                 "Reserves": [8800, 9700, 10400], "Total Liabilities": [90000, 95500, 99000]}},
+                "cashflow": {"p": ["Mar 2025", "Mar 2026"], "r": {"Financing": [-300, -250], "Investing": [-1500, -1700], "Net Cash Flow": [200, 350], "Operating": [2000, 2300]}}}
+    return {"book_value": 412.35, "dividend_yield_pct": 0.85, "face_value": 10.0, "profile_fetched_at": _iso(60 * 5), "shareholding": own,
+            "balance": {"p": ["Mar 2024", "Mar 2025", "Mar 2026", "Sep 2026"], "r": {"Borrowings": [45, 60.5, 52, 48], "Equity Capital": [48, 48, 48, 48],
+                                                                                    "Reserves": [610, 690.5, 780, 830], "Total Liabilities": [1100, 1250, 1390, 1450]}},
+            "cashflow": {"p": ["Mar 2024", "Mar 2025", "Mar 2026"], "r": {"Financing": [-30, -40, -45], "Investing": [-60, -70, -85], "Net Cash Flow": [4, 6, 8],
+                                                                         "Operating": [94, 116, 138]}}}
+
+
 def demo_history() -> tuple[dict, dict]:
     hist = {"DEMOFORGE": _history_row("DEMOFORGE", _closes("DEMOFORGE", 1296.5, 11, 400)),
             "DEMOPHARMA": _history_row("DEMOPHARMA", _closes("DEMOPHARMA", 842.3, 0.2, 400, weekly=False))}
@@ -171,9 +193,10 @@ def demo_history() -> tuple[dict, dict]:
                                               "EPS in Rs": [5.1, 5.3, 6.2, 6.4, 7.4, 6.9, 7.8, -0.5]}),
                       "annual": _block(y, {"Sales": [980, 1105, 1190, 1250, 1360, 1465, 1520], "Operating Profit": [140, 160, 178, 190, 215, 238, 250],
                                            "OPM %": [14.3, 14.5, 15, 15.2, 15.8, 16.2, 16.4], "Net Profit": [70, 82, 95, 104, 121, 138, 148], "EPS in Rs": [13.6, 15.9, 18.4, 20.2, 23.5, 26.8, 28.7],
-                                           "Dividend Payout %": [10, 12, 12, 14, 15, 15, None]})},
+                                           "Dividend Payout %": [10, 12, 12, 14, 15, 15, None]}),
+                      **demo_profile(False)},
         # a bank reports under other headings; the page must show whatever the table holds
-        "DEMOBANK": {"ticker": "DEMOBANK", "fetched_at": _iso(60 * 20), "annual": None,
+        "DEMOBANK": {"ticker": "DEMOBANK", "fetched_at": _iso(60 * 20), "annual": None, **demo_profile(True),
                      "quarterly": _block(q[-4:], {"Revenue": [1210, 1260, 1305, 1342], "Financing Profit": [410, 433, 450, 462], "Financing Margin %": [34, 34, 34, 34],
                                                    "Net Profit": [122, 131, 140, 148]})},
     }
@@ -296,6 +319,7 @@ class Backend:
         self.next_id = 100
         self.offline = False
         self.fail: dict[str, int] = {}
+        self.missing_columns: dict[str, set] = {}      # table -> columns the database does not have (a select naming one is refused, as PostgREST does)
         self.signups = 0
 
     # ----- auth -------------------------------------------------------------------------------------------------
@@ -381,6 +405,8 @@ class Backend:
     def _get(self, table, q, body, user):
         if table == "team_callouts":
             return self._get_callouts(q)
+        if self.missing_columns.get(table) and set((q.get("select") or "").split(",")) & self.missing_columns[table]:
+            return 400, {"code": "42703", "message": "column does not exist"}
         rows = self._filter(self._rows(table, user), q)
         if q.get("order"):
             for spec in reversed(q["order"].split(",")):   # a stable sort per column, last column first

@@ -66,17 +66,20 @@ def _label(td) -> str:
     return re.sub(r"\s*\+$", "", text).strip()  # Screener marks the rows that open a breakdown with a trailing "+"
 
 
-def parse_results_table(section) -> dict | None:
-    """One results section as {"p": [period, ...], "r": {line item: [figure or None, ...]}}, or None when it holds none."""
+def parse_results_table(section, *, money: bool = True, keep: dict[str, str] | None = None, max_periods: int = MAX_PERIODS) -> dict | None:
+    """One results section (or one table) as {"p": [period, ...], "r": {line item: [figure or None, ...]}}, or None when it holds none.
+    `keep` (lower-case label as printed -> label to store) limits the table to those rows, in the order printed; `money=False` leaves
+    every figure as printed (a shareholding table is per cent and a count of holders, not rupees)."""
     if section is None:
         return None
-    table = section.select_one("table")
+    table = section if getattr(section, "name", "") == "table" else section.select_one("table")
     if table is None:
         return None
     heads = [re.sub(r"\s+", " ", th.get_text(" ", strip=True)) for th in table.select("thead th")][1:]
     if not heads or not all(PERIOD.fullmatch(h) for h in heads):
         return None
-    sub = section.select_one("p.sub")
+    holder = (section.find_parent("section") or section) if section is table else section
+    sub = holder.select_one("p.sub")
     unit = sub.get_text(" ", strip=True) if sub is not None else ""
     rows: dict[str, list[float | None]] = {}
     for tr in table.select("tbody tr"):
@@ -86,20 +89,24 @@ def parse_results_table(section) -> dict | None:
         if len(cells) != len(heads) + 1:
             continue
         label = _label(cells[0])
-        if not label or len(label) > MAX_LABEL or label.lower() in SKIP_LABELS or label.lower().endswith("growth") or label in rows:
+        if keep is not None:
+            label = keep.get(re.split(r"[:(]", label, maxsplit=1)[0].strip().lower(), "")
+            if not label or label in rows:
+                continue
+        elif not label or len(label) > MAX_LABEL or label.lower() in SKIP_LABELS or label.lower().endswith("growth") or label in rows:
             continue
         figures = [_cell_number(c.get_text(" ", strip=True)) for c in cells[1:]]
         if all(v is None for v in figures):
             continue
-        if "%" not in label and not label.lower().startswith("eps"):  # per cent and per-share rows are not money totals
+        if money and "%" not in label and not label.lower().startswith("eps"):  # per cent and per-share rows are not money totals
             figures = [None if v is None else round(wf.to_crore(v, unit), 2) for v in figures]
         rows[label] = figures
         if len(rows) >= MAX_ROWS:
             break
     if not rows:
         return None
-    keep = slice(max(0, len(heads) - MAX_PERIODS), None)
-    return {"p": heads[keep], "r": {k: v[keep] for k, v in rows.items()}}
+    cut = slice(max(0, len(heads) - max_periods), None)
+    return {"p": heads[cut], "r": {k: v[cut] for k, v in rows.items()}}
 
 
 def parse_results(html: str) -> dict:

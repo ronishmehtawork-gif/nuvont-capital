@@ -16,7 +16,7 @@ BOX = """(sel) => { const e = document.querySelector(sel); if (!e) return null; 
 TITLES = """(i) => Array.from(document.querySelector('.grid2').children[i].querySelectorAll(':scope > .panel > .ph h2')).map(h => h.textContent)"""
 CHIPS = """() => Array.from(document.querySelectorAll('.co-nav button')).map(b => [b.dataset.s, b.textContent, b.getAttribute('aria-current')])"""
 TOP = ["Executive Snapshot", "Price history"]
-LEFT = ["What changed", "AI Market Brief", "Catalysts", "Results"]
+LEFT = ["What changed", "AI Market Brief", "Catalysts", "Results", "Money Trail", "Ownership"]
 RIGHT = ["Range", "Trading activity", "Block deals", "Team call-outs", "My note"]
 KEYS = ["overview", "catalysts", "results", "trading", "team"]
 

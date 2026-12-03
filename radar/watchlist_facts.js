@@ -453,7 +453,71 @@ const WLFacts = (() => {
     return { TOPICS, NOTE_MIN, NOTE_MAX, OPEN_MAX, VISIBLE_DAYS, KEEP_DAYS, ADVICE_SRC, adviceFound, tidy, noteIssue, topicLabel, isTopic, visible, fresh };
   })();
 
+  /* ----- the profile figures: funding, cash flow and ownership, from the compact blocks the workers store (sql/watchlist_profile.sql) -----
+     A block is {"p": [period, ...], "r": {line: [figure or null, ...]}}. Only the named lines are read, only lists of the right length, only finite figures:
+     anything else is left out, never repaired. Nothing here is a verdict: amounts, sums, ratios and shares, each with the period it belongs to. */
+  const PROF_PERIODS = 16;
+  const own = (o, k) => !!o && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k);
+  function block(b, labels) {
+    if (!b || typeof b !== "object" || !Array.isArray(b.p) || b.p.length < 1 || b.p.length > PROF_PERIODS || !b.r || typeof b.r !== "object") return null;
+    const p = b.p.map(x => clean(x, 12));
+    if (p.some(x => !x)) return null;
+    const r = {};
+    for (const k of labels) if (own(b.r, k) && Array.isArray(b.r[k]) && b.r[k].length === p.length) r[k] = b.r[k].map(v => isNum(v) ? v : null);
+    return Object.keys(r).length ? { p, r } : null;
+  }
+  const cellAt = (a, i) => a && isNum(a[i]) ? a[i] : null;
+  const round2 = v => Math.round(v * 100) / 100;
+  /* how the company is funded: a company's borrowings against its equity capital plus reserves; a bank's deposits and borrowing */
+  function funding(balance) {
+    const b = block(balance, ["Equity Capital", "Reserves", "Borrowings", "Borrowing", "Deposits", "Total Liabilities"]);
+    if (!b) return { state: "none" };
+    const bank = !!b.r.Deposits, debt = b.r.Borrowings || b.r.Borrowing || null;
+    const rows = b.p.map((period, i) => {
+      const ec = cellAt(b.r["Equity Capital"], i), rs = cellAt(b.r.Reserves, i), bor = cellAt(debt, i), worth = ec !== null && rs !== null ? ec + rs : null;
+      return { period, worth, borrowings: bor, deposits: cellAt(b.r.Deposits, i), liabilities: cellAt(b.r["Total Liabilities"], i),
+               de: !bank && bor !== null && worth !== null && worth > 0 ? bor / worth : null };
+    });
+    let k = rows.length - 1;
+    while (k >= 0 && rows[k].worth === null && rows[k].borrowings === null && rows[k].deposits === null) k--;
+    if (k < 0) return { state: "none" };
+    const latest = rows[k];
+    return { state: "ok", bank, period: latest.period, latest, rows: rows.slice(Math.max(0, k - 5), k + 1),
+             deState: bank ? "bank" : latest.borrowings === null || latest.worth === null ? "na" : latest.worth > 0 ? "ok" : "nm" };
+  }
+  /* cash flow of the latest stored year, and operating cash flow against the net profit of the same year when both are positive ("n.m." when not, blank when the year's profit is not stored) */
+  function cashTrail(cash, annual) {
+    const c = block(cash, ["Operating", "Investing", "Financing", "Net Cash Flow"]);
+    if (!c) return { state: "none" };
+    const ap = annual && Array.isArray(annual.p) ? annual.p : null, anp = annual && annual.r && own(annual.r, "Net Profit") && Array.isArray(annual.r["Net Profit"]) ? annual.r["Net Profit"] : null;
+    const profit = period => { const j = ap && anp && anp.length === ap.length ? ap.indexOf(period) : -1; return j >= 0 && isNum(anp[j]) ? anp[j] : null; };
+    const rows = c.p.map((period, i) => {
+      const op = cellAt(c.r.Operating, i), pat = profit(period);
+      return { period, operating: op, investing: cellAt(c.r.Investing, i), financing: cellAt(c.r.Financing, i), net: cellAt(c.r["Net Cash Flow"], i), pat,
+               ratio: op !== null && pat !== null && op > 0 && pat > 0 ? op / pat : null };
+    });
+    let k = rows.length - 1;
+    while (k >= 0 && rows[k].operating === null && rows[k].investing === null && rows[k].financing === null && rows[k].net === null) k--;
+    if (k < 0) return { state: "none" };
+    const latest = rows[k];
+    return { state: "ok", period: latest.period, latest, rows: rows.slice(Math.max(0, k - 5), k + 1),
+             ratioState: latest.pat === null || latest.operating === null ? "na" : latest.ratio !== null ? "ok" : "nm" };
+  }
+  /* who holds the shares: the latest period's split (the quarterly table, else the yearly one) and both tables for the panel */
+  const HOLD_PARTS = ["Promoters", "FIIs", "DIIs", "Government", "Public"], HOLDERS = "No. of Shareholders";
+  function ownership(sh) {
+    if (!sh || typeof sh !== "object") return { state: "none" };
+    const q = block(sh.q, HOLD_PARTS.concat(HOLDERS)), y = block(sh.y, HOLD_PARTS.concat(HOLDERS)), main = q || y;
+    if (!main) return { state: "none" };
+    let i = main.p.length - 1;
+    while (i >= 0 && !HOLD_PARTS.some(k => main.r[k] && main.r[k][i] !== null && main.r[k][i] >= 0 && main.r[k][i] <= 100.5)) i--;
+    if (i < 0) return { state: "none" };
+    const parts = HOLD_PARTS.map(k => ({ k, pct: cellAt(main.r[k], i) })).filter(x => x.pct !== null && x.pct >= 0 && x.pct <= 100.5);
+    const h = cellAt(main.r[HOLDERS], i);
+    return { state: "ok", q, y, period: main.p[i], view: q ? "q" : "y", parts, total: round2(parts.reduce((m, x) => m + x.pct, 0)), holders: h !== null && h >= 0 ? Math.round(h) : null };
+  }
+
   return { K, ORDER, CO, build, pick, summary, summaryFromView, parsePeriod, shiftPeriod, dayText, glance, reference, newestResult, glanceRows, sortGlance, glanceText, glanceNumbers, SORTS, labelOf,
-    dma, latestResults, fromHigh, avgVolume, delivery };
+    dma, latestResults, fromHigh, avgVolume, delivery, funding, cashTrail, ownership, HOLD_PARTS, HOLDERS };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = WLFacts;

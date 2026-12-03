@@ -44,6 +44,7 @@ from . import watchlist_blocks as wb
 from . import watchlist_filings as wf
 from . import watchlist_history as wh
 from . import watchlist_news as wnews
+from . import watchlist_profile as wp
 from . import watchlist_quotes as wq
 from .watchlist_net import Net
 from .watchlist_store import Store, StoreConfigError, StoreError
@@ -64,6 +65,7 @@ HISTORY_COLUMNS = ",screener_company_id,history_checked_at"
 ACTIVE_DAYS = 2               # a regular run revisits only stocks with a filing or headline published this recently
 FIRST_NEWS_DAYS = 90          # the first news search for a stock reaches back over the whole review period
 ACTIVITY_STALE_DAYS = 28      # the history run tops up a stock nobody watches only when its activity is this old
+PROFILE_STALE_DAYS = 40       # a stock's profile (shareholding changes each quarter) is read again when it is this old
 ACTIVITY_BATCH = 40           # rows per write: each carries a year of sessions
 BLOCKS_AFTER = dtime(18, 30)  # NSE publishes the day's block deals after the close; a regular run asks only from here on
 BLOCK_DELETE_CHUNK = 50       # hashes per delete request
@@ -83,12 +85,13 @@ class Plan:
     activity_files: int = 0  # NSE daily files one run may read for trading activity
     activity_s: int = 0      # and the seconds it may spend on them
     blocks: bool = False     # read NSE's block-deal file (the history run does not)
+    profile_s: int = 0       # seconds a history run may spend filling company profiles (book value, shareholding, balance sheet, cash flow)
 
 
 REGULAR = Plan(daily=False, nse_days=2, screener_s=150, screener_min_age_h=4, google_max=25, google_min_age_h=3, ai_max=40, activity_files=4, activity_s=120, blocks=True)
 DAILY = Plan(daily=True, nse_days=4, screener_s=900, screener_min_age_h=0, google_max=150, google_min_age_h=0, ai_max=120, activity_files=80, activity_s=900, blocks=True)
 HISTORY = Plan(daily=False, nse_days=2, screener_s=0, screener_min_age_h=4, google_max=0, google_min_age_h=0, ai_max=0, history_s=19_500,
-               activity_files=300, activity_s=3_000)
+               activity_files=300, activity_s=3_000, profile_s=1_800)
 
 
 class Abort(Exception):
@@ -195,6 +198,7 @@ class Sync:
         model = (env.get("GEMINI_MODEL") or "").strip() or ai.MODEL
         self.model = model if ai.MODEL_RE.match(model) else ai.MODEL
         self.history_on = False
+        self.profile_on = False
         self.activity_on = False
         self.blocks_on = False
         self._bhav_days: dict[date, dict] = {}   # the end-of-day file the price step has already read, for the activity step
@@ -535,9 +539,27 @@ class Sync:
         self.note("nse_answered" if answered else "nse_unavailable")
         self.note("filings_nse", self.put("announcements", rows, "source_hash", ignore=True))
 
+    def probe_profile(self) -> None:
+        """The company profile figures are stored only when the database has their columns (sql/watchlist_profile.sql); until then the
+        sync carries on exactly as before."""
+        if not self.history_on:
+            return
+        try:
+            self.store.has_rows("stock_financials", "ticker,profile_fetched_at")
+            self.store.has_rows("stocks", "ticker,profile_checked_at")
+        except StoreError as e:
+            self._escalate(e)
+            if e.status is not None and e.status < 500 and e.status != 429:
+                self.note("profile_off")
+                if self.plan.daily:
+                    self.warn("company profiles are off: the database does not have their columns yet (run sql/watchlist_profile.sql in Supabase)")
+                return
+            raise
+        self.profile_on = True
+
     def screener(self, stocks: list[dict]) -> None:
         budget = Budget(self.plan.screener_s, self.clock)
-        parse = wh.parse_page if self.history_on else wf.parse_screener
+        parse = wp.parse_page if self.history_on else wf.parse_screener
         for s in sorted(stocks, key=lambda x: (x.get("screener_checked_at") or "", x["ticker"])):
             if not budget.has(wf.SCREENER_GAP + 15) or SCREENER_HOST in self.net.refused:
                 break
@@ -570,8 +592,13 @@ class Sync:
         if cid and cid != s.get("screener_company_id"):
             cols["screener_company_id"] = cid
         fin = wh.financials_row(s["ticker"], page.get("results"), self.iso)
-        if fin:
-            self.note("financials", self.put("stock_financials", [fin], "ticker"))
+        prof = wp.profile_row(s["ticker"], page.get("profile"), self.iso) if self.profile_on else None
+        if fin or prof:
+            self.note("financials", self.put("stock_financials", [{**(fin or {}), **(prof or {}), "ticker": s["ticker"]}], "ticker"))
+            if prof:
+                self.note("profiles", 1)
+        if self.profile_on:
+            cols["profile_checked_at"] = self.iso     # looked at, whether or not the page held any figures
         return cols
 
     def _chart(self, s: dict, company_id: int) -> bool | None:
@@ -600,7 +627,7 @@ class Sync:
         for s in todo:
             if not budget.has(4 * wf.SCREENER_GAP + 40) or SCREENER_HOST in self.net.refused:
                 break
-            page, _url, outcome = wf.fetch_screener(self.net, s["ticker"], parse=wh.parse_page)
+            page, _url, outcome = wf.fetch_screener(self.net, s["ticker"], parse=wp.parse_page)
             if outcome == "failed":
                 self.note("history_failed")
                 continue
@@ -622,6 +649,48 @@ class Sync:
                 continue   # the page was fine but the chart was not: leave the stock to be tried again
             self.put("stocks", [self._apply(s, {**row, "history_checked_at": self.iso})], "ticker")
             self.note("history_done")
+
+    def profile_backfill(self, budget: Budget) -> None:
+        """Fill the company profile of every stock that has none, gradually: each scheduled history run spends at most `profile_s`
+        seconds on it (one Screener page a stock), watched stocks first, then the main board, then SME, and then re-reads the ones whose
+        profile is PROFILE_STALE_DAYS old. A stock the history load has just visited is already stamped, so no page is read twice.
+        Only the profile columns are written, so a stock's results are never touched."""
+        if not (self.profile_on and self.plan.profile_s):
+            return
+        cap = Budget(self.plan.profile_s, self.clock)
+        watched = {w["ticker"] for w in self.store.select("watchlist_items", {"select": "ticker"}) if isinstance(w.get("ticker"), str)}
+        stale_before = (self.now - timedelta(days=PROFILE_STALE_DAYS)).astimezone(timezone.utc).isoformat(timespec="seconds")
+        cols = "ticker,name,exchange,segment,profile_checked_at"
+        todo = self.store.select("stocks", {"select": cols, "profile_checked_at": "is.null", "order": "ticker.asc"})
+        old = self.store.select("stocks", {"select": cols, "profile_checked_at": f"lt.{stale_before}", "order": "profile_checked_at.asc"})
+        todo.sort(key=lambda x: (x["ticker"] not in watched, x["segment"] != "M", x["ticker"]))
+        todo += old
+        self.note("profile_todo", len(todo))
+        unmarked: list[dict] = []   # "no such company" answers, stamped only once a real page proves Screener is serving
+        for s in todo:
+            if not (cap.has(wf.SCREENER_GAP + 15) and budget.has(wf.SCREENER_GAP + 15)) or SCREENER_HOST in self.net.refused:
+                break
+            page, _url, outcome = wf.fetch_screener(self.net, s["ticker"], parse=wp.parse_page)
+            if outcome == "failed":
+                self.note("profile_failed")
+                continue
+            if outcome != "ok" or page is None:
+                unmarked.append(s)
+                if len(unmarked) >= MISSING_STREAK:
+                    self.warn("profiles: Screener has stopped answering with company pages; stopping so nothing is wrongly stamped")
+                    self.note("profile_blocked")
+                    return
+                continue
+            if unmarked:
+                self.put("stocks", [self._apply(x, {"profile_checked_at": self.iso}) for x in unmarked], "ticker")
+                self.note("profile_missing", len(unmarked))
+                unmarked = []
+            prof = wp.profile_row(s["ticker"], page.get("profile"), self.iso)
+            if prof:
+                self.put("stock_financials", [prof], "ticker")
+                self.note("profile_stored")
+            self.put("stocks", [self._apply(s, {"profile_checked_at": self.iso})], "ticker")
+            self.note("profile_done")
 
     def filings_backfill(self, budget: Budget) -> None:
         """A year of exchange announcements for every stock, once. NSE answers one dated question for all companies, so this
@@ -842,6 +911,7 @@ class Sync:
     def run(self) -> None:
         self.step("seed", self.seed)
         self.step("history_check", self.probe_history)
+        self.step("profile_check", self.probe_profile)
         self.step("activity_check", self.probe_activity)
         self.step("blocks_check", self.probe_blocks)
         if self.plan.history_s:
@@ -869,6 +939,7 @@ class Sync:
             self.step("filings_backfill", self.filings_backfill, budget)
         self.step("activity_backfill", self.activity_backfill, budget)
         self.step("history_backfill", self.history_backfill, budget)
+        self.step("profile_backfill", self.profile_backfill, budget)
 
 
 def summary(sync: Sync) -> str:

@@ -282,7 +282,7 @@ def test_laptop_the_grid_holds_the_stored_figures_with_the_basis_of_each_in_a_sm
     page, be = open_page(viewport=(1440, 900))
     open_company(page, "DEMOFORGE")
     g = snap(page)
-    assert list(g) == ["Market cap", "P/E", "ROE", "ROCE", "Sales", "Net profit", "OPM %", "EPS", "20-day avg volume", "52W low", "52W high", "From 52W high", "20 DMA", "50 DMA", "200 DMA"]
+    assert list(g) == ["Market cap", "P/E", "ROE", "ROCE", "Sales", "Net profit", "OPM %", "EPS", "20-day avg volume", "52W low", "52W high", "From 52W high", "20 DMA", "50 DMA", "200 DMA", "Book value", "Dividend yield", "Face value"]
     assert g["Market cap"][0] == "₹ 18,421 Cr" and g["P/E"][0] == "31.4" and g["ROE"][0] == "17.2%" and g["ROCE"][0] == "22.8%"
     assert g["Sales"] == ["₹ 1,528 Cr", "TTM to Sep 2026"] and g["Net profit"] == ["₹ 158 Cr", "TTM to Sep 2026"]
     assert g["OPM %"] == ["17.7%", "Quarter ended Sep 2026"] and g["EPS"] == ["₹ 21.60", "TTM to Sep 2026"]
@@ -468,7 +468,7 @@ def test_laptop_a_stock_with_no_stored_detail_yet_says_loading_in_every_card_not
     open_company(page, "DEMOFORGE")
     g = snap(page)
     assert g["20 DMA"][0] == "—" and g["200 DMA"][0] == "—"
-    assert "0.00" not in " ".join(v[0] for v in g.values())
+    assert not re.search(r"(?<![\d,.])0\.00", " ".join(v[0] for v in g.values())), "no figure is a stray zero (a face value of ten is not one)"
 
 
 # --------------------------------------------------------------------------------------------------- AI Market Brief ---

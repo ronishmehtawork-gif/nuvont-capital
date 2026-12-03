@@ -109,7 +109,7 @@ const S = {
   items: [], stocks: new Map(), anns: [], news: [], briefs: new Map(), blocks: new Map(), blocksOk: false, blocksAt: 0, blkAll: false, sig: new Map(), sigAt: 0,
   scope: "personal", sort: "chg", collapsed: new Set(), view: "overview", sub: "digest", sel: "", digest: "all", detail: null,
   gl: { key: "", state: "idle", busy: false, at: 0, fin: new Map(), anns: [], capped: false, sort: "new", dir: "desc" },
-  imp: true, cap: { anns: false, news: false }, briefMax: "",
+  imp: true, cap: { anns: false, news: false }, briefMax: "", ownView: "",
   addGroup: "Core", busy: 0, dirty: false, lastPoll: 0, offline: false, openMove: 0, armed: 0, co: coBlank()
 };
 try {
@@ -246,7 +246,8 @@ async function loadDetail(ticker) {
       call("GET", "/rest/v1/stock_briefs" + qs({ select: BRIEF_FULL, ticker: f, order: "brief_date.desc", limit: 1 })),
       S.stocks.has(ticker) ? Promise.resolve(null) : call("GET", "/rest/v1/stocks" + qs({ select: STOCK_COLS, ticker: f })),
       optional("/rest/v1/stock_history" + qs({ select: "closes,points,first_on,last_on,ath,ath_on,atl,atl_on,checked_at", ticker: f })),
-      optional("/rest/v1/stock_financials" + qs({ select: "quarterly,annual,fetched_at", ticker: f })),
+      /* the results together with the profile figures; a database that does not have those columns yet answers with an error, and then the results alone are asked for */
+      call("GET", "/rest/v1/stock_financials" + qs({ select: FIN_COLS, ticker: f })).catch(() => optional("/rest/v1/stock_financials" + qs({ select: "quarterly,annual,fetched_at", ticker: f }))),
       optional("/rest/v1/stock_activity" + qs({ select: "sessions,points,first_on,last_on,through_on,checked_at", ticker: f })),
       optional("/rest/v1/block_deals" + qs({ select: BLK_COLS, ticker: f, order: "deal_on.desc,id.desc", limit: BLK_FETCH }))
     ]);
@@ -1414,6 +1415,109 @@ function resPanel(fin) {
   if (blocks.length > 1) b.appendChild(chips);
   b.appendChild(holder); draw(); return p;
 }
+/* ---------- Money Trail and Ownership: figures Screener shows besides the results, stored by the workers (sql/watchlist_profile.sql) ----------
+   Amounts are rupees crore as Screener prints them; shareholding is per cent of shares; shareholders are a whole number. Until a stock's profile has
+   been read each panel says so. Nothing here is scored or compared with anything: the figure, its period, and at most one plain ratio. */
+const crCell = (v, whole) => v === null ? "—" : (v < 0 ? "−" : "") + (whole ? nf0 : nf2).format(Math.abs(v));
+/* as in the Results table: a row shows whole crores once any of its figures reaches 100, otherwise two decimals */
+const crRow = vals => { const whole = vals.some(v => v !== null && Math.abs(v) >= 100); return v => crCell(v, whole); };
+const within = (v, lo, hi) => v !== null && v >= lo && v <= hi ? v : null;
+const timesOf = v => v === null ? "—" : nf2.format(v) + "×";
+function profNone(title, sub, text) { const [p, b] = panel(title, sub); b.appendChild(el("p", "mut", text)); return p; }
+function profTable(label, periods, lines) {
+  const wrap = el("div", "pt-wrap"); wrap.tabIndex = 0; wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", label + ", scroll sideways for earlier periods");
+  const t = el("table", "ptab"), hr = el("tr"); hr.appendChild(el("th", null, ""));
+  for (const x of periods) { const th = el("th", null, x); th.scope = "col"; hr.appendChild(th); }
+  const th0 = el("thead"); th0.appendChild(hr); t.appendChild(th0);
+  const tb = el("tbody");
+  for (const [k, vals, fmtCell, cls] of lines) {
+    const tr = el("tr", cls || ""), lh = el("th", null, k); lh.scope = "row"; tr.appendChild(lh);
+    for (const v of vals) tr.appendChild(el("td", v !== null && v < 0 ? "neg" : "", fmtCell(v)));
+    tb.appendChild(tr);
+  }
+  t.appendChild(tb); wrap.appendChild(t);
+  requestAnimationFrame(() => { wrap.scrollLeft = wrap.scrollWidth; });
+  return wrap;
+}
+function moneyPanel(d) {
+  const title = "Money Trail", pf = d && d.fin ? d.fin : null;
+  const fu = pf ? FX.funding(pf.balance) : { state: "none" }, ca = pf ? FX.cashTrail(pf.cashflow, pf.annual) : { state: "none" };
+  const sub = "₹ crore, as Screener shows them" + (pf && pf.profile_fetched_at ? " · updated " + dayOf(pf.profile_fetched_at) : "");
+  if (!d) return profNone(title, "", "Loading…");
+  if (fu.state !== "ok" && ca.state !== "ok") return profNone(title, "", "The balance sheet and cash flow for this stock have not been read from Screener yet. They are added on a schedule.");
+  const [p, b] = panel(title, sub);
+  const cells = (grid, list) => { for (const [k, v, subtext, cls] of list) { const x = el("div"), dd = el("dd", cls || "", v); if (subtext) dd.appendChild(el("span", "xs-sub", subtext)); x.append(el("dt", null, k), dd); grid.appendChild(x); } };
+  const amt = v => v === null ? "—" : crAmt(v), tone2 = v => v !== null && v < 0 ? "neg" : "";
+  if (fu.state === "ok") {
+    const sec = el("div", "mt-sec"), l = fu.latest;
+    sec.appendChild(el("h3", null, fu.bank ? "Deposits and borrowing · " + fu.period : "Debt and equity · " + fu.period));
+    const g = el("dl", "mt-grid");
+    cells(g, fu.bank
+      ? [["Deposits", amt(l.deposits), ""], ["Borrowing", amt(l.borrowings), ""], ["Equity capital + reserves", amt(l.worth), ""]]
+      : [["Borrowings", amt(l.borrowings), ""], ["Equity capital + reserves", amt(l.worth), ""],
+         ["Debt to equity", fu.deState === "ok" ? timesOf(l.de) : fu.deState === "nm" ? "n.m." : "—", fu.deState === "nm" ? "Equity capital + reserves is not positive" : "Borrowings ÷ (equity capital + reserves)"]]);
+    sec.appendChild(g);
+    const col = f => { const vals = fu.rows.map(f); return [vals, crRow(vals)]; };
+    sec.appendChild(profTable("Balance sheet lines", fu.rows.map(r => r.period), [
+      ["Equity capital + reserves", ...col(r => r.worth)],
+      ...(fu.bank ? [["Deposits", ...col(r => r.deposits)], ["Borrowing", ...col(r => r.borrowings)]]
+                  : [["Borrowings", ...col(r => r.borrowings)], ["Debt to equity", fu.rows.map(r => r.de), timesOf, "sm"]]),
+      ["Total liabilities", ...col(r => r.liabilities)]]));
+    b.appendChild(sec);
+  }
+  if (ca.state === "ok") {
+    const sec = el("div", "mt-sec"), l = ca.latest;
+    sec.appendChild(el("h3", null, "Cash flow · year to " + ca.period));
+    const g = el("dl", "mt-grid");
+    cells(g, [["Operating", amt(l.operating), "", tone2(l.operating)], ["Investing", amt(l.investing), "", tone2(l.investing)], ["Financing", amt(l.financing), "", tone2(l.financing)],
+      ["Net cash flow", amt(l.net), "", tone2(l.net)], ["Net profit, same year", l.pat === null ? "—" : amt(l.pat), l.pat === null ? "Not in the stored annual results" : "Annual results"],
+      ["Operating cash flow ÷ net profit", ca.ratioState === "ok" ? timesOf(l.ratio) : ca.ratioState === "nm" ? "n.m." : "—",
+       ca.ratioState === "nm" ? "Shown only when both are positive" : ca.ratioState === "na" ? "Needs the same year's net profit" : "Same year"]]);
+    sec.appendChild(g);
+    const col = f => { const vals = ca.rows.map(f); return [vals, crRow(vals)]; };
+    sec.appendChild(profTable("Cash flow lines", ca.rows.map(r => r.period), [
+      ["Operating", ...col(r => r.operating)], ["Investing", ...col(r => r.investing)], ["Financing", ...col(r => r.financing)],
+      ["Net cash flow", ...col(r => r.net)], ["Operating ÷ net profit", ca.rows.map(r => r.ratio), timesOf, "sm"]]));
+    b.appendChild(sec);
+  }
+  return p;
+}
+const OWN_TONES = { Promoters: "t1", FIIs: "t2", DIIs: "t3", Government: "t4", Public: "t5" };
+function ownerPanel(d) {
+  const title = "Ownership", pf = d && d.fin ? d.fin : null, ow = pf ? FX.ownership(pf.shareholding) : { state: "none" };
+  if (!d) return profNone(title, "", "Loading…");
+  if (ow.state !== "ok") return profNone(title, "", "The shareholding pattern for this stock has not been read from Screener yet. It is added on a schedule.");
+  const [p, b] = panel(title, "Shareholding pattern · % of shares" + (pf.profile_fetched_at ? " · updated " + dayOf(pf.profile_fetched_at) : ""));
+  const top = el("div", "ow-top");
+  top.appendChild(el("div", "ow-when", (ow.view === "q" ? "Quarter ended " : "Year ended ") + ow.period));
+  const bar = el("div", "ow-bar"); bar.setAttribute("role", "img");
+  bar.setAttribute("aria-label", "Shareholding at " + ow.period + ": " + ow.parts.map(x => x.k + " " + nf2.format(x.pct) + "%").join(", "));
+  const base = Math.max(100, ow.total);
+  for (const x of ow.parts) { const seg = el("span", "ow-seg " + OWN_TONES[x.k]); seg.style.width = (x.pct / base * 100).toFixed(3) + "%"; bar.appendChild(seg); }
+  top.appendChild(bar);
+  const legend = el("ul", "ow-key");
+  for (const x of ow.parts) { const li = el("li"); li.append(el("i", "ow-sw " + OWN_TONES[x.k]), el("span", null, x.k), el("b", null, nf2.format(x.pct) + "%")); legend.appendChild(li); }
+  top.appendChild(legend);
+  if (ow.holders !== null) top.appendChild(el("div", "ow-holders", "No. of shareholders " + nf0.format(ow.holders)));
+  if (Math.abs(ow.total - 100) > 1) top.appendChild(el("p", "mut", "The figures Screener prints add up to " + nf2.format(ow.total) + "%."));
+  b.appendChild(top);
+  const blocks = [["Quarterly", ow.q], ["Yearly", ow.y]].filter(x => x[1]);
+  const holder = el("div"), chips = el("div", "chips rngs"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Shareholding period");
+  let cur = blocks.some(x => x[0] === S.ownView) ? S.ownView : blocks[0][0];
+  const draw = () => {
+    for (const c of chips.children) c.setAttribute("aria-pressed", String(c.dataset.r === cur));
+    clear(holder);
+    const blk = blocks.find(x => x[0] === cur)[1], lines = [];
+    for (const k of FX.HOLD_PARTS.concat(FX.HOLDERS)) if (blk.r[k]) lines.push([k, blk.r[k], k === FX.HOLDERS ? (v => v === null ? "—" : nf0.format(Math.round(v))) : (v => v === null ? "—" : nf2.format(v) + "%"), k === FX.HOLDERS ? "sm" : ""]);
+    holder.appendChild(profTable(cur + " shareholding", blk.p, lines));
+  };
+  if (blocks.length > 1) for (const [k] of blocks) {
+    const c = el("button", "chip", k); c.type = "button"; c.dataset.r = k; c.addEventListener("click", () => { cur = S.ownView = k; draw(); }); chips.appendChild(c);
+  }
+  if (blocks.length > 1) b.appendChild(chips);
+  b.appendChild(holder); draw();
+  return p;
+}
 /* ---------- What changed: plain facts worked out from the stored data already on the page ---------- */
 /* The rules live in watchlist_facts.js (the builder places that file ahead of this script). This part only hands it checked figures:
    a value that is not a number, a date that is not a date or a list that is the wrong length is left out, never repaired. */
@@ -1682,6 +1786,12 @@ function snapshotEl(t, s, d, hasResults) {
     cell(it.n + " DMA", it.value !== null ? "₹ " + price(it.value) : "—", it.value !== null ? "Mean of the last " + it.n + " daily closes"
       : !d ? "Loading…" : !ser ? "Price history not stored yet" : avg.run < 2 ? "No daily closes stored" : "Needs " + it.n + " daily closes · " + nf0.format(avg.run) + " stored");
   }
+  /* the three per-share and payout figures Screener shows beside the ratios: stored by the workers (sql/watchlist_profile.sql), a dash until the stock's profile has been read */
+  const pf = d && d.fin ? d.fin : null, bv = pf ? within(num(pf.book_value), -1e7, 1e7) : null, dy = pf ? within(num(pf.dividend_yield_pct), 0, 100) : null, fv = pf ? within(num(pf.face_value), 0.0001, 1e5) : null;
+  const pfSub = pf && pf.profile_fetched_at ? "Screener · " + dayOf(pf.profile_fetched_at) : "", pfWhy = !d ? "Loading…" : "Appears once the profile is read";
+  cell("Book value", bv !== null ? rupee(bv) : "—", bv !== null ? pfSub : pfWhy, bv !== null && bv < 0 ? "neg" : "");
+  cell("Dividend yield", dy !== null ? pctOf(dy, 2) : "—", dy !== null ? pfSub : pfWhy);
+  cell("Face value", fv !== null ? rupee(fv) : "—", fv !== null ? pfSub : pfWhy);
   left.appendChild(grid);
   /* the delivery strip: the latest end-of-day delivery % against the previous 20 sessions */
   const strip = el("div", "xs-deliv"), dv = rows ? FX.delivery(rows) : null;
@@ -1738,6 +1848,8 @@ function renderStock(w) {
 
   p = catalystsPanel(d); p.id = "co-catalysts"; main.appendChild(p);
   if (fin) { fin.id = "co-results"; main.appendChild(fin); }
+  p = moneyPanel(d); p.id = "co-money"; main.appendChild(p);
+  p = ownerPanel(d); p.id = "co-ownership"; main.appendChild(p);
 
   [p, b] = panel("Range"); b.append(rangeEl("Today", s.day_low, s.day_high, s.ltp), rangeEl("52 weeks", s.w52_low, s.w52_high, s.ltp)); side.appendChild(p);
   p = activityPanel(s, d); p.id = "co-trading"; side.appendChild(p);
@@ -1776,6 +1888,7 @@ function renderStock(w) {
    decides what is allowed: 3 to 280 characters, no phrase that tells anyone what to do with a share, at most 30 open per member. A link under a call-out is copied by
    the database from the real filing or headline; this page never accepts a web address, a file or an image from a member. The page asks for the last 30 days at
    sign-in, then once a minute (five when the market is closed) for what changed since, and reads the whole list again every 10 minutes so a deletion shows up too. */
+const FIN_COLS = "quarterly,annual,fetched_at,book_value,dividend_yield_pct,face_value,shareholding,balance,cashflow,profile_fetched_at";
 const CO_COLS = "id,user_id,ticker,topic,note,ref_kind,ref_id,link_label,link_url,archived_at,created_at,updated_at,profiles(display_name)";
 const CO_PATH = "/rest/v1/team_callouts", CO_RECON = 10 * 60e3, CO_OVERLAP = 2 * 60e3, CO_LOAD = 300, CO_ARCH = 200;
 const CO_KINDS = ["announcement", "news", "block_deal"];
