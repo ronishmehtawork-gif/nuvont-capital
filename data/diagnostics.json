@@ -63,7 +63,7 @@
       "listed": 218,
       "stocks": 216
     },
-    "fno_note": "F&O list fetched from nsearchives.nseindia.com",
+    "fno_note": "F&O list from cache dated 2026-12-03 (nsearchives.nseindia.com: HTTP 403; archives.nseindia.com: HTTP 403)",
     "gaps": [
       "2026-12-02"
     ],
@@ -84,7 +84,7 @@
     ],
     "stocks_with_prices": 495,
     "universe": 495,
-    "universe_note": "universe fetched from nsearchives.nseindia.com"
+    "universe_note": "universe from cache dated 2026-12-03 (nsearchives.nseindia.com: HTTP 403; archives.nseindia.com: HTTP 403; niftyindices.com: HTTP 403)"
   },
   "whatsapp": {
     "configured": false,
