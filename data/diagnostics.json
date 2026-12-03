@@ -23,23 +23,24 @@
   "flows": {
     "asof": "2026-12-02",
     "days": 6,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
+    "detail_fetched": 1,
     "detail_skipped": 0,
     "note": "saved",
     "ok": true,
-    "rows": 19,
-    "shown": 19,
-    "with_allotment": 18,
-    "with_bankers": 19,
-    "with_gmp": 19,
-    "with_listing": 19,
-    "with_lot": 16,
-    "with_sector": 19,
-    "with_size": 18
+    "rows": 20,
+    "shown": 20,
+    "with_allotment": 19,
+    "with_bankers": 20,
+    "with_gmp": 20,
+    "with_listing": 20,
+    "with_lot": 17,
+    "with_sector": 20,
+    "with_size": 19
   },
   "listings": {
     "awaiting_price": [],
@@ -76,7 +77,7 @@
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "gaps": [],
-    "live": true,
+    "live": false,
     "note": "saved",
     "ok": true,
     "priced": 493,

@@ -26,9 +26,9 @@
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 512,
+   "empty_streak": 513,
    "ever_parsed": true,
-   "failures": 500,
+   "failures": 501,
    "last_note": "0 items matched",
    "last_ok": "2026-11-26"
   },
@@ -226,7 +226,7 @@
     }
    ]
   },
-  "updated": "03 Dec 2026, 03:41 PM IST"
+  "updated": "03 Dec 2026, 03:50 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -11129,6 +11129,31 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/maharashtra-oil-extractions-ipo/4810"
+   }
+  },
+  "maharashtra state electricity distribution company|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Maharashtra State Electricity Distribution Company Limited",
+   "documents": [
+    {
+     "label": "Draft offer document (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796293101877.pdf"
+    },
+    {
+     "label": "Document (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/MSEDCL%20DAP_p.pdf"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-12-02",
+   "first_seen": "2026-12-03T15:50:00+05:30",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/maharashtra-state-electricity-distribution-company-limited-drhp_83102.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi": "https://www.sebi.gov.in/filings/public-issues/dec-2026/maharashtra-state-electricity-distribution-company-limited-drhp_83102.html"
    }
   },
   "makemytrip india|approval": {
