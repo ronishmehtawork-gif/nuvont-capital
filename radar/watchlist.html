@@ -29,6 +29,7 @@
   /* one type scale, one spacing scale, one control height */
   --t-xs:11.5px;--t-sm:13px;--t-md:15px;--t-lg:21px;--t-xl:30px;--t-2xl:44px;
   --pad:20px;--gap:16px;--ctl:36px;
+  --banner-h:0px;--mini-h:0px;--nav-h:44px;
   --serif:"Instrument Serif","Nuvont Rupee","Iowan Old Style","Palatino Linotype",Georgia,serif;
   --sans:"IBM Plex Sans","Nuvont Rupee",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
@@ -189,14 +190,29 @@ button.card:hover{border-color:var(--g4)}
 
 /* company view */
 .back{display:none;align-items:center;gap:6px;border:0;background:none;color:var(--brand-2);font-weight:500;padding:0 0 12px}
-.co-h{display:flex;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;align-items:flex-end}
-.co-h h1{margin:0;font:400 clamp(30px,3.2vw,var(--t-2xl))/1.04 var(--serif);color:var(--brand);letter-spacing:-.01em}
+.co-h{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(190px,230px);gap:12px 28px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px var(--pad) 16px}
+.co-id{min-width:0}
+.co-h h1{margin:0;font:400 clamp(28px,2.6vw,36px)/1.06 var(--serif);color:var(--brand);letter-spacing:-.01em;overflow-wrap:anywhere}
 .co-sub{margin:6px 0 0;color:var(--muted);display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center}
 .co-sub a{font-weight:500}
 .co-px{text-align:right}
-.co-px .px{font:400 var(--t-2xl)/1 var(--serif);color:var(--brand);letter-spacing:-.01em}
-.co-px .mv2{font-size:var(--t-md);font-weight:500;margin-top:2px}
+.co-px .px{font:400 var(--t-2xl)/1 var(--serif);color:var(--brand);letter-spacing:-.01em;white-space:nowrap}
+.co-px .mv2{font-size:var(--t-md);font-weight:500;margin-top:2px;white-space:nowrap}
 .co-px .stamp{font-size:var(--t-xs);color:var(--muted);margin-top:2px}
+.co-day{min-width:0;padding-bottom:2px}
+.co-day .range{margin:0}
+.co-mini{display:none}
+.co-sent{height:0}
+.co-nav{position:sticky;top:calc(var(--bar-h) + var(--banner-h) + var(--mini-h));z-index:26;display:flex;gap:2px;margin:var(--gap) 0 0;height:var(--nav-h);background:var(--bg);box-shadow:0 1px 0 var(--line);overflow-x:auto;scrollbar-width:none}
+.co-nav::-webkit-scrollbar{display:none}
+.co-nav button{flex:0 0 auto;border:0;border-bottom:2px solid transparent;background:none;padding:0 16px;height:100%;font-weight:500;color:var(--muted)}
+.co-nav button:hover{color:var(--brand)}
+.co-nav button[aria-current="true"]{color:var(--brand);border-bottom-color:var(--acc)}
+.panel[id^="co-"]{scroll-margin-top:calc(var(--bar-h) + var(--banner-h) + var(--mini-h) + var(--nav-h) + 12px)}
+@media (max-width:1280px){
+  .co-h{grid-template-columns:minmax(0,1fr) auto}
+  .co-day{grid-column:1 / -1}
+}
 .grid2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--gap);margin-top:var(--gap);align-items:start}
 .stack{display:grid;gap:var(--gap);min-width:0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);min-width:0}
@@ -397,7 +413,16 @@ th[aria-sort="descending"] .gl-h::after{content:" ▼";font-size:9px}
   .wtabs{display:none}
   .back{display:inline-flex}
   .grid2{grid-template-columns:minmax(0,1fr)}
+  :root{--mini-h:44px}
+  .co-h{grid-template-columns:minmax(0,1fr);padding:14px}
+  .co-h h1{font-size:30px}
   .co-px{text-align:left}
+  .co-px .px{font-size:36px}
+  .co-mini{display:flex;align-items:center;gap:10px;position:sticky;top:calc(var(--bar-h) + var(--banner-h));height:var(--mini-h);margin:0 0 calc(-1 * var(--mini-h));z-index:27;background:var(--bg);visibility:hidden}
+  .co-mini.on{visibility:visible}
+  .co-mini .n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 var(--t-lg)/1 var(--serif);color:var(--brand)}
+  .co-mini .p,.co-mini .c{flex:none;font-weight:500;font-variant-numeric:tabular-nums}
+  .co-nav button{padding:0 10px}
   .cards{grid-template-columns:minmax(0,1fr)}
   .gl-ctl{width:100%} .gl-ctl select{flex:1 1 140px;max-width:none;min-width:0}
   .gl-tab th.gl-c{min-width:124px;max-width:150px}

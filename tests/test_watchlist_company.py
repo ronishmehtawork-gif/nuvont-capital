@@ -1,0 +1,274 @@
+"""Company View layout, in a real browser: the quote strip, the sticky section chips, the two columns on a laptop and the single column
+with a mini header on a phone.
+
+Every company and figure is invented ("Demo ..."). The clock is Tuesday 1 December 2026, 11:30 in India. Set WL_SHOTS to a folder to keep
+the screenshots these tests take at 1440 and 390."""
+from __future__ import annotations
+
+import os
+
+import wl_backend as wb
+from test_watchlist_site import (  # noqa: F401  (fixtures: chrome, origin, open_page)
+    chrome, open_company, open_page, origin, wait_until)
+
+BOX = """(sel) => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect();
+  return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; }"""
+TITLES = """(i) => Array.from(document.querySelector('.grid2').children[i].querySelectorAll(':scope > .panel > .ph h2')).map(h => h.textContent)"""
+CHIPS = """() => Array.from(document.querySelectorAll('.co-nav button')).map(b => [b.dataset.s, b.textContent, b.getAttribute('aria-current')])"""
+LEFT = ["Price history", "What changed", "AI Marketplace Brief", "Catalysts", "Results"]
+RIGHT = ["Range", "Trading activity", "Block deals", "Fundamentals", "Team call-outs", "My note"]
+KEYS = ["overview", "catalysts", "results", "trading", "team"]
+
+
+def box(page, sel):
+    return page.evaluate(BOX, sel)
+
+
+def shot(page, name):
+    folder = os.environ.get("WL_SHOTS")
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+        page.screenshot(path=os.path.join(folder, name + ".png"))
+
+
+def scroll_to(page, y):
+    y = min(y, page.evaluate("document.documentElement.scrollHeight - window.innerHeight"))
+    page.evaluate(f"window.scrollTo(0, {y})")
+    wait_until(page, f"Math.abs(window.scrollY - {y}) < 2")
+    page.wait_for_timeout(120)  # the page reads the scroll position on the next frame
+
+
+def lands_under_the_chips(page, key):
+    """The section starts just under the pinned bars, or, when it is too near the end of the page to get that high, the page is scrolled to its end."""
+    tgt, nav = box(page, "#co-" + key), box(page, ".co-nav")
+    at_end = page.evaluate("window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2")
+    return nav["b"] <= tgt["t"] and (tgt["t"] < nav["b"] + 40 or at_end)
+
+
+def no_overflow(page):
+    return page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+
+def current(page):
+    return [c[0] for c in page.evaluate(CHIPS) if c[2] == "true"]
+
+
+# ----- laptop, 1440 -----------------------------------------------------------------------------------------------------------------
+
+def test_laptop_quote_strip_is_one_row_with_name_links_price_change_range_and_freshness(open_page):
+    page, be = open_page(viewport=(1440, 900))
+    open_company(page, "DEMOFORGE")
+    t = " ".join(page.inner_text(".co-h").split())
+    for want in ["Demo Forge Industries Ltd", "DEMOFORGE · NSE", "Screener", "₹ 1,284.55", "+22.45 (+1.78%)", "~15 min delayed · 1 Dec, 11:19 AM", "Day range", "₹ 1,246.95", "₹ 1,299.96"]:
+        assert want in t, want
+    strip, ident, px, day = (box(page, s) for s in (".co-h", ".co-id", ".co-px", ".co-day"))
+    assert ident["r"] <= px["l"] and px["r"] <= day["l"], "name, price and range sit side by side"
+    assert all(strip["l"] <= b["l"] and b["r"] <= strip["r"] for b in (ident, px, day)), "nothing spills out of the strip"
+    assert strip["h"] < 170, "one compact row"
+    assert page.locator(".co-day .track i").count() == 1
+    assert "Now" not in page.inner_text(".co-day"), "the price is already in the strip"
+    assert no_overflow(page)
+    shot(page, "company_1440_top")
+
+
+def test_laptop_has_two_columns_in_the_agreed_order(open_page):
+    page, be = open_page(viewport=(1440, 900))
+    open_company(page, "DEMOFORGE")
+    assert page.evaluate(TITLES, 0) == LEFT and page.evaluate(TITLES, 1) == RIGHT
+    g = page.evaluate("Array.from(document.querySelector('.grid2').children).map(c => { const b = c.getBoundingClientRect(); return [b.left, b.top, b.width]; })")
+    assert g[0][0] < g[1][0] and g[0][2] > g[1][2] > 300, "the left column is the wider one"
+    assert abs(g[0][1] - g[1][1]) < 1, "both start at the same height"
+    s = box(page, ".co-h")
+    assert g[1][0] + g[1][2] <= s["r"] + 1, "the columns stay inside the strip's width"
+    assert page.evaluate(CHIPS) == [[k, k.capitalize(), "true" if k == "overview" else None] for k in KEYS]
+    assert page.evaluate("getComputedStyle(document.querySelector('#co-mini')).display") == "none", "the mini header is for phones"
+    assert no_overflow(page)
+
+
+def test_laptop_chips_stay_under_the_app_bar_and_jump_to_their_sections(open_page):
+    page, be = open_page(viewport=(1440, 900))
+    open_company(page, "DEMOFORGE")
+    bar = box(page, ".appbar")["b"]
+    first = box(page, ".co-nav")["t"]
+    assert first > bar + 100, "at the top of the page the chips sit under the strip"
+    scroll_to(page, 1300)
+    nav = box(page, ".co-nav")
+    assert abs(nav["t"] - bar) < 1.5 and nav["h"] == 44, "stuck right under the app bar"
+    assert abs(box(page, ".co-nav")["l"] - box(page, ".co-h")["l"]) < 1 and abs(nav["w"] - box(page, ".co-h")["w"]) < 1, "as wide as the strip"
+    assert page.evaluate("getComputedStyle(document.querySelector('.co-nav')).backgroundColor") == "rgb(244, 238, 230)"
+    n = len(be.log)
+    for key in ["catalysts", "results", "trading", "team"]:
+        page.click(f'.co-nav button[data-s="{key}"]')
+        page.wait_for_timeout(150)
+        assert lands_under_the_chips(page, key), f"{key}: the section starts just under the chips"
+        assert current(page) == [key]
+        if key in ("catalysts", "team"):
+            shot(page, "company_1440_" + key)
+    page.click('.co-nav button[data-s="overview"]')
+    wait_until(page, "window.scrollY === 0")
+    page.wait_for_timeout(150)
+    assert current(page) == ["overview"]
+    assert len(be.log) == n, "chips and scrolling cost no requests"
+
+
+def test_laptop_the_current_chip_follows_the_scroll(open_page):
+    page, be = open_page(viewport=(1440, 900))
+    open_company(page, "DEMOFORGE")
+    assert current(page) == ["overview"]
+    top_of = lambda sel: page.evaluate(f"document.querySelector('{sel}').getBoundingClientRect().top + window.scrollY")  # noqa: E731
+    scroll_to(page, int(top_of("#co-catalysts") - 100))
+    assert current(page) == ["catalysts"]
+    scroll_to(page, int(top_of("#co-trading") - 100))
+    assert current(page) == ["trading"]
+    scroll_to(page, 0)
+    assert current(page) == ["overview"]
+    scroll_to(page, 100000)
+    assert current(page) == ["team"], "at the very end the last chip is the current one"
+
+
+def test_the_results_chip_is_left_out_when_a_company_has_no_results_table(open_page):
+    page, be = open_page(viewport=(1440, 900))
+    open_company(page, "DEMOFORGE")
+    assert [c[0] for c in page.evaluate(CHIPS)] == KEYS
+    page.click("#rail-list li.row:has-text('DEMOCHEM') .row-main")
+    wait_until(page, "document.querySelector('#work h1') && document.querySelector('#work h1').textContent.includes('Chem')")
+    wait_until(page, "document.querySelector('#work').innerText.includes('Loading') === false")
+    keys = [c[0] for c in page.evaluate(CHIPS)]
+    has = page.locator("#co-results").count() == 1
+    assert ("results" in keys) == has, "a chip only for a section that is on the page"
+    assert keys[0] == "overview" and keys[-1] == "team"
+
+
+def test_chips_move_below_the_connection_banner_when_it_shows(open_page):
+    page, be = open_page(viewport=(1440, 900))
+    open_company(page, "DEMOFORGE")
+    be.offline = True
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_selector("#banner:not([hidden])")
+    scroll_to(page, 1300)
+    ban, nav = box(page, "#banner"), box(page, ".co-nav")
+    assert abs(nav["t"] - ban["b"]) < 1.5, "stuck under the banner, not behind it"
+    be.offline = False
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_selector("#banner", state="hidden")
+    page.wait_for_timeout(200)
+    scroll_to(page, 1250)
+    assert abs(box(page, ".co-nav")["t"] - box(page, ".appbar")["b"]) < 1.5
+
+
+def test_the_team_slot_is_reserved_and_says_plainly_it_is_not_on_yet(open_page):
+    page, be = open_page(viewport=(1440, 900))
+    open_company(page, "DEMOFORGE")
+    t = " ".join(page.inner_text("#co-team").split())
+    assert t == "Team call-outs Shared with the team Team call-outs are not switched on yet."
+
+
+def test_the_active_chip_uses_the_house_colours(open_page):
+    page, be = open_page(viewport=(1440, 900))
+    open_company(page, "DEMOFORGE")
+    css = page.evaluate("""() => { const b = getComputedStyle(document.querySelector('.co-nav button[aria-current="true"]'));
+      const s = getComputedStyle(document.querySelector('.co-h')); return [b.color, b.borderBottomColor, s.backgroundColor, s.borderTopColor]; }""")
+    assert css == ["rgb(6, 54, 49)", "rgb(4, 79, 72)", "rgb(255, 255, 255)", "rgb(226, 218, 205)"]
+
+
+# ----- phone, 390 -------------------------------------------------------------------------------------------------------------------
+
+def test_phone_is_one_column_in_the_agreed_order_and_nothing_overflows(open_page):
+    page, be = open_page(viewport=(390, 844))
+    open_company(page, "DEMOFORGE")
+    assert no_overflow(page)
+    assert page.evaluate(TITLES, 0) == LEFT and page.evaluate(TITLES, 1) == RIGHT
+    xs = page.evaluate("Array.from(document.querySelectorAll('.grid2 > .stack > .panel')).map(p => { const b = p.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.width), b.top + window.scrollY]; })")
+    assert len({(x[0], x[1]) for x in xs}) == 1 and xs[0][1] <= 362, "one column"
+    assert [x[2] for x in xs] == sorted(x[2] for x in xs), "stacked left column first, then the right column"
+    strip = box(page, ".co-h")
+    assert strip["l"] >= 0 and strip["r"] <= 390
+    for s in (".co-id", ".co-px", ".co-day"):
+        b = box(page, s)
+        assert strip["l"] <= b["l"] and b["r"] <= strip["r"], s
+    nav = page.evaluate("(() => { const n = document.querySelector('.co-nav'); return [n.scrollWidth, n.clientWidth]; })()")
+    assert nav[0] <= nav[1], "all five chips fit without sideways scrolling"
+    shot(page, "company_390_top")
+
+
+def test_phone_mini_header_appears_with_the_chips_once_the_strip_has_gone(open_page):
+    page, be = open_page(viewport=(390, 844))
+    open_company(page, "DEMOFORGE")
+    assert page.evaluate("getComputedStyle(document.querySelector('#co-mini')).visibility") == "hidden"
+    assert page.get_attribute("#co-mini", "aria-hidden") == "true"
+    h0 = page.evaluate("document.documentElement.scrollHeight")
+    scroll_to(page, 900)
+    bar, mini, nav = box(page, ".appbar")["b"], box(page, "#co-mini"), box(page, ".co-nav")
+    assert page.evaluate("getComputedStyle(document.querySelector('#co-mini')).visibility") == "visible"
+    assert abs(mini["t"] - bar) < 1.5 and mini["h"] == 44, "the mini header sits right under the app bar"
+    assert abs(nav["t"] - mini["b"]) < 1.5, "the chips sit right under the mini header"
+    assert " ".join(page.inner_text("#co-mini").split()) == "Demo Forge Industries Ltd ₹ 1,284.55 +1.78%"
+    assert page.evaluate("document.documentElement.scrollHeight") == h0, "showing it does not move the page"
+    assert no_overflow(page)
+    shot(page, "company_390_scrolled")
+    scroll_to(page, 0)
+    assert page.evaluate("getComputedStyle(document.querySelector('#co-mini')).visibility") == "hidden"
+
+
+def test_phone_chips_jump_to_sections_that_start_below_the_mini_header_and_chips(open_page):
+    page, be = open_page(viewport=(390, 844))
+    open_company(page, "DEMOFORGE")
+    n = len(be.log)
+    for key in ["catalysts", "results", "trading", "team"]:
+        page.click(f'.co-nav button[data-s="{key}"]')
+        page.wait_for_timeout(150)
+        assert lands_under_the_chips(page, key), f"{key}: the section starts under the pinned bars"
+        assert page.evaluate("getComputedStyle(document.querySelector('#co-mini')).visibility") == "visible"
+        assert current(page) == [key]
+        assert no_overflow(page)
+    shot(page, "company_390_team")
+    page.click('.co-nav button[data-s="overview"]')
+    wait_until(page, "window.scrollY === 0")
+    assert len(be.log) == n
+
+
+def test_phone_chips_stay_under_a_visible_banner(open_page):
+    page, be = open_page(viewport=(390, 844))
+    open_company(page, "DEMOFORGE")
+    be.offline = True
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_selector("#banner:not([hidden])")
+    scroll_to(page, 900)
+    ban, mini, nav = box(page, "#banner"), box(page, "#co-mini"), box(page, ".co-nav")
+    assert abs(mini["t"] - ban["b"]) < 1.5 and abs(nav["t"] - mini["b"]) < 1.5
+    assert no_overflow(page)
+
+
+def test_the_company_view_never_writes_and_opens_no_socket(open_page):
+    page, be = open_page(viewport=(1440, 900))
+    open_company(page, "DEMOFORGE")
+    for key in KEYS:
+        page.click(f'.co-nav button[data-s="{key}"]')
+    assert not [r for r in be.log if r["method"] != "GET" and "/auth/" not in r["path"]], "reading and scrolling only"
+    assert page.evaluate("typeof WebSocket === 'function'") and not page.problems
+
+
+# ----- hostile and extreme data -----------------------------------------------------------------------------------------------------
+
+def test_a_very_long_unbroken_name_and_large_numbers_do_not_break_the_strip_on_a_phone_or_a_laptop(open_page):
+    def long_name(be):
+        s = be.stocks["DEMOFORGE"]
+        s["name"] = "Demo" + "Forge" * 30 + "IndustriesLimited"
+        s["ltp"], s["prev_close"], s["day_low"], s["day_high"] = 123456789.5, 123456000.25, 123450000.0, 123459999.0
+        s["sector"] = "Capital Goods and Industrial Machinery and Allied Heavy Engineering Services"
+
+    for vp, shot_name in [((390, 844), "company_390_long"), ((1440, 900), "company_1440_long")]:
+        page, be = open_page(viewport=vp, setup=long_name)
+        open_company(page, "DEMOFORGE")
+        assert no_overflow(page), vp
+        strip = box(page, ".co-h")
+        for s in (".co-id", ".co-px", ".co-day"):
+            b = box(page, s)
+            assert strip["l"] - 1 <= b["l"] and b["r"] <= strip["r"] + 1, (vp, s)
+        scroll_to(page, 900)
+        mini = box(page, "#co-mini")
+        if vp[0] < 500:
+            assert mini["r"] <= 390 and page.evaluate("(() => { const n = document.querySelector('#co-mini .n'); return n.scrollWidth > n.clientWidth; })()"), "the name is cut with an ellipsis, price and change stay whole"
+            assert "₹ 12,34,56,789.50" in page.inner_text("#co-mini")
+        assert no_overflow(page)
+        shot(page, shot_name)

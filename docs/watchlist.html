@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-h8a2saljR8A3dRyOm6B6Edhz3K4q1vU9df3QCLXgaFc='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-toU6kP/IB/9E21egcvk/TsH7hD+x0LpSZXJpAJ4G42k='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="color-scheme" content="light">
@@ -29,6 +29,7 @@
   /* one type scale, one spacing scale, one control height */
   --t-xs:11.5px;--t-sm:13px;--t-md:15px;--t-lg:21px;--t-xl:30px;--t-2xl:44px;
   --pad:20px;--gap:16px;--ctl:36px;
+  --banner-h:0px;--mini-h:0px;--nav-h:44px;
   --serif:"Instrument Serif","Nuvont Rupee","Iowan Old Style","Palatino Linotype",Georgia,serif;
   --sans:"IBM Plex Sans","Nuvont Rupee",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
@@ -189,14 +190,29 @@ button.card:hover{border-color:var(--g4)}
 
 /* company view */
 .back{display:none;align-items:center;gap:6px;border:0;background:none;color:var(--brand-2);font-weight:500;padding:0 0 12px}
-.co-h{display:flex;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;align-items:flex-end}
-.co-h h1{margin:0;font:400 clamp(30px,3.2vw,var(--t-2xl))/1.04 var(--serif);color:var(--brand);letter-spacing:-.01em}
+.co-h{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(190px,230px);gap:12px 28px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px var(--pad) 16px}
+.co-id{min-width:0}
+.co-h h1{margin:0;font:400 clamp(28px,2.6vw,36px)/1.06 var(--serif);color:var(--brand);letter-spacing:-.01em;overflow-wrap:anywhere}
 .co-sub{margin:6px 0 0;color:var(--muted);display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center}
 .co-sub a{font-weight:500}
 .co-px{text-align:right}
-.co-px .px{font:400 var(--t-2xl)/1 var(--serif);color:var(--brand);letter-spacing:-.01em}
-.co-px .mv2{font-size:var(--t-md);font-weight:500;margin-top:2px}
+.co-px .px{font:400 var(--t-2xl)/1 var(--serif);color:var(--brand);letter-spacing:-.01em;white-space:nowrap}
+.co-px .mv2{font-size:var(--t-md);font-weight:500;margin-top:2px;white-space:nowrap}
 .co-px .stamp{font-size:var(--t-xs);color:var(--muted);margin-top:2px}
+.co-day{min-width:0;padding-bottom:2px}
+.co-day .range{margin:0}
+.co-mini{display:none}
+.co-sent{height:0}
+.co-nav{position:sticky;top:calc(var(--bar-h) + var(--banner-h) + var(--mini-h));z-index:26;display:flex;gap:2px;margin:var(--gap) 0 0;height:var(--nav-h);background:var(--bg);box-shadow:0 1px 0 var(--line);overflow-x:auto;scrollbar-width:none}
+.co-nav::-webkit-scrollbar{display:none}
+.co-nav button{flex:0 0 auto;border:0;border-bottom:2px solid transparent;background:none;padding:0 16px;height:100%;font-weight:500;color:var(--muted)}
+.co-nav button:hover{color:var(--brand)}
+.co-nav button[aria-current="true"]{color:var(--brand);border-bottom-color:var(--acc)}
+.panel[id^="co-"]{scroll-margin-top:calc(var(--bar-h) + var(--banner-h) + var(--mini-h) + var(--nav-h) + 12px)}
+@media (max-width:1280px){
+  .co-h{grid-template-columns:minmax(0,1fr) auto}
+  .co-day{grid-column:1 / -1}
+}
 .grid2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--gap);margin-top:var(--gap);align-items:start}
 .stack{display:grid;gap:var(--gap);min-width:0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);min-width:0}
@@ -397,7 +413,16 @@ th[aria-sort="descending"] .gl-h::after{content:" ▼";font-size:9px}
   .wtabs{display:none}
   .back{display:inline-flex}
   .grid2{grid-template-columns:minmax(0,1fr)}
+  :root{--mini-h:44px}
+  .co-h{grid-template-columns:minmax(0,1fr);padding:14px}
+  .co-h h1{font-size:30px}
   .co-px{text-align:left}
+  .co-px .px{font-size:36px}
+  .co-mini{display:flex;align-items:center;gap:10px;position:sticky;top:calc(var(--bar-h) + var(--banner-h));height:var(--mini-h);margin:0 0 calc(-1 * var(--mini-h));z-index:27;background:var(--bg);visibility:hidden}
+  .co-mini.on{visibility:visible}
+  .co-mini .n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 var(--t-lg)/1 var(--serif);color:var(--brand)}
+  .co-mini .p,.co-mini .c{flex:none;font-weight:500;font-variant-numeric:tabular-nums}
+  .co-nav button{padding:0 10px}
   .cards{grid-template-columns:minmax(0,1fr)}
   .gl-ctl{width:100%} .gl-ctl select{flex:1 1 140px;max-width:none;min-width:0}
   .gl-tab th.gl-c{min-width:124px;max-width:150px}
@@ -1160,8 +1185,9 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && S.
 /* ---------- small UI helpers ---------- */
 let toastTimer = 0;
 function toast(text, bad) { const t = $("#toast"); t.textContent = text; t.className = "toast" + (bad ? " bad" : ""); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 4200); }
-function showBanner(t) { const b = $("#banner"); b.textContent = t; b.hidden = false; }
-function hideBanner() { $("#banner").hidden = true; }
+function bannerH() { const b = $("#banner"); document.documentElement.style.setProperty("--banner-h", b.hidden ? "0px" : b.offsetHeight + "px"); }
+function showBanner(t) { const b = $("#banner"); b.textContent = t; b.hidden = false; bannerH(); }
+function hideBanner() { $("#banner").hidden = true; bannerH(); }
 const busy = on => { S.busy = Math.max(0, S.busy + (on ? 1 : -1)); if (!S.busy && S.dirty) { S.dirty = false; render(); } };
 const exch = s => s.exchange === "BSE" ? "BSE" : s.segment === "S" ? "SME" : "NSE";
 const stamp = s => !s || num(s.ltp) === null ? "" : s.quote_source === "yahoo" ? "~15 min delayed" : s.quote_source === "bhavcopy" ? "End of day" : s.quote_source === "screener" ? "Screener price, may lag" : "";
@@ -2291,10 +2317,10 @@ function factsPanel(t, d) {
     " sessions, and block deals in the last " + BLK_CUE_DAYS + " days. Up to " + K.COMPANY_MAX + " are shown." + (d.failed ? " Some stored data could not be loaded, so this list may be incomplete." : "")));
   return p;
 }
-function rangeEl(title, lo, hi, cur) {
+function rangeEl(title, lo, hi, cur, quiet) {
   lo = num(lo); hi = num(hi); cur = num(cur);
   const box = el("div", "range"), ok = lo !== null && hi !== null && hi > lo;
-  const rl = el("div", "rl"); rl.append(el("span", null, title), el("span", null, ok && cur !== null ? "Now ₹ " + price(cur) : ""));
+  const rl = el("div", "rl"); rl.append(el("span", null, title), el("span", null, ok && cur !== null && !quiet ? "Now ₹ " + price(cur) : ""));
   const tr = el("div", "track"); tr.setAttribute("role", "img"); tr.setAttribute("aria-label", ok ? title + ": low " + price(lo) + ", high " + price(hi) + (cur !== null ? ", price " + price(cur) : "") : title + " not available");
   if (ok && cur !== null) { const m = el("i"); m.style.left = "calc(" + Math.max(0, Math.min(100, (cur - lo) / (hi - lo) * 100)).toFixed(1) + "% - 1px)"; tr.appendChild(m); }
   const rv = el("div", "rv"); rv.append(el("span", null, lo === null ? "—" : "₹ " + price(lo)), el("span", null, hi === null ? "—" : "₹ " + price(hi)));
@@ -2349,9 +2375,17 @@ function renderStock(w) {
   const t = S.sel, s = S.stocks.get(t) || { ticker: t, name: t }, d = S.detail && S.detail.ticker === t && !S.detail.loading ? S.detail : null;
   const bk = el("button", "back"); bk.type = "button"; bk.append(icon("back"), document.createTextNode("Watchlist")); bk.addEventListener("click", () => { S.view = "overview"; document.body.dataset.m = "rail"; render(); window.scrollTo(0, 0); });
   w.appendChild(bk);
-  const ch = chgOf(s), absChg = num(s.ltp) !== null && num(s.prev_close) !== null ? num(s.ltp) - num(s.prev_close) : null;
-  const hd = el("div", "co-h"), hl = el("div");
-  hl.appendChild(el("h1", null, s.name || t));
+  const ch = chgOf(s), absChg = num(s.ltp) !== null && num(s.prev_close) !== null ? num(s.ltp) - num(s.prev_close) : null, nm = s.name || t;
+
+  /* phone: a mini header (name, price, change) that stays under the app bar once the quote strip has scrolled away; it takes no room in the flow, so showing it never moves the page */
+  const mini = el("div", "co-mini"); mini.id = "co-mini"; mini.setAttribute("aria-hidden", "true");
+  mini.append(el("span", "n", nm), el("span", "p", num(s.ltp) !== null ? "₹ " + price(s.ltp) : "No price"));
+  if (ch !== null) mini.appendChild(el("span", "c " + tone(ch), signed(ch)));
+  w.appendChild(mini);
+
+  /* quote strip: name and links, price and change with its freshness, today's range */
+  const hd = el("div", "co-h"), hl = el("div", "co-id");
+  hl.appendChild(el("h1", null, nm));
   const sub = el("div", "co-sub"); sub.appendChild(el("span", null, [t, exch(s), sectorLine(s)].filter(Boolean).join(" · ")));
   const links = [];
   const sc = s.screener_url ? hostOk(s.screener_url, /(^|\.)screener\.in$/) : ""; if (sc) links.push(["Screener", sc]);
@@ -2363,10 +2397,13 @@ function renderStock(w) {
   pr.append(el("div", "px", num(s.ltp) !== null ? "₹ " + price(s.ltp) : "No price yet"));
   if (ch !== null) pr.appendChild(el("div", "mv2 " + tone(ch), (absChg > 0 ? "+" : absChg < 0 ? "−" : "") + nf2.format(Math.abs(absChg)) + "  (" + signed(ch) + ")"));
   if (stamp(s)) pr.appendChild(el("div", "stamp", stamp(s) + (s.quote_asof ? " · " + when(s.quote_asof) : "")));
-  hd.append(hl, pr); w.appendChild(hd);
+  const dr = el("div", "co-day"); dr.appendChild(rangeEl("Day range", s.day_low, s.day_high, s.ltp, true));
+  hd.append(hl, pr, dr); w.appendChild(hd);
 
+  /* left column: price and volume, What changed, brief, Catalysts, Results. Right column: ranges, trading, fundamentals, team call-outs, my note.
+     On a phone the two columns stack in that order. */
   const grid = el("div", "grid2"), main = el("div", "stack"), side = el("div", "stack");
-  let p = histPanel(s, d), b; main.appendChild(p);
+  let p = histPanel(s, d), b; p.id = "co-overview"; main.appendChild(p);
   main.appendChild(factsPanel(t, d));
 
   /* the brief's source list is fetched with the company, not with the overview: until it arrives the panel says so rather than showing a summary without its sources */
@@ -2374,13 +2411,13 @@ function renderStock(w) {
   const tagNode = brief && brief.catalyst_tag ? el("span", "tag" + (brief.catalyst_tag === "No Update" ? " none" : ""), brief.catalyst_tag) : null;
   [p, b] = panel("AI Marketplace Brief", tagNode || (d ? "" : "Loading")); b.appendChild(d ? briefEl(brief) : el("p", "mut", "Loading…")); main.appendChild(p);
 
-  main.appendChild(catalystsPanel(d));
+  p = catalystsPanel(d); p.id = "co-catalysts"; main.appendChild(p);
   const fin = d ? resPanel(d.fin) : null;
-  if (fin) main.appendChild(fin);
-  main.appendChild(blocksPanel(d));
+  if (fin) { fin.id = "co-results"; main.appendChild(fin); }
 
   [p, b] = panel("Range"); b.append(rangeEl("Today", s.day_low, s.day_high, s.ltp), rangeEl("52 weeks", s.w52_low, s.w52_high, s.ltp)); side.appendChild(p);
-  side.appendChild(activityPanel(s, d));
+  p = activityPanel(s, d); p.id = "co-trading"; side.appendChild(p);
+  side.appendChild(blocksPanel(d));
   [p, b] = panel("Fundamentals", s.fundamentals_asof ? "As of " + dayOf(s.fundamentals_asof) : "Not fetched yet");
   const dl = el("dl", "fund");
   for (const [k, v, txt] of [["Market cap", crore(s.market_cap_cr)], ["P/E", plain(s.pe)], ["ROE", pctOf(s.roe_pct)], ["ROCE", pctOf(s.roce_pct)], ["Sector", s.sector || "—", 1]]) {
@@ -2388,10 +2425,12 @@ function renderStock(w) {
   }
   b.appendChild(dl); side.appendChild(p);
 
+  p = teamPanel(t, s); p.id = "co-team"; side.appendChild(p);
+
   [p, b] = panel("My note", "Only you can see it");
   const mine = personalItem(t);
   if (mine) {
-    const ta = el("textarea", "note-ta"); ta.maxLength = 280; ta.value = mine.notes || ""; ta.setAttribute("aria-label", "Your note on " + (s.name || t)); ta.placeholder = "Why you follow it, what to watch next";
+    const ta = el("textarea", "note-ta"); ta.maxLength = 280; ta.value = mine.notes || ""; ta.setAttribute("aria-label", "Your note on " + nm); ta.placeholder = "Why you follow it, what to watch next";
     const f = el("div", "note-f"), cnt = el("span", null, ta.value.length + " / 280"), st = el("span", "mut"), sv2 = el("button", "btn sm solid", "Save note"); sv2.type = "button";
     ta.addEventListener("input", () => { cnt.textContent = ta.value.length + " / 280"; st.textContent = ""; });
     sv2.addEventListener("click", () => saveNote(mine, ta.value, st, sv2));
@@ -2401,8 +2440,50 @@ function renderStock(w) {
     const ab = el("button", "btn solid", "Add to My Watchlist"); ab.type = "button"; ab.addEventListener("click", () => addStock(t, CORE, "personal")); b.appendChild(ab);
   }
   side.appendChild(p);
+
+  /* section chips stay under the app bar while the page scrolls; the sentinel marks where they sit when not stuck */
+  const sent = el("div", "co-sent"); sent.setAttribute("aria-hidden", "true");
+  const nav = el("nav", "co-nav"); nav.setAttribute("aria-label", "Sections on this page");
+  for (const [k, label] of CO_SECS) {
+    if (k === "results" && !fin) continue;
+    const c = el("button", null, label); c.type = "button"; c.dataset.s = k; c.addEventListener("click", () => coJump(k)); nav.appendChild(c);
+  }
+  w.append(sent, nav);
   grid.append(main, side); w.appendChild(grid);
+  coScroll();
 }
+
+/* Team call-outs have their own panel and chip from the start so the page layout does not change when they are switched on */
+function teamPanel(t, s) {
+  const [p, b] = panel("Team call-outs", "Shared with the team");
+  b.appendChild(el("p", "mut", "Team call-outs are not switched on yet."));
+  return p;
+}
+
+/* ---------- company view: section chips and the phone mini header ---------- */
+const CO_SECS = [["overview", "Overview"], ["catalysts", "Catalysts"], ["results", "Results"], ["trading", "Trading"], ["team", "Team"]];
+let coLock = 0, coQueued = false;
+function pxVar(name) { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0; }
+function coJump(key) {
+  const nav = $("#work .co-nav"), t = key === "overview" ? null : $("#co-" + key);
+  coLock = Date.now() + 250;
+  if (nav) for (const b of nav.querySelectorAll("button")) { if (b.dataset.s === key) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
+  if (t) t.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
+}
+function coScroll() {
+  coQueued = false;
+  const nav = $("#work .co-nav"); if (!nav) return;
+  const top = pxVar("--bar-h") + pxVar("--banner-h"), mh = pxVar("--mini-h"), mini = $("#co-mini"), sent = $("#work .co-sent");
+  if (mini && sent) mini.classList.toggle("on", mh > 0 && sent.getBoundingClientRect().top <= top + mh);
+  if (Date.now() < coLock) return;
+  const line = top + mh + nav.offsetHeight + 24, btns = Array.from(nav.querySelectorAll("button"));
+  let cur = btns.length ? btns[0].dataset.s : "", best = -Infinity;
+  for (const b of btns) { const t = $("#co-" + b.dataset.s); if (!t) continue; const y = t.getBoundingClientRect().top; if (y <= line && y > best) { best = y; cur = b.dataset.s; } }
+  /* at the very end of the page the last sections cannot reach the top, so the last chip is the current one */
+  if (btns.length && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) cur = btns[btns.length - 1].dataset.s;
+  for (const b of btns) { if (b.dataset.s === cur) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
+}
+window.addEventListener("scroll", () => { if (!coQueued) { coQueued = true; requestAnimationFrame(coScroll); } }, { passive: true });
 
 /* ---------- sign in, sign out, start ---------- */
 function showLogin(msg) {
@@ -2439,7 +2520,7 @@ $("#signout").addEventListener("click", async () => {
 });
 for (const b of document.querySelectorAll("#msw button")) b.addEventListener("click", () => setMobile(b.dataset.m));
 let resizeTimer = 0, lastW = window.innerWidth;
-window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (window.innerWidth !== lastW && !$("#app").hidden) { lastW = window.innerWidth; renderWork(); } }, 150); });
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (window.innerWidth !== lastW && !$("#app").hidden) { lastW = window.innerWidth; bannerH(); renderWork(); } }, 150); });
 (async () => {
   let saved = "";
   try { saved = localStorage.getItem(SESSION_KEY) || ""; } catch (e) { /* storage unavailable */ }

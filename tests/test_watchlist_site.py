@@ -480,7 +480,7 @@ def test_a_company_opens_with_price_range_fundamentals_brief_filings_and_news(op
     links = {a.inner_text(): a.get_attribute("href") for a in page.locator(".co-sub a").all()}
     assert links == {"Screener": "https://www.screener.in/company/DEMOFORGE/consolidated/", "NSE": "https://www.nseindia.com/get-quotes/equity?symbol=DEMOFORGE"}
     assert page.locator("svg.chart polyline.line").count() == 1 and page.locator("svg.chart .area").count() == 1
-    assert page.locator(".track i").count() == 2 and "₹ 1,246.95" in w and "₹ 1,299.96" in w and "₹ 796.42" in w
+    assert page.locator(".panel .track i").count() == 2 and page.locator(".co-day .track i").count() == 1 and "₹ 1,246.95" in w and "₹ 1,299.96" in w and "₹ 796.42" in w
     assert "₹ 18,421 Cr" in w and "31.4" in w and "17.2%" in w and "22.8%" in w and "As of 30 Nov 2026" in w
     assert "Order Win" in w and "The board noted new orders of Rs 120 Cr in the quarter." in w
     cites = {a.inner_text(): a.get_attribute("href") for a in page.locator(".brief li a.cite").all()}
