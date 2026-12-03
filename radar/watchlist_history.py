@@ -29,6 +29,9 @@ from .watchlist_net import Net
 
 CHART_URL = "https://www.screener.in/api/company/{cid}/chart/?q=Price&days={days}&consolidated=false"
 LONG_DAYS, RECENT_DAYS = 10000, 400
+# the small JSON answer behind each expandable shareholding row on a company page: {holder: {"Sep 2026": "3.12%", ...}}, one request per group
+HOLDERS_URL = "https://www.screener.in/api/3/{cid}/investors/{group}/quarterly/"
+HOLDER_GROUP_WORDS = ("promoters", "foreign_institutions", "domestic_institutions", "government", "public")
 MAX_POINTS = 4000      # the table's own limit
 MAX_PERIODS = 40       # likewise, for each results table
 MAX_ROWS = 16          # line items kept per table
@@ -203,6 +206,31 @@ def fetch_chart(net: Net, company_id: int) -> tuple[dict | None, str]:
             return None, "empty"
     row = parse_chart(texts[0], texts[1])
     return (row, "ok") if row else (None, "empty")
+
+
+def fetch_holders(net: Net, company_id: int) -> tuple[dict | None, str]:
+    """(raw payloads {group word: {holder: {period label: share text}}} or None, outcome). One request per group, so up to five. Outcome is 'ok'
+    (at least one group answered with JSON; a group Screener has none for, a 404 or an empty answer, is simply empty), 'missing' (every group was a
+    404: Screener has no such endpoint for this company) or 'failed' (refused, unreachable or not JSON: try again later, store nothing)."""
+    headers = {"Accept": "application/json", "X-Requested-With": "XMLHttpRequest", "Referer": "https://www.screener.in/"}
+    out: dict = {}
+    answered = 0
+    for word in HOLDER_GROUP_WORDS:
+        r = net.get(HOLDERS_URL.format(cid=int(company_id), group=word), gap=wf.SCREENER_GAP, headers=headers)
+        if r.status == 404:
+            out[word] = {}
+            continue
+        if not r.ok:
+            return None, "failed"
+        try:
+            data = json.loads(r.text)
+        except ValueError:
+            return None, "failed"
+        if not isinstance(data, dict):
+            return None, "failed"
+        out[word] = data
+        answered += 1
+    return (out, "ok") if answered else (None, "missing")
 
 
 def history_row(ticker: str, chart: dict, now_iso: str) -> dict:

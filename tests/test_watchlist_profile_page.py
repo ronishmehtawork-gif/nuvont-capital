@@ -184,7 +184,8 @@ def test_ownership_shows_a_stacked_bar_a_legend_and_a_quarterly_table_with_india
     total = ow.locator(".ow-bar").evaluate("e => e.getBoundingClientRect().width")
     assert len(widths) == 5 and widths[0] > widths[1] > widths[2] and sum(widths) <= total + 0.5 and sum(widths) > total * 0.95
     keys = ow.locator(".ow-key li").all_inner_texts()
-    assert [k.replace("\n", " ") for k in keys] == ["Promoters 61.00%", "FIIs 15.10%", "DIIs 11.90%", "Government 0.05%", "Public 11.95%"], "named in words, not colour alone"
+    assert [" ".join(k.split()) for k in keys] == ["Promoters 61.00% QoQ −0.10 pp", "FIIs 15.10% QoQ +0.20 pp", "DIIs 11.90% QoQ −0.10 pp", "Government 0.05% QoQ 0.00 pp", "Public 11.95% QoQ 0.00 pp"], \
+        "named in words and signs, not colour alone: the demo table has no Sep 2025 column, so no year-on-year figure is made up"
     assert "No. of shareholders 22,03,209" in ow.inner_text()
     h, rows = table(ow)
     assert h == ["Dec 2025", "Mar 2026", "Jun 2026", "Sep 2026"] and rows["Promoters"] == ["61.20%", "61.20%", "61.10%", "61.00%"]
@@ -275,3 +276,254 @@ def test_ownership_dates_the_split_as_at_the_column_screener_prints_even_when_it
     assert ow.locator(".ow-when").inner_text() == "As at Oct 2026"
     assert ow.locator(".ow-bar").get_attribute("aria-label").startswith("Shareholding at Oct 2026:")
     assert not BANNED.search(ow.inner_text()) and page.problems == []
+
+
+
+# ======================================================================================== ownership: changes, named holders, block deals ===
+
+NOW_MS = int(wb.NOW.timestamp() * 1000)
+SQ = ["Sep 2025", "Dec 2025", "Mar 2026", "Jun 2026", "Sep 2026"]
+
+
+@needs_node
+def test_ownership_changes_are_percentage_points_against_the_column_a_quarter_and_a_year_earlier_found_by_label():
+    sh = {"q": {"p": SQ, "r": {"Promoters": [62.0, 61.8, 61.5, 61.4, 61.0], "FIIs": [10.0, 11.0, 12.0, 12.5, 13.25], "DIIs": [9.0, 9.0, 9.0, 9.0, 9.0], "Government": [0.5] * 5,
+                                "Public": [18.5, 18.2, 17.5, 17.1, 16.25]}}}
+    o = call("ownership", sh)
+    by = {x["k"]: x for x in o["parts"]}
+    assert by["Promoters"]["qoq"] == {"d": -0.4, "base": 61.4, "label": "Jun 2026"} and by["Promoters"]["yoy"] == {"d": -1.0, "base": 62.0, "label": "Sep 2025"}
+    assert by["FIIs"]["qoq"]["d"] == 0.75 and by["FIIs"]["yoy"]["d"] == 3.25 and by["Public"]["qoq"]["d"] == -0.85 and by["Public"]["yoy"]["d"] == -2.25
+    assert by["DIIs"]["qoq"]["d"] == 0 and by["Government"]["yoy"]["d"] == 0, "no change is zero, not missing"
+    # columns are found by their label, never by position: with the quarter before missing there is no quarter-on-quarter change, and none is invented
+    gap = call("ownership", {"q": {"p": ["Sep 2025", "Dec 2025", "Mar 2026", "Sep 2026"], "r": {"Promoters": [62.0, 61.8, 61.5, 61.0], "Public": [38.0, 38.2, 38.5, 39.0]}}})
+    g = {x["k"]: x for x in gap["parts"]}
+    assert g["Promoters"]["qoq"] is None and g["Promoters"]["yoy"]["d"] == -1.0
+    # a blank in either column, or an impossible share, gives no change
+    blank = call("ownership", {"q": {"p": SQ, "r": {"Promoters": [62.0, 61.8, 61.5, None, 61.0], "FIIs": [None, 1, 1, 1, 2], "Public": [38.0, 38.2, 38.5, 172.0, 39.0]}}})
+    b = {x["k"]: x for x in blank["parts"]}
+    assert b["Promoters"]["qoq"] is None and b["Promoters"]["yoy"]["d"] == -1.0 and b["FIIs"]["yoy"] is None and b["FIIs"]["qoq"]["d"] == 1.0 and b["Public"]["qoq"] is None
+    # a yearly-only table has a year-on-year change (the column twelve months before) and no quarter-on-quarter one
+    yr = call("ownership", {"y": {"p": ["Mar 2024", "Mar 2025", "Mar 2026"], "r": {"Promoters": [62.0, 61.5, 61.2], "Public": [38.0, 38.5, 38.8]}}})
+    y = {x["k"]: x for x in yr["parts"]}
+    assert y["Promoters"]["qoq"] is None and y["Promoters"]["yoy"] == {"d": -0.3, "base": 61.5, "label": "Mar 2025"}
+    # the quarterly period labels may be odd ("Oct 2026"): the earlier label is worked out from the month, and absent means no claim
+    odd = call("ownership", {"q": {"p": ["Jul 2026", "Oct 2026"], "r": {"Promoters": [60.0, 61.0], "Public": [40.0, 39.0]}}})
+    assert {x["k"]: x["qoq"]["d"] for x in odd["parts"]} == {"Promoters": 1.0, "Public": -1.0}
+    junk = call("ownership", {"q": {"p": ["x", "<b>Sep 2026</b>"], "r": {"Promoters": [60.0, 61.0], "Public": [40.0, 39.0]}}})
+    assert all(x["qoq"] is None and x["yoy"] is None for x in junk["parts"])
+
+
+@needs_node
+def test_named_holders_are_read_back_bounded_cleaned_and_never_repaired():
+    big = [[f"Demo Holder {i:02d}", 20 - i * 0.5, 20 - i * 0.5 - 0.25] for i in range(15)]
+    n = {"p": "Sep 2026", "q": "Jun 2026", "at": "2026-12-01T05:00:00+00:00", "g": {
+        "Promoters": [["Demo Promoter " + "x" * 200, 40.5, 40.0], ["<b>Bold</b> Trust", 10, None], ["", 5, 5], ["No Share", None, 1], ["Too Much", 172, 1], [5, 5, 5], "junk", ["Short"]],
+        "FIIs": big, "DIIs": [["Demo Fund", 3.5, 3.75]], "Public": "not a list", "Other": [["Ignored", 1, 1]]}}
+    o = call("ownership", {"q": {"p": ["Sep 2026"], "r": {"Promoters": [60.0], "Public": [40.0]}}, "n": n})["named"]
+    g = {x["k"]: x["rows"] for x in o["groups"]}
+    assert list(g) == ["Promoters", "FIIs", "DIIs"], "Government, Public and anything unknown are left out, in the table's order"
+    assert o["p"] == "Sep 2026" and o["q"] == "Jun 2026" and o["at"].startswith("2026-12-01")
+    assert [r["name"] for r in g["Promoters"]] == ["Demo Promoter " + "x" * 66, "<b>Bold</b> Trust"] and len(g["Promoters"][0]["name"]) == 80, "cut to 80, markup kept as plain characters"
+    assert g["Promoters"][0]["d"] == 0.5 and g["Promoters"][1]["d"] is None and g["Promoters"][1]["base"] is None
+    assert len(g["FIIs"]) == 10 and g["FIIs"][0]["name"] == "Demo Holder 00", "at most ten a group, in the order stored"
+    assert g["DIIs"][0] == {"name": "Demo Fund", "pct": 3.5, "base": 3.75, "d": -0.25}
+    assert o["total"] == 13 and o["missing"] is False
+    # nothing stored, junk stored, no period, no groups: no named holders, not an error
+    for bad in (None, 5, "x", [], {}, {"p": "", "g": {}}, {"p": "Sep 2026"}, {"p": "Sep 2026", "g": []}, {"p": "Sep 2026", "g": "x"}):
+        assert call("ownership", {"q": {"p": ["Sep 2026"], "r": {"Promoters": [60.0], "Public": [40.0]}}, "n": bad})["named"] is None, bad
+    none = call("ownership", {"q": {"p": ["Sep 2026"], "r": {"Promoters": [60.0], "Public": [40.0]}}, "n": {"p": "Sep 2026", "at": "2026-12-01T05:00:00+00:00", "g": {}}})["named"]
+    assert none["total"] == 0 and none["groups"] == [] and none["missing"] is False
+    miss = call("ownership", {"q": {"p": ["Sep 2026"], "r": {"Promoters": [60.0], "Public": [40.0]}}, "n": {"p": "Sep 2026", "g": {}, "m": 1}})["named"]
+    assert miss["missing"] is True and miss["total"] == 0
+
+
+@needs_node
+def test_block_deals_for_ownership_are_the_last_90_days_each_side_apart_and_matched_to_a_holder_only_by_an_identical_name():
+    named = call("namedHolders", {"p": "Sep 2026", "g": {"FIIs": [["Demo Growth Fund A", 4.2, 3.9]], "DIIs": [["The Demo Insurance Co. Ltd", 5.3, None]], "Promoters": [["Demo Trust", 30, 30]]}})
+    rows = [
+        {"day": "2026-11-30", "side": "BUY", "client": "Demo Growth Fund A", "qty": 1000, "px": 10.0, "val": 0.001},
+        {"day": "2026-11-30", "side": "SELL", "client": "demo growth fund a.", "qty": 500, "px": 10.0, "val": 0.0005},
+        {"day": "2026-11-12", "side": "BUY", "client": "Demo Insurance Co Ltd", "qty": 300, "px": None, "val": None},
+        {"day": "2026-11-11", "side": "BUY", "client": "Demo Growth Fund B", "qty": 200, "px": 5.0, "val": 0.0001},
+        {"day": "2026-09-02", "side": "SELL", "client": "Demo Trust", "qty": 100, "px": 1.0, "val": 0.00001},         # exactly 90 days before 1 Dec 2026: inside
+        {"day": "2026-09-01", "side": "BUY", "client": "Old", "qty": 1, "px": 1.0, "val": 0.0},                         # 91 days: outside
+    ]
+    w = call("blockWindow", rows, NOW_MS, 90, named)
+    assert w["days"] == 90 and w["total"] == 5 and [d["day"] for d in w["deals"]] == [20261130, 20261130, 20261112, 20261111, 20260902], "newest first"
+    assert w["sums"]["BUY"] == {"n": 3, "q": 1500, "v": 0.0011, "blank": 1} and w["sums"]["SELL"]["n"] == 2 and w["sums"]["SELL"]["q"] == 600, "each side totalled apart, a deal without a value counted"
+    m = {d["client"]: d["match"] for d in w["deals"]}
+    assert m["Demo Growth Fund A"] == {"group": "FIIs", "pct": 4.2} and m["Demo Trust"] == {"group": "Promoters", "pct": 30}
+    assert m["Demo Insurance Co Ltd"] == {"group": "DIIs", "pct": 5.3}, "case, punctuation and a leading 'The' are set aside"
+    assert m["demo growth fund a."] == {"group": "FIIs", "pct": 4.2}, "case and a final full stop are set aside"
+    assert m["Demo Growth Fund B"] is None, "a name that differs by a letter is not the same holder"
+    # no named holders: nothing is matched; hostile rows and a hostile window are dropped, never repaired
+    plain = call("blockWindow", rows, NOW_MS, 90, None)
+    assert plain["total"] == 5 and all(d["match"] is None for d in plain["deals"])
+    hostile = [None, 5, "x", {"day": "soon", "side": "BUY", "qty": 5}, {"day": "2026-11-30", "side": "HOLD", "qty": 5}, {"day": "2026-11-30", "side": "BUY", "qty": -5},
+               {"day": "2026-11-30", "side": "BUY", "qty": "1e999"}, {"day": "2026-11-30", "side": "BUY", "qty": 5, "client": "<img src=x onerror=1>" + "y" * 400, "px": "<b>", "val": {"a": 1}}]
+    h = call("blockWindow", hostile, NOW_MS, 90, named)
+    assert h["total"] == 1 and len(h["deals"][0]["client"]) == 160 and h["deals"][0]["px"] is None and h["deals"][0]["val"] is None
+    for days in (0, -5, 1000, "90", 1.5, None):
+        assert call("blockWindow", rows, NOW_MS, days, named)["days"] == 90, days
+    assert call("blockWindow", "not rows", NOW_MS, 90, named) is None and call("blockWindow", [], NOW_MS, 90, named)["total"] == 0
+
+
+def named_of(page):
+    """The Named Holders drawer as {group: [(name, share text, change badge text)]}."""
+    return page.locator("#work .panel:has(h2:text-is('Ownership')) details.ow-sec").first.evaluate("""d => Object.fromEntries([...d.querySelectorAll('.ow-grp')].map(g => [g.querySelector('h4').textContent,
+        [...g.querySelectorAll('li')].map(li => [li.querySelector('.ow-nm').textContent, li.querySelector('.ow-pc').textContent, li.querySelector('.ow-d') ? li.querySelector('.ow-d').textContent : ''])]))""")
+
+
+def test_ownership_shows_change_badges_beside_each_holder_group_with_the_earlier_column_on_hover_and_no_year_on_year_when_there_is_no_such_column(open_page):
+    page, _ = open_page(viewport=(1440, 900))
+    open_company(page, "DEMOFORGE")
+    ow = panel(page, "Ownership")
+    badges = ow.locator(".ow-key li").evaluate_all("lis => lis.map(li => [li.querySelector('span').textContent, [...li.querySelectorAll('.ow-d')].map(b => [b.textContent, b.title, b.className])])")
+    assert [b[0] for b in badges] == ["Promoters", "FIIs", "DIIs", "Government", "Public"]
+    assert badges[1][1] == [["QoQ +0.20 pp", "Against Jun 2026 (14.90%)", "ow-d up"]], "FIIs: up, against the Jun 2026 column"
+    assert badges[0][1][0][2] == "ow-d down" and badges[3][1][0][2] == "ow-d", "no change points nowhere"
+    assert "YoY" not in ow.locator(".ow-key").inner_text()
+    assert "QoQ and YoY are changes in percentage points against the previous quarter and the same quarter a year earlier, shown where the table below has that column." in ow.inner_text()
+    assert no_overflow(page) and page.problems == []
+
+
+def test_ownership_adds_a_year_on_year_badge_when_the_table_has_that_column(open_page):
+    def wide(be):
+        sh = be.financials["DEMOFORGE"]["shareholding"]["q"]
+        sh["p"] = ["Sep 2025"] + sh["p"]
+        for k, v in list(sh["r"].items()):
+            sh["r"][k] = [{"Promoters": 62.0, "FIIs": 13.0, "DIIs": 12.0, "Government": 0.05, "Public": 12.95, "No. of Shareholders": 2000000}[k]] + v
+    page, _ = open_page(setup=wide, viewport=(1440, 900))
+    open_company(page, "DEMOFORGE")
+    keys = [" ".join(k.split()) for k in panel(page, "Ownership").locator(".ow-key li").all_inner_texts()]
+    assert keys == ["Promoters 61.00% QoQ −0.10 pp YoY −1.00 pp", "FIIs 15.10% QoQ +0.20 pp YoY +2.10 pp", "DIIs 11.90% QoQ −0.10 pp YoY −0.10 pp",
+                    "Government 0.05% QoQ 0.00 pp YoY 0.00 pp", "Public 11.95% QoQ 0.00 pp YoY −1.00 pp"]
+
+
+def test_named_holders_open_into_groups_with_their_share_and_quarter_on_quarter_change(open_page):
+    page, _ = open_page(viewport=(1440, 900))
+    open_company(page, "DEMOFORGE")
+    ow = panel(page, "Ownership")
+    dr = ow.locator("details.ow-sec").first
+    assert dr.locator("summary").inner_text() == "Named Holders (≥ 1%)" and dr.get_attribute("open") is None, "closed until asked for"
+    dr.locator("summary").click()
+    assert named_of(page) == {
+        "Promoters": [["Demo Promoter Family Trust", "38.40%", "QoQ 0.00 pp"], ["Demo Founder Holdings Pvt Ltd", "22.60%", "QoQ −0.10 pp"]],
+        "FIIs": [["Demo Growth Fund A", "4.20%", "QoQ +0.30 pp"], ["Demo Sovereign Fund", "2.75%", "QoQ 0.00 pp"], ["Demo Overseas Fund", "1.10%", ""]],
+        "DIIs": [["Demo Insurance Co Ltd", "5.30%", "QoQ +0.30 pp"], ["Demo Mutual Fund B", "2.10%", "QoQ −0.30 pp"]],
+        "Public": [["Demo Marquee Investor", "1.80%", "QoQ +0.30 pp"]]}, "no badge where the earlier quarter had no figure"
+    sub = dr.locator(".ow-sub").first.inner_text()
+    assert sub.startswith("As at Sep 2026 · change in percentage points against Jun 2026 · read ") and "listed from 1% upward" in sub and "promoters and government holders are listed whatever their share" in sub
+    assert no_overflow(page) and page.problems == []
+    shot(page, "ownership-named-1440")
+
+
+def test_a_stock_with_no_named_holders_stored_says_they_are_added_on_a_schedule_and_one_screener_has_none_for_says_so(open_page):
+    page, _ = open_page(viewport=(1440, 900))
+    open_company(page, "DEMOBANK")                                   # the demo bank has none stored
+    dr = panel(page, "Ownership").locator("details.ow-sec").first
+    dr.locator("summary").click()
+    assert "have not been read from Screener yet. They are added on a schedule." in dr.inner_text()
+    def none_listed(be):
+        be.financials["DEMOFORGE"]["shareholding"]["n"] = {"p": "Sep 2026", "at": wb._iso(60), "g": {}, "m": 1}
+    page2, _ = open_page(setup=none_listed, viewport=(1440, 900))
+    open_company(page2, "DEMOFORGE")
+    d2 = panel(page2, "Ownership").locator("details.ow-sec").first
+    d2.locator("summary").click()
+    assert "Screener lists no named holders for this stock." in d2.inner_text()
+    def nobody(be):
+        be.financials["DEMOFORGE"]["shareholding"]["n"] = {"p": "Sep 2026", "at": wb._iso(60), "g": {}}
+    page3, _ = open_page(setup=nobody, viewport=(1440, 900))
+    open_company(page3, "DEMOFORGE")
+    d3 = panel(page3, "Ownership").locator("details.ow-sec").first
+    d3.locator("summary").click()
+    assert "Screener names no holder at or above 1% for this period." in d3.inner_text()
+
+
+def test_hostile_named_holders_are_plain_characters_and_never_run(open_page):
+    def evil(be):
+        be.financials["DEMOFORGE"]["shareholding"]["n"] = {"p": "Sep 2026", "q": "<b>x</b>", "at": "<img src=x>", "g": {
+            "FIIs": [["<img src=x onerror=window.__p=1> Fund", 3.2, 3.0], ["<script>window.__p=2</script>", 2.0, "x"], ["Long " + "z" * 500, 1.5, None]],
+            "Public": [["<b onmouseover=window.__p=3>Marquee</b>", 1.2, 99999]]}}
+    page, _ = open_page(setup=evil, viewport=(390, 844))
+    open_company(page, "DEMOFORGE")
+    dr = panel(page, "Ownership").locator("details.ow-sec").first
+    dr.locator("summary").click()
+    assert page.evaluate("window.__p") is None and page.locator("#work img, #work script").count() == 0
+    got = named_of(page)
+    assert got["FIIs"][0][0] == "<img src=x onerror=window.__p=1> Fund" and got["FIIs"][1][2] == "" and len(got["FIIs"][2][0]) == 80
+    assert got["Public"][0][2] == "", "an impossible earlier share gives no change"
+    assert no_overflow(page) and page.problems == []
+
+
+def test_the_block_deal_subsection_totals_each_side_for_90_days_marks_matched_holders_and_says_anchor_books_are_not_stored(open_page):
+    page, be = open_page(viewport=(1440, 900))
+    open_company(page, "DEMOFORGE")
+    sec = panel(page, "Ownership").locator("div.ow-sec").last
+    assert sec.locator("h3").inner_text() == "Institutional Block Deals & Anchor Investors"
+    # 90 days back from 1 Dec 2026 is 2 Sep 2026: the 15 Aug deal is out, the other eleven are in
+    want = [d for d in be.blocks if d["ticker"] == "DEMOFORGE" and d["deal_on"] >= "2026-09-02"]
+    buy = [d for d in want if d["side"] == "BUY"]; sell = [d for d in want if d["side"] == "SELL"]
+    sums = sec.locator(".blk-sum > div").evaluate_all("ds => ds.map(d => [d.querySelector('.k').textContent, d.querySelector('.v').textContent, d.querySelector('.mut').textContent])")
+    assert sums[0][0] == "Buy side" and sums[1][0] == "Sell side"
+    assert sums[0][2] == f"{len(buy)} deals · {indian(sum(d['quantity'] for d in buy))} shares · 1 without a price" and sums[1][2].startswith(f"{len(sell)} deals · {indian(sum(d['quantity'] for d in sell))} shares")
+    assert sums[0][1] == "₹ " + f"{sum(d['value_cr'] or 0 for d in buy):,.2f}" + " Cr" or sums[0][1].startswith("₹ 218.59")
+    rows = sec.locator(".ow-blk-list li").evaluate_all("lis => lis.map(li => [li.querySelector('.ow-dt').textContent, li.querySelector('.ow-nm').textContent, li.querySelector('.ow-pc').textContent, li.querySelector('.ow-ms').textContent])")
+    assert len(rows) == 8 and rows[0][:3] == ["30 Nov 2026", "Demo Capital Partners LLP", "Sell ₹ 158.19 Cr"] and rows[1][:3] == ["30 Nov 2026", "Demo Growth Fund A", "Buy ₹ 158.19 Cr"]
+    assert rows[1][3] == "12,50,000 shares at ₹ 1,265.50 · also a named FIIs holder at 4.20%" and rows[2][3].endswith("also a named DIIs holder at 5.30%")
+    assert rows[3][1] == "Demo Promoter Family Trust" and rows[3][3].endswith("also a named Promoters holder at 38.40%")
+    assert not any("also a named" in r[3] for r in rows if r[1] in ("Demo Capital Partners LLP", "Demo Small Fund 6")), "a deal is marked only when the client is a named holder"
+    text = sec.inner_text()
+    assert "Showing the latest 8 of 11 deals. All of them are in the Catalysts feed at the bottom of this page." in text
+    assert "Anchor investor books are not stored for individual stocks, so none are listed here." in text and "only when the two names are identical" in text
+    assert no_overflow(page) and page.problems == []
+
+
+def test_a_stock_with_no_block_deals_in_90_days_says_so_and_still_names_why_no_anchor_book_is_listed(open_page):
+    page, _ = open_page(viewport=(1440, 900))
+    open_company(page, "DEMOCHEM")
+    sec = panel(page, "Ownership").locator("div.ow-sec").last if panel(page, "Ownership").locator("div.ow-sec").count() else None
+    if sec is None:                                       # no shareholding stored for this demo stock: the panel is the short "not read yet" one
+        assert "has not been read from Screener yet" in panel(page, "Ownership").inner_text()
+        return
+    assert "No block deals stored for this stock in the last 90 days." in sec.inner_text() and "Anchor investor books are not stored" in sec.inner_text()
+
+
+def test_ownership_adds_no_request_and_no_write_and_no_new_host(open_page):
+    page, be = open_page(viewport=(1440, 900))
+    be.log.clear()
+    open_company(page, "DEMOFORGE")
+    rest = [r for r in be.log if r["path"].startswith("/rest/v1/")]
+    assert all(r["method"] == "GET" for r in rest) and len([r for r in rest if r["path"].endswith("/block_deals")]) == 1 and len([r for r in rest if r["path"].endswith("/stock_financials")]) == 1
+    assert not [r for r in be.log if "screener" in r["path"]], "the page never calls Screener"
+
+
+def test_phone_ownership_with_named_holders_and_block_deals_fits_the_screen_and_reads_in_one_column(open_page):
+    page, _ = open_page(viewport=(390, 844))
+    open_company(page, "DEMOFORGE")
+    ow = panel(page, "Ownership")
+    ow.scroll_into_view_if_needed()
+    ow.locator("details.ow-sec").first.locator("summary").click()
+    assert no_overflow(page)
+    pb = ow.bounding_box()
+    assert pb["x"] >= 0 and pb["x"] + pb["width"] <= 391
+    for sel in (".ow-key li", ".ow-rows li", ".ow-blk-list li", ".ow-d"):
+        assert ow.locator(sel).evaluate_all("els => els.every(e => e.scrollWidth <= e.clientWidth + 1)"), sel
+        inside = ow.locator(sel).evaluate_all("els => els.every(e => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= 391; })")
+        assert inside, sel
+    shot(page, "ownership-named-390")
+    assert page.problems == []
+
+
+def test_the_ownership_additions_use_neutral_wording_and_the_house_palette(open_page):
+    page, _ = open_page(viewport=(1440, 900))
+    open_company(page, "DEMOFORGE")
+    ow = panel(page, "Ownership")
+    ow.locator("details.ow-sec").first.locator("summary").click()
+    text = ow.inner_text()
+    assert not BANNED.search(text), BANNED.search(text)
+    css = ow.evaluate("""p => { const q = s => getComputedStyle(p.querySelector(s));
+        return { dot: getComputedStyle(p.querySelector('.ow-d.up'), '::before').backgroundColor, down: getComputedStyle(p.querySelector('.ow-d.down'), '::before').backgroundColor,
+                 pill: q('.ow-d').backgroundColor, h4: q('.ow-grp h4').fontFamily, pc: q('.ow-pc').color, hero: q('.blk-sum .v').fontFamily }; }""")
+    assert css["dot"] == "rgb(6, 54, 49)" and css["down"] == "rgb(164, 84, 63)" and css["pill"] == "rgb(244, 238, 230)"
+    assert "Instrument Serif" in css["h4"] and css["pc"] == "rgb(6, 54, 49)" and "Instrument Serif" in css["hero"]

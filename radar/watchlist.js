@@ -1152,7 +1152,7 @@ function blocksPanel(d) {
     sum.appendChild(box);
   }
   b.appendChild(sum);
-  b.appendChild(el("p", "mut hist-note", "Each deal is listed in the Catalysts feed above. Buy and sell are totalled separately because a trade may be listed for both its buyer and its seller. Value is shares × price in ₹ crore. NSE can revise a day's deals after publishing them." +
+  b.appendChild(el("p", "mut hist-note", "Each deal is listed in the Catalysts feed at the bottom of this page. Buy and sell are totalled separately because a trade may be listed for both its buyer and its seller. Value is shares × price in ₹ crore. NSE can revise a day's deals after publishing them." +
     (d.blocksCapped ? " Showing the latest " + BLK_FETCH + " entries for this stock." : "")));
   return p;
 }
@@ -1497,8 +1497,16 @@ function ownerPanel(d) {
   for (const x of ow.parts) { const seg = el("span", "ow-seg " + OWN_TONES[x.k]); seg.style.width = (x.pct / base * 100).toFixed(3) + "%"; bar.appendChild(seg); }
   top.appendChild(bar);
   const legend = el("ul", "ow-key");
-  for (const x of ow.parts) { const li = el("li"); li.append(el("i", "ow-sw " + OWN_TONES[x.k]), el("span", null, x.k), el("b", null, nf2.format(x.pct) + "%")); legend.appendChild(li); }
+  for (const x of ow.parts) {
+    const li = el("li"); li.append(el("i", "ow-sw " + OWN_TONES[x.k]), el("span", null, x.k), el("b", null, nf2.format(x.pct) + "%"));
+    const chg = el("span", "ow-chg"), qd = deltaBadge("QoQ", x.qoq), yd = deltaBadge("YoY", x.yoy);
+    if (qd) chg.appendChild(qd);
+    if (yd) chg.appendChild(yd);
+    if (chg.childNodes.length) li.appendChild(chg);
+    legend.appendChild(li);
+  }
   top.appendChild(legend);
+  if (ow.parts.some(x => x.qoq || x.yoy)) top.appendChild(el("p", "mut ow-sub", "QoQ and YoY are changes in percentage points against the previous quarter and the same quarter a year earlier, shown where the table below has that column. The dot shows direction only: green higher, terracotta lower."));
   if (ow.holders !== null) top.appendChild(el("div", "ow-holders", "No. of shareholders " + nf0.format(ow.holders)));
   if (Math.abs(ow.total - 100) > 1) top.appendChild(el("p", "mut", "The figures Screener prints add up to " + nf2.format(ow.total) + "%."));
   b.appendChild(top);
@@ -1517,7 +1525,73 @@ function ownerPanel(d) {
   }
   if (blocks.length > 1) b.appendChild(chips);
   b.appendChild(holder); draw();
+  b.appendChild(namedHoldersEl(ow.named, ow.period));
+  b.appendChild(blockDealsEl(d, ow.named));
   return p;
+}
+/* a change in percentage points as a small badge: "QoQ +0.50 pp"; the thin edge shows the direction only. No badge when there is nothing to compare with. */
+function deltaBadge(tag, c) {
+  if (!c || typeof c.d !== "number" || !isFinite(c.d)) return null;
+  const z = Math.abs(c.d) < 0.005, sgn = z ? "" : c.d > 0 ? "+" : "−";
+  const e = el("span", z ? "ow-d" : c.d > 0 ? "ow-d up" : "ow-d down", tag + " " + sgn + nf2.format(Math.abs(c.d)) + " pp");
+  e.title = "Against " + c.label + " (" + nf2.format(c.base) + "%)";
+  return e;
+}
+/* the named holders the workers read from Screener's expandable rows, grouped as Screener groups them: a closed drawer so the panel stays short.
+   Shares are as at the holders' own period, which can be older than the table's if the next read has not happened yet. */
+function namedHoldersEl(nh, period) {
+  const dr = el("details", "ow-sec"), sm = el("summary", null, "Named Holders (≥ 1%)");
+  dr.appendChild(sm);
+  if (!nh) { dr.appendChild(el("p", "mut ow-sub", "The named holders for this stock have not been read from Screener yet. They are added on a schedule.")); return dr; }
+  dr.appendChild(el("p", "ow-sub", "As at " + nh.p + (nh.q ? " · change in percentage points against " + nh.q : "") + (nh.at ? " · read " + dayOf(nh.at) : "") +
+    ". Foreign institutions, domestic institutions and the public are listed from 1% upward; promoters and government holders are listed whatever their share. Up to " + FX.NAMED_MAX + " are kept in each group."));
+  if (nh.missing) { dr.appendChild(el("p", "mut", "Screener lists no named holders for this stock.")); return dr; }
+  if (!nh.total) { dr.appendChild(el("p", "mut", "Screener names no holder at or above 1% for this period.")); return dr; }
+  for (const g of nh.groups) {
+    const box = el("div", "ow-grp"), ul = el("ul", "ow-rows");
+    box.appendChild(el("h4", null, g.k));
+    for (const r of g.rows) {
+      const li = el("li"); li.append(el("span", "ow-nm", r.name), el("span", "ow-pc", nf2.format(r.pct) + "%"));
+      const bd = r.d === null ? null : deltaBadge("QoQ", { d: r.d, base: r.base, label: nh.q || "the previous quarter" });
+      if (bd) li.appendChild(bd);
+      ul.appendChild(li);
+    }
+    box.appendChild(ul); dr.appendChild(box);
+  }
+  return dr;
+}
+/* Institutional Block Deals & Anchor Investors: the stock's own block deals in the last 90 days, each side totalled apart; a client whose name is identical to
+   a named holder is marked with that holder's group and share. Anchor books are not stored per stock, so none are listed. */
+const OWN_BLK_DAYS = 90;
+function blockDealsEl(d, nh) {
+  const sec = el("div", "ow-sec");
+  sec.appendChild(el("h3", "ow-sech", "Institutional Block Deals & Anchor Investors"));
+  const bw = Array.isArray(d.blocks) ? FX.blockWindow(d.blocks, Date.now(), OWN_BLK_DAYS, nh) : null;
+  if (!bw) { sec.appendChild(el("p", "mut ow-sub", "Block deals are not available right now.")); }
+  else if (!bw.total) { sec.appendChild(el("p", "mut", "No block deals stored for this stock in the last " + OWN_BLK_DAYS + " days. NSE reports them after the close.")); }
+  else {
+    const sum = el("div", "blk-sum");
+    for (const [k, t] of [["BUY", "Buy side"], ["SELL", "Sell side"]]) {
+      const o = bw.sums[k], box = el("div");
+      box.append(el("div", "k", t), el("div", "v", o.n && o.blank < o.n ? worth(o.v) : "—"), el("div", "mut", (o.n ? o.n + (o.n === 1 ? " deal" : " deals") + " · " + shares(o.q) + " shares" : "No deals") + (o.blank && o.n ? " · " + o.blank + " without a price" : "")));
+      sum.appendChild(box);
+    }
+    sec.appendChild(sum);
+    const ul = el("ul", "ow-blk-list"), SHOW = 8;
+    for (const x of bw.deals.slice(0, SHOW)) {
+      const li = el("li"); li.append(el("span", "ow-dt", dayOf(x.day.toString().replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3"))), el("span", "ow-nm", x.client || "Client not named"),
+        el("span", "ow-pc", (x.side === "BUY" ? "Buy " : "Sell ") + (x.val !== null ? worth(x.val) : shares(x.qty) + " shares")));
+      const ms = [shares(x.qty) + " shares" + (x.px !== null ? " at ₹ " + nf2.format(x.px) : "")];
+      if (x.match) ms.push("also a named " + x.match.group + " holder at " + nf2.format(x.match.pct) + "%");
+      li.appendChild(el("span", "ow-ms", ms.join(" · ")));
+      ul.appendChild(li);
+    }
+    sec.appendChild(ul);
+    if (bw.total > SHOW) sec.appendChild(el("p", "mut ow-sub", "Showing the latest " + SHOW + " of " + bw.total + " deals. All of them are in the Catalysts feed at the bottom of this page."));
+    if (d.blocksCapped) sec.appendChild(el("p", "mut ow-sub", "Only the latest " + BLK_FETCH + " entries for this stock are loaded, so the last " + OWN_BLK_DAYS + " days may be incomplete."));
+  }
+  sec.appendChild(el("p", "mut ow-sub", "Buy and sell are totalled separately because a trade may be listed for both its buyer and its seller. A client is matched to a named holder only when the two names are identical. Anchor investor books are not stored for individual stocks, so none are listed here."));
+  return sec;
 }
 /* ---------- What changed: plain facts worked out from the stored data already on the page ---------- */
 /* The rules live in watchlist_facts.js (the builder places that file ahead of this script). This part only hands it checked figures:
@@ -1569,16 +1643,27 @@ function cardFacts(t, line) {
   const own = line ? String(line.text).replace(/\s+/g, " ").trim().slice(0, 160) : "";
   return FX.pick(FX.build(factCtx(t, null), { skip: ["blocks"] }).filter(f => !(f.id === "resnew" && f.lines[0] === own)), FX.K.CARD_MAX);
 }
-function factEl(f) {
-  const li = el("li", "fact"), h = el("div", "fact-h");
-  h.appendChild(el("span", null, f.head));
-  if (f.badge) h.appendChild(el("span", "fact-new", f.badge));
-  li.appendChild(h);
-  for (const l of f.lines) li.appendChild(el("div", "fact-l", l));
-  if (f.note && (f.id === "blocks" || f.lines.some(l => l.includes("n.m.")))) li.appendChild(el("div", "fact-note", f.note));
-  const src = el("div", "fact-src"), href = f.src && f.src.href ? safeHttps(f.src.href) : "";
-  src.appendChild(document.createTextNode(f.src ? f.src.text : ""));
-  if (href) { src.appendChild(document.createTextNode(" · ")); src.appendChild(link("Open filing", href)); }
+/* One What changed card: the figure that moved, large, with the direction it points as a thin left edge (deep green higher, terracotta lower, a hairline for a range
+   or a deal); one plain context line; and the source and its date as a pill. The edge is direction only, never a verdict. Results and block deals keep their
+   full figures in a closed "Figures and bases" drawer so the card itself stays short. */
+function factCard(f) {
+  const hero = f.hero && typeof f.hero === "object" ? f.hero : { v: "—", k: "", tone: "flat" };
+  const li = el("li", "fc fc-" + (hero.tone === "up" || hero.tone === "down" ? hero.tone : "flat"));
+  li.dataset.f = f.id; li.dataset.head = f.head;
+  const top = el("div", "fc-hero");
+  top.append(el("span", "fc-v", hero.v), el("span", "fc-k", hero.k));
+  if (f.badge) top.appendChild(el("span", "fact-new", f.badge));
+  li.appendChild(top);
+  li.appendChild(el("p", "fc-ctx", f.ctx || f.head));
+  if ((f.id === "results" || f.id === "blocks") && f.lines.length) {
+    const dr = el("details", "fc-more"); dr.appendChild(el("summary", null, f.id === "blocks" ? "Both sides" : "Figures and bases"));
+    for (const l of f.lines) dr.appendChild(el("div", "fact-l", l));
+    if (f.note && (f.id === "blocks" || f.lines.some(l => l.includes("n.m.")))) dr.appendChild(el("div", "fact-note", f.note));
+    li.appendChild(dr);
+  }
+  const src = el("div", "fc-src"), href = f.src && f.src.href ? safeHttps(f.src.href) : "";
+  src.appendChild(el("span", "fc-pill", f.src ? f.src.text : ""));
+  if (href) src.appendChild(link("Open filing", href));
   li.appendChild(src);
   return li;
 }
@@ -1586,11 +1671,12 @@ function factsPanel(t, d) {
   const [p, b] = panel("What changed", "Stored data · information only");
   if (!d) { b.appendChild(el("p", "mut", "Loading…")); return p; }
   const list = FX.pick(FX.build(factCtx(t, d)), FX.K.COMPANY_MAX), K = FX.K;
-  if (list.length) { const ul = el("ul", "fact-list"); for (const f of list) ul.appendChild(factEl(f)); b.appendChild(ul); }
+  if (list.length) { const wrap = el("div", "fc-wrap"), ul = el("ul", "fc-grid"); for (const f of list) ul.appendChild(factCard(f)); wrap.appendChild(ul); b.appendChild(wrap); }
   else b.appendChild(el("p", "mut", "No fact met its rule on the data held for this stock."));
-  b.appendChild(el("p", "mut hist-note", "A fact appears for the latest quarter's results, a results filing in the last " + K.RESULT_DAYS + " days, a day move of " + K.MOVE_PCT + "% or more, a price within " + K.NEAR_PCT +
+  b.appendChild(el("p", "mut hist-note", "A card appears for the latest quarter's results, a results filing in the last " + K.RESULT_DAYS + " days, a day move of " + K.MOVE_PCT + "% or more, a price within " + K.NEAR_PCT +
     "% of its 52-week high or low or at its highest or lowest stored close, end-of-day volume " + K.VOL_TIMES + " times or more or delivery " + K.DELIV_POINTS + " percentage points or more above the average of the previous " + K.WINDOW +
-    " sessions, and block deals in the last " + BLK_CUE_DAYS + " days. Up to " + K.COMPANY_MAX + " are shown." + (d.failed ? " Some stored data could not be loaded, so this list may be incomplete." : "")));
+    " sessions, and block deals in the last " + BLK_CUE_DAYS + " days. Up to " + K.COMPANY_MAX + " are shown. The left edge shows direction only: deep green is higher, terracotta is lower, grey is a range or a deal. It is not a verdict." +
+    (d.failed ? " Some stored data could not be loaded, so this list may be incomplete." : "")));
   return p;
 }
 function rangeEl(title, lo, hi, cur, quiet) {
@@ -1835,19 +1921,18 @@ function renderStock(w) {
   if (stamp(s)) pr.appendChild(el("div", "stamp", stamp(s) + (s.quote_asof ? " · " + when(s.quote_asof) : "")));
   hd.append(hl, pr); w.appendChild(hd);
 
-  /* under the section chips: the Executive Snapshot, then the price and volume chart across the full width. Below them, left column: What changed, brief, Catalysts,
-     Results; right column: ranges, trading, block deals, team call-outs, my note. On a phone everything stacks in that order. */
+  /* under the section chips: the Executive Snapshot, then the price and volume chart across the full width, then What changed as a band of cards. Below them, left column:
+     brief, Results, Money Trail, Ownership; right column: ranges, trading, block deals, team call-outs, my note; and last, across both, Catalysts. On a phone everything stacks in that order. */
   const grid = el("div", "grid2"), main = el("div", "stack"), side = el("div", "stack");
   let p, b;
-  main.appendChild(factsPanel(t, d));
+  const changed = factsPanel(t, d); changed.id = "co-changed";
 
   const fin = d ? resPanel(d.fin) : null;
   /* the brief's source list is fetched with the company, not with the overview: until it arrives the panel says so rather than showing a summary without its sources */
   const brief = d ? d.brief : null;
   const tagNode = brief && brief.catalyst_tag ? el("span", "tag" + (brief.catalyst_tag === "No Update" ? " none" : ""), brief.catalyst_tag) : null;
-  [p, b] = panel("AI Market Brief", tagNode || (d ? "" : "Loading")); b.appendChild(d ? briefEl(brief) : el("p", "mut", "Loading…")); main.appendChild(p);
+  [p, b] = panel("AI Market Brief", tagNode || (d ? "" : "Loading")); b.appendChild(d ? briefEl(brief) : el("p", "mut", "Loading…")); p.id = "co-brief"; main.appendChild(p);
 
-  p = catalystsPanel(d); p.id = "co-catalysts"; main.appendChild(p);
   if (fin) { fin.id = "co-results"; main.appendChild(fin); }
   p = moneyPanel(d); p.id = "co-money"; main.appendChild(p);
   p = ownerPanel(d); p.id = "co-ownership"; main.appendChild(p);
@@ -1879,8 +1964,10 @@ function renderStock(w) {
     const c = el("button", null, label); c.type = "button"; c.dataset.s = k; c.addEventListener("click", () => coJump(k)); nav.appendChild(c);
   }
   const top = el("div", "top-stack"); top.append(snapshotEl(t, s, d, !!fin), histPanel(s, d));
-  w.append(sent, nav, top);
-  grid.append(main, side); w.appendChild(grid);
+  /* Catalysts is the last thing on the page, across both columns: filings, headlines and block deals are a reference list, read after the figures above them */
+  const bottom = el("div", "co-bottom"); p = catalystsPanel(d); p.id = "co-catalysts"; bottom.appendChild(p);
+  w.append(sent, nav, top, changed);
+  grid.append(main, side); w.append(grid, bottom);
   coScroll();
 }
 
@@ -2192,13 +2279,19 @@ function teamPanel(t, s) {
 }
 
 /* ---------- company view: section chips and the phone mini header ---------- */
-const CO_SECS = [["overview", "Overview"], ["catalysts", "Catalysts"], ["results", "Results"], ["trading", "Trading"], ["team", "Team"]];
+const CO_SECS = [["overview", "Overview"], ["changed", "What Changed"], ["brief", "Brief"], ["results", "Results"], ["money", "Money Trail"], ["ownership", "Ownership"], ["trading", "Trading"], ["team", "Team"], ["catalysts", "Catalysts"]];
 let coLock = 0, coQueued = false;
 function pxVar(name) { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0; }
+/* nine chips do not fit a phone, so the strip scrolls sideways on its own; keep the current chip inside it (the strip only, never the page) */
+function navReveal(nav, b) {
+  if (!nav || !b || nav.scrollWidth <= nav.clientWidth + 1) return;
+  const want = b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, left = Math.max(0, Math.min(want, nav.scrollWidth - nav.clientWidth));
+  if (Math.abs(nav.scrollLeft - left) > 1) nav.scrollLeft = left;
+}
 function coJump(key) {
   const nav = $("#work .co-nav"), t = key === "overview" ? null : $("#co-" + key);
   coLock = Date.now() + 250;
-  if (nav) for (const b of nav.querySelectorAll("button")) { if (b.dataset.s === key) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
+  if (nav) for (const b of nav.querySelectorAll("button")) { if (b.dataset.s === key) { b.setAttribute("aria-current", "true"); navReveal(nav, b); } else b.removeAttribute("aria-current"); }
   if (t) t.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
 }
 function coScroll() {
@@ -2215,7 +2308,7 @@ function coScroll() {
   const tie = above.find(x => x[1] >= best - 24); if (tie) cur = tie[0];
   /* at the very end of the page the last sections cannot reach the top, so the last chip is the current one */
   if (btns.length && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) cur = btns[btns.length - 1].dataset.s;
-  for (const b of btns) { if (b.dataset.s === cur) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
+  for (const b of btns) { if (b.dataset.s === cur) { if (b.getAttribute("aria-current") !== "true") navReveal(nav, b); b.setAttribute("aria-current", "true"); } else b.removeAttribute("aria-current"); }
 }
 window.addEventListener("scroll", () => { if (!coQueued) { coQueued = true; requestAnimationFrame(coScroll); } }, { passive: true });
 

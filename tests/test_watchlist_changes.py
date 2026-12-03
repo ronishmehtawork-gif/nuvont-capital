@@ -6,6 +6,7 @@ very file the page carries. This file checks that the page hands the rules the r
 on a phone. Every company, figure and filing is invented ("Demo ..."). The clock is Tuesday 1 December 2026, 11:30 in India."""
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -17,6 +18,13 @@ from test_watchlist_site import (  # noqa: F401  (fixtures: chrome, origin, open
     ENV, TEMPLATE_JS, ann_row, built, chrome, csp_of, dayfmt, indian, open_company, open_page, origin, panel_text, reqs, row, script_of, show_all, wait_until)
 
 FACTS_JS = Path(ws.FACTS)
+
+
+def shot(page, name):
+    folder = os.environ.get("WL_SHOTS")
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+        page.screenshot(path=os.path.join(folder, name + ".png"))
 RES_TITLE = "Demo: financial results for the quarter"
 BANNED = re.compile(r"\b(recommend\w*|advice|advis\w*|target\w*|strong\w*|weak\w*|beat|beats|miss|missed|record|outperform\w*|underperform\w*|bullish|bearish|upgrade\w*|downgrade\w*|"
                     r"surge\w*|plunge\w*|plummet\w*|soar\w*|crash\w*|rally|rallies|buy now|sell now|should|must|expect\w*|likely|momentum|breakout|lakh\w*|thousand\w*|"
@@ -25,14 +33,18 @@ BANNED = re.compile(r"\b(recommend\w*|advice|advis\w*|target\w*|strong\w*|weak\w
 
 # ---------- helpers ----------
 def facts(page):
-    """Each fact in the panel as {head, badge, lines, note, src, link}."""
-    return page.eval_on_selector_all("#work .fact-list .fact", """lis => lis.map(li => ({
-        head: li.querySelector('.fact-h span').textContent,
+    """Each card in the panel as {id, head, hero, herok, tone, ctx, badge, lines, note, src, link}. `lines` are the figures in the card's closed drawer
+    (results and block deals) and otherwise the card's one context line; `src` is the source pill, `link` the filing link beside it."""
+    return page.eval_on_selector_all("#work .fc-grid .fc", """lis => lis.map(li => ({
+        id: li.dataset.f, head: li.dataset.head,
+        hero: li.querySelector('.fc-v').textContent, herok: li.querySelector('.fc-k').textContent,
+        tone: ['up', 'down', 'flat'].find(t => li.classList.contains('fc-' + t)),
+        ctx: li.querySelector('.fc-ctx').textContent,
         badge: li.querySelector('.fact-new') ? li.querySelector('.fact-new').textContent : '',
-        lines: [...li.querySelectorAll('.fact-l')].map(x => x.textContent),
+        lines: li.querySelector('details') ? [...li.querySelectorAll('details .fact-l')].map(x => x.textContent) : [li.querySelector('.fc-ctx').textContent],
         note: li.querySelector('.fact-note') ? li.querySelector('.fact-note').textContent : '',
-        src: li.querySelector('.fact-src').textContent,
-        link: li.querySelector('.fact-src a') ? li.querySelector('.fact-src a').getAttribute('href') : ''
+        src: li.querySelector('.fc-pill').textContent,
+        link: li.querySelector('.fc-src a') ? li.querySelector('.fc-src a').getAttribute('href') : ''
     }))""")
 
 
@@ -125,9 +137,9 @@ def test_at_most_three_facts_are_shown_in_a_fixed_order_with_the_rest_left_out(o
     got = facts(page)
     assert [f["head"] for f in got] == ["Results filing dated 1 Dec 2026", "Results for the quarter ended Sep 2026", "Day move: 6.0% higher than the previous close"]
     assert got[0]["badge"] == "Newly reported" and got[0]["lines"] == [RES_TITLE]
-    assert got[0]["src"] == "BSE filing · 1 Dec 2026 · Open filing" and got[0]["link"] == "https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-res.pdf"
+    assert got[0]["src"] == "BSE filing · 1 Dec 2026" and got[0]["link"] == "https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-res.pdf"
     assert got[2]["lines"] == ["Latest price ₹ 1,272.00 against a previous close of ₹ 1,200.00."] and got[2]["src"] == "Quote · ~15 min delayed · 1 Dec 2026"
-    assert page.locator("#work .fact").count() == 3
+    assert page.locator("#work .fc").count() == 3
     # the facts beyond the third are not shown anywhere on the page
     body = page.inner_text("#work")
     assert "52-week high of" not in body and "End-of-day volume" not in body and "End-of-day delivery" not in body
@@ -237,7 +249,7 @@ def test_a_bank_shows_revenue_and_financing_margin_and_a_recent_results_filing_i
     open_company(page, "DEMOBANK")
     got = facts(page)
     assert [f["head"] for f in got] == ["Results filing dated 28 Nov 2026", "Results for the quarter ended Sep 2026"]
-    assert got[0]["badge"] == "Newly reported" and got[0]["lines"] == ["Demo: Financial results for the quarter"] and got[0]["src"].startswith("BSE filing · 28 Nov 2026 · Open filing")
+    assert got[0]["badge"] == "Newly reported" and got[0]["lines"] == ["Demo: Financial results for the quarter"] and got[0]["src"] == "BSE filing · 28 Nov 2026"
     assert got[0]["link"].startswith("https://www.bseindia.com/")
     # only four quarters are stored, so there is no Sep 2025 column: no year-on-year figure is made up
     assert got[1]["lines"] == ["Revenue ₹ 1,342 Cr · QoQ 2.8% higher (₹ 1,305 Cr, Jun 2026)", "Net profit ₹ 148 Cr · QoQ 5.7% higher (₹ 140 Cr, Jun 2026)",
@@ -262,7 +274,7 @@ def test_a_layout_the_page_cannot_compare_says_so_and_a_missing_table_says_nothi
     page, be = open_page(setup=setup)
     open_company(page, "DEMOFORGE")
     res = facts(page)[0]
-    assert res["head"] == "Results layout not supported yet" and res["lines"] == [] and res["src"].startswith("Screener quarterly results")
+    assert res["head"] == "Results layout not supported yet" and res["ctx"] == "Results layout not supported yet" and res["hero"] == "—" and res["src"].startswith("Screener quarterly results")
     to_overview(page)
     open_company(page, "DEMOTEXT")                         # no financials row at all
     assert not any("Results" in h for h in heads(page))
@@ -410,21 +422,73 @@ def test_every_fact_on_every_company_and_card_is_plain_neutral_wording(open_page
 
 # ============================================================================================ design and the phone ===
 
-def test_the_panel_uses_the_brand_colours_type_and_tabular_numerals_and_never_the_results_class(open_page):
+def test_the_cards_use_the_brand_colours_type_and_tabular_numerals_and_never_the_results_class(open_page):
     page, be = open_page(setup=spike_everything)
     open_company(page, "DEMOFORGE")
     css = page.evaluate("""() => {
         const q = s => getComputedStyle(document.querySelector(s));
-        return { head: q('.fact-h').color, headw: q('.fact-h').fontWeight, badge: q('.fact-new').backgroundColor, badgec: q('.fact-new').color, line: q('.fact-l').fontFamily, num: q('.fact-l').fontVariantNumeric,
-                 src: q('.fact-src').color, rule: q('.fact + .fact').borderTopColor, radius: q('.fact-new').borderRadius, panel: q('#work .panel').backgroundColor }
+        return { hero: q('.fc-v').fontFamily, heron: q('.fc-v').fontVariantNumeric, herocol: q('.fc-v').color, key: q('.fc-k').color, ctx: q('.fc-ctx').fontFamily, ctxn: q('.fc-ctx').fontVariantNumeric,
+                 pill: q('.fc-pill').backgroundColor, pillb: q('.fc-pill').borderTopColor, pillr: q('.fc-pill').borderRadius, card: q('.fc').backgroundColor, cardb: q('.fc').borderTopColor,
+                 edge: q('.fc-up').borderLeftColor, edgew: q('.fc-up').borderLeftWidth, flat: q('.fc-flat').borderLeftColor, badge: q('.fact-new').backgroundColor, badgec: q('.fact-new').color,
+                 panel: q('#work .panel').backgroundColor, page: q('body').backgroundColor }
     }""")
-    assert css["head"] == "rgb(6, 54, 49)" and css["badge"] == "rgb(231, 238, 235)" and css["badgec"] == "rgb(4, 79, 72)"
-    assert "IBM Plex Sans" in css["line"] and "tabular-nums" in css["num"] and css["rule"] == "rgb(236, 230, 220)"
+    assert "Instrument Serif" in css["hero"] and "tabular-nums" in css["heron"] and css["herocol"] == "rgb(6, 54, 49)"
+    assert "IBM Plex Sans" in css["ctx"] and "tabular-nums" in css["ctxn"]
+    assert css["card"] == "rgb(255, 255, 255)" and css["cardb"] == "rgb(226, 218, 205)" and css["pill"] == "rgb(244, 238, 230)" and css["pillb"] == "rgb(226, 218, 205)"
+    assert css["edge"] == "rgb(6, 54, 49)" and css["edgew"] == "4px" and css["flat"] == "rgb(226, 218, 205)" and css["page"] == "rgb(244, 238, 230)"
+    assert css["badge"] == "rgb(231, 238, 235)" and css["badgec"] == "rgb(4, 79, 72)"
     classes = page.eval_on_selector_all("#work .panel:has(h2:text-is('What changed')) *", "els => [...new Set(els.flatMap(e => [...e.classList]))]")
-    assert "res" not in classes and all(c in {"panel", "ph", "pb", "sub", "mut", "hist-note", "fact-list", "fact", "fact-h", "fact-new", "fact-l", "fact-note", "fact-src"} for c in classes), classes
+    allowed = {"panel", "ph", "pb", "sub", "mut", "hist-note", "fc-wrap", "fc-grid", "fc", "fc-up", "fc-down", "fc-flat", "fc-hero", "fc-v", "fc-k", "fc-ctx", "fc-more", "fc-src", "fc-pill",
+               "fact-new", "fact-l", "fact-note"}
+    assert "res" not in classes and set(classes) <= allowed, set(classes) - allowed
     cards = page.eval_on_selector_all("#work .card .c-facts *", "els => [...new Set(els.flatMap(e => [...e.classList]))]")
     assert set(cards) <= {"c-fact"}
     assert page.evaluate("[...document.styleSheets].every(s => [...s.cssRules].every(r => !/gradient|neon|box-shadow:[^;]*rgba\\(0, 255/.test(r.cssText)))")
+
+
+def card_boxes(page):
+    return page.eval_on_selector_all("#work .fc-grid .fc", "els => els.map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; })")
+
+
+def test_at_1440_the_cards_sit_three_across_in_equal_columns_with_a_serif_hero_and_a_closed_drawer(open_page):
+    page, be = open_page(viewport=(1440, 900), setup=spike_everything)
+    open_company(page, "DEMOFORGE")
+    cards = card_boxes(page)
+    assert len(cards) == 3, "the three facts the rules allow"
+    assert len({c[1] for c in cards}) == 1 and len({c[0] for c in cards}) == 3, "one row, three columns"
+    assert max(c[2] for c in cards) - min(c[2] for c in cards) <= 2, "equal widths"
+    assert cards[0][0] < cards[1][0] < cards[2][0] and cards[0][0] + cards[0][2] <= cards[1][0] and cards[1][0] + cards[1][2] <= cards[2][0], "no card overlaps the next"
+    assert len({c[3] for c in cards}) == 1, "the cards in a row are the same height"
+    for f in page.locator("#work .fc").all():
+        css = f.evaluate("""e => { const v = getComputedStyle(e.querySelector('.fc-v')), p = getComputedStyle(e.querySelector('.fc-pill'));
+            return { ff: v.fontFamily, fs: parseFloat(v.fontSize), tn: v.fontVariantNumeric, pill: p.backgroundColor, drawer: [...e.querySelectorAll('details.fc-more')].map(d => d.open) }; }""")
+        assert "Instrument Serif" in css["ff"] and css["fs"] >= 26 and "tabular-nums" in css["tn"] and css["pill"] == "rgb(244, 238, 230)" and not any(css["drawer"]), css
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth") and page.problems == []
+    shot(page, "changed_1440")
+
+
+def test_the_left_edge_follows_the_direction_deep_green_up_terracotta_down_hairline_for_a_range_or_a_deal(open_page):
+    page, be = open_page(viewport=(1440, 900), setup=spike_everything)
+    open_company(page, "DEMOFORGE")
+    got = page.eval_on_selector_all("#work .fc", "els => els.map(e => [getComputedStyle(e).borderLeftColor, getComputedStyle(e).borderLeftWidth])")
+    want = {"up": "rgb(6, 54, 49)", "down": "rgb(164, 84, 63)", "flat": "rgb(226, 218, 205)"}
+    tones = [f["tone"] for f in facts(page)]
+    assert len(got) == len(tones) == 3 and all(tone in want for tone in tones), tones
+    assert [g[0] for g in got] == [want[tone] for tone in tones] and all(g[1] == "4px" for g in got), (got, tones)
+    assert {"up", "flat"} <= set(tones) or {"down", "flat"} <= set(tones) or len(set(tones)) >= 2, "the demo data shows more than one direction"
+    for f in facts(page):
+        assert f["hero"] and f["herok"], "every card names its figure in words as well as the sign and the edge"
+
+
+def test_at_390_the_cards_stack_in_one_full_width_column_with_nothing_sideways(open_page):
+    page, be = open_page(viewport=(390, 844), setup=spike_everything)
+    open_company(page, "DEMOFORGE")
+    cards = card_boxes(page)
+    assert len(cards) == 3 and len({c[0] for c in cards}) == 1 and len({c[2] for c in cards}) == 1, "one column, one width"
+    assert [c[1] for c in cards] == sorted(c[1] for c in cards) and all(cards[i][1] + cards[i][3] <= cards[i + 1][1] for i in range(2)), "stacked in the fixed order, none overlapping"
+    assert cards[0][2] >= 300 and cards[0][0] + cards[0][2] <= 390
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth") and page.problems == []
+    shot(page, "changed_390")
 
 
 def test_on_a_laptop_the_panel_is_inside_the_work_area_and_does_not_overflow(open_page):
@@ -434,7 +498,7 @@ def test_on_a_laptop_the_panel_is_inside_the_work_area_and_does_not_overflow(ope
     pb = page.locator("#work .panel:has(h2:text-is('What changed'))").bounding_box()
     wk = page.locator("#work").bounding_box()
     assert pb["x"] >= wk["x"] and pb["x"] + pb["width"] <= wk["x"] + wk["width"] + 1
-    assert page.locator("#work .fact").evaluate_all("els => els.every(e => e.scrollWidth <= e.clientWidth + 1)")
+    assert page.locator("#work .fc").evaluate_all("els => els.every(e => e.scrollWidth <= e.clientWidth + 1)")
 
 
 def test_on_a_phone_the_panel_and_the_card_lines_fit_the_screen(open_page):
@@ -455,10 +519,10 @@ def test_on_a_phone_the_panel_and_the_card_lines_fit_the_screen(open_page):
     panel.scroll_into_view_if_needed()
     pb = panel.bounding_box()
     assert pb["x"] >= 0 and pb["x"] + pb["width"] <= 390 and page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-    for f in page.locator("#work .fact").all():
+    for f in page.locator("#work .fc").all():
         b = f.bounding_box()
         assert b["x"] >= pb["x"] and b["x"] + b["width"] <= pb["x"] + pb["width"] + 1
-        assert f.evaluate("e => e.scrollWidth <= e.clientWidth + 1"), "no fact spills out sideways"
+        assert f.evaluate("e => e.scrollWidth <= e.clientWidth + 1"), "no card spills out sideways"
     assert page.problems == []
 
 
@@ -472,7 +536,7 @@ def test_a_long_label_and_a_long_filing_title_wrap_inside_the_panel_on_a_phone(o
     page.wait_for_selector(".note-ta")
     wait_until(page, "document.querySelector('#work').innerText.includes('Loading') === false")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-    for f in page.locator("#work .fact").all():
+    for f in page.locator("#work .fc").all():
         assert f.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
 
 

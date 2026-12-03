@@ -7,6 +7,10 @@ Read from the page the workers already download (no extra request per company):
     Deposits) and Total Liabilities, in rupees crore
   * `section#cash-flow`: Operating, Investing and Financing cash flow and the net cash flow, in rupees crore
 
+Named holders (who holds the shares, by name) come from Screener's expandable shareholding rows, which the page loads from a small JSON endpoint per
+group; `radar/watchlist_history.py` fetches them and `build_named` below turns them into the compact `n` key stored inside the same `shareholding` column
+(no new column): the latest period's holders, at most NAMED_MAX a group, the whole key under NAMED_BYTES.
+
 Not read, not stored, not shown: the written "About" text a company page carries. Only numbers come through here.
 
 Everything is stored as the compact {"p": [period...], "r": {line item: [figure or None...]}} shape the results tables use
@@ -15,7 +19,9 @@ Nothing here touches the network or the database: radar/watchlist_sync.py decide
 """
 from __future__ import annotations
 
+import json
 import re
+from datetime import datetime
 
 from bs4 import BeautifulSoup
 
@@ -32,6 +38,15 @@ SHARE_ROWS = {"promoters": "Promoters", "fiis": "FIIs", "diis": "DIIs", "governm
               "no. of shareholders": "No. of Shareholders"}
 HOLDERS = "No. of Shareholders"
 QUARTERS, YEARS, FUNDING_PERIODS = 12, 8, 8
+# Screener's investor group (the word in its URL) -> the group name the shareholding table uses; the "others" group is not kept
+HOLDER_GROUPS = {"promoters": "Promoters", "foreign_institutions": "FIIs", "domestic_institutions": "DIIs", "government": "Government", "public": "Public"}
+WHOLE_GROUPS = ("Promoters", "Government")   # every entity is kept; the other groups keep a holder only from MIN_NAMED_PCT upward
+MIN_NAMED_PCT = 1.0
+NAMED_MAX, NAME_MAX, NAMED_BYTES = 10, 80, 2500
+SKIP_KEYS = ("setAttributes",)      # Screener's own bookkeeping inside an investor answer: not a holder
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+_LABEL = re.compile(r"^([A-Za-z]{3}) (\d{4})$")
+_PCT = re.compile(r"^\s*(-?\d+(?:\.\d+)?)\s*%?\s*$")
 MAX_CRORE = 1e9          # no balance-sheet or cash-flow line is this large in rupees crore: more means a misread
 
 
@@ -113,3 +128,154 @@ def profile_row(ticker: str, profile: dict | None, now_iso: str) -> dict | None:
         return None
     row = {k: v for k, v in profile.items() if v is not None and k in ("book_value", "dividend_yield_pct", "face_value", "shareholding", "balance", "cashflow")}
     return {"ticker": ticker, **row, "profile_fetched_at": now_iso} if row else None
+
+
+# ------------------------------------------------------------------------------------------ named holders ----
+
+def _label_key(label: object) -> int | None:
+    """"Sep 2026" -> months since year 0 (a sortable number), None for anything that is not a month and year."""
+    m = _LABEL.match(label.strip()) if isinstance(label, str) else None
+    if not m or m.group(1).title() not in MONTHS:
+        return None
+    return int(m.group(2)) * 12 + MONTHS.index(m.group(1).title())
+
+
+def shift_label(label: str, months: int) -> str | None:
+    """The label `months` earlier or later ("Sep 2026", -3 -> "Jun 2026"); None when the label is not a month and year."""
+    k = _label_key(label)
+    if k is None:
+        return None
+    k += months
+    return f"{MONTHS[k % 12]} {k // 12}" if k >= 12 else None
+
+
+def _pct(v: object) -> float | None:
+    """A share as Screener prints it ("3.12%", "3.12") in [0, 100.5], else None; never guessed."""
+    m = _PCT.match(v) if isinstance(v, str) else None
+    if m is None and isinstance(v, (int, float)) and not isinstance(v, bool):
+        x = float(v)
+    elif m is not None:
+        x = float(m.group(1))
+    else:
+        return None
+    return round(x, 2) if 0 <= x <= 100.5 else None
+
+
+def _name(v: object) -> str:
+    """A holder name as plain text: control characters and runs of spaces collapse, cut at NAME_MAX. Markup is left as the characters it is."""
+    return re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f\x7f]", " ", v)).strip()[:NAME_MAX].strip() if isinstance(v, str) else ""
+
+
+def latest_label(payloads: dict) -> str | None:
+    """The newest month-and-year label across the holder payloads (promoters first: every company has them), None when there is none."""
+    for group in ["promoters"] + [g for g in payloads if g != "promoters"]:
+        best = None
+        holders = {k: v for k, v in payloads[group].items() if k not in SKIP_KEYS} if isinstance(payloads.get(group), dict) else {}
+        for series in holders.values():
+            for label in series if isinstance(series, dict) else ():
+                k = _label_key(label)
+                if k is not None and (best is None or k > best[0]):
+                    best = (k, label.strip())
+        if best:
+            return best[1]
+    return None
+
+
+def _rows(payload: object, group: str, period: str, before: str | None) -> list[list]:
+    """[[name, share, share a quarter earlier or None], ...] for one group at `period`, largest first, capped at NAMED_MAX."""
+    rows: list[list] = []
+    if not isinstance(payload, dict):
+        return rows
+    for raw_name, series in payload.items():
+        if raw_name in SKIP_KEYS:
+            continue
+        name = _name(raw_name)
+        if not name or not isinstance(series, dict):
+            continue
+        now = _pct(series.get(period))
+        if now is None or (group not in WHOLE_GROUPS and now < MIN_NAMED_PCT) or (group in WHOLE_GROUPS and now <= 0):
+            continue
+        rows.append([name, now, _pct(series.get(before)) if before else None])
+    rows.sort(key=lambda r: (-r[1], r[0].lower()))
+    return rows[:NAMED_MAX]
+
+
+def _size(n: dict) -> int:
+    return len(json.dumps(n, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+
+
+def missing_named(period: str | None, now_iso: str) -> dict | None:
+    """The `n` key for a company Screener has no investor answer for at all (every group a 404): no holders, marked "m" so the page says Screener lists
+    none rather than that it names nobody under 1%. None without a period to date it by."""
+    if not period:
+        return None
+    n: dict = {"p": period, "at": now_iso, "g": {}, "m": 1}
+    before = shift_label(period, -3)
+    if before:
+        n["q"] = before
+    return n
+
+
+def build_named(payloads: dict, now_iso: str, fallback_period: str | None = None) -> dict | None:
+    """The `n` key stored inside `shareholding`: {"p": period, "q": the quarter before it, "at": when read, "g": {group: [[name, share, earlier share|None]]}},
+    from the raw payloads {screener group word: {holder: {period label: share text}}}. None when no period can be found at all (nothing to say; the
+    shareholding table's own latest period may be given as the fallback). A company
+    Screener names nobody for gets "g": {} so it is not asked again at once. Promoter and government entities are all kept, the other groups from
+    MIN_NAMED_PCT upward; if the key is over NAMED_BYTES the smallest holders go first. Holders keep Screener's own names (the same person listed twice
+    stays two rows, "Name" and "Name - 2": nothing is merged on a guess)."""
+    if not isinstance(payloads, dict):
+        return None
+    period = latest_label(payloads) or fallback_period
+    if period is None:
+        return None
+    before = shift_label(period, -3)
+    groups: dict[str, list[list]] = {}
+    for word, group in HOLDER_GROUPS.items():
+        rows = _rows(payloads.get(word), group, period, before)
+        if rows:
+            groups[group] = rows
+    n: dict = {"p": period, "at": now_iso, "g": groups}
+    if before:
+        n["q"] = before
+    while _size(n) > NAMED_BYTES:
+        smallest = min(((g, i) for g, rows in groups.items() for i in range(len(rows))), key=lambda gi: (groups[gi[0]][gi[1]][1], gi[0], -gi[1]), default=None)
+        if smallest is None:
+            break
+        groups[smallest[0]].pop(smallest[1])
+        if not groups[smallest[0]]:
+            del groups[smallest[0]]
+    return n
+
+
+def latest_share_period(shareholding: dict | None) -> str | None:
+    """The newest column of the quarterly shareholding table that holds a share, as the page will show it ("As at ..."); None without one."""
+    q = shareholding.get("q") if isinstance(shareholding, dict) else None
+    if not q:
+        return None
+    for i in range(len(q["p"]) - 1, -1, -1):
+        if any(q["r"].get(k) and q["r"][k][i] is not None for k in HOLDER_GROUPS.values()):
+            return q["p"][i]
+    return None
+
+
+def holders_due(stored: dict | None, table_period: str | None, now_iso: str, stale_days: int) -> bool:
+    """Whether a stock's named holders should be read again: none stored, the table has moved on to a later period than the holders are as at, or the
+    read is `stale_days` old."""
+    if not isinstance(stored, dict) or not stored.get("p"):
+        return True
+    a, b = _label_key(stored.get("p")), _label_key(table_period) if table_period else None
+    if a is not None and b is not None and b > a:
+        return True
+    try:
+        age = datetime.fromisoformat(now_iso) - datetime.fromisoformat(str(stored.get("at")))
+    except (ValueError, TypeError):
+        return True
+    return age.days >= stale_days
+
+
+def with_holders(row: dict | None, holders: dict | None) -> dict | None:
+    """`profile_row` output with the stored named holders put back into its shareholding (the column is written whole, so without this a
+    profile refresh would drop them). Returns the row."""
+    if row and holders and isinstance(row.get("shareholding"), dict):
+        row["shareholding"] = {**row["shareholding"], "n": holders}
+    return row

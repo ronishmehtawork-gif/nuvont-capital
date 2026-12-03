@@ -68,6 +68,7 @@ FIRST_LOOK_MAX = 15           # and reads the filings and headlines of at most t
 FIRST_NEWS_DAYS = 90          # the first news search for a stock reaches back over the whole review period
 ACTIVITY_STALE_DAYS = 28      # the history run tops up a stock nobody watches only when its activity is this old
 PROFILE_STALE_DAYS = 40       # a stock's profile (shareholding changes each quarter) is read again when it is this old
+HOLDERS_STALE_DAYS = 80       # a stock's named holders (up to five more Screener requests) are read again when this old, or when its table moves on
 ACTIVITY_BATCH = 40           # rows per write: each carries a year of sessions
 BLOCKS_AFTER = dtime(18, 30)  # NSE publishes the day's block deals after the close; a regular run asks only from here on
 BLOCK_DELETE_CHUNK = 50       # hashes per delete request
@@ -88,12 +89,13 @@ class Plan:
     activity_s: int = 0      # and the seconds it may spend on them
     blocks: bool = False     # read NSE's block-deal file (the history run does not)
     profile_s: int = 0       # seconds a history run may spend filling company profiles (book value, shareholding, balance sheet, cash flow)
+    holders_s: int = 0       # seconds a history run may spend filling named shareholders (promoter entities, named funds, marquee holders)
 
 
 REGULAR = Plan(daily=False, nse_days=2, screener_s=150, screener_min_age_h=4, google_max=25, google_min_age_h=3, ai_max=40, activity_files=4, activity_s=120, blocks=True)
 DAILY = Plan(daily=True, nse_days=4, screener_s=900, screener_min_age_h=0, google_max=150, google_min_age_h=0, ai_max=120, activity_files=80, activity_s=900, blocks=True)
 HISTORY = Plan(daily=False, nse_days=2, screener_s=0, screener_min_age_h=4, google_max=0, google_min_age_h=0, ai_max=0, history_s=19_500,
-               activity_files=300, activity_s=3_000, profile_s=1_800)
+               activity_files=300, activity_s=3_000, profile_s=1_800, holders_s=1_200)
 
 
 class Abort(Exception):
@@ -201,6 +203,9 @@ class Sync:
         self.model = model if ai.MODEL_RE.match(model) else ai.MODEL
         self.history_on = False
         self.profile_on = False
+        self.holders_off = False          # set when Screener stops answering the named-holder questions, so the rest of the run does not keep asking
+        self._holders_missing = 0         # companies in a row it had no investor answer for
+        self._holders_proven = False      # some company's holders have been read this run, so Screener is answering and a "lists none" is believable
         self.activity_on = False
         self.blocks_on = False
         self._bhav_days: dict[date, dict] = {}   # the end-of-day file the price step has already read, for the activity step
@@ -576,7 +581,7 @@ class Sync:
                 row.update(self._screener_row(s, page, url))
                 self._screener_announcements(s, page)
                 if self.history_on:
-                    row.update(self._history_columns(s, page))
+                    row.update(self._history_columns(s, page, budget))
                     cid = row.get("screener_company_id") or s.get("screener_company_id")
                     if cid and _age_hours(s.get("history_checked_at"), self.now) >= CHART_MIN_AGE_H and budget.has(2 * wf.SCREENER_GAP + 15):
                         if self._chart(s, cid):
@@ -587,14 +592,17 @@ class Sync:
             self.put("stocks", [self._apply(s, row)], "ticker")
 
     # -- history: price history and results history, for the watched stocks (here) and for every stock (backfill) ---
-    def _history_columns(self, s: dict, page: dict) -> dict:
-        """Store the results tables from a Screener page; return the `stocks` columns this page adds."""
+    def _history_columns(self, s: dict, page: dict, budget: Budget | None = None) -> dict:
+        """Store the results tables from a Screener page; return the `stocks` columns this page adds. With a `budget` (the watched stocks' visit) the
+        named holders are read too when they are due; without one the stored holders are only carried forward."""
         cols: dict = {}
         cid = page.get("company_id")
         if cid and cid != s.get("screener_company_id"):
             cols["screener_company_id"] = cid
         fin = wh.financials_row(s["ticker"], page.get("results"), self.iso)
         prof = wp.profile_row(s["ticker"], page.get("profile"), self.iso) if self.profile_on else None
+        if prof and "shareholding" in prof:
+            wp.with_holders(prof, self._holders_for(s["ticker"], cid or s.get("screener_company_id"), prof["shareholding"], budget))
         if fin or prof:
             self.note("financials", self.put("stock_financials", [{**(fin or {}), **(prof or {}), "ticker": s["ticker"]}], "ticker"))
             if prof:
@@ -602,6 +610,95 @@ class Sync:
         if self.profile_on:
             cols["profile_checked_at"] = self.iso     # looked at, whether or not the page held any figures
         return cols
+
+    # -- named holders: who holds the shares, by name, kept inside the stored shareholding (no column of their own) ---
+    def _stored_holders(self, ticker: str) -> dict | None:
+        """The named holders already stored for a stock, so a profile refresh (which rewrites the whole shareholding) can put them back."""
+        rows = self.store.select_in("stock_financials", "ticker", [ticker], {"select": "ticker,shareholding->n"})
+        n = rows[0].get("n") if rows else None
+        return n if isinstance(n, dict) and n.get("p") else None
+
+    def _holders_for(self, ticker: str, cid, shareholding: dict, budget: Budget | None) -> dict | None:
+        """The holders to store with this stock's fresh shareholding: read now when due and the budget allows, else the stored ones."""
+        stored = self._stored_holders(ticker)
+        period = wp.latest_share_period(shareholding)
+        if (cid and budget is not None and not self.holders_off and period and budget.has(5 * wf.SCREENER_GAP + 15)
+                and wp.holders_due(stored, period, self.iso, HOLDERS_STALE_DAYS)):
+            n = self._read_holders(cid, period)
+            if n is not None and n.get("m") and not self._holders_proven:
+                return stored      # "Screener lists none" is not stored before a read has shown Screener is answering; asked again at the next visit
+            return n or stored
+        return stored
+
+    def _read_holders(self, cid, period: str | None) -> dict | None:
+        """Ask Screener for the holders of one company (up to five requests) and build the stored key; None when it could not be read (stored
+        nothing, asked again later)."""
+        raw, outcome = wh.fetch_holders(self.net, cid)
+        if outcome == "failed":
+            self.note("holders_failed")
+            return None
+        if outcome == "missing":
+            self._holders_missing += 1
+            self.note("holders_missing")
+            if self._holders_missing >= MISSING_STREAK:
+                self.holders_off = True
+                self.warn("named holders: Screener has stopped answering the investor questions; stopping, and no 'lists none' was stored without a proving read")
+            return wp.missing_named(period, self.iso)
+        self._holders_missing = 0
+        self._holders_proven = True
+        n = wp.build_named(raw, self.iso, period)
+        self.note("holders_read" if n and n["g"] else "holders_none")
+        return n
+
+    def holders_backfill(self, budget: Budget) -> None:
+        """Fill the named holders of every stock whose shareholding has none, gradually: each scheduled history run spends at most `holders_s` seconds
+        on it (up to five Screener requests a stock), watched stocks first, then the main board, then SME, and then re-reads those whose holders are
+        HOLDERS_STALE_DAYS old. Needs no new column: the holders go into the stored shareholding. If the database refuses the JSON-path questions the step
+        switches itself off with a note and the watched stocks still fill during their ordinary visits."""
+        if not (self.profile_on and self.plan.holders_s):
+            return
+        cap = Budget(self.plan.holders_s, self.clock)
+        stale_before = (self.now - timedelta(days=HOLDERS_STALE_DAYS)).astimezone(timezone.utc).isoformat(timespec="seconds")
+        base = {"select": "ticker,shareholding->n->>at", "shareholding": "not.is.null", "order": "ticker.asc"}
+        try:
+            todo = self.store.select("stock_financials", {**base, "shareholding->n->>at": "is.null"})
+            old = self.store.select("stock_financials", {**base, "shareholding->n->>at": f"lt.{stale_before}"})
+        except StoreError as e:
+            self._escalate(e)
+            if e.status is not None and e.status < 500 and e.status != 429:
+                self.note("holders_off")
+                self.warn(f"named holders: the database did not accept the question about which stocks have none ({e}); only watched stocks will fill")
+                return
+            raise
+        info = {r["ticker"]: r for r in self.store.select("stocks", {"select": "ticker,segment,screener_company_id"}) if isinstance(r.get("ticker"), str)}
+        watched = {w["ticker"] for w in self.store.select("watchlist_items", {"select": "ticker"}) if isinstance(w.get("ticker"), str)}
+        todo.sort(key=lambda x: (x["ticker"] not in watched, (info.get(x["ticker"]) or {}).get("segment") != "M", x["ticker"]))
+        order = [r["ticker"] for r in todo + old]
+        self.note("holders_todo", len(order))
+        pending: list[tuple[str, dict, dict]] = []     # "Screener lists none" answers, held until a read shows Screener is answering at all
+        for t in order:
+            if not (cap.has(5 * wf.SCREENER_GAP + 15) and budget.has(5 * wf.SCREENER_GAP + 15)) or SCREENER_HOST in self.net.refused or self.holders_off:
+                break
+            cid = (info.get(t) or {}).get("screener_company_id")
+            if not cid:
+                continue
+            cur = self.store.select_in("stock_financials", "ticker", [t], {"select": "ticker,shareholding"})
+            sh = cur[0].get("shareholding") if cur else None
+            if not isinstance(sh, dict):
+                continue
+            n = self._read_holders(cid, wp.latest_share_period(sh))
+            if n is None:
+                continue
+            if n.get("m") and not self._holders_proven:
+                pending.append((t, sh, n))
+                continue
+            self.put("stock_financials", [{"ticker": t, "shareholding": {**sh, "n": n}}], "ticker")
+            self.note("holders_stored")
+            if self._holders_proven and pending:
+                for pt, psh, pn in pending:
+                    self.put("stock_financials", [{"ticker": pt, "shareholding": {**psh, "n": pn}}], "ticker")
+                    self.note("holders_stored")
+                pending.clear()
 
     def _chart(self, s: dict, company_id: int) -> bool | None:
         """Fetch and store one stock's whole price history. True: stored, or Screener holds none (do not ask again soon).
@@ -689,6 +786,8 @@ class Sync:
                 unmarked = []
             prof = wp.profile_row(s["ticker"], page.get("profile"), self.iso)
             if prof:
+                if "shareholding" in prof:
+                    wp.with_holders(prof, self._stored_holders(s["ticker"]))
                 self.put("stock_financials", [prof], "ticker")
                 self.note("profile_stored")
             self.put("stocks", [self._apply(s, {"profile_checked_at": self.iso})], "ticker")
@@ -967,6 +1066,7 @@ class Sync:
         self.step("activity_backfill", self.activity_backfill, budget)
         self.step("history_backfill", self.history_backfill, budget)
         self.step("profile_backfill", self.profile_backfill, budget)
+        self.step("holders_backfill", self.holders_backfill, budget)
 
 
 def summary(sync: Sync) -> str:

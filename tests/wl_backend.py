@@ -171,6 +171,12 @@ def demo_profile(bank: bool) -> dict:
                 "balance": {"p": ["Mar 2025", "Mar 2026", "Sep 2026"], "r": {"Borrowing": [9000.5, 9500, 9800], "Deposits": [62000, 66000.25, 69000], "Equity Capital": [120, 120, 120],
                                                                                  "Reserves": [8800, 9700, 10400], "Total Liabilities": [90000, 95500, 99000]}},
                 "cashflow": {"p": ["Mar 2025", "Mar 2026"], "r": {"Financing": [-300, -250], "Investing": [-1500, -1700], "Net Cash Flow": [200, 350], "Operating": [2000, 2300]}}}
+    # the named holders the workers store beside the pattern (invented names): [name, per cent, per cent a quarter earlier or None]
+    own = {**own, "n": {"p": "Sep 2026", "q": "Jun 2026", "at": _iso(60 * 5), "g": {
+        "Promoters": [["Demo Promoter Family Trust", 38.4, 38.4], ["Demo Founder Holdings Pvt Ltd", 22.6, 22.7]],
+        "FIIs": [["Demo Growth Fund A", 4.2, 3.9], ["Demo Sovereign Fund", 2.75, 2.75], ["Demo Overseas Fund", 1.1, None]],
+        "DIIs": [["Demo Insurance Co Ltd", 5.3, 5.0], ["Demo Mutual Fund B", 2.1, 2.4]],
+        "Public": [["Demo Marquee Investor", 1.8, 1.5]]}}}
     return {"book_value": 412.35, "dividend_yield_pct": 0.85, "face_value": 10.0, "profile_fetched_at": _iso(60 * 5), "shareholding": own,
             "balance": {"p": ["Mar 2024", "Mar 2025", "Mar 2026", "Sep 2026"], "r": {"Borrowings": [45, 60.5, 52, 48], "Equity Capital": [48, 48, 48, 48],
                                                                                     "Reserves": [610, 690.5, 780, 830], "Total Liabilities": [1100, 1250, 1390, 1450]}},

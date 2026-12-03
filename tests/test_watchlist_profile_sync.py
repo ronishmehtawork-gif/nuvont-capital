@@ -3,6 +3,7 @@ bounded slice of every scheduled history run) for the stocks that have none. Aga
 one that does not (the SQL file not applied yet), which must behave exactly as before. Every company and figure is invented."""
 from __future__ import annotations
 
+import json
 import re
 from datetime import timedelta
 
@@ -27,14 +28,42 @@ class ProfStore(HistStore):
             raise ws.StoreError(400, "42703")
         return super().has_rows(table, column, where)
 
+    @staticmethod
+    def _path(row, key):
+        """PostgREST's `column->a->b` / `column->a->>b` read from a row: (found, value). The last `->>` gives text, as the database does."""
+        parts = re.split(r"->>|->", key)
+        v = row.get(parts[0])
+        for step in parts[1:]:
+            v = v.get(step) if isinstance(v, dict) else None
+        if v is not None and "->>" in key and not isinstance(v, str):
+            v = json.dumps(v, separators=(",", ":"))
+        return v
+
     def _filter(self, rows, params):
         out, rest = list(rows), {}
         for k, v in (params or {}).items():
-            if isinstance(v, str) and v.startswith("lt."):
+            if "->" in k and isinstance(v, str):
+                if v == "is.null":
+                    out = [r for r in out if self._path(r, k) is None]
+                elif v == "not.is.null":
+                    out = [r for r in out if self._path(r, k) is not None]
+                elif v.startswith("lt."):
+                    out = [r for r in out if self._path(r, k) is not None and str(self._path(r, k)) < v[3:]]
+                else:
+                    raise AssertionError(f"the stand-in database does not know the JSON-path filter {k}={v}")
+            elif isinstance(v, str) and v.startswith("lt."):
                 out = [r for r in out if r.get(k) is not None and str(r[k]) < v[3:]]
             else:
                 rest[k] = v
         return super()._filter(out, rest)
+
+    def select(self, table, params=None):
+        """A `select` that names JSON paths (`shareholding->n`, `shareholding->n->>at`) returns only those, each under its last name, as PostgREST does."""
+        rows = super().select(table, params)
+        cols = [c for c in str((params or {}).get("select") or "").split(",") if c]
+        if not any("->" in c for c in cols):
+            return rows
+        return [{(re.split(r"->>|->", c)[-1] if "->" in c else c): (self._path(r, c) if "->" in c else r.get(c)) for c in cols} for r in rows]
 
     def upsert(self, table, rows, on_conflict, ignore_duplicates=False):
         if not self.has_profile_columns:

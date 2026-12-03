@@ -34,6 +34,9 @@ const WLFacts = (() => {
   const worth = v => "₹ " + (v >= 1 ? N2 : N4).format(v) + " Cr";              // a deal's value: two decimals, four under one crore
   const rs = v => "₹ " + N2.format(v);                                         // a per-share price stays in rupees
   const pc = v => sgn(v, N1) + "%";
+  /* the big figure on a What changed card: a signed percentage (0.0% when it rounds to nothing), and the direction it points */
+  const heroPct = v => Math.abs(v) < 0.05 ? "0.0%" : (v > 0 ? "+" : "−") + N1.format(Math.abs(v)) + "%";
+  const toneOf = v => v >= 0.05 ? "up" : v <= -0.05 ? "down" : "flat";
   const shares = v => N0.format(Math.round(v));                                     // whole numbers, Indian digit grouping
   const clean = (s, n) => typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, n) : "";
 
@@ -73,7 +76,7 @@ const WLFacts = (() => {
   function resultsFact(fin) {
     if (!fin || typeof fin !== "object" || (fin.state !== "ok" && fin.state !== "unsupported")) return null;
     const src = { text: "Screener quarterly results" + (fin.asof && instantDay(fin.asof) ? " · updated " + instantDay(fin.asof) : "") };
-    const unsupported = { id: "results", head: "Results layout not supported yet", short: "Results layout not supported yet", lines: [], src };
+    const unsupported = { id: "results", head: "Results layout not supported yet", short: "Results layout not supported yet", lines: [], src, hero: { v: "—", k: "Results", tone: "flat" }, ctx: "Results layout not supported yet" };
     if (fin.state !== "ok" || !Array.isArray(fin.p) || !fin.p.length || !fin.rows || typeof fin.rows !== "object") return unsupported;
     const p = fin.p, n = p.length - 1;
     const topKey = column(fin.rows, "Sales", p.length) ? "Sales" : column(fin.rows, "Revenue", p.length) ? "Revenue" : "";
@@ -81,23 +84,36 @@ const WLFacts = (() => {
     if (!topKey || !npCol) return unsupported;
     const marginKey = column(fin.rows, "OPM %", p.length) ? "OPM %" : column(fin.rows, "Financing Margin %", p.length) ? "Financing Margin %" : "";
     const pd = parsePeriod(p[n]), ly = pd ? shiftPeriod(pd, -12) : "", pq = pd ? shiftPeriod(pd, -3) : "";
-    const lines = [];
+    const lines = [], parts = [], cands = {};
     for (const [name, arr] of [[topKey, fin.rows[topKey]], ["Net profit", npCol]]) {
       const cur = arr[n];
       if (!isNum(cur)) continue;
       const cmp = (label, tag) => { const c = against(cur, arr, p, label); return c && Object.assign(c, { tag }); };
-      lines.push(name + " " + cr(cur) + (pd ? tail([cmp(ly, "YoY"), cmp(pq, "QoQ")]) : ""));
+      const y = pd ? cmp(ly, "YoY") : null, q = pd ? cmp(pq, "QoQ") : null;
+      cands[name] = { cur, y, q };
+      parts.push(name + " " + cr(cur));
+      lines.push(name + " " + cr(cur) + (pd ? tail([y, q]) : ""));
     }
     if (marginKey) {
       const arr = fin.rows[marginKey], cur = arr[n];
       if (isNum(cur)) {
         const pick = (label, tag) => { const i = pd ? p.indexOf(label) : -1; return i < 0 ? null : { label, tag, cur, base: arr[i] }; };
-        lines.push((marginKey === "OPM %" ? "OPM" : "Financing margin") + " " + pc(cur) + (pd ? marginTail([pick(ly, "YoY"), pick(pq, "QoQ")]) : ""));
+        const mlabel = marginKey === "OPM %" ? "OPM" : "Financing margin";
+        parts.push(mlabel + " " + pc(cur));
+        lines.push(mlabel + " " + pc(cur) + (pd ? marginTail([pick(ly, "YoY"), pick(pq, "QoQ")]) : ""));
       }
     }
     if (!lines.length) return null;
     const label = clean(p[n], 24), head = label ? "Results for the quarter ended " + label : "Results for the latest quarter";
-    return { id: "results", head, short: head, lines, src,
+    /* the hero is the first comparison that means something: Sales (Revenue for a bank) year on year, then net profit year on year, then the same two quarter on quarter;
+       with none, the latest Sales (or net profit) amount itself */
+    let hero = null;
+    for (const [name, tag] of [[topKey, "y"], ["Net profit", "y"], [topKey, "q"], ["Net profit", "q"]]) {
+      const c = cands[name] && cands[name][tag];
+      if (c && !c.nm && isNum(c.pct)) { hero = { v: heroPct(c.pct), k: c.tag + " " + name, tone: toneOf(c.pct) }; break; }
+    }
+    if (!hero) for (const name of [topKey, "Net profit"]) if (cands[name]) { hero = { v: cr(cands[name].cur), k: name + (label ? ", quarter ended " + label : ""), tone: "flat" }; break; }
+    return { id: "results", head, short: head, lines, src, hero, ctx: (label ? "Quarter ended " + label + " · " : "") + parts.join(" · "),
       note: "YoY compares with the same quarter a year earlier, QoQ with the previous quarter. n.m. means the comparison is not meaningful: the earlier figure is zero, negative or missing, or the figure turned negative." };
   }
   function newlyReported(filings, now) {
@@ -106,6 +122,7 @@ const WLFacts = (() => {
     const day = instantDay(w.iso), lines = [w.title || "Results filing"];
     if (w.count > 1) lines.push(w.count + " results filings in the last " + K.RESULT_DAYS + " days");
     return { id: "resnew", head: "Results filing dated " + day, short: "Newly reported: results filing dated " + day, badge: "Newly reported", lines,
+      hero: { v: day, k: "Results filing", tone: "flat" }, ctx: lines.join(" · "),
       src: { text: (w.nse === true ? "NSE filing" : w.nse === false ? "BSE filing" : "Exchange filing") + " · " + day, href: w.href } };
   }
 
@@ -244,18 +261,20 @@ const WLFacts = (() => {
     const chg = (q.ltp - q.prev) / q.prev * 100;
     if (Math.abs(chg) + EPS < K.MOVE_PCT) return null;
     const head = "Day move: " + N1.format(Math.abs(chg)) + "% " + (chg > 0 ? "higher" : "lower") + " than the previous close";
-    return { id: "move", head, short: head, lines: ["Latest price " + rs(q.ltp) + " against a previous close of " + rs(q.prev) + "."], src: quoteSrc(q) };
+    const line = "Latest price " + rs(q.ltp) + " against a previous close of " + rs(q.prev) + ".";
+    return { id: "move", head, short: head, lines: [line], src: quoteSrc(q), hero: { v: heroPct(chg), k: "Day move", tone: toneOf(chg) }, ctx: line };
   }
   function w52Fact(q, now) {
     if (!quoteOk(q, now) || !isNum(q.hi) || !isNum(q.lo) || q.lo <= 0 || q.hi <= q.lo || q.hi / q.lo - 1 < 2 * K.NEAR_PCT / 100) return null;
-    const out = (side, hit, text, away) => ({ id: "w52", side, head: text, short: text, lines: ["Latest price " + rs(q.ltp) + "; 52-week " + side + " " + rs(side === "high" ? q.hi : q.lo) + (away ? "; " + away : "") + "."],
-      src: { text: "Quote and 52-week range · " + (clean(q.label, 30) || "Latest") + " · " + instantDay(q.asof) }, hit });
-    if (q.ltp >= q.hi) return out("high", true, "At or above its 52-week high of " + rs(q.hi), "");
+    const out = (side, hit, text, away, hv, hk) => { const line = "Latest price " + rs(q.ltp) + "; 52-week " + side + " " + rs(side === "high" ? q.hi : q.lo) + (away ? "; " + away : "") + ".";
+      return { id: "w52", side, head: text, short: text, lines: [line], src: { text: "Quote and 52-week range · " + (clean(q.label, 30) || "Latest") + " · " + instantDay(q.asof) }, hit,
+        hero: { v: hv, k: hk, tone: "flat" }, ctx: line }; };
+    if (q.ltp >= q.hi) return out("high", true, "At or above its 52-week high of " + rs(q.hi), "", rs(q.ltp), "at or above its 52W high");
     const dh = (q.hi - q.ltp) / q.hi * 100;
-    if (dh <= K.NEAR_PCT + EPS) return out("high", true, "Within " + K.NEAR_PCT + "% of its 52-week high of " + rs(q.hi), N1.format(dh) + "% below the high");
-    if (q.ltp <= q.lo) return out("low", true, "At or below its 52-week low of " + rs(q.lo), "");
+    if (dh <= K.NEAR_PCT + EPS) return out("high", true, "Within " + K.NEAR_PCT + "% of its 52-week high of " + rs(q.hi), N1.format(dh) + "% below the high", N1.format(dh) + "%", "off its 52W high");
+    if (q.ltp <= q.lo) return out("low", true, "At or below its 52-week low of " + rs(q.lo), "", rs(q.ltp), "at or below its 52W low");
     const dl = (q.ltp - q.lo) / q.lo * 100;
-    if (dl <= K.NEAR_PCT + EPS) return out("low", true, "Within " + K.NEAR_PCT + "% of its 52-week low of " + rs(q.lo), N1.format(dl) + "% above the low");
+    if (dl <= K.NEAR_PCT + EPS) return out("low", true, "Within " + K.NEAR_PCT + "% of its 52-week low of " + rs(q.lo), N1.format(dl) + "% above the low", N1.format(dl) + "%", "above its 52W low");
     return null;
   }
   function histFact(s, now) {
@@ -275,8 +294,9 @@ const WLFacts = (() => {
     const side = last > hi && athOk ? "high" : last < lo && atlOk ? "low" : "";
     if (!side) return null;
     const head = "Latest close is the " + (side === "high" ? "highest" : "lowest") + " close in the stored price history";
-    return { id: "hist", side, head, short: head, lines: ["Latest close " + rs(last) + " on " + dayText(s.d[n]) + ", against every earlier stored close from " + dayText(s.d[0]) + "."],
-      src: { text: "Stored price history · " + dayText(s.d[0]) + " to " + dayText(s.d[n]) } };
+    const line = "Latest close " + rs(last) + " on " + dayText(s.d[n]) + ", against every earlier stored close from " + dayText(s.d[0]) + ".";
+    return { id: "hist", side, head, short: head, lines: [line], src: { text: "Stored price history · " + dayText(s.d[0]) + " to " + dayText(s.d[n]) },
+      hero: { v: rs(last), k: side === "high" ? "highest stored close" : "lowest stored close", tone: "flat" }, ctx: line };
   }
 
   /* ----- volume and delivery: the end-of-day figures against the previous sessions' own average ----- */
@@ -298,12 +318,14 @@ const WLFacts = (() => {
   function volFact(s, now) {
     if (!s || !freshDay(now, s.day) || !isNum(s.v) || !isNum(s.avgV) || s.avgV <= 0 || s.v + EPS < K.VOL_TIMES * s.avgV) return null;
     const head = "End-of-day volume " + N1.format(s.v / s.avgV) + " times the average of the previous " + K.WINDOW + " sessions";
-    return { id: "vol", head, short: head + " (" + dayText(s.day) + ")", lines: ["Volume on " + dayText(s.day) + " was " + shares(s.v) + " shares against an average of " + shares(s.avgV) + " shares over the previous " + K.WINDOW + " sessions."], src: eodSrc(s) };
+    const line = "Volume on " + dayText(s.day) + " was " + shares(s.v) + " shares against an average of " + shares(s.avgV) + " shares over the previous " + K.WINDOW + " sessions.";
+    return { id: "vol", head, short: head + " (" + dayText(s.day) + ")", lines: [line], src: eodSrc(s), hero: { v: N1.format(s.v / s.avgV) + "x", k: K.WINDOW + "D volume", tone: "up" }, ctx: line };
   }
   function delivFact(s, now) {
     if (!s || !freshDay(now, s.day) || !isNum(s.p) || !isNum(s.avgP) || s.p - s.avgP + EPS < K.DELIV_POINTS) return null;
     const head = "End-of-day delivery " + N1.format(s.p - s.avgP) + " percentage points higher than its average of the previous " + K.WINDOW + " sessions";
-    return { id: "deliv", head, short: head + " (" + dayText(s.day) + ")", lines: ["Delivery on " + dayText(s.day) + " was " + pc(s.p) + " of traded shares against an average of " + pc(s.avgP) + " over the previous " + K.WINDOW + " sessions."], src: eodSrc(s) };
+    const line = "Delivery on " + dayText(s.day) + " was " + pc(s.p) + " of traded shares against an average of " + pc(s.avgP) + " over the previous " + K.WINDOW + " sessions.";
+    return { id: "deliv", head, short: head + " (" + dayText(s.day) + ")", lines: [line], src: eodSrc(s), hero: { v: "+" + N1.format(s.p - s.avgP) + " pp", k: "delivery vs " + K.WINDOW + "D avg", tone: "up" }, ctx: line };
   }
 
   /* ----- block deals: buy side and sell side are totalled apart, because one trade can be listed for both its buyer and its seller ----- */
@@ -327,7 +349,12 @@ const WLFacts = (() => {
       lines.push(t + ": " + o.n + (o.n === 1 ? " deal" : " deals") + " · " + shares(o.q) + " shares · " + (o.blank < o.n ? worth(Math.round(o.v * 1e4) / 1e4) : "value not given") + (o.blank && o.blank < o.n ? " · " + o.blank + " without a price" : ""));
     }
     const head = "Block deals in the last " + span + " days · latest " + dayText(latest);
-    return { id: "blocks", head, short: head, lines, note: "Buy and sell sides are totalled separately because one trade can be listed for both its buyer and its seller.", src: { text: "NSE block deals file" } };
+    /* the hero is one side's own total (never the two added): the side with the larger value; when no value is given, the number of deals */
+    const side = [["BUY", "Buy side"], ["SELL", "Sell side"]].map(([k, t]) => ({ t, o: sums[k] })).filter(x => x.o.n && x.o.blank < x.o.n).sort((a, b) => b.o.v - a.o.v)[0];
+    const total = sums.BUY.n + sums.SELL.n;
+    const hero = side ? { v: worth(Math.round(side.o.v * 1e4) / 1e4), k: side.t + " block deals", tone: "flat" } : { v: String(total), k: (total === 1 ? "block deal" : "block deals") + ", value not given", tone: "flat" };
+    return { id: "blocks", head, short: head, lines, note: "Buy and sell sides are totalled separately because one trade can be listed for both its buyer and its seller.", src: { text: "NSE block deals file" },
+      hero, ctx: "Last " + span + " days, latest " + dayText(latest) + " · " + [["BUY", "Buy side"], ["SELL", "Sell side"]].filter(([k]) => sums[k].n).map(([k, t]) => t + " " + sums[k].n + (sums[k].n === 1 ? " deal" : " deals")).join(", ") };
   }
 
   /* ----- Executive Snapshot: figures worked out from the stored data, never estimated ----- */
@@ -505,6 +532,13 @@ const WLFacts = (() => {
   }
   /* who holds the shares: the latest period's split (the quarterly table, else the yearly one) and both tables for the panel */
   const HOLD_PARTS = ["Promoters", "FIIs", "DIIs", "Government", "Public"], HOLDERS = "No. of Shareholders";
+  const shiftLabel = (label, months) => { const pd = parsePeriod(label); return pd ? shiftPeriod(pd, months) : ""; };
+  /* a share's change in percentage points against the same table's column for the period `months` earlier, found by its label ("Sep 2026" and "Jun 2026" for a quarter back);
+     no column with that label, or a blank in it, means no change is claimed */
+  function shareDelta(blk, i, k, months) {
+    const j = blk.p.indexOf(shiftLabel(blk.p[i], months)), cur = cellAt(blk.r[k], i), base = j >= 0 ? cellAt(blk.r[k], j) : null;
+    return cur !== null && base !== null && base >= 0 && base <= 100.5 ? { d: round2(cur - base), base, label: blk.p[j] } : null;
+  }
   function ownership(sh) {
     if (!sh || typeof sh !== "object") return { state: "none" };
     const q = block(sh.q, HOLD_PARTS.concat(HOLDERS)), y = block(sh.y, HOLD_PARTS.concat(HOLDERS)), main = q || y;
@@ -513,11 +547,57 @@ const WLFacts = (() => {
     while (i >= 0 && !HOLD_PARTS.some(k => main.r[k] && main.r[k][i] !== null && main.r[k][i] >= 0 && main.r[k][i] <= 100.5)) i--;
     if (i < 0) return { state: "none" };
     const parts = HOLD_PARTS.map(k => ({ k, pct: cellAt(main.r[k], i) })).filter(x => x.pct !== null && x.pct >= 0 && x.pct <= 100.5);
+    for (const x of parts) { x.qoq = q ? shareDelta(main, i, x.k, -3) : null; x.yoy = shareDelta(main, i, x.k, -12); }
     const h = cellAt(main.r[HOLDERS], i);
-    return { state: "ok", q, y, period: main.p[i], view: q ? "q" : "y", parts, total: round2(parts.reduce((m, x) => m + x.pct, 0)), holders: h !== null && h >= 0 ? Math.round(h) : null };
+    return { state: "ok", q, y, period: main.p[i], view: q ? "q" : "y", parts, total: round2(parts.reduce((m, x) => m + x.pct, 0)), holders: h !== null && h >= 0 ? Math.round(h) : null, named: namedHolders(sh.n) };
+  }
+  /* the named holders the workers store beside the shareholding pattern: {"p": the period they are as at, "q": the quarter before it, "at": when read,
+     "g": {"Promoters": [[name, percent, percent a quarter earlier or null], ...], "FIIs": [...], ...}}. Up to NAMED_MAX a group, names cut to NAME_MAX characters;
+     a row that does not fit is left out, never repaired. null when the stock has none stored; total 0 when it was read and Screener named nobody ("m": 1 when
+     Screener had no investor answer for it at all). */
+  const NAMED_MAX = 10, NAME_MAX = 80;
+  function namedHolders(n) {
+    if (!n || typeof n !== "object" || Array.isArray(n)) return null;
+    const p = clean(n.p, 12);
+    if (!p || !n.g || typeof n.g !== "object" || Array.isArray(n.g)) return null;
+    const groups = [];
+    for (const k of HOLD_PARTS) {
+      const arr = own(n.g, k) && Array.isArray(n.g[k]) ? n.g[k] : [], rows = [];
+      for (const r of arr) {
+        if (!Array.isArray(r) || r.length < 2) continue;
+        const name = clean(r[0], NAME_MAX), pct = r[1], base = r.length > 2 ? r[2] : null;
+        if (!name || !isNum(pct) || pct < 0 || pct > 100.5) continue;
+        const ok = isNum(base) && base >= 0 && base <= 100.5;
+        rows.push({ name, pct, base: ok ? base : null, d: ok ? round2(pct - base) : null });
+        if (rows.length >= NAMED_MAX) break;
+      }
+      if (rows.length) groups.push({ k, rows });
+    }
+    return { p, q: clean(n.q, 12), at: typeof n.at === "string" && isFinite(Date.parse(n.at)) ? n.at : "", groups, total: groups.reduce((a, g) => a + g.rows.length, 0), missing: n.m === 1 };
+  }
+  /* two names are the same holder only when they match letter for letter once case, punctuation, "&" and a leading "the" are set aside: no guessing between similar fund names */
+  const nameKey = v => clean(v, 160).toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim().replace(/^the /, "");
+  /* block deals in the last `days` days for the Ownership panel: each side totalled apart, the deals newest first, and each deal's client matched to a named holder when the names are identical */
+  function blockWindow(rows, now, days, named) {
+    if (!Array.isArray(rows)) return null;
+    const span = Number.isInteger(days) && days >= 1 && days <= 180 ? days : 90, since = istInt(now - span * DAY);
+    const holders = new Map();
+    if (named && Array.isArray(named.groups)) for (const g of named.groups) for (const r of g.rows) { const key = nameKey(r.name); if (key && !holders.has(key)) holders.set(key, { group: g.k, pct: r.pct }); }
+    const sums = { BUY: { n: 0, q: 0, v: 0, blank: 0 }, SELL: { n: 0, q: 0, v: 0, blank: 0 } }, deals = [];
+    for (const r of rows) {
+      if (!r || typeof r !== "object" || (r.side !== "BUY" && r.side !== "SELL") || !isNum(r.qty) || r.qty <= 0) continue;
+      const d = isoInt(r.day);
+      if (!validDay(d) || d < since) continue;
+      const o = sums[r.side]; o.n++; o.q += r.qty; if (isNum(r.val) && r.val >= 0) o.v += r.val; else o.blank++;
+      const client = clean(r.client, 160), m = client ? holders.get(nameKey(client)) : null;
+      deals.push({ day: d, side: r.side, client, qty: r.qty, px: isNum(r.px) && r.px > 0 ? r.px : null, val: isNum(r.val) && r.val >= 0 ? r.val : null, match: m || null });
+    }
+    for (const k of ["BUY", "SELL"]) sums[k].v = Math.round(sums[k].v * 1e4) / 1e4;
+    deals.sort((a, b) => b.day - a.day);
+    return { days: span, sums, deals, total: deals.length };
   }
 
   return { K, ORDER, CO, build, pick, summary, summaryFromView, parsePeriod, shiftPeriod, dayText, glance, reference, newestResult, glanceRows, sortGlance, glanceText, glanceNumbers, SORTS, labelOf,
-    dma, latestResults, fromHigh, avgVolume, delivery, funding, cashTrail, ownership, HOLD_PARTS, HOLDERS };
+    dma, latestResults, fromHigh, avgVolume, delivery, funding, cashTrail, ownership, namedHolders, nameKey, blockWindow, shareDelta, HOLD_PARTS, HOLDERS, NAMED_MAX };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = WLFacts;

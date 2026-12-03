@@ -51,7 +51,7 @@ def ctx(**kw):
 
 
 def text_of(facts):
-    return " | ".join(" ".join([f["head"], f["short"], *f["lines"], f["src"]["text"], f.get("note", ""), f.get("badge", "")]) for f in facts)
+    return " | ".join(" ".join([f["head"], f["short"], *f["lines"], f["src"]["text"], f.get("note", ""), f.get("badge", ""), f["hero"]["v"], f["hero"]["k"], f["ctx"]]) for f in facts)
 
 
 # ---------- results ----------
@@ -480,3 +480,84 @@ def test_the_engine_file_itself_has_no_markup_no_outside_address_and_no_unit_wor
     assert "</script" not in code.lower() and "<!--" not in code
     assert not re.search(r"https?://", code) and "innerHTML" not in code and "eval(" not in code and "Function(" not in code and "localStorage" not in code and "fetch(" not in code
     assert "lakh" not in code.lower() and "thousand" not in code.lower()
+
+
+# ---------- the card figures: a hero metric with a direction, and one context line ----------
+def hero(f):
+    return f["hero"]["v"], f["hero"]["k"], f["hero"]["tone"]
+
+
+def test_the_results_card_leads_with_year_on_year_sales_then_profit_then_the_quarter_on_quarter_figures():
+    f = results(INDUSTRIAL)
+    assert hero(f) == ("+14.2%", "YoY Sales", "up")
+    assert f["ctx"] == "Quarter ended Sep 2026 · Sales ₹ 402 Cr · Net profit ₹ 43.90 Cr · OPM 17.7%"
+    fall = results({"Sales": [0, 0, 0, 200, 0, 0, 200, 190], "Net Profit": [0, 0, 0, 10, 0, 0, 10, 10], "OPM %": [0, 0, 0, 9, 0, 0, 8, 8]})
+    assert hero(fall) == ("−5.0%", "YoY Sales", "down")
+    flat = results({"Sales": [0, 0, 0, 200, 0, 0, 200, 200], "Net Profit": [0, 0, 0, 10, 0, 0, 10, 10]})
+    assert hero(flat) == ("0.0%", "YoY Sales", "flat"), "a change that rounds to nothing points nowhere"
+    # sales year on year is not meaningful (zero base): the next meaningful comparison leads
+    nm_sales = results({"Sales": [0, 0, 0, 0, 0, 0, 380, 400], "Net Profit": [0, 0, 0, 20, 0, 0, 21, 22]})
+    assert hero(nm_sales) == ("+10.0%", "YoY Net profit", "up")
+    # a bank with four quarters has no year-on-year column: quarter on quarter leads, never a made-up year-on-year
+    q = QS[-4:]
+    bank = results({"Revenue": [1210, 1260, 1305, 1342], "Financing Profit": [410, 433, 450, 462], "Financing Margin %": [34, 34, 34, 34], "Net Profit": [122, 131, 140, 148]}, q)
+    assert hero(bank) == ("+2.8%", "QoQ Revenue", "up")
+    # nothing to compare with at all: the latest amount itself, pointing nowhere
+    alone = results({"Sales": [100, 120, 150], "Net Profit": [10, 12, 15]}, ["Dec 2025", "Mar 2026", "Sep 2026"])
+    assert hero(alone) == ("₹ 150 Cr", "Sales, quarter ended Sep 2026", "flat")
+    both_nm = results({"Sales": [0] * 7 + [402], "Net Profit": [0] * 7 + [-5]})
+    assert hero(both_nm) == ("₹ 402 Cr", "Sales, quarter ended Sep 2026", "flat")
+    assert hero(results({"Sales": [1] * 8, "Premium": [2] * 8})) == ("—", "Results", "flat") and results({"Sales": [1] * 8, "Premium": [2] * 8})["ctx"] == "Results layout not supported yet"
+
+
+def test_a_day_move_card_leads_with_the_signed_move_and_a_52_week_card_with_the_distance_or_the_price():
+    up, down = only(build(ctx(quote=quote(105))), "move"), only(build(ctx(quote=quote(95))), "move")
+    assert hero(up) == ("+5.0%", "Day move", "up") and hero(down) == ("−5.0%", "Day move", "down")
+    assert up["ctx"] == "Latest price ₹ 105.00 against a previous close of ₹ 100.00."
+    near_hi = only(build(ctx(quote=quote(198, 198, 200.0, 100.0))), "w52")
+    assert hero(near_hi) == ("1.0%", "off its 52W high", "flat") and near_hi["ctx"] == "Latest price ₹ 198.00; 52-week high ₹ 200.00; 1.0% below the high."
+    near_lo = only(build(ctx(quote=quote(101, 101, 200.0, 100.0))), "w52")
+    assert hero(near_lo) == ("1.0%", "above its 52W low", "flat")
+    at_hi = only(build(ctx(quote=quote(200, 200, 200.0, 100.0))), "w52")
+    assert hero(at_hi) == ("₹ 200.00", "at or above its 52W high", "flat")
+    at_lo = only(build(ctx(quote=quote(99, 99, 200.0, 100.0))), "w52")
+    assert hero(at_lo) == ("₹ 99.00", "at or below its 52W low", "flat")
+    top = only(build(ctx(series=closes(150, 400.0))), "hist")
+    assert hero(top) == ("₹ 400.00", "highest stored close", "flat") and top["ctx"] == top["lines"][0]
+    low = only(build(ctx(series=closes(150, 50.0))), "hist")
+    assert hero(low) == ("₹ 50.00", "lowest stored close", "flat")
+
+
+def test_volume_and_delivery_cards_lead_with_the_multiple_and_the_points_above_the_average():
+    f = build(ctx(activity=summary(sessions())))
+    assert hero(f[0]) == ("2.0x", "20D volume", "up") and hero(f[1]) == ("+15.0 pp", "delivery vs 20D avg", "up")
+    assert f[0]["ctx"] == f[0]["lines"][0] and f[1]["ctx"] == f[1]["lines"][0]
+    assert hero(only(build(ctx(activity=summary(sessions(last_v=2840)))), "vol"))[0] == "2.8x"
+
+
+def test_a_block_deal_card_leads_with_one_sides_own_total_never_the_two_added():
+    rows = [deal("2026-11-30", "BUY", 1_250_000, 158.1875), deal("2026-11-30", "SELL", 1_250_000, 158.1875), deal("2026-11-27", "BUY", 400_000, 49.6),
+            deal("2026-11-24", "SELL", 75_000, 9.0769)]
+    f = only(build(ctx(blocks=rows)), "blocks")
+    assert hero(f) == ("₹ 207.79 Cr", "Buy side block deals", "flat"), "the larger side's own total (158.19 + 49.60), not 375"
+    assert f["ctx"] == "Last 7 days, latest 30 Nov 2026 · Buy side 2 deals, Sell side 2 deals"
+    sell_bigger = only(build(ctx(blocks=[deal("2026-11-30", "BUY", 10, 1.0), deal("2026-11-30", "SELL", 10, 5.0)])), "blocks")
+    assert hero(sell_bigger) == ("₹ 5.00 Cr", "Sell side block deals", "flat")
+    no_value = only(build(ctx(blocks=[deal("2026-11-30", "BUY", 20_000, None)])), "blocks")
+    assert hero(no_value) == ("1", "block deal, value not given", "flat") and no_value["ctx"] == "Last 7 days, latest 30 Nov 2026 · Buy side 1 deal"
+    one_side = only(build(ctx(blocks=[deal("2026-11-30", "SELL", 5, 0.5), deal("2026-11-29", "SELL", 5, 0.5)])), "blocks")
+    assert one_side["ctx"] == "Last 7 days, latest 30 Nov 2026 · Sell side 2 deals" and hero(one_side) == ("₹ 1.00 Cr", "Sell side block deals", "flat")
+
+
+def test_a_new_results_filing_card_leads_with_its_date_and_says_the_filing_title():
+    f = only(build(ctx(filings=[filing(30)])), "resnew")
+    assert hero(f) == ("30 Nov 2026", "Results filing", "flat") and f["ctx"] == "Demo Forge: unaudited financial results for the quarter ended 30 Sep 2026"
+
+
+def test_every_fact_has_a_hero_a_tone_and_a_context_line_and_only_a_move_or_a_change_in_results_points_anywhere():
+    facts = build(FULL)
+    assert [f["id"] for f in facts] == ["resnew", "results", "move", "hist", "vol", "deliv", "blocks"]
+    for f in facts:
+        assert set(f["hero"]) == {"v", "k", "tone"} and f["hero"]["tone"] in ("up", "down", "flat") and f["hero"]["v"] and f["hero"]["k"] and f["ctx"], f["id"]
+    assert {f["id"] for f in facts if f["hero"]["tone"] != "flat"} == {"results", "move", "vol", "deliv"}
+    assert all(f["hero"]["tone"] == "flat" for f in facts if f["id"] in ("resnew", "hist", "w52", "blocks"))

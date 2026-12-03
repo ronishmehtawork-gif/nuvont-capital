@@ -1,5 +1,5 @@
 """Company View layout, in a real browser: the quote strip, the sticky section chips, the Executive Snapshot and the full-width chart under them,
-the two columns below on a laptop and the single column with a mini header on a phone.
+What changed as a band of cards, the two columns below on a laptop and the single column with a mini header on a phone, and Catalysts last of all.
 
 Every company and figure is invented ("Demo ..."). The clock is Tuesday 1 December 2026, 11:30 in India. Set WL_SHOTS to a folder to keep
 the screenshots these tests take at 1440 and 390."""
@@ -16,9 +16,10 @@ BOX = """(sel) => { const e = document.querySelector(sel); if (!e) return null; 
 TITLES = """(i) => Array.from(document.querySelector('.grid2').children[i].querySelectorAll(':scope > .panel > .ph h2')).map(h => h.textContent)"""
 CHIPS = """() => Array.from(document.querySelectorAll('.co-nav button')).map(b => [b.dataset.s, b.textContent, b.getAttribute('aria-current')])"""
 TOP = ["Executive Snapshot", "Price history"]
-LEFT = ["What changed", "AI Market Brief", "Catalysts", "Results", "Money Trail", "Ownership"]
+LEFT = ["AI Market Brief", "Results", "Money Trail", "Ownership"]
 RIGHT = ["Range", "Trading activity", "Block deals", "Team call-outs", "My note"]
-KEYS = ["overview", "catalysts", "results", "trading", "team"]
+KEYS = ["overview", "changed", "brief", "results", "money", "ownership", "trading", "team", "catalysts"]
+LABELS = ["Overview", "What Changed", "Brief", "Results", "Money Trail", "Ownership", "Trading", "Team", "Catalysts"]
 
 
 def box(page, sel):
@@ -73,14 +74,14 @@ def test_laptop_quote_strip_is_one_row_with_name_links_price_change_and_freshnes
     shot(page, "company_1440_top")
 
 
-def test_laptop_snapshot_and_a_full_width_chart_sit_under_the_chips_and_above_two_columns_in_the_agreed_order(open_page):
+def test_laptop_snapshot_chart_and_the_change_cards_sit_under_the_chips_above_two_columns_and_catalysts_closes_the_page(open_page):
     page, be = open_page(viewport=(1440, 900))
     open_company(page, "DEMOFORGE")
     assert page.evaluate("Array.from(document.querySelectorAll('.top-stack > .panel > .ph h2')).map(h => h.textContent)") == TOP
-    nav, snap, chart, grid = (box(page, s) for s in (".co-nav", ".top-stack > .panel:nth-child(1)", ".top-stack > .panel:nth-child(2)", ".grid2"))
-    assert nav["b"] <= snap["t"] < snap["b"] <= chart["t"] < chart["b"] <= grid["t"], "chips, snapshot, chart, then the two columns"
+    nav, snap, chart, chg, grid = (box(page, s) for s in (".co-nav", ".top-stack > .panel:nth-child(1)", ".top-stack > .panel:nth-child(2)", "#co-changed", ".grid2"))
+    assert nav["b"] <= snap["t"] < snap["b"] <= chart["t"] < chart["b"] <= chg["t"] < chg["b"] <= grid["t"], "chips, snapshot, chart, What changed, then the two columns"
     strip = box(page, ".co-h")
-    assert abs(snap["l"] - strip["l"]) < 1 and abs(snap["w"] - strip["w"]) < 1 and abs(chart["w"] - strip["w"]) < 1, "snapshot and chart are as wide as the strip"
+    assert abs(snap["l"] - strip["l"]) < 1 and abs(snap["w"] - strip["w"]) < 1 and abs(chart["w"] - strip["w"]) < 1 and abs(chg["w"] - strip["w"]) < 1, "all three are as wide as the strip"
     svg = box(page, ".top-stack svg.chart")
     assert svg["w"] > 900 and svg["w"] <= chart["w"], "the price line uses the whole panel, not a side-by-side half"
     assert abs(box(page, ".top-stack svg.volbars")["w"] - svg["w"]) < 1, "the volume bars share the line's width"
@@ -93,7 +94,14 @@ def test_laptop_snapshot_and_a_full_width_chart_sit_under_the_chips_and_above_tw
     assert abs(g[0][1] - g[1][1]) < 1, "both start at the same height"
     s = box(page, ".co-h")
     assert g[1][0] + g[1][2] <= s["r"] + 1, "the columns stay inside the strip's width"
-    assert page.evaluate(CHIPS) == [[k, k.capitalize(), "true" if k == "overview" else None] for k in KEYS]
+    cols_end = max(box(page, ".grid2 > .stack:nth-child(1)")["b"], box(page, ".grid2 > .stack:nth-child(2)")["b"])
+    team, note = box(page, "#co-team"), page.locator(".grid2 .panel:has(h2:text-is('My note'))").bounding_box()
+    cat = box(page, "#co-catalysts")
+    assert page.evaluate("Array.from(document.querySelectorAll('#work > div > .panel > .ph h2, #work > .panel > .ph h2')).map(h => h.textContent).slice(-1)[0]") == "Catalysts"
+    assert cat["t"] >= cols_end and cat["t"] >= team["b"] and cat["t"] >= note["y"] + note["height"] - 1, "Catalysts starts below Team call-outs and My note"
+    assert abs(cat["w"] - strip["w"]) < 1 and abs(cat["l"] - strip["l"]) < 1, "and runs across both columns"
+    assert page.evaluate("(() => { const all = [...document.querySelectorAll('#work .panel')].map(p => p.getBoundingClientRect().bottom); return Math.max(...all) <= document.querySelector('#co-catalysts').getBoundingClientRect().bottom + 1; })()"), "nothing is below it"
+    assert page.evaluate(CHIPS) == [[k, lab, "true" if k == "overview" else None] for k, lab in zip(KEYS, LABELS)]
     assert page.evaluate("getComputedStyle(document.querySelector('#co-mini')).display") == "none", "the mini header is for phones"
     assert no_overflow(page)
 
@@ -110,12 +118,12 @@ def test_laptop_chips_stay_under_the_app_bar_and_jump_to_their_sections(open_pag
     assert abs(box(page, ".co-nav")["l"] - box(page, ".co-h")["l"]) < 1 and abs(nav["w"] - box(page, ".co-h")["w"]) < 1, "as wide as the strip"
     assert page.evaluate("getComputedStyle(document.querySelector('.co-nav')).backgroundColor") == "rgb(244, 238, 230)"
     n = len(be.log)
-    for key in ["catalysts", "results", "trading", "team"]:
+    for key in ["changed", "brief", "results", "money", "ownership", "trading", "team", "catalysts"]:
         page.click(f'.co-nav button[data-s="{key}"]')
         page.wait_for_timeout(150)
         assert lands_under_the_chips(page, key), f"{key}: the section starts just under the chips"
         assert current(page) == [key]
-        if key in ("catalysts", "team"):
+        if key in ("catalysts", "team", "ownership", "changed"):
             shot(page, "company_1440_" + key)
     page.click('.co-nav button[data-s="overview"]')
     wait_until(page, "window.scrollY === 0")
@@ -129,14 +137,18 @@ def test_laptop_the_current_chip_follows_the_scroll(open_page):
     open_company(page, "DEMOFORGE")
     assert current(page) == ["overview"]
     top_of = lambda sel: page.evaluate(f"document.querySelector('{sel}').getBoundingClientRect().top + window.scrollY")  # noqa: E731
-    scroll_to(page, int(top_of("#co-catalysts") - 100))
-    assert current(page) == ["catalysts"]
+    scroll_to(page, int(top_of("#co-changed") - 100))
+    assert current(page) == ["changed"]
+    scroll_to(page, int(top_of("#co-ownership") - 100))
+    assert current(page) == ["ownership"]
     scroll_to(page, int(top_of("#co-trading") - 100))
     assert current(page) == ["trading"]
+    scroll_to(page, int(top_of("#co-catalysts") - 100))
+    assert current(page) == ["catalysts"]
     scroll_to(page, 0)
     assert current(page) == ["overview"]
     scroll_to(page, 100000)
-    assert current(page) == ["team"], "at the very end the last chip is the current one"
+    assert current(page) == ["catalysts"], "at the very end the last chip is the current one, and the last panel is Catalysts"
 
 
 def test_the_results_chip_is_left_out_when_a_company_has_no_results_table(open_page):
@@ -149,7 +161,8 @@ def test_the_results_chip_is_left_out_when_a_company_has_no_results_table(open_p
     keys = [c[0] for c in page.evaluate(CHIPS)]
     has = page.locator("#co-results").count() == 1
     assert ("results" in keys) == has, "a chip only for a section that is on the page"
-    assert keys[0] == "overview" and keys[-1] == "team"
+    assert keys[0] == "overview" and keys[-1] == "catalysts"
+    assert keys == [k for k in KEYS if k != "results" or has], "the others keep the agreed order"
 
 
 def test_chips_move_below_the_connection_banner_when_it_shows(open_page):
@@ -202,7 +215,8 @@ def test_phone_is_one_column_in_the_agreed_order_and_nothing_overflows(open_page
         b = box(page, s)
         assert strip["l"] <= b["l"] and b["r"] <= strip["r"], s
     nav = page.evaluate("(() => { const n = document.querySelector('.co-nav'); return [n.scrollWidth, n.clientWidth]; })()")
-    assert nav[0] <= nav[1], "all five chips fit without sideways scrolling"
+    assert nav[0] > nav[1], "nine chips do not fit a phone: the strip scrolls sideways by itself"
+    assert no_overflow(page), "while the page itself never does"
     shot(page, "company_390_top")
 
 
@@ -225,18 +239,20 @@ def test_phone_mini_header_appears_with_the_chips_once_the_strip_has_gone(open_p
     assert page.evaluate("getComputedStyle(document.querySelector('#co-mini')).visibility") == "hidden"
 
 
-def test_phone_chips_jump_to_sections_that_start_below_the_mini_header_and_chips(open_page):
+def test_phone_chips_jump_to_sections_that_start_below_the_mini_header_and_chips_and_the_current_chip_stays_in_view(open_page):
     page, be = open_page(viewport=(390, 844))
     open_company(page, "DEMOFORGE")
     n = len(be.log)
-    for key in ["catalysts", "results", "trading", "team"]:
+    for key in ["changed", "brief", "results", "money", "ownership", "trading", "team", "catalysts"]:
         page.click(f'.co-nav button[data-s="{key}"]')
         page.wait_for_timeout(150)
         assert lands_under_the_chips(page, key), f"{key}: the section starts under the pinned bars"
         assert page.evaluate("getComputedStyle(document.querySelector('#co-mini')).visibility") == "visible"
         assert current(page) == [key]
+        chip, strip = box(page, f'.co-nav button[data-s="{key}"]'), box(page, ".co-nav")
+        assert strip["l"] - 1 <= chip["l"] and chip["r"] <= strip["r"] + 1, f"{key}: its chip is inside the strip"
         assert no_overflow(page)
-    shot(page, "company_390_team")
+    shot(page, "company_390_catalysts")
     page.click('.co-nav button[data-s="overview"]')
     wait_until(page, "window.scrollY === 0")
     assert len(be.log) == n
