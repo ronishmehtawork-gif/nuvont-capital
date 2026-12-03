@@ -20,6 +20,7 @@ from . import watchlist_topics
 
 TEMPLATE = Path(__file__).with_name("watchlist.html")
 SCRIPT = Path(__file__).with_name("watchlist.js")
+FACTS = Path(__file__).with_name("watchlist_facts.js")   # the "What changed" rules; placed ahead of the page script, inside the same single hashed <script>
 URL_RE = re.compile(r"^https://[a-z0-9]{8,40}\.supabase\.co$")
 KEY_RE = re.compile(r"^sb_publishable_[A-Za-z0-9_-]{16,}$")
 PLACEHOLDERS = ("__SCRIPT__", "__CONFIG__", "__SUPABASE_ORIGIN__", "__SCRIPT_HASH__")
@@ -71,7 +72,8 @@ def _script_hash(html: str) -> str:
 
 
 def render(url: str, key: str) -> str:
-    html, code = TEMPLATE.read_text(encoding="utf-8"), SCRIPT.read_text(encoding="utf-8")
+    html = TEMPLATE.read_text(encoding="utf-8")
+    code = FACTS.read_text(encoding="utf-8").rstrip("\n") + "\n" + SCRIPT.read_text(encoding="utf-8")
     if "</script" in code.lower() or "<!--" in code:
         raise WatchlistSiteError("the page script contains markup that would end the script early")
     html = html.replace("__SCRIPT__", code.strip("\n"))

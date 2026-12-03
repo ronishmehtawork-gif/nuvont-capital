@@ -25,6 +25,8 @@ VOL_PATH = SQL_PATH.with_name("watchlist_volume.sql")
 VOL = VOL_PATH.read_text(encoding="utf-8")
 BLK_PATH = SQL_PATH.with_name("watchlist_blocks.sql")
 BLK = BLK_PATH.read_text(encoding="utf-8")
+SIG_PATH = SQL_PATH.with_name("watchlist_signals.sql")
+SIG = SIG_PATH.read_text(encoding="utf-8")
 TABLES = ["profiles", "stocks", "watchlist_items", "announcements", "news_items", "stock_briefs"]
 
 
@@ -38,6 +40,7 @@ CODE = _code(SQL)
 HCODE = _code(HIST)
 VCODE = _code(VOL)
 BCODE = _code(BLK)
+GCODE = _code(SIG)
 HIST_TABLES = ["stock_history", "stock_financials"]
 
 
@@ -189,6 +192,33 @@ def test_no_secret_or_key_in_the_block_deals_file():
     assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}|eyJ[A-Za-z0-9_-]{10,}", BLK)
 
 
+# ------------------------------------------------------------------------------ static: the signals view ----
+
+def test_signals_view_runs_as_the_asker_and_is_read_only_for_members():
+    assert re.search(r"create or replace view public\.watchlist_signals with \(security_invoker = true\) as", GCODE)
+    assert "revoke all on public.watchlist_signals from public, anon, authenticated" in GCODE
+    assert "grant select on public.watchlist_signals to authenticated" in GCODE
+    assert not re.search(r"grant [^;]*(insert|update|delete|all)[^;]* on public\.watchlist_signals", GCODE.replace("revoke all", ""))
+    assert not re.search(r"grant [^;]* to [^;]*\b(anon|public)\b", GCODE)
+    assert "security definer" not in GCODE
+
+
+def test_signals_file_stores_nothing_and_is_idempotent():
+    assert not re.search(r"\b(create table|alter table|insert into|update public\.|delete from|drop |truncate|create function|create materialized)", GCODE)
+    assert GCODE.count("create or replace view") == 1, "one view, re-runnable"
+    assert "from public.stock_activity" in GCODE, "reads the stored sessions only"
+
+
+def test_signals_file_asks_for_the_previous_twenty_sessions_and_leaves_odd_data_as_null():
+    assert "between k.n - 20 and k.n - 1" in GCODE.replace("  ", " ")
+    assert "= 20" in GCODE, "an average needs all 20 figures"
+    assert "k.n >= 21" in GCODE.replace("  ", " ")
+
+
+def test_no_secret_or_key_in_the_signals_file():
+    assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}|eyJ[A-Za-z0-9_-]{10,}", SIG)
+
+
 # ------------------------------------------------------------------------------------------------------ live ----
 
 def _pg_bin() -> str | None:
@@ -274,6 +304,7 @@ def db():
         d.ok(HIST)
         d.ok(VOL)
         d.ok(BLK)
+        d.ok(SIG)
         yield d
     finally:
         subprocess.run(prefix + [f"{PG_BIN}/pg_ctl", "-D", f"{base}/data", "-m", "immediate", "stop"], capture_output=True, timeout=60)
@@ -748,3 +779,131 @@ def test_a_full_retention_window_stays_inside_the_stated_size(db, world):
     db.ok("delete from public.block_deals where client like 'Demo Investment Fund Number %';", "service_role")
     assert size < 12 * 1024 * 1024, f"{size / 1048576:.1f} MB"
     assert size > 2 * 1024 * 1024, "the estimate is not wildly pessimistic either"
+
+
+# ------------------------------------------------------------------------------------------ live: signals view ----
+
+def _session_rows(n: int, vol=None, dlv=None) -> dict:
+    """n consecutive calendar days ending 2026-11-30; volume 1000+10*i and delivery 30+0.5*i unless given."""
+    import datetime as _d
+    end = _d.date(2026, 11, 30)
+    days = [end - _d.timedelta(days=n - 1 - i) for i in range(n)]
+    v = vol if vol is not None else [1000 + 10 * i for i in range(n)]
+    p = dlv if dlv is not None else [30 + 0.5 * i for i in range(n)]
+    return {"d": [int(x.strftime("%Y%m%d")) for x in days], "v": v, "t": [0.5] * n, "n": [10] * n, "w": [100.0] * n, "q": [50] * n, "p": p}
+
+
+def _sig(db, ticker, role="authenticated", uid=None):
+    out = db.ok(f"select session_on, volume, avg_volume_20, delivery_pct, avg_delivery_20 from public.watchlist_signals where ticker = '{ticker}';", role, uid)
+    return out.split("|") if out else None
+
+
+@live
+def test_signals_file_applies_twice_and_changes_nothing_else(db, world):
+    before = (db.count("public.stocks"), db.count("public.stock_activity"))
+    db.ok(SIG)
+    db.ok(SIG)
+    assert (db.count("public.stocks"), db.count("public.stock_activity")) == before
+
+
+@live
+def test_signals_view_is_visible_to_a_member_and_never_to_anon_and_cannot_be_written(db, world):
+    db.ok(_act(_session_rows(25), "S40"), "service_role")
+    assert db.count("public.watchlist_signals where ticker = 'S40'", "authenticated", world["amy"]) == 1
+    db.fails("select count(*) from public.watchlist_signals;", "anon", why="permission denied")
+    for stmt in ("insert into public.watchlist_signals (ticker) values ('S40');", "update public.watchlist_signals set volume = 1;", "delete from public.watchlist_signals;"):
+        db.fails(stmt, "authenticated", world["amy"])
+    assert db.ok("select coalesce('security_invoker=true' = any (reloptions), false) from pg_class where oid = 'public.watchlist_signals'::regclass;") == "t"
+    assert db.ok("select has_table_privilege('anon', 'public.watchlist_signals', 'select'), has_table_privilege('authenticated', 'public.watchlist_signals', 'insert');") == "f|f"
+
+
+@live
+def test_signals_use_the_twenty_sessions_before_the_latest_and_not_the_latest(db, world):
+    from decimal import Decimal
+    rows = _session_rows(30)  # volumes 1000..1290, delivery 30.0..44.5
+    db.ok(_act(rows, "S41"), "service_role")
+    session_on, vol, avg_v, dlv, avg_d = _sig(db, "S41")
+    prev_v = rows["v"][-21:-1]
+    prev_d = rows["p"][-21:-1]
+    assert session_on == "2026-11-30"
+    assert Decimal(vol) == 1290 and Decimal(dlv) == Decimal("44.5")
+    assert Decimal(avg_v) == Decimal(sum(prev_v)) / 20 == Decimal("1185")
+    assert Decimal(avg_d) == Decimal(str(sum(prev_d))) / 20
+
+
+@live
+def test_signals_need_twenty_one_stored_sessions(db, world):
+    db.ok(_act(_session_rows(20), "S42"), "service_role")
+    assert db.count("public.watchlist_signals where ticker = 'S42'") == 0
+    db.ok(_act(_session_rows(21), "S43"), "service_role")
+    assert _sig(db, "S43")[0] == "2026-11-30"
+    db.ok(_act(_session_rows(0), "S44"), "service_role")
+    assert db.count("public.watchlist_signals where ticker = 'S44'") == 0
+
+
+@live
+def test_a_blank_figure_among_the_previous_twenty_gives_no_average_and_a_blank_latest_gives_no_figure(db, world):
+    v = [1000 + 10 * i for i in range(25)]
+    p = [30 + 0.5 * i for i in range(25)]
+    v[10] = None            # one blank in the window of volume
+    p[-1] = None            # no latest delivery figure
+    db.ok(_act(_session_rows(25, v, p), "S45"), "service_role")
+    session_on, vol, avg_v, dlv, avg_d = _sig(db, "S45")
+    assert (session_on, vol) == ("2026-11-30", "1240")
+    assert avg_v == "", "never an average of 19 figures"
+    assert dlv == ""
+    assert avg_d != "", "the delivery window itself is complete"
+
+
+@live
+def test_odd_stored_values_become_null_and_never_raise_an_error(db, world):
+    v = [1000 + 10 * i for i in range(25)]
+    p = [30 + 0.5 * i for i in range(25)]
+    v[-1] = "lots"          # not a number
+    p[-1] = 140             # delivery above 100 per cent
+    p[5] = -3               # impossible earlier delivery: the average is withheld
+    v[10] = -50             # an impossible earlier volume: the volume average is withheld too
+    db.ok(_act(_session_rows(25, v, p), "S46"), "service_role")
+    session_on, vol, avg_v, dlv, avg_d = _sig(db, "S46")
+    assert vol == "" and dlv == "" and avg_d == "" and avg_v == ""
+    v2 = [1000 + 10 * i for i in range(25)]
+    v2[-1] = -5
+    db.ok(_act(_session_rows(25, v2), "S47"), "service_role")
+    assert _sig(db, "S47")[1] == ""
+    bad_date = _session_rows(25)
+    bad_date["d"][-1] = "soon"
+    db.ok(_act(bad_date, "S48"), "service_role")
+    assert _sig(db, "S48")[0] == ""
+    # nested or object-valued cells do not break the view either
+    weird = _session_rows(25)
+    weird["v"][-1] = {"a": 1}
+    weird["p"][-2] = [1, 2]
+    db.ok(_act(weird, "S49"), "service_role")
+    assert _sig(db, "S49")[1] == ""
+    assert db.count("public.watchlist_signals") >= 4
+
+
+@live
+def test_the_view_gives_the_same_numbers_as_the_page_engine(db, world):
+    """The page's own end-of-day summary (radar/watchlist_facts.js) and this view must agree on the same stored sessions."""
+    import json as _j
+    import subprocess as sp
+    rows = _session_rows(40, [1000 + (i * 37) % 400 for i in range(40)], [20 + (i * 7) % 30 + 0.25 for i in range(40)])
+    db.ok(_act(rows, "S51"), "service_role")
+    session_on, vol, avg_v, dlv, avg_d = _sig(db, "S51")
+    node = shutil.which("node") or "/opt/node22/bin/node"
+    if not os.path.exists(node):
+        pytest.skip("no node to run the page engine")
+    engine = Path(__file__).resolve().parent.parent / "radar" / "watchlist_facts.js"
+    prog = ("const F = require(process.argv[1]); const rows = JSON.parse(process.argv[2]);"
+            "console.log(JSON.stringify(F.summary(rows)));")
+    page_rows = [{"day": d, "v": v, "p": p} for d, v, p in zip(rows["d"], rows["v"], rows["p"])]
+    r = sp.run([node, "-e", prog, str(engine), _j.dumps(page_rows)], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    out = _j.loads(r.stdout)
+    from decimal import Decimal
+    assert out["day"] == 20261130
+    assert abs(out["v"] - float(vol)) < 1e-9
+    assert abs(out["avgV"] - float(Decimal(avg_v))) < 1e-6
+    assert abs(out["p"] - float(dlv)) < 1e-9
+    assert abs(out["avgP"] - float(Decimal(avg_d))) < 1e-6

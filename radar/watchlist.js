@@ -112,7 +112,7 @@ const icon = n => { const s = sv("svg", { viewBox: "0 0 16 16", class: "ic", "ar
 /* ---------- state ---------- */
 const S = {
   token: "", refresh: "", exp: 0, uid: "", keep: true, name: "", admin: false,
-  items: [], stocks: new Map(), anns: [], news: [], briefs: new Map(), blocks: new Map(), blocksOk: false, blocksAt: 0, blkAll: false,
+  items: [], stocks: new Map(), anns: [], news: [], briefs: new Map(), blocks: new Map(), blocksOk: false, blocksAt: 0, blkAll: false, sig: new Map(), sigAt: 0,
   scope: "personal", sort: "chg", collapsed: new Set(), view: "overview", sel: "", digest: "all", detail: null,
   imp: true, cap: { anns: false, news: false }, briefMax: "",
   addGroup: "Core", busy: 0, dirty: false, lastPoll: 0, offline: false, openMove: 0, armed: 0
@@ -219,9 +219,10 @@ function mergeBriefs(rows) {
 }
 async function loadMarket() {
   const t = tickersOf();
-  if (!t.length) { S.stocks = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); S.briefMax = ""; S.cap = { anns: false, news: false }; S.blocks = new Map(); S.blocksOk = false; return; }
+  if (!t.length) { S.stocks = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); S.briefMax = ""; S.cap = { anns: false, news: false }; S.blocks = new Map(); S.blocksOk = false; S.sig = new Map(); return; }
   const f = inList(t), since = new Date(Date.now() - 3 * DAY).toISOString();
   const blocksP = fetchBlockCue(f);   // optional: the table may not exist yet
+  const sigP = fetchSignals(f);       // optional: the read-only view behind the volume and delivery facts may not exist yet
   const [st, an, nw, br] = await Promise.all([
     call("GET", "/rest/v1/stocks" + qs({ select: STOCK_COLS, ticker: f })),
     call("GET", "/rest/v1/announcements" + qs({ select: ANN_LIST_COLS, ticker: f, published_at: "gte." + since, order: "published_at.desc", limit: ANN_OVERVIEW })),
@@ -230,6 +231,7 @@ async function loadMarket() {
   ]);
   S.stocks = new Map((st || []).map(s => [s.ticker, s]));
   setBlockCue(await blocksP);
+  setSignals(await sigP);
   S.anns = an || []; S.news = nw || [];
   S.cap = { anns: S.anns.length >= ANN_OVERVIEW, news: S.news.length >= NEWS_OVERVIEW };
   S.briefs = new Map(); S.briefMax = "";
@@ -330,6 +332,7 @@ async function poll() {
     if (nw && nw.length) { S.news = nw.concat(S.news); changed = true; }
     if (mergeBriefs(br)) changed = true;
     if (Date.now() - S.blocksAt > BLK_REFRESH && setBlockCue(await fetchBlockCue(f))) changed = true;
+    if (Date.now() - S.sigAt > SIG_REFRESH && setSignals(await fetchSignals(f))) changed = true;
     hideBanner();
     if (changed) { render(); sayLive("Watchlist updated"); } else renderBar();
   } catch (e) { if (e.status === 0) showBanner("Can't reach the database. Showing the last data; retrying."); }
@@ -784,8 +787,11 @@ function cardEl(r) {
   const line = S.imp ? newestImportant(t) || briefHead(t, false) : briefHead(t);
   b.append(h, p, fx, el("div", "ai" + (line ? "" : " none"), line ? line.text : annsOf(t).length + newsOf(t).length ? (S.imp ? "Nothing important in the last 3 days." : "Headlines only, no filings in the last 3 days.") : "No filings or headlines in the last 3 months."));
   if (line && line.tag) b.appendChild(el("div", "ai-src", line.tag));
-  const bl = blocksOf(t);
-  if (bl.length) { b.appendChild(el("div", "c-blk", cueText(bl))); b.setAttribute("aria-label", "Open " + (s && s.name ? s.name : t) + ". " + cueText(bl)); }
+  const bl = blocksOf(t), fx2 = cardFacts(t, line);
+  let said = "Open " + (s && s.name ? s.name : t);
+  if (fx2.length) { const box = el("div", "c-facts"); for (const f of fx2) { box.appendChild(el("div", "c-fact", f.short)); said += ". " + f.short; } b.appendChild(box); }
+  if (bl.length) { b.appendChild(el("div", "c-blk", cueText(bl))); said += ". " + cueText(bl); }
+  if (said !== "Open " + (s && s.name ? s.name : t)) b.setAttribute("aria-label", said);
   b.addEventListener("click", () => openStock(t));
   return b;
 }
@@ -1218,6 +1224,79 @@ function resPanel(fin) {
   if (blocks.length > 1) b.appendChild(chips);
   b.appendChild(holder); draw(); return p;
 }
+/* ---------- What changed: plain facts worked out from the stored data already on the page ---------- */
+/* The rules live in watchlist_facts.js (the builder places that file ahead of this script). This part only hands it checked figures:
+   a value that is not a number, a date that is not a date or a list that is the wrong length is left out, never repaired. */
+const FX = WLFacts;
+const SIG_COLS = "ticker,session_on,volume,avg_volume_20,delivery_pct,avg_delivery_20", SIG_REFRESH = 15 * 60e3;
+/* optional read-only database view with the end-of-day volume and delivery of each stock against its own 20-session average; until it exists the overview simply shows no such fact */
+const fetchSignals = f => call("GET", "/rest/v1/watchlist_signals" + qs({ select: SIG_COLS, ticker: f, limit: 1000 })).catch(() => null);
+function setSignals(rows) {
+  const sig = r => [...r].map(([t, x]) => [t, x.day, x.v, x.avgV, x.p, x.avgP].join(":")).join(",");
+  const before = sig(S.sig);
+  S.sigAt = Date.now(); S.sig = new Map();
+  if (Array.isArray(rows)) for (const r of rows) { if (!r || typeof r.ticker !== "string") continue; const x = FX.summaryFromView(r); if (x) S.sig.set(r.ticker, x); }
+  return sig(S.sig) !== before;
+}
+function quoteOf(s) {
+  const ltp = s ? nn(s.ltp) : null;
+  return ltp === null ? null : { ltp, prev: nn(s.prev_close), hi: nn(s.w52_high), lo: nn(s.w52_low), asof: typeof s.quote_asof === "string" ? s.quote_asof : "", label: stamp(s) };
+}
+function finInput(fin) {
+  const q = fin && typeof fin === "object" ? fin.quarterly : null;
+  if (!q || typeof q !== "object") return { state: "none" };
+  const asof = typeof fin.fetched_at === "string" ? fin.fetched_at : "", rr = resRows(q);
+  if (rr) return { state: "ok", asof, p: rr.p.map(x => typeof x === "string" ? x : ""), rows: rr.rows };
+  return Array.isArray(q.p) && q.p.length && q.r && typeof q.r === "object" && Object.keys(q.r).length ? { state: "unsupported", asof } : { state: "none" };
+}
+/* the stored closes in date order, with the stored all-time high and low beside them */
+function seriesInput(h) {
+  const c = h && h.closes, d = c && c.d, p = c && c.c;
+  if (!Array.isArray(d) || !Array.isArray(p) || d.length !== p.length) return null;
+  const days = [], px = [];
+  for (let i = 0; i < d.length; i++) {
+    const x = nn(p[i]);
+    if (x !== null && x > 0 && Number.isInteger(d[i]) && (!days.length || d[i] > days[days.length - 1])) { days.push(d[i]); px.push(x); }
+  }
+  return { d: days, px, ath: nn(h.ath), atl: nn(h.atl) };
+}
+const filingsOf = list => (Array.isArray(list) ? list : []).filter(a => a && typeof a === "object" && annTopic(a) === "results")
+  .map(a => ({ iso: a.published_at, title: a.title, href: a.pdf_url ? safePdf(a.pdf_url) : "", nse: annIsNse(a) }));
+function factCtx(t, d) {
+  const rows = d ? actRows(d.act) : null;
+  const ctx = { now: Date.now(), quote: quoteOf(S.stocks.get(t)), blockDays: BLK_CUE_DAYS, filings: filingsOf(d ? d.anns : annsOf(t)), activity: (rows && FX.summary(rows)) || S.sig.get(t) || null };
+  if (d) { ctx.fin = finInput(d.fin); ctx.series = seriesInput(d.hist); ctx.blocks = d.blocks; }
+  return ctx;
+}
+/* the overview card: at most two facts from what the overview already holds; the block-deal cue keeps its own line, and a results filing is not said twice when it is the card's own line */
+function cardFacts(t, line) {
+  const own = line ? String(line.text).replace(/\s+/g, " ").trim().slice(0, 160) : "";
+  return FX.pick(FX.build(factCtx(t, null), { skip: ["blocks"] }).filter(f => !(f.id === "resnew" && f.lines[0] === own)), FX.K.CARD_MAX);
+}
+function factEl(f) {
+  const li = el("li", "fact"), h = el("div", "fact-h");
+  h.appendChild(el("span", null, f.head));
+  if (f.badge) h.appendChild(el("span", "fact-new", f.badge));
+  li.appendChild(h);
+  for (const l of f.lines) li.appendChild(el("div", "fact-l", l));
+  if (f.note && (f.id === "blocks" || f.lines.some(l => l.includes("n.m.")))) li.appendChild(el("div", "fact-note", f.note));
+  const src = el("div", "fact-src"), href = f.src && f.src.href ? safeHttps(f.src.href) : "";
+  src.appendChild(document.createTextNode(f.src ? f.src.text : ""));
+  if (href) { src.appendChild(document.createTextNode(" · ")); src.appendChild(link("Open filing", href)); }
+  li.appendChild(src);
+  return li;
+}
+function factsPanel(t, d) {
+  const [p, b] = panel("What changed", "Stored data · information only");
+  if (!d) { b.appendChild(el("p", "mut", "Loading…")); return p; }
+  const list = FX.pick(FX.build(factCtx(t, d)), FX.K.COMPANY_MAX), K = FX.K;
+  if (list.length) { const ul = el("ul", "fact-list"); for (const f of list) ul.appendChild(factEl(f)); b.appendChild(ul); }
+  else b.appendChild(el("p", "mut", "No fact met its rule on the data held for this stock."));
+  b.appendChild(el("p", "mut hist-note", "A fact appears for the latest quarter's results, a results filing in the last " + K.RESULT_DAYS + " days, a day move of " + K.MOVE_PCT + "% or more, a price within " + K.NEAR_PCT +
+    "% of its 52-week high or low or at its highest or lowest stored close, end-of-day volume " + K.VOL_TIMES + " times or more or delivery " + K.DELIV_POINTS + " percentage points or more above the average of the previous " + K.WINDOW +
+    " sessions, and block deals in the last " + BLK_CUE_DAYS + " days. Up to " + K.COMPANY_MAX + " are shown." + (d.failed ? " Some stored data could not be loaded, so this list may be incomplete." : "")));
+  return p;
+}
 function rangeEl(title, lo, hi, cur) {
   lo = num(lo); hi = num(hi); cur = num(cur);
   const box = el("div", "range"), ok = lo !== null && hi !== null && hi > lo;
@@ -1294,6 +1373,7 @@ function renderStock(w) {
 
   const grid = el("div", "grid2"), main = el("div", "stack"), side = el("div", "stack");
   let p = histPanel(s, d), b; main.appendChild(p);
+  main.appendChild(factsPanel(t, d));
 
   /* the brief's source list is fetched with the company, not with the overview: until it arrives the panel says so rather than showing a summary without its sources */
   const brief = d ? d.brief : null;

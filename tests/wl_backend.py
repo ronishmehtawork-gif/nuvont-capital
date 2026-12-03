@@ -283,6 +283,7 @@ class Backend:
         self.history, self.financials = demo_history()
         self.activity = demo_activity()
         self.blocks = demo_blocks()
+        self.signals: list[dict] = []   # the optional read-only view (public.watchlist_signals); empty until a test fills it
         self.items = demo_items()
         self.users = {u["email"]: u for u in (ANALYST, ADMIN)}
         self.log: list[dict] = []
@@ -346,7 +347,7 @@ class Backend:
             return [i for i in self.items if i["list_scope"] == "desk" or i["user_id"] == user["id"]]
         return {"stocks": list(self.stocks.values()), "announcements": self.anns, "news_items": self.news, "stock_briefs": self.briefs,
                 "stock_history": list(self.history.values()), "stock_financials": list(self.financials.values()),
-                "stock_activity": list(self.activity.values()), "block_deals": self.blocks}.get(table, [])
+                "stock_activity": list(self.activity.values()), "block_deals": self.blocks, "watchlist_signals": self.signals}.get(table, [])
 
     def _filter(self, rows: list[dict], q: dict) -> list[dict]:
         out = list(rows)
