@@ -114,8 +114,8 @@
    "ls": "2026-12-08",
    "o": "2026-12-01",
    "seen": "2026-12-03",
-   "gmp": 38.0,
-   "gmp_pct": 22.09
+   "gmp": 39.0,
+   "gmp_pct": 22.67
   },
   {
    "n": "Monomark Engineering",
@@ -158,9 +158,9 @@
    "ls": "2026-12-10",
    "o": "2026-12-03",
    "seen": "2026-12-03",
-   "gmp": 186.0,
+   "gmp": 192.0,
    "ip": 657.0,
-   "gmp_pct": 28.31
+   "gmp_pct": 29.22
   },
   {
    "n": "Vishwas Refoils & Consumer",
@@ -187,9 +187,9 @@
    ],
    "o": "2026-12-04",
    "seen": "2026-12-03",
-   "gmp": 20.0,
+   "gmp": 22.0,
    "ip": 473.0,
-   "gmp_pct": 4.23,
+   "gmp_pct": 4.65,
    "sz": 1112.6,
    "ls": "2026-12-11"
   },
@@ -217,10 +217,10 @@
    "sz": 550.0,
    "ls": "2026-12-11",
    "o": "2026-12-04",
-   "gmp": 40.0,
+   "gmp": 50.0,
    "seen": "2026-12-03",
    "ip": 642.0,
-   "gmp_pct": 6.23
+   "gmp_pct": 7.79
   },
   {
    "n": "Travelstack Tech",
@@ -334,6 +334,22 @@
    "seen": "2026-12-03",
    "ip": 222.0,
    "gmp_pct": 0.0
+  },
+  {
+   "n": "InCred Holdings",
+   "sg": "M",
+   "bk": [
+    "IIFL Capital Services",
+    "InCred Capital Wealth Portfolio Managers",
+    "Kotak Mahindra Capital",
+    "Nomura Financial Advisory And Securities",
+    "Ubs Securities India"
+   ],
+   "sz": 1250.0,
+   "ls": "2026-12-16",
+   "o": "2026-12-09",
+   "gmp": 0.0,
+   "seen": "2026-12-03"
   }
  ]
 }
