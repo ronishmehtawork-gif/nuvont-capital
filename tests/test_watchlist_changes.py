@@ -88,7 +88,7 @@ def spike_everything(be):
 def test_the_panel_sits_after_the_price_history_and_before_the_brief_and_shows_what_the_stored_data_says(open_page):
     page, be = open_page()
     open_company(page, "DEMOFORGE")
-    assert panels(page)[:3] == ["Price history", "What changed", "AI Marketplace Brief"]
+    assert panels(page)[:4] == ["Executive Snapshot", "Price history", "What changed", "AI Market Brief"]
     assert page.locator("#work .panel:has(h2:text-is('What changed')) .sub").inner_text() == "Stored data · information only"
     got = facts(page)
     assert [f["head"] for f in got] == ["Results for the quarter ended Sep 2026", "Block deals in the last 7 days · latest 30 Nov 2026"]

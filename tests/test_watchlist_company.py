@@ -1,5 +1,5 @@
-"""Company View layout, in a real browser: the quote strip, the sticky section chips, the two columns on a laptop and the single column
-with a mini header on a phone.
+"""Company View layout, in a real browser: the quote strip, the sticky section chips, the Executive Snapshot and the full-width chart under them,
+the two columns below on a laptop and the single column with a mini header on a phone.
 
 Every company and figure is invented ("Demo ..."). The clock is Tuesday 1 December 2026, 11:30 in India. Set WL_SHOTS to a folder to keep
 the screenshots these tests take at 1440 and 390."""
@@ -15,8 +15,9 @@ BOX = """(sel) => { const e = document.querySelector(sel); if (!e) return null; 
   return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; }"""
 TITLES = """(i) => Array.from(document.querySelector('.grid2').children[i].querySelectorAll(':scope > .panel > .ph h2')).map(h => h.textContent)"""
 CHIPS = """() => Array.from(document.querySelectorAll('.co-nav button')).map(b => [b.dataset.s, b.textContent, b.getAttribute('aria-current')])"""
-LEFT = ["Price history", "What changed", "AI Marketplace Brief", "Catalysts", "Results"]
-RIGHT = ["Range", "Trading activity", "Block deals", "Fundamentals", "Team call-outs", "My note"]
+TOP = ["Executive Snapshot", "Price history"]
+LEFT = ["What changed", "AI Market Brief", "Catalysts", "Results"]
+RIGHT = ["Range", "Trading activity", "Block deals", "Team call-outs", "My note"]
 KEYS = ["overview", "catalysts", "results", "trading", "team"]
 
 
@@ -55,25 +56,37 @@ def current(page):
 
 # ----- laptop, 1440 -----------------------------------------------------------------------------------------------------------------
 
-def test_laptop_quote_strip_is_one_row_with_name_links_price_change_range_and_freshness(open_page):
+def test_laptop_quote_strip_is_one_row_with_name_links_price_change_and_freshness_and_no_day_range(open_page):
     page, be = open_page(viewport=(1440, 900))
     open_company(page, "DEMOFORGE")
     t = " ".join(page.inner_text(".co-h").split())
-    for want in ["Demo Forge Industries Ltd", "DEMOFORGE · NSE", "Screener", "₹ 1,284.55", "+22.45 (+1.78%)", "~15 min delayed · 1 Dec, 11:19 AM", "Day range", "₹ 1,246.95", "₹ 1,299.96"]:
+    for want in ["Demo Forge Industries Ltd", "DEMOFORGE · NSE", "Screener", "₹ 1,284.55", "+22.45 (+1.78%)", "~15 min delayed · 1 Dec, 11:19 AM"]:
         assert want in t, want
-    strip, ident, px, day = (box(page, s) for s in (".co-h", ".co-id", ".co-px", ".co-day"))
-    assert ident["r"] <= px["l"] and px["r"] <= day["l"], "name, price and range sit side by side"
-    assert all(strip["l"] <= b["l"] and b["r"] <= strip["r"] for b in (ident, px, day)), "nothing spills out of the strip"
+    assert "Day range" not in t and "₹ 1,246.95" not in t and "₹ 1,299.96" not in t, "today's range is not in the quote strip"
+    assert page.locator(".co-day").count() == 0 and page.locator(".co-h .track").count() == 0
+    strip, ident, px = (box(page, s) for s in (".co-h", ".co-id", ".co-px"))
+    assert ident["r"] <= px["l"], "name and price sit side by side"
+    assert all(strip["l"] <= b["l"] and b["r"] <= strip["r"] for b in (ident, px)), "nothing spills out of the strip"
     assert strip["h"] < 170, "one compact row"
-    assert page.locator(".co-day .track i").count() == 1
-    assert "Now" not in page.inner_text(".co-day"), "the price is already in the strip"
+    assert page.locator("#work .track i").count() == 2, "today's and the 52-week range stay in the Range panel"
     assert no_overflow(page)
     shot(page, "company_1440_top")
 
 
-def test_laptop_has_two_columns_in_the_agreed_order(open_page):
+def test_laptop_snapshot_and_a_full_width_chart_sit_under_the_chips_and_above_two_columns_in_the_agreed_order(open_page):
     page, be = open_page(viewport=(1440, 900))
     open_company(page, "DEMOFORGE")
+    assert page.evaluate("Array.from(document.querySelectorAll('.top-stack > .panel > .ph h2')).map(h => h.textContent)") == TOP
+    nav, snap, chart, grid = (box(page, s) for s in (".co-nav", ".top-stack > .panel:nth-child(1)", ".top-stack > .panel:nth-child(2)", ".grid2"))
+    assert nav["b"] <= snap["t"] < snap["b"] <= chart["t"] < chart["b"] <= grid["t"], "chips, snapshot, chart, then the two columns"
+    strip = box(page, ".co-h")
+    assert abs(snap["l"] - strip["l"]) < 1 and abs(snap["w"] - strip["w"]) < 1 and abs(chart["w"] - strip["w"]) < 1, "snapshot and chart are as wide as the strip"
+    svg = box(page, ".top-stack svg.chart")
+    assert svg["w"] > 900 and svg["w"] <= chart["w"], "the price line uses the whole panel, not a side-by-side half"
+    assert abs(box(page, ".top-stack svg.volbars")["w"] - svg["w"]) < 1, "the volume bars share the line's width"
+    assert page.evaluate("document.querySelector('.top-stack svg.chart').getBoundingClientRect().height") < 330
+    assert [h.inner_text() for h in page.locator(".top-stack .stats dt").all()] == ["Over 1Y", "All-time high", "All-time low"], "the since / high / low strip sits under the chart"
+    assert box(page, ".top-stack .stats")["t"] > svg["b"]
     assert page.evaluate(TITLES, 0) == LEFT and page.evaluate(TITLES, 1) == RIGHT
     g = page.evaluate("Array.from(document.querySelector('.grid2').children).map(c => { const b = c.getBoundingClientRect(); return [b.left, b.top, b.width]; })")
     assert g[0][0] < g[1][0] and g[0][2] > g[1][2] > 300, "the left column is the wider one"
@@ -179,12 +192,13 @@ def test_phone_is_one_column_in_the_agreed_order_and_nothing_overflows(open_page
     open_company(page, "DEMOFORGE")
     assert no_overflow(page)
     assert page.evaluate(TITLES, 0) == LEFT and page.evaluate(TITLES, 1) == RIGHT
-    xs = page.evaluate("Array.from(document.querySelectorAll('.grid2 > .stack > .panel')).map(p => { const b = p.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.width), b.top + window.scrollY]; })")
+    assert page.evaluate("Array.from(document.querySelectorAll('.top-stack > .panel > .ph h2')).map(h => h.textContent)") == TOP
+    xs = page.evaluate("Array.from(document.querySelectorAll('.top-stack > .panel, .grid2 > .stack > .panel')).map(p => { const b = p.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.width), b.top + window.scrollY]; })")
     assert len({(x[0], x[1]) for x in xs}) == 1 and xs[0][1] <= 362, "one column"
     assert [x[2] for x in xs] == sorted(x[2] for x in xs), "stacked left column first, then the right column"
     strip = box(page, ".co-h")
     assert strip["l"] >= 0 and strip["r"] <= 390
-    for s in (".co-id", ".co-px", ".co-day"):
+    for s in (".co-id", ".co-px"):
         b = box(page, s)
         assert strip["l"] <= b["l"] and b["r"] <= strip["r"], s
     nav = page.evaluate("(() => { const n = document.querySelector('.co-nav'); return [n.scrollWidth, n.clientWidth]; })()")
@@ -263,7 +277,7 @@ def test_a_very_long_unbroken_name_and_large_numbers_do_not_break_the_strip_on_a
         open_company(page, "DEMOFORGE")
         assert no_overflow(page), vp
         strip = box(page, ".co-h")
-        for s in (".co-id", ".co-px", ".co-day"):
+        for s in (".co-id", ".co-px"):
             b = box(page, s)
             assert strip["l"] - 1 <= b["l"] and b["r"] <= strip["r"] + 1, (vp, s)
         scroll_to(page, 900)

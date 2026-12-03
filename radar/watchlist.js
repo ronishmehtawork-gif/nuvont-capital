@@ -89,16 +89,6 @@ function tagsOf(b, srcs) {
   return out;
 }
 const tagText = t => [t.day, t.who].filter(Boolean).join(" · ");
-function tagEl(tags) {
-  const box = el("span", "btag");
-  for (const t of tags) {
-    const one = el("span", "bt");
-    one.appendChild(t.url ? link(tagText(t), t.url, "bt-a") : document.createTextNode(tagText(t)));
-    if (t.url) one.lastChild.setAttribute("aria-label", "Source: " + tagText(t) + " (opens in a new tab)");
-    box.appendChild(one);
-  }
-  return box;
-}
 const winOf = srcs => srcs.find(x => x && typeof x === "object" && x.k === "win") || null;
 const link = (text, href, cls) => { const a = el("a", cls, text); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
 const sayLive = t => { $("#live").textContent = t; };
@@ -990,13 +980,14 @@ function exportGlanceCsv() {
 /* one width and one pair of side margins for the price line and the volume bars under it, so a bar sits under its own day */
 function plotBox() {
   const small = window.innerWidth <= 900;
-  return { small, W: small ? Math.max(300, window.innerWidth - 70) : Math.max(420, Math.min(720, Math.round((window.innerWidth - 424) * .6 - 42))), L: 50, Rr: 10 };
+  /* the chart panel is the full width of the work area: the window minus the watchlist rail (352), the page margins (56) and the panel's padding and border (42) */
+  return { small, W: small ? Math.max(300, window.innerWidth - 70) : Math.max(420, Math.min(1500, window.innerWidth - 450)), L: 50, Rr: 10 };
 }
 function chartEl(vals, o) {
   o = o || {};
   const v = (vals || []).map(num).filter(x => x !== null), wrap = el("div", "chwrap");
   if (v.length < 2) { wrap.appendChild(el("p", "mut", "The chart fills in after a few sessions of prices.")); return wrap; }
-  const { small, W, L, Rr } = plotBox(), H = small ? 190 : 230, T = 12, B = 26, n = v.length;
+  const { small, W, L, Rr } = plotBox(), H = small ? 190 : 270, T = 12, B = 26, n = v.length;
   const lo = Math.min(...v), hi = Math.max(...v), pad = ((hi - lo) || hi * .02 || 1) * .08, a = lo - pad, b = hi + pad;
   const X = i => L + i / (n - 1) * (W - L - Rr), Y = x => T + (1 - (x - a) / (b - a)) * (H - T - B);
   const ago = i => i === n - 1 ? "latest" : (n - 1 - i) + (n - 1 - i === 1 ? " session ago" : " sessions ago");
@@ -1295,7 +1286,7 @@ function volumeEl(rows, o) {
     if (pool.filter(r => r.v !== null).length < 2) return null;
     bars = pool.map((r, j) => [j, r]).filter(b => b[1].v !== null); nDays = pool.length;
   }
-  const { small, W, L, Rr } = plotBox(), H = small ? 84 : 96, T = 8, B = aligned ? 4 : 20, span = W - L - Rr;
+  const { small, W, L, Rr } = plotBox(), H = small ? 84 : 104, T = 8, B = aligned ? 4 : 20, span = W - L - Rr;
   const X = aligned ? i => L + i / (nDays - 1) * span : j => L + (j + .5) / nDays * span, slot = aligned ? span / (nDays - 1) : span / nDays;
   const bw = Math.max(1, Math.min(14, slot * .72)), max = Math.max(...bars.map(b => b[1].v)) || 1, Y = v => T + (1 - v / max) * (H - T - B);
   const first = bars[0][1], last = bars[bars.length - 1][1];
@@ -1501,9 +1492,45 @@ function panel(title, sub) {
   const p = el("section", "panel"), h = el("div", "ph"); h.appendChild(el("h2", null, title)); if (sub) h.appendChild(sub instanceof Node ? sub : el("span", "sub", sub));
   const b = el("div", "pb"); p.append(h, b); return [p, b];
 }
-function citeEl(src, i) {
-  const u = src && src.u ? safeHttp(src.u) : "", c = u ? link(String(i + 1), u, "cite") : el("span", "cite", String(i + 1));
-  c.title = src && src.l ? src.l : ""; c.setAttribute("aria-label", "Source " + (i + 1) + (src && src.l ? ": " + src.l : "")); return c;
+/* the short, factual topic a bullet is about: the page's own relevance rules read the headlines it cites, else the kind of source */
+function briefTopic(b, srcs) {
+  let kind = "";
+  for (const i of b.c.slice(0, 4)) {
+    const x = Number.isInteger(i) ? srcs[i] : null;
+    if (!x || typeof x !== "object" || x.k === "win") continue;
+    if (x.k === "px") { kind = kind || "Price history"; continue; }
+    const title = typeof x.l === "string" ? x.l.slice(0, 300) : "";
+    let t = x.k === "ann" ? topicOfAnn({ category: "", title, detail: "" }) : "routine";
+    if (t === "routine" || t === "news") t = topicOfNews({ title, snippet: "" });
+    if (t !== "routine" && t !== "news") return topicName(t);
+    kind = kind || (x.k === "ann" ? "Exchange filing" : "News");
+  }
+  return kind || "Summary";
+}
+/* the newest date among what a bullet cites, from its own tags or the sources it lists */
+function briefDate(b, srcs) {
+  const c = [];
+  if (Array.isArray(b.g)) for (const x of b.g.slice(0, 3)) if (x && typeof x === "object" && typeof x.d === "string") c.push(x.d);
+  for (const i of b.c.slice(0, 4)) { const x = Number.isInteger(i) ? srcs[i] : null; if (x && typeof x === "object" && x.k !== "win" && typeof x.d === "string") c.push(x.d); }
+  const ok = c.filter(v => briefDay(v)).sort();
+  return ok.length ? briefDay(ok[ok.length - 1]) : "";
+}
+function briefCard(b, srcs) {
+  const li = el("li", "bc-card"), top = el("div", "bc-top");
+  top.appendChild(el("span", "bc-pill", briefTopic(b, srcs)));
+  const day = briefDate(b, srcs); if (day) top.appendChild(el("span", "bc-date", day));
+  li.append(top, el("p", "bc-body", b.t.slice(0, 700)));
+  const tags = tagsOf(b, srcs);
+  if (tags.length) {
+    const foot = el("div", "bc-foot");
+    for (const t of tags) {
+      const text = tagText(t) || "Source";
+      if (t.url) { const a = link(text, t.url, "bc-src"); a.setAttribute("aria-label", "Source: " + text + " (opens in a new tab)"); foot.appendChild(a); }
+      else foot.appendChild(el("span", "bc-src", text));
+    }
+    li.appendChild(foot);
+  }
+  return li;
 }
 function briefEl(brief) {
   const box = el("div", "brief");
@@ -1520,27 +1547,144 @@ function briefEl(brief) {
     return box;
   }
   if (period) box.appendChild(el("p", "win", period));
-  const ul = el("ul"), used = new Set();
+  const ul = el("ul", "bc-grid"), used = new Set();
   for (const b of bullets) {
-    const li = el("li"); li.appendChild(document.createTextNode(b.t));
-    for (const i of b.c) if (Number.isInteger(i) && srcs[i] && srcs[i].k !== "win") { used.add(i); li.appendChild(citeEl(srcs[i], i)); }
-    const tags = tagsOf(b, srcs);
-    if (tags.length) li.appendChild(tagEl(tags));
-    ul.appendChild(li);
+    for (const i of b.c) if (Number.isInteger(i) && srcs[i] && srcs[i].k !== "win") used.add(i);
+    ul.appendChild(briefCard(b, srcs));
   }
   box.appendChild(ul);
   if (used.size) {
-    const sl = el("div", "src");
+    const dr = el("details", "bc-drawer"), sl = el("div", "src");
+    dr.appendChild(el("summary", null, "Sources (" + used.size + ")"));
     for (const i of [...used].sort((x, y) => x - y)) {
       const row = el("div"), u = srcs[i].u ? safeHttp(srcs[i].u) : "";
       row.appendChild(document.createTextNode("[" + (i + 1) + "] "));
       row.appendChild(u ? link(String(srcs[i].l || "Source"), u) : document.createTextNode(String(srcs[i].l || "Source")));
       row.appendChild(document.createTextNode(srcs[i].d ? " · " + srcs[i].d : "")); sl.appendChild(row);
     }
-    box.appendChild(sl);
+    dr.appendChild(sl); box.appendChild(dr);
   }
   box.appendChild(el("p", "ai-note", "A short summary of the cited filings, headlines and price history only. Amounts are in rupees crore. Open the source before you rely on it."));
   return box;
+}
+
+/* ---------- Executive Snapshot: the figures grid and four factual cards at the top of the company view ---------- */
+/* Everything here is a stored figure or a plain sum or mean of stored figures (see dma, latestResults, avgVolume and delivery in watchlist_facts.js).
+   A figure that cannot be worked out from what is stored shows a dash and says why; nothing is estimated and nothing is graded. */
+const rupee = v => (v < 0 ? "−" : "") + "₹ " + nf2.format(Math.abs(v));
+const crAmt = v => (v < 0 ? "−" : "") + "₹ " + (Math.abs(v) >= 100 ? nf0 : nf2).format(Math.abs(v)) + " Cr";
+const basisText = x => x ? (x.basis === "ttm" ? "TTM to " : "Quarter ended ") + x.period : "";
+const BSE_ONLY_NOTE = "NSE daily file only, so not shown for BSE-only listings";
+function xsCard(title, sub) {
+  const c = el("section", "xs-card"); c.appendChild(el("h3", null, title)); if (sub) c.appendChild(el("p", "xs-q", sub));
+  return c;
+}
+function xsRow(dl, k, ...nodes) {
+  const x = el("div"), dd = el("dd"); x.appendChild(el("dt", null, k)); dd.append(...nodes); x.appendChild(dd); dl.appendChild(x);
+}
+const xsMut = text => el("div", "mut", text);
+const xsGo = (label, key) => { const b = el("button", "xs-go", label); b.type = "button"; b.addEventListener("click", () => coJump(key)); return b; };
+function cmpEl(tag, c) {
+  const w = el("span"); w.append(document.createTextNode(tag + " "), el("span", c.tone || "", c.main)); return w;
+}
+/* the card of the newest quarter: sales and net profit with year-on-year and quarter-on-quarter changes, from the same stored quarters as the Results table */
+function xsResults(d, hasResults) {
+  const g = d ? FX.glance(finInput(d.fin)) : { state: "none" }, c = xsCard("Latest Results", g.state === "ok" ? "Quarter ended " + g.period : "");
+  if (!d) { c.appendChild(xsMut("Loading…")); return c; }
+  if (g.state !== "ok") { c.appendChild(xsMut(g.state === "unsupported" ? "The results layout is not supported yet." : "No quarterly results stored yet.")); return c; }
+  const t = FX.glanceText({ status: "reported", g, refLabel: "" }), dl = el("dl");
+  for (const m of [t.top, t.np]) {
+    const cmp = el("div", "mut"); cmp.append(cmpEl("YoY", m.yoy), document.createTextNode(" · "), cmpEl("QoQ", m.qoq));
+    xsRow(dl, m.label, el("b", m.neg ? "neg" : "", m.value), cmp);
+  }
+  c.appendChild(dl);
+  if (hasResults) { const r = el("div", "xs-go-row"); r.appendChild(xsGo("Open Results", "results")); c.appendChild(r); }
+  return c;
+}
+/* the last end-of-day session: volume, turnover in crores and delivery against the previous 20 sessions' average */
+function xsTrading(s, d, rows) {
+  const last = rows ? rows[rows.length - 1] : null, c = xsCard("Trading & Delivery", last ? "End of day · " + dayText(last.date) : "End of day");
+  if (!d) { c.appendChild(xsMut("Loading…")); return c; }
+  if (!last) {
+    c.appendChild(xsMut(s.exchange === "BSE" ? BSE_ONLY_NOTE + "." : "Appears once the NSE daily file has been loaded for this stock."));
+  } else {
+    const dv = FX.delivery(rows), dl = el("dl");
+    xsRow(dl, "Volume", el("b", null, last.v === null ? "—" : shares(last.v)), document.createTextNode(last.v === null ? "" : " shares"));
+    xsRow(dl, "Turnover", el("b", null, worth(last.t)));
+    xsRow(dl, "Delivery", el("b", null, pctOf(last.p)), xsMut(dv && dv.avgP !== null ? "Average of the previous " + dv.sessions + " sessions " + pctOf(dv.avgP) : "20-session average not available"));
+    c.appendChild(dl);
+  }
+  const r = el("div", "xs-go-row"); r.appendChild(xsGo("Open Trading", "trading")); c.appendChild(r);
+  return c;
+}
+/* important items in the last 90 days, from what the Catalysts feed holds, and the newest of them */
+function xsCatalysts(d) {
+  const c = xsCard("90-Day Catalysts", "Last 90 days");
+  if (!d) { c.appendChild(xsMut("Loading…")); return c; }
+  const now = Date.now(), cut = now - 90 * DAY, horizon = catHorizon(d), from = Math.max(cut, horizon);
+  const items = catItems(d).filter(x => x.kind === "blk" ? x.at >= cut : x.at >= from), imp = items.filter(x => x.imp), newest = imp[0] || null, dl = el("dl");
+  xsRow(dl, "Important", el("b", null, nf0.format(imp.length)), document.createTextNode(imp.length === 1 ? " item" : " items"), xsMut(nf0.format(items.length - imp.length) + " routine"));
+  xsRow(dl, "Newest important", newest
+    ? document.createTextNode((newest.kind === "blk" ? newest.chip : newest.tag + " · " + newest.chip) + " · " + (newest.kind === "blk" ? dayText(newest.day) : dayOf(newest.iso)))
+    : document.createTextNode("None in this period"));
+  c.appendChild(dl);
+  if (horizon > cut) c.appendChild(xsMut("Filings and headlines are loaded back to " + dayOf(new Date(horizon).toISOString()) + ". Open Catalysts and choose Show older for more."));
+  const r = el("div", "xs-go-row"); r.appendChild(xsGo("Open Catalysts", "catalysts")); c.appendChild(r);
+  return c;
+}
+/* block deals as NSE lists them in the last 7 and 30 days, and the team's open call-outs on this stock */
+function xsBlocksTeam(t, d) {
+  const c = xsCard("Block Deals & Team"), dl = el("dl");
+  if (!d) { c.appendChild(xsMut("Loading…")); return c; }
+  if (Array.isArray(d.blocks)) {
+    const n7 = d.blocks.filter(r => r.day >= istDay(7)).length, n30 = d.blocks.filter(r => r.day >= istDay(30)).length;
+    xsRow(dl, "Block deals", el("b", null, nf0.format(n7)), document.createTextNode(" in 7 days · "), el("b", null, nf0.format(n30)), document.createTextNode(" in 30 days"), xsMut("NSE entries; buy and sell lines are counted separately"));
+  } else xsRow(dl, "Block deals", document.createTextNode("Not available right now"));
+  const co = S.co.ok ? CO.visible(coAll().filter(r => r.ticker === t), Date.now()) : null;
+  xsRow(dl, "Team call-outs", ...(co ? [el("b", null, nf0.format(co.length)), document.createTextNode(" open · last " + CO.VISIBLE_DAYS + " days")] : [document.createTextNode(S.co.ok === false ? "Could not be loaded" : "Loading…")]));
+  c.appendChild(dl);
+  const r = el("div", "xs-go-row"); r.append(xsGo("Open Catalysts", "catalysts"), xsGo("Open Team", "team")); c.appendChild(r);
+  return c;
+}
+function snapshotEl(t, s, d, hasResults) {
+  const [p, b] = panel("Executive Snapshot", s.fundamentals_asof ? "Fundamentals as of " + dayOf(s.fundamentals_asof) : "Stored data · information only");
+  p.id = "co-overview";
+  const rows = d ? actRows(d.act) : null, lr = d ? FX.latestResults(finInput(d.fin)) : { state: "none" }, ser = d ? seriesInput(d.hist) : null, avg = FX.dma(ser);
+  const body = el("div", "xs-body"), left = el("div", "xs-left"), grid = el("dl", "xs-grid");
+  const why = !d ? "Loading…" : lr.state === "ok" ? "Not in the stored results" : "No stored results yet";
+  const cell = (k, v, sub, cls) => { const x = el("div"), dd = el("dd", cls || "", v); if (sub) dd.appendChild(el("span", "xs-sub", sub)); x.append(el("dt", null, k), dd); grid.appendChild(x); };
+  cell("Market cap", crore(s.market_cap_cr));
+  cell("P/E", plain(s.pe));
+  cell("ROE", pctOf(s.roe_pct));
+  cell("ROCE", pctOf(s.roce_pct));
+  cell(lr.topKey || "Sales", lr.top ? crAmt(lr.top.value) : "—", lr.top ? basisText(lr.top) : why, lr.top && lr.top.value < 0 ? "neg" : "");
+  cell("Net profit", lr.np ? crAmt(lr.np.value) : "—", lr.np ? basisText(lr.np) : why, lr.np && lr.np.value < 0 ? "neg" : "");
+  cell(lr.marginKey === "Financing Margin %" ? "Financing Margin %" : "OPM %", lr.margin ? pctOf(lr.margin.value) : "—", lr.margin ? basisText(lr.margin) : why);
+  cell("EPS", lr.eps ? rupee(lr.eps.value) : "—", lr.eps ? basisText(lr.eps) : why, lr.eps && lr.eps.value < 0 ? "neg" : "");
+  const av = FX.avgVolume(rows);
+  cell("20-day avg volume", av ? shares(av.value) : "—", av ? "Shares · 20 sessions to " + dayText(dayInt(av.through))
+    : !d ? "Loading…" : s.exchange === "BSE" ? BSE_ONLY_NOTE : rows ? "Fewer than 20 sessions stored" : "Not stored yet");
+  const hi = num(s.w52_high), lo = num(s.w52_low), fh = FX.fromHigh(hi, lo, num(s.ltp));
+  cell("52W low", lo === null ? "—" : "₹ " + price(lo));
+  cell("52W high", hi === null ? "—" : "₹ " + price(hi));
+  cell("From 52W high", fh ? (fh.at ? "At or above high" : pctOf(fh.pct) + " below high") : "—");
+  for (const it of avg.items) {
+    cell(it.n + " DMA", it.value !== null ? "₹ " + price(it.value) : "—", it.value !== null ? "Mean of the last " + it.n + " daily closes"
+      : !d ? "Loading…" : !ser ? "Price history not stored yet" : avg.run < 2 ? "No daily closes stored" : "Needs " + it.n + " daily closes · " + nf0.format(avg.run) + " stored");
+  }
+  left.appendChild(grid);
+  /* the delivery strip: the latest end-of-day delivery % against the previous 20 sessions */
+  const strip = el("div", "xs-deliv"), dv = rows ? FX.delivery(rows) : null;
+  if (dv) {
+    strip.append(el("span", "k", "Delivery · End of day · " + dayText(dayInt(dv.day))), el("b", null, pctOf(dv.p)),
+      el("span", "k", dv.avgP !== null ? "Average of the previous " + dv.sessions + " sessions " + pctOf(dv.avgP) : "20-session average not available"));
+  } else strip.appendChild(el("span", "k", "Delivery · End of day · " + (!d ? "Loading…" : s.exchange === "BSE" ? BSE_ONLY_NOTE : "appears once the NSE daily file has been loaded for this stock")));
+  left.appendChild(strip);
+  left.appendChild(el("p", "xs-note", "Averages are means of daily closes" + (avg.asof ? " to " + dayText(dayInt(avg.asof)) : "") + "; TTM is the sum of the latest four quarters. A dash means the stored data is not enough."));
+  const cards = el("div", "xs-cards");
+  cards.append(xsResults(d, hasResults), xsTrading(s, d, rows), xsCatalysts(d), xsBlocksTeam(t, d));
+  body.append(left, cards); b.appendChild(body);
+  return p;
 }
 function renderStock(w) {
   const t = S.sel, s = S.stocks.get(t) || { ticker: t, name: t }, d = S.detail && S.detail.ticker === t && !S.detail.loading ? S.detail : null;
@@ -1554,7 +1698,7 @@ function renderStock(w) {
   if (ch !== null) mini.appendChild(el("span", "c " + tone(ch), signed(ch)));
   w.appendChild(mini);
 
-  /* quote strip: name and links, price and change with its freshness, today's range */
+  /* quote strip: name and links, price and change with its freshness. Today's and the 52-week range sit in the Range panel and the snapshot. */
   const hd = el("div", "co-h"), hl = el("div", "co-id");
   hl.appendChild(el("h1", null, nm));
   const sub = el("div", "co-sub"); sub.appendChild(el("span", null, [t, exch(s), sectorLine(s)].filter(Boolean).join(" · ")));
@@ -1568,34 +1712,26 @@ function renderStock(w) {
   pr.append(el("div", "px", num(s.ltp) !== null ? "₹ " + price(s.ltp) : "No price yet"));
   if (ch !== null) pr.appendChild(el("div", "mv2 " + tone(ch), (absChg > 0 ? "+" : absChg < 0 ? "−" : "") + nf2.format(Math.abs(absChg)) + "  (" + signed(ch) + ")"));
   if (stamp(s)) pr.appendChild(el("div", "stamp", stamp(s) + (s.quote_asof ? " · " + when(s.quote_asof) : "")));
-  const dr = el("div", "co-day"); dr.appendChild(rangeEl("Day range", s.day_low, s.day_high, s.ltp, true));
-  hd.append(hl, pr, dr); w.appendChild(hd);
+  hd.append(hl, pr); w.appendChild(hd);
 
-  /* left column: price and volume, What changed, brief, Catalysts, Results. Right column: ranges, trading, fundamentals, team call-outs, my note.
-     On a phone the two columns stack in that order. */
+  /* under the section chips: the Executive Snapshot, then the price and volume chart across the full width. Below them, left column: What changed, brief, Catalysts,
+     Results; right column: ranges, trading, block deals, team call-outs, my note. On a phone everything stacks in that order. */
   const grid = el("div", "grid2"), main = el("div", "stack"), side = el("div", "stack");
-  let p = histPanel(s, d), b; p.id = "co-overview"; main.appendChild(p);
+  let p, b;
   main.appendChild(factsPanel(t, d));
 
+  const fin = d ? resPanel(d.fin) : null;
   /* the brief's source list is fetched with the company, not with the overview: until it arrives the panel says so rather than showing a summary without its sources */
   const brief = d ? d.brief : null;
   const tagNode = brief && brief.catalyst_tag ? el("span", "tag" + (brief.catalyst_tag === "No Update" ? " none" : ""), brief.catalyst_tag) : null;
-  [p, b] = panel("AI Marketplace Brief", tagNode || (d ? "" : "Loading")); b.appendChild(d ? briefEl(brief) : el("p", "mut", "Loading…")); main.appendChild(p);
+  [p, b] = panel("AI Market Brief", tagNode || (d ? "" : "Loading")); b.appendChild(d ? briefEl(brief) : el("p", "mut", "Loading…")); main.appendChild(p);
 
   p = catalystsPanel(d); p.id = "co-catalysts"; main.appendChild(p);
-  const fin = d ? resPanel(d.fin) : null;
   if (fin) { fin.id = "co-results"; main.appendChild(fin); }
 
   [p, b] = panel("Range"); b.append(rangeEl("Today", s.day_low, s.day_high, s.ltp), rangeEl("52 weeks", s.w52_low, s.w52_high, s.ltp)); side.appendChild(p);
   p = activityPanel(s, d); p.id = "co-trading"; side.appendChild(p);
   side.appendChild(blocksPanel(d));
-  [p, b] = panel("Fundamentals", s.fundamentals_asof ? "As of " + dayOf(s.fundamentals_asof) : "Not fetched yet");
-  const dl = el("dl", "fund");
-  for (const [k, v, txt] of [["Market cap", crore(s.market_cap_cr)], ["P/E", plain(s.pe)], ["ROE", pctOf(s.roe_pct)], ["ROCE", pctOf(s.roce_pct)], ["Sector", s.sector || "—", 1]]) {
-    const div = el("div"); div.append(el("dt", null, k), el("dd", txt ? "t" : "", v)); dl.appendChild(div);
-  }
-  b.appendChild(dl); side.appendChild(p);
-
   p = teamPanel(t, s); p.id = "co-team"; side.appendChild(p);
 
   [p, b] = panel("My note", "Only you can see it");
@@ -1619,7 +1755,8 @@ function renderStock(w) {
     if (k === "results" && !fin) continue;
     const c = el("button", null, label); c.type = "button"; c.dataset.s = k; c.addEventListener("click", () => coJump(k)); nav.appendChild(c);
   }
-  w.append(sent, nav);
+  const top = el("div", "top-stack"); top.append(snapshotEl(t, s, d, !!fin), histPanel(s, d));
+  w.append(sent, nav, top);
   grid.append(main, side); w.appendChild(grid);
   coScroll();
 }
@@ -1947,8 +2084,11 @@ function coScroll() {
   if (mini && sent) mini.classList.toggle("on", mh > 0 && sent.getBoundingClientRect().top <= top + mh);
   if (Date.now() < coLock) return;
   const line = top + mh + nav.offsetHeight + 24, btns = Array.from(nav.querySelectorAll("button"));
+  /* the section nearest above the line; sections in the two columns can start a few pixels apart, so any section within 24px of the nearest counts as a tie and the first chip wins */
   let cur = btns.length ? btns[0].dataset.s : "", best = -Infinity;
-  for (const b of btns) { const t = $("#co-" + b.dataset.s); if (!t) continue; const y = t.getBoundingClientRect().top; if (y <= line && y > best) { best = y; cur = b.dataset.s; } }
+  const above = [];
+  for (const b of btns) { const t = $("#co-" + b.dataset.s); if (!t) continue; const y = t.getBoundingClientRect().top; if (y <= line) { above.push([b.dataset.s, y]); if (y > best) best = y; } }
+  const tie = above.find(x => x[1] >= best - 24); if (tie) cur = tie[0];
   /* at the very end of the page the last sections cannot reach the top, so the last chip is the current one */
   if (btns.length && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) cur = btns[btns.length - 1].dataset.s;
   for (const b of btns) { if (b.dataset.s === cur) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }

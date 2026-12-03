@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Fw5d/TOxqWgN/I6UbsJvSdQMxqV3uwK3jsviSAAPloA='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-277pmLvc8HhmQey7L1IGtq6NeRuesJNqwV7mQ8wioW8='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="color-scheme" content="light">
@@ -190,7 +190,7 @@ button.card:hover{border-color:var(--g4)}
 
 /* company view */
 .back{display:none;align-items:center;gap:6px;border:0;background:none;color:var(--brand-2);font-weight:500;padding:0 0 12px}
-.co-h{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(190px,230px);gap:12px 28px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px var(--pad) 16px}
+.co-h{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 28px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px var(--pad) 16px}
 .co-id{min-width:0}
 .co-h h1{margin:0;font:400 clamp(28px,2.6vw,36px)/1.06 var(--serif);color:var(--brand);letter-spacing:-.01em;overflow-wrap:anywhere}
 .co-sub{margin:6px 0 0;color:var(--muted);display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center}
@@ -199,8 +199,6 @@ button.card:hover{border-color:var(--g4)}
 .co-px .px{font:400 var(--t-2xl)/1 var(--serif);color:var(--brand);letter-spacing:-.01em;white-space:nowrap}
 .co-px .mv2{font-size:var(--t-md);font-weight:500;margin-top:2px;white-space:nowrap}
 .co-px .stamp{font-size:var(--t-xs);color:var(--muted);margin-top:2px}
-.co-day{min-width:0;padding-bottom:2px}
-.co-day .range{margin:0}
 .co-mini{display:none}
 .co-sent{height:0}
 .co-nav{position:sticky;top:calc(var(--bar-h) + var(--banner-h) + var(--mini-h));z-index:26;display:flex;gap:2px;margin:var(--gap) 0 0;height:var(--nav-h);background:var(--bg);box-shadow:0 1px 0 var(--line);overflow-x:auto;scrollbar-width:none}
@@ -209,9 +207,40 @@ button.card:hover{border-color:var(--g4)}
 .co-nav button:hover{color:var(--brand)}
 .co-nav button[aria-current="true"]{color:var(--brand);border-bottom-color:var(--acc)}
 .panel[id^="co-"]{scroll-margin-top:calc(var(--bar-h) + var(--banner-h) + var(--mini-h) + var(--nav-h) + 12px)}
-@media (max-width:1280px){
-  .co-h{grid-template-columns:minmax(0,1fr) auto}
-  .co-day{grid-column:1 / -1}
+/* Executive Snapshot: a tight figures grid on the left, four factual cards on the right; the chart takes the full width below it */
+.top-stack{display:grid;gap:var(--gap);margin-top:var(--gap);min-width:0}
+.xs-body{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,10fr);gap:var(--gap) 24px;align-items:stretch}
+@media (max-width:1319px){.xs-body{grid-template-columns:minmax(0,1fr)}}
+.xs-left{min-width:0;display:flex;flex-direction:column}
+.xs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:0;background:var(--line-2);border:1px solid var(--line-2);border-radius:var(--r-sm);overflow:hidden}
+.xs-grid>div{min-width:0;padding:9px 12px 10px;background:var(--panel)}
+.xs-grid dt{font-size:var(--t-xs);color:var(--muted)}
+.xs-grid dd{margin:2px 0 0;font:400 19px/1.2 var(--serif);color:var(--brand);overflow-wrap:anywhere}
+.xs-grid dd.neg{color:var(--neg)}
+.xs-sub{display:block;margin-top:2px;font:400 var(--t-xs)/1.35 var(--sans);color:var(--muted);overflow-wrap:anywhere}
+.xs-deliv{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;margin-top:10px;padding:9px 12px;border:1px solid var(--line-2);border-radius:var(--r-sm);font-size:var(--t-sm)}
+.xs-deliv .k{font-size:var(--t-xs);color:var(--muted)}
+.xs-deliv b{font:400 var(--t-md)/1.3 var(--serif);color:var(--brand)}
+.xs-note{margin:8px 0 0;font-size:var(--t-xs);color:var(--muted)}
+.xs-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:12px;min-width:0}
+.xs-card{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px 14px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--panel)}
+.xs-card h3{margin:0;font-size:var(--t-sm);font-weight:500;color:var(--brand)}
+.xs-card .xs-q{margin:-2px 0 0;font-size:var(--t-xs);color:var(--muted)}
+.xs-card dl{margin:0;display:grid;gap:6px}
+.xs-card dl>div{min-width:0}
+.xs-card dt{font-size:var(--t-xs);color:var(--muted)}
+.xs-card dd{margin:0;font-size:var(--t-sm);line-height:1.4;overflow-wrap:anywhere}
+.xs-card dd b{font:400 var(--t-md)/1.25 var(--serif);color:var(--brand)}
+.xs-card dd .mut{font-size:var(--t-xs)}
+.xs-card dd .pos{color:var(--pos)} .xs-card dd .neg{color:var(--neg)}
+.xs-go-row{margin-top:auto;display:flex;flex-wrap:wrap;gap:2px 14px;padding-top:2px}
+.xs-go{border:0;background:none;padding:2px 0;font-weight:500;color:var(--brand-2);text-decoration:underline;text-underline-offset:2px}
+.xs-go:hover{color:var(--brand)}
+@media (max-width:600px){
+  .xs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .xs-grid>div:last-child:nth-child(odd){grid-column:1 / -1}
+  .xs-grid dd{font-size:18px}
+  .xs-cards{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}
 }
 .grid2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--gap);margin-top:var(--gap);align-items:start}
 .stack{display:grid;gap:var(--gap);min-width:0}
@@ -290,18 +319,28 @@ button.card:hover{border-color:var(--g4)}
 .fund dd.t{font:500 var(--t-sm)/1.4 var(--sans)}
 .note-ta{width:100%;min-height:72px;resize:vertical;border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;background:var(--panel)}
 .note-f{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;font-size:var(--t-xs);color:var(--muted)}
-.brief ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
-.brief li{position:relative;padding-left:16px}
-.brief li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--g3)}
-.cite{display:inline-block;margin-left:3px;min-width:18px;text-align:center;border:1px solid var(--line);border-radius:5px;font-size:var(--t-xs);line-height:16px;text-decoration:none;color:var(--brand-2);background:var(--bg)}
-.cite:hover{background:var(--acc-wash)}
+.brief{container-type:inline-size}
+.brief .win{margin:0 0 10px;font-size:var(--t-xs);color:var(--muted)}
+.bc-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0;padding:0;list-style:none}
+@container (min-width:500px){.bc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bc-card{display:flex;flex-direction:column;gap:8px;min-width:0;border:1px solid var(--line-2);border-radius:var(--r-sm);padding:12px 14px;background:var(--panel)}
+.bc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+.bc-pill{display:inline-block;min-width:0;max-width:100%;border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:var(--t-xs);font-weight:500;color:var(--brand-2);background:var(--acc-wash);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bc-date{flex:none;font-size:var(--t-xs);color:var(--muted);white-space:nowrap}
+.bc-body{margin:0;font-size:var(--t-sm);line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+.bc-foot{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.bc-src{display:inline-block;min-width:0;max-width:100%;border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:var(--t-xs);font-weight:500;color:var(--brand-2);background:var(--bg);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+a.bc-src:hover{background:var(--acc-wash)}
+span.bc-src{color:var(--muted);font-weight:400}
+.bc-drawer{margin:14px 0 0;border-top:1px solid var(--line-2)}
+.bc-drawer summary{display:flex;align-items:center;gap:6px;padding:10px 0 4px;font-weight:500;color:var(--brand-2);cursor:pointer;list-style:none}
+.bc-drawer summary::-webkit-details-marker{display:none}
+.bc-drawer summary::before{content:"";width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.bc-drawer[open] summary::before{transform:rotate(45deg)}
+.bc-drawer .src{margin:6px 0 0;padding:0;border-top:0;overflow-wrap:anywhere}
 .src{margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line-2);display:grid;gap:4px;font-size:var(--t-xs);color:var(--muted)}
 .src a{font-weight:500}
 .ai-note{margin:12px 0 0;font-size:var(--t-xs);color:var(--faint)}
-.brief .win{margin:0 0 10px;font-size:var(--t-xs);color:var(--muted)}
-.btag{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:3px;font-size:var(--t-xs);line-height:1.4;color:var(--muted)}
-.btag .bt{white-space:normal}
-.btag a{color:var(--brand-2);font-weight:500;text-decoration:underline;text-underline-offset:2px}
 .card .ai-src{margin-top:3px;font-size:var(--t-xs);color:var(--muted)}
 .feed{list-style:none;margin:0;padding:0}
 .feed li{display:grid;gap:3px;padding:11px 0;border-top:1px solid var(--line-2)}
@@ -545,7 +584,9 @@ const WLFacts = (() => {
     FRESH_DAYS: 7,      // a quote, close or session older than this is not "what changed"
     MIN_CLOSES: 120,    // stored closes needed before "highest or lowest close in the stored history" means anything
     COMPANY_MAX: 3,     // facts on the company view
-    CARD_MAX: 2         // facts on an overview card
+    CARD_MAX: 2,        // facts on an overview card
+    DMA: [20, 50, 200], // moving averages on the Executive Snapshot, in daily closes
+    DMA_GAP: 5          // most calendar days between two closes that still count as daily
   };
   const EPS = 1e-9;       // a figure exactly on a threshold counts, whatever the last binary digit says
   const ORDER = ["resnew", "results", "move", "hist", "w52", "vol", "deliv", "blocks"];
@@ -857,6 +898,74 @@ const WLFacts = (() => {
     return { id: "blocks", head, short: head, lines, note: "Buy and sell sides are totalled separately because one trade can be listed for both its buyer and its seller.", src: { text: "NSE block deals file" } };
   }
 
+  /* ----- Executive Snapshot: figures worked out from the stored data, never estimated ----- */
+  /* A moving average is the plain mean of the last n daily closes. The stored price history is daily for roughly the last year and weekly before that,
+     so only the unbroken run of daily closes at the end counts: a window that would reach into the weekly part, or that holds fewer than n closes (a
+     recent listing), has no average ("—"), never a mean of mixed spacing. Daily means no gap of more than DMA_GAP calendar days between closes
+     (a long weekend with a market holiday is four or five) and a calendar span in proportion to n. */
+  const dmaDays = (n) => Math.ceil(n * 1.6) + 10;
+  function dma(s) {
+    const items = K.DMA.map(n => ({ n, value: null, closes: 0 }));
+    const out = { asof: 0, run: 0, items };
+    if (!s || !Array.isArray(s.d) || !Array.isArray(s.px) || s.d.length !== s.px.length || !s.d.length) return out;
+    let run = 0, later = 0;
+    for (let i = s.d.length - 1; i >= 0; i--) {
+      const x = s.px[i], d = s.d[i];
+      if (!isNum(x) || x <= 0 || !validDay(d)) break;
+      if (run) { const gap = dayNo(later) - dayNo(d); if (gap < 1 || gap > K.DMA_GAP) break; }
+      run++; later = d;
+    }
+    const last = s.d.length - 1;
+    out.run = run; out.asof = run ? s.d[last] : 0;
+    for (const it of items) {
+      it.closes = Math.min(run, it.n);
+      if (run < it.n) continue;
+      if (dayNo(s.d[last]) - dayNo(s.d[last - it.n + 1]) > dmaDays(it.n)) continue;
+      let sum = 0;
+      for (let i = last - it.n + 1; i <= last; i++) sum += s.px[i];
+      it.value = sum / it.n;
+    }
+    return out;
+  }
+  /* Sales (or Revenue for a bank) and Net Profit over the latest four quarters when four consecutive quarters are stored, else the latest quarter alone; EPS the same way.
+     Every figure carries its own basis and period label, so the page can say exactly what it is showing. */
+  function latestResults(fin) {
+    const none = { state: "none" };
+    if (!fin || typeof fin !== "object" || fin.state !== "ok" || !Array.isArray(fin.p) || !fin.p.length || !fin.rows || typeof fin.rows !== "object") return none;
+    const p = fin.p, n = p.length - 1, pd = parsePeriod(p[n]);
+    const four = !!pd && n >= 3 && [1, 2, 3].every(k => p[n - k] === shiftPeriod(pd, -3 * k));
+    const one = (arr) => {
+      if (!Array.isArray(arr) || arr.length !== p.length) return null;
+      if (four && [0, 1, 2, 3].every(k => isNum(arr[n - k]))) return { value: arr[n] + arr[n - 1] + arr[n - 2] + arr[n - 3], basis: "ttm", period: p[n] };
+      return isNum(arr[n]) ? { value: arr[n], basis: "quarter", period: p[n] } : null;
+    };
+    const topKey = column(fin.rows, "Sales", p.length) ? "Sales" : column(fin.rows, "Revenue", p.length) ? "Revenue" : "";
+    const mKey = column(fin.rows, "OPM %", p.length) ? "OPM %" : column(fin.rows, "Financing Margin %", p.length) ? "Financing Margin %" : "";
+    const m = mKey ? fin.rows[mKey][n] : null;
+    return { state: "ok", period: clean(p[n], 24), topKey, top: topKey ? one(fin.rows[topKey]) : null, np: one(fin.rows["Net Profit"]), eps: one(fin.rows["EPS in Rs"]),
+      marginKey: mKey, margin: isNum(m) ? { value: m, basis: "quarter", period: p[n] } : null };
+  }
+  /* how far the latest price is below the stock's own 52-week high; at is true when the price is at or above the stored high */
+  function fromHigh(hi, lo, ltp) {
+    if (!isNum(hi) || !isNum(lo) || !isNum(ltp) || hi <= 0 || lo <= 0 || ltp <= 0 || hi < lo) return null;
+    return ltp >= hi ? { pct: 0, at: true } : { pct: (hi - ltp) / hi * 100, at: false };
+  }
+  /* the plain mean volume of the latest WINDOW sessions; fewer than that, or a missing volume among them, means no average */
+  function avgVolume(rows) {
+    if (!Array.isArray(rows) || rows.length < K.WINDOW) return null;
+    const w = rows.slice(-K.WINDOW);
+    return w.every(r => r && isNum(r.v) && r.v >= 0) ? { value: w.reduce((a, r) => a + r.v, 0) / K.WINDOW, sessions: K.WINDOW, through: w[w.length - 1].day } : null;
+  }
+  /* the latest delivery % against the mean of the WINDOW sessions before it (the same comparison the "What changed" rule uses) */
+  function delivery(rows) {
+    if (!Array.isArray(rows) || !rows.length) return null;
+    const last = rows[rows.length - 1];
+    if (!last || !validDay(last.day)) return null;
+    const prev = rows.length > K.WINDOW ? rows.slice(-(K.WINDOW + 1), -1) : [];
+    const avg = prev.length === K.WINDOW && prev.every(r => r && isNum(r.p)) ? prev.reduce((a, r) => a + r.p, 0) / K.WINDOW : null;
+    return { day: last.day, p: isNum(last.p) && last.p >= 0 && last.p <= 100 ? last.p : null, avgP: avg, sessions: K.WINDOW };
+  }
+
   /* ----- everything one stock has, in the order the panel lists it ----- */
   function build(ctx, opts) {
     const c = ctx && typeof ctx === "object" ? ctx : {}, now = c.now;
@@ -912,7 +1021,8 @@ const WLFacts = (() => {
     return { TOPICS, NOTE_MIN, NOTE_MAX, OPEN_MAX, VISIBLE_DAYS, KEEP_DAYS, ADVICE_SRC, adviceFound, tidy, noteIssue, topicLabel, isTopic, visible, fresh };
   })();
 
-  return { K, ORDER, CO, build, pick, summary, summaryFromView, parsePeriod, shiftPeriod, dayText, glance, reference, newestResult, glanceRows, sortGlance, glanceText, glanceNumbers, SORTS, labelOf };
+  return { K, ORDER, CO, build, pick, summary, summaryFromView, parsePeriod, shiftPeriod, dayText, glance, reference, newestResult, glanceRows, sortGlance, glanceText, glanceNumbers, SORTS, labelOf,
+    dma, latestResults, fromHigh, avgVolume, delivery };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = WLFacts;
 (() => {
@@ -1006,16 +1116,6 @@ function tagsOf(b, srcs) {
   return out;
 }
 const tagText = t => [t.day, t.who].filter(Boolean).join(" · ");
-function tagEl(tags) {
-  const box = el("span", "btag");
-  for (const t of tags) {
-    const one = el("span", "bt");
-    one.appendChild(t.url ? link(tagText(t), t.url, "bt-a") : document.createTextNode(tagText(t)));
-    if (t.url) one.lastChild.setAttribute("aria-label", "Source: " + tagText(t) + " (opens in a new tab)");
-    box.appendChild(one);
-  }
-  return box;
-}
 const winOf = srcs => srcs.find(x => x && typeof x === "object" && x.k === "win") || null;
 const link = (text, href, cls) => { const a = el("a", cls, text); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
 const sayLive = t => { $("#live").textContent = t; };
@@ -1907,13 +2007,14 @@ function exportGlanceCsv() {
 /* one width and one pair of side margins for the price line and the volume bars under it, so a bar sits under its own day */
 function plotBox() {
   const small = window.innerWidth <= 900;
-  return { small, W: small ? Math.max(300, window.innerWidth - 70) : Math.max(420, Math.min(720, Math.round((window.innerWidth - 424) * .6 - 42))), L: 50, Rr: 10 };
+  /* the chart panel is the full width of the work area: the window minus the watchlist rail (352), the page margins (56) and the panel's padding and border (42) */
+  return { small, W: small ? Math.max(300, window.innerWidth - 70) : Math.max(420, Math.min(1500, window.innerWidth - 450)), L: 50, Rr: 10 };
 }
 function chartEl(vals, o) {
   o = o || {};
   const v = (vals || []).map(num).filter(x => x !== null), wrap = el("div", "chwrap");
   if (v.length < 2) { wrap.appendChild(el("p", "mut", "The chart fills in after a few sessions of prices.")); return wrap; }
-  const { small, W, L, Rr } = plotBox(), H = small ? 190 : 230, T = 12, B = 26, n = v.length;
+  const { small, W, L, Rr } = plotBox(), H = small ? 190 : 270, T = 12, B = 26, n = v.length;
   const lo = Math.min(...v), hi = Math.max(...v), pad = ((hi - lo) || hi * .02 || 1) * .08, a = lo - pad, b = hi + pad;
   const X = i => L + i / (n - 1) * (W - L - Rr), Y = x => T + (1 - (x - a) / (b - a)) * (H - T - B);
   const ago = i => i === n - 1 ? "latest" : (n - 1 - i) + (n - 1 - i === 1 ? " session ago" : " sessions ago");
@@ -2212,7 +2313,7 @@ function volumeEl(rows, o) {
     if (pool.filter(r => r.v !== null).length < 2) return null;
     bars = pool.map((r, j) => [j, r]).filter(b => b[1].v !== null); nDays = pool.length;
   }
-  const { small, W, L, Rr } = plotBox(), H = small ? 84 : 96, T = 8, B = aligned ? 4 : 20, span = W - L - Rr;
+  const { small, W, L, Rr } = plotBox(), H = small ? 84 : 104, T = 8, B = aligned ? 4 : 20, span = W - L - Rr;
   const X = aligned ? i => L + i / (nDays - 1) * span : j => L + (j + .5) / nDays * span, slot = aligned ? span / (nDays - 1) : span / nDays;
   const bw = Math.max(1, Math.min(14, slot * .72)), max = Math.max(...bars.map(b => b[1].v)) || 1, Y = v => T + (1 - v / max) * (H - T - B);
   const first = bars[0][1], last = bars[bars.length - 1][1];
@@ -2418,9 +2519,45 @@ function panel(title, sub) {
   const p = el("section", "panel"), h = el("div", "ph"); h.appendChild(el("h2", null, title)); if (sub) h.appendChild(sub instanceof Node ? sub : el("span", "sub", sub));
   const b = el("div", "pb"); p.append(h, b); return [p, b];
 }
-function citeEl(src, i) {
-  const u = src && src.u ? safeHttp(src.u) : "", c = u ? link(String(i + 1), u, "cite") : el("span", "cite", String(i + 1));
-  c.title = src && src.l ? src.l : ""; c.setAttribute("aria-label", "Source " + (i + 1) + (src && src.l ? ": " + src.l : "")); return c;
+/* the short, factual topic a bullet is about: the page's own relevance rules read the headlines it cites, else the kind of source */
+function briefTopic(b, srcs) {
+  let kind = "";
+  for (const i of b.c.slice(0, 4)) {
+    const x = Number.isInteger(i) ? srcs[i] : null;
+    if (!x || typeof x !== "object" || x.k === "win") continue;
+    if (x.k === "px") { kind = kind || "Price history"; continue; }
+    const title = typeof x.l === "string" ? x.l.slice(0, 300) : "";
+    let t = x.k === "ann" ? topicOfAnn({ category: "", title, detail: "" }) : "routine";
+    if (t === "routine" || t === "news") t = topicOfNews({ title, snippet: "" });
+    if (t !== "routine" && t !== "news") return topicName(t);
+    kind = kind || (x.k === "ann" ? "Exchange filing" : "News");
+  }
+  return kind || "Summary";
+}
+/* the newest date among what a bullet cites, from its own tags or the sources it lists */
+function briefDate(b, srcs) {
+  const c = [];
+  if (Array.isArray(b.g)) for (const x of b.g.slice(0, 3)) if (x && typeof x === "object" && typeof x.d === "string") c.push(x.d);
+  for (const i of b.c.slice(0, 4)) { const x = Number.isInteger(i) ? srcs[i] : null; if (x && typeof x === "object" && x.k !== "win" && typeof x.d === "string") c.push(x.d); }
+  const ok = c.filter(v => briefDay(v)).sort();
+  return ok.length ? briefDay(ok[ok.length - 1]) : "";
+}
+function briefCard(b, srcs) {
+  const li = el("li", "bc-card"), top = el("div", "bc-top");
+  top.appendChild(el("span", "bc-pill", briefTopic(b, srcs)));
+  const day = briefDate(b, srcs); if (day) top.appendChild(el("span", "bc-date", day));
+  li.append(top, el("p", "bc-body", b.t.slice(0, 700)));
+  const tags = tagsOf(b, srcs);
+  if (tags.length) {
+    const foot = el("div", "bc-foot");
+    for (const t of tags) {
+      const text = tagText(t) || "Source";
+      if (t.url) { const a = link(text, t.url, "bc-src"); a.setAttribute("aria-label", "Source: " + text + " (opens in a new tab)"); foot.appendChild(a); }
+      else foot.appendChild(el("span", "bc-src", text));
+    }
+    li.appendChild(foot);
+  }
+  return li;
 }
 function briefEl(brief) {
   const box = el("div", "brief");
@@ -2437,27 +2574,144 @@ function briefEl(brief) {
     return box;
   }
   if (period) box.appendChild(el("p", "win", period));
-  const ul = el("ul"), used = new Set();
+  const ul = el("ul", "bc-grid"), used = new Set();
   for (const b of bullets) {
-    const li = el("li"); li.appendChild(document.createTextNode(b.t));
-    for (const i of b.c) if (Number.isInteger(i) && srcs[i] && srcs[i].k !== "win") { used.add(i); li.appendChild(citeEl(srcs[i], i)); }
-    const tags = tagsOf(b, srcs);
-    if (tags.length) li.appendChild(tagEl(tags));
-    ul.appendChild(li);
+    for (const i of b.c) if (Number.isInteger(i) && srcs[i] && srcs[i].k !== "win") used.add(i);
+    ul.appendChild(briefCard(b, srcs));
   }
   box.appendChild(ul);
   if (used.size) {
-    const sl = el("div", "src");
+    const dr = el("details", "bc-drawer"), sl = el("div", "src");
+    dr.appendChild(el("summary", null, "Sources (" + used.size + ")"));
     for (const i of [...used].sort((x, y) => x - y)) {
       const row = el("div"), u = srcs[i].u ? safeHttp(srcs[i].u) : "";
       row.appendChild(document.createTextNode("[" + (i + 1) + "] "));
       row.appendChild(u ? link(String(srcs[i].l || "Source"), u) : document.createTextNode(String(srcs[i].l || "Source")));
       row.appendChild(document.createTextNode(srcs[i].d ? " · " + srcs[i].d : "")); sl.appendChild(row);
     }
-    box.appendChild(sl);
+    dr.appendChild(sl); box.appendChild(dr);
   }
   box.appendChild(el("p", "ai-note", "A short summary of the cited filings, headlines and price history only. Amounts are in rupees crore. Open the source before you rely on it."));
   return box;
+}
+
+/* ---------- Executive Snapshot: the figures grid and four factual cards at the top of the company view ---------- */
+/* Everything here is a stored figure or a plain sum or mean of stored figures (see dma, latestResults, avgVolume and delivery in watchlist_facts.js).
+   A figure that cannot be worked out from what is stored shows a dash and says why; nothing is estimated and nothing is graded. */
+const rupee = v => (v < 0 ? "−" : "") + "₹ " + nf2.format(Math.abs(v));
+const crAmt = v => (v < 0 ? "−" : "") + "₹ " + (Math.abs(v) >= 100 ? nf0 : nf2).format(Math.abs(v)) + " Cr";
+const basisText = x => x ? (x.basis === "ttm" ? "TTM to " : "Quarter ended ") + x.period : "";
+const BSE_ONLY_NOTE = "NSE daily file only, so not shown for BSE-only listings";
+function xsCard(title, sub) {
+  const c = el("section", "xs-card"); c.appendChild(el("h3", null, title)); if (sub) c.appendChild(el("p", "xs-q", sub));
+  return c;
+}
+function xsRow(dl, k, ...nodes) {
+  const x = el("div"), dd = el("dd"); x.appendChild(el("dt", null, k)); dd.append(...nodes); x.appendChild(dd); dl.appendChild(x);
+}
+const xsMut = text => el("div", "mut", text);
+const xsGo = (label, key) => { const b = el("button", "xs-go", label); b.type = "button"; b.addEventListener("click", () => coJump(key)); return b; };
+function cmpEl(tag, c) {
+  const w = el("span"); w.append(document.createTextNode(tag + " "), el("span", c.tone || "", c.main)); return w;
+}
+/* the card of the newest quarter: sales and net profit with year-on-year and quarter-on-quarter changes, from the same stored quarters as the Results table */
+function xsResults(d, hasResults) {
+  const g = d ? FX.glance(finInput(d.fin)) : { state: "none" }, c = xsCard("Latest Results", g.state === "ok" ? "Quarter ended " + g.period : "");
+  if (!d) { c.appendChild(xsMut("Loading…")); return c; }
+  if (g.state !== "ok") { c.appendChild(xsMut(g.state === "unsupported" ? "The results layout is not supported yet." : "No quarterly results stored yet.")); return c; }
+  const t = FX.glanceText({ status: "reported", g, refLabel: "" }), dl = el("dl");
+  for (const m of [t.top, t.np]) {
+    const cmp = el("div", "mut"); cmp.append(cmpEl("YoY", m.yoy), document.createTextNode(" · "), cmpEl("QoQ", m.qoq));
+    xsRow(dl, m.label, el("b", m.neg ? "neg" : "", m.value), cmp);
+  }
+  c.appendChild(dl);
+  if (hasResults) { const r = el("div", "xs-go-row"); r.appendChild(xsGo("Open Results", "results")); c.appendChild(r); }
+  return c;
+}
+/* the last end-of-day session: volume, turnover in crores and delivery against the previous 20 sessions' average */
+function xsTrading(s, d, rows) {
+  const last = rows ? rows[rows.length - 1] : null, c = xsCard("Trading & Delivery", last ? "End of day · " + dayText(last.date) : "End of day");
+  if (!d) { c.appendChild(xsMut("Loading…")); return c; }
+  if (!last) {
+    c.appendChild(xsMut(s.exchange === "BSE" ? BSE_ONLY_NOTE + "." : "Appears once the NSE daily file has been loaded for this stock."));
+  } else {
+    const dv = FX.delivery(rows), dl = el("dl");
+    xsRow(dl, "Volume", el("b", null, last.v === null ? "—" : shares(last.v)), document.createTextNode(last.v === null ? "" : " shares"));
+    xsRow(dl, "Turnover", el("b", null, worth(last.t)));
+    xsRow(dl, "Delivery", el("b", null, pctOf(last.p)), xsMut(dv && dv.avgP !== null ? "Average of the previous " + dv.sessions + " sessions " + pctOf(dv.avgP) : "20-session average not available"));
+    c.appendChild(dl);
+  }
+  const r = el("div", "xs-go-row"); r.appendChild(xsGo("Open Trading", "trading")); c.appendChild(r);
+  return c;
+}
+/* important items in the last 90 days, from what the Catalysts feed holds, and the newest of them */
+function xsCatalysts(d) {
+  const c = xsCard("90-Day Catalysts", "Last 90 days");
+  if (!d) { c.appendChild(xsMut("Loading…")); return c; }
+  const now = Date.now(), cut = now - 90 * DAY, horizon = catHorizon(d), from = Math.max(cut, horizon);
+  const items = catItems(d).filter(x => x.kind === "blk" ? x.at >= cut : x.at >= from), imp = items.filter(x => x.imp), newest = imp[0] || null, dl = el("dl");
+  xsRow(dl, "Important", el("b", null, nf0.format(imp.length)), document.createTextNode(imp.length === 1 ? " item" : " items"), xsMut(nf0.format(items.length - imp.length) + " routine"));
+  xsRow(dl, "Newest important", newest
+    ? document.createTextNode((newest.kind === "blk" ? newest.chip : newest.tag + " · " + newest.chip) + " · " + (newest.kind === "blk" ? dayText(newest.day) : dayOf(newest.iso)))
+    : document.createTextNode("None in this period"));
+  c.appendChild(dl);
+  if (horizon > cut) c.appendChild(xsMut("Filings and headlines are loaded back to " + dayOf(new Date(horizon).toISOString()) + ". Open Catalysts and choose Show older for more."));
+  const r = el("div", "xs-go-row"); r.appendChild(xsGo("Open Catalysts", "catalysts")); c.appendChild(r);
+  return c;
+}
+/* block deals as NSE lists them in the last 7 and 30 days, and the team's open call-outs on this stock */
+function xsBlocksTeam(t, d) {
+  const c = xsCard("Block Deals & Team"), dl = el("dl");
+  if (!d) { c.appendChild(xsMut("Loading…")); return c; }
+  if (Array.isArray(d.blocks)) {
+    const n7 = d.blocks.filter(r => r.day >= istDay(7)).length, n30 = d.blocks.filter(r => r.day >= istDay(30)).length;
+    xsRow(dl, "Block deals", el("b", null, nf0.format(n7)), document.createTextNode(" in 7 days · "), el("b", null, nf0.format(n30)), document.createTextNode(" in 30 days"), xsMut("NSE entries; buy and sell lines are counted separately"));
+  } else xsRow(dl, "Block deals", document.createTextNode("Not available right now"));
+  const co = S.co.ok ? CO.visible(coAll().filter(r => r.ticker === t), Date.now()) : null;
+  xsRow(dl, "Team call-outs", ...(co ? [el("b", null, nf0.format(co.length)), document.createTextNode(" open · last " + CO.VISIBLE_DAYS + " days")] : [document.createTextNode(S.co.ok === false ? "Could not be loaded" : "Loading…")]));
+  c.appendChild(dl);
+  const r = el("div", "xs-go-row"); r.append(xsGo("Open Catalysts", "catalysts"), xsGo("Open Team", "team")); c.appendChild(r);
+  return c;
+}
+function snapshotEl(t, s, d, hasResults) {
+  const [p, b] = panel("Executive Snapshot", s.fundamentals_asof ? "Fundamentals as of " + dayOf(s.fundamentals_asof) : "Stored data · information only");
+  p.id = "co-overview";
+  const rows = d ? actRows(d.act) : null, lr = d ? FX.latestResults(finInput(d.fin)) : { state: "none" }, ser = d ? seriesInput(d.hist) : null, avg = FX.dma(ser);
+  const body = el("div", "xs-body"), left = el("div", "xs-left"), grid = el("dl", "xs-grid");
+  const why = !d ? "Loading…" : lr.state === "ok" ? "Not in the stored results" : "No stored results yet";
+  const cell = (k, v, sub, cls) => { const x = el("div"), dd = el("dd", cls || "", v); if (sub) dd.appendChild(el("span", "xs-sub", sub)); x.append(el("dt", null, k), dd); grid.appendChild(x); };
+  cell("Market cap", crore(s.market_cap_cr));
+  cell("P/E", plain(s.pe));
+  cell("ROE", pctOf(s.roe_pct));
+  cell("ROCE", pctOf(s.roce_pct));
+  cell(lr.topKey || "Sales", lr.top ? crAmt(lr.top.value) : "—", lr.top ? basisText(lr.top) : why, lr.top && lr.top.value < 0 ? "neg" : "");
+  cell("Net profit", lr.np ? crAmt(lr.np.value) : "—", lr.np ? basisText(lr.np) : why, lr.np && lr.np.value < 0 ? "neg" : "");
+  cell(lr.marginKey === "Financing Margin %" ? "Financing Margin %" : "OPM %", lr.margin ? pctOf(lr.margin.value) : "—", lr.margin ? basisText(lr.margin) : why);
+  cell("EPS", lr.eps ? rupee(lr.eps.value) : "—", lr.eps ? basisText(lr.eps) : why, lr.eps && lr.eps.value < 0 ? "neg" : "");
+  const av = FX.avgVolume(rows);
+  cell("20-day avg volume", av ? shares(av.value) : "—", av ? "Shares · 20 sessions to " + dayText(dayInt(av.through))
+    : !d ? "Loading…" : s.exchange === "BSE" ? BSE_ONLY_NOTE : rows ? "Fewer than 20 sessions stored" : "Not stored yet");
+  const hi = num(s.w52_high), lo = num(s.w52_low), fh = FX.fromHigh(hi, lo, num(s.ltp));
+  cell("52W low", lo === null ? "—" : "₹ " + price(lo));
+  cell("52W high", hi === null ? "—" : "₹ " + price(hi));
+  cell("From 52W high", fh ? (fh.at ? "At or above high" : pctOf(fh.pct) + " below high") : "—");
+  for (const it of avg.items) {
+    cell(it.n + " DMA", it.value !== null ? "₹ " + price(it.value) : "—", it.value !== null ? "Mean of the last " + it.n + " daily closes"
+      : !d ? "Loading…" : !ser ? "Price history not stored yet" : avg.run < 2 ? "No daily closes stored" : "Needs " + it.n + " daily closes · " + nf0.format(avg.run) + " stored");
+  }
+  left.appendChild(grid);
+  /* the delivery strip: the latest end-of-day delivery % against the previous 20 sessions */
+  const strip = el("div", "xs-deliv"), dv = rows ? FX.delivery(rows) : null;
+  if (dv) {
+    strip.append(el("span", "k", "Delivery · End of day · " + dayText(dayInt(dv.day))), el("b", null, pctOf(dv.p)),
+      el("span", "k", dv.avgP !== null ? "Average of the previous " + dv.sessions + " sessions " + pctOf(dv.avgP) : "20-session average not available"));
+  } else strip.appendChild(el("span", "k", "Delivery · End of day · " + (!d ? "Loading…" : s.exchange === "BSE" ? BSE_ONLY_NOTE : "appears once the NSE daily file has been loaded for this stock")));
+  left.appendChild(strip);
+  left.appendChild(el("p", "xs-note", "Averages are means of daily closes" + (avg.asof ? " to " + dayText(dayInt(avg.asof)) : "") + "; TTM is the sum of the latest four quarters. A dash means the stored data is not enough."));
+  const cards = el("div", "xs-cards");
+  cards.append(xsResults(d, hasResults), xsTrading(s, d, rows), xsCatalysts(d), xsBlocksTeam(t, d));
+  body.append(left, cards); b.appendChild(body);
+  return p;
 }
 function renderStock(w) {
   const t = S.sel, s = S.stocks.get(t) || { ticker: t, name: t }, d = S.detail && S.detail.ticker === t && !S.detail.loading ? S.detail : null;
@@ -2471,7 +2725,7 @@ function renderStock(w) {
   if (ch !== null) mini.appendChild(el("span", "c " + tone(ch), signed(ch)));
   w.appendChild(mini);
 
-  /* quote strip: name and links, price and change with its freshness, today's range */
+  /* quote strip: name and links, price and change with its freshness. Today's and the 52-week range sit in the Range panel and the snapshot. */
   const hd = el("div", "co-h"), hl = el("div", "co-id");
   hl.appendChild(el("h1", null, nm));
   const sub = el("div", "co-sub"); sub.appendChild(el("span", null, [t, exch(s), sectorLine(s)].filter(Boolean).join(" · ")));
@@ -2485,34 +2739,26 @@ function renderStock(w) {
   pr.append(el("div", "px", num(s.ltp) !== null ? "₹ " + price(s.ltp) : "No price yet"));
   if (ch !== null) pr.appendChild(el("div", "mv2 " + tone(ch), (absChg > 0 ? "+" : absChg < 0 ? "−" : "") + nf2.format(Math.abs(absChg)) + "  (" + signed(ch) + ")"));
   if (stamp(s)) pr.appendChild(el("div", "stamp", stamp(s) + (s.quote_asof ? " · " + when(s.quote_asof) : "")));
-  const dr = el("div", "co-day"); dr.appendChild(rangeEl("Day range", s.day_low, s.day_high, s.ltp, true));
-  hd.append(hl, pr, dr); w.appendChild(hd);
+  hd.append(hl, pr); w.appendChild(hd);
 
-  /* left column: price and volume, What changed, brief, Catalysts, Results. Right column: ranges, trading, fundamentals, team call-outs, my note.
-     On a phone the two columns stack in that order. */
+  /* under the section chips: the Executive Snapshot, then the price and volume chart across the full width. Below them, left column: What changed, brief, Catalysts,
+     Results; right column: ranges, trading, block deals, team call-outs, my note. On a phone everything stacks in that order. */
   const grid = el("div", "grid2"), main = el("div", "stack"), side = el("div", "stack");
-  let p = histPanel(s, d), b; p.id = "co-overview"; main.appendChild(p);
+  let p, b;
   main.appendChild(factsPanel(t, d));
 
+  const fin = d ? resPanel(d.fin) : null;
   /* the brief's source list is fetched with the company, not with the overview: until it arrives the panel says so rather than showing a summary without its sources */
   const brief = d ? d.brief : null;
   const tagNode = brief && brief.catalyst_tag ? el("span", "tag" + (brief.catalyst_tag === "No Update" ? " none" : ""), brief.catalyst_tag) : null;
-  [p, b] = panel("AI Marketplace Brief", tagNode || (d ? "" : "Loading")); b.appendChild(d ? briefEl(brief) : el("p", "mut", "Loading…")); main.appendChild(p);
+  [p, b] = panel("AI Market Brief", tagNode || (d ? "" : "Loading")); b.appendChild(d ? briefEl(brief) : el("p", "mut", "Loading…")); main.appendChild(p);
 
   p = catalystsPanel(d); p.id = "co-catalysts"; main.appendChild(p);
-  const fin = d ? resPanel(d.fin) : null;
   if (fin) { fin.id = "co-results"; main.appendChild(fin); }
 
   [p, b] = panel("Range"); b.append(rangeEl("Today", s.day_low, s.day_high, s.ltp), rangeEl("52 weeks", s.w52_low, s.w52_high, s.ltp)); side.appendChild(p);
   p = activityPanel(s, d); p.id = "co-trading"; side.appendChild(p);
   side.appendChild(blocksPanel(d));
-  [p, b] = panel("Fundamentals", s.fundamentals_asof ? "As of " + dayOf(s.fundamentals_asof) : "Not fetched yet");
-  const dl = el("dl", "fund");
-  for (const [k, v, txt] of [["Market cap", crore(s.market_cap_cr)], ["P/E", plain(s.pe)], ["ROE", pctOf(s.roe_pct)], ["ROCE", pctOf(s.roce_pct)], ["Sector", s.sector || "—", 1]]) {
-    const div = el("div"); div.append(el("dt", null, k), el("dd", txt ? "t" : "", v)); dl.appendChild(div);
-  }
-  b.appendChild(dl); side.appendChild(p);
-
   p = teamPanel(t, s); p.id = "co-team"; side.appendChild(p);
 
   [p, b] = panel("My note", "Only you can see it");
@@ -2536,7 +2782,8 @@ function renderStock(w) {
     if (k === "results" && !fin) continue;
     const c = el("button", null, label); c.type = "button"; c.dataset.s = k; c.addEventListener("click", () => coJump(k)); nav.appendChild(c);
   }
-  w.append(sent, nav);
+  const top = el("div", "top-stack"); top.append(snapshotEl(t, s, d, !!fin), histPanel(s, d));
+  w.append(sent, nav, top);
   grid.append(main, side); w.appendChild(grid);
   coScroll();
 }
@@ -2864,8 +3111,11 @@ function coScroll() {
   if (mini && sent) mini.classList.toggle("on", mh > 0 && sent.getBoundingClientRect().top <= top + mh);
   if (Date.now() < coLock) return;
   const line = top + mh + nav.offsetHeight + 24, btns = Array.from(nav.querySelectorAll("button"));
+  /* the section nearest above the line; sections in the two columns can start a few pixels apart, so any section within 24px of the nearest counts as a tie and the first chip wins */
   let cur = btns.length ? btns[0].dataset.s : "", best = -Infinity;
-  for (const b of btns) { const t = $("#co-" + b.dataset.s); if (!t) continue; const y = t.getBoundingClientRect().top; if (y <= line && y > best) { best = y; cur = b.dataset.s; } }
+  const above = [];
+  for (const b of btns) { const t = $("#co-" + b.dataset.s); if (!t) continue; const y = t.getBoundingClientRect().top; if (y <= line) { above.push([b.dataset.s, y]); if (y > best) best = y; } }
+  const tie = above.find(x => x[1] >= best - 24); if (tie) cur = tie[0];
   /* at the very end of the page the last sections cannot reach the top, so the last chip is the current one */
   if (btns.length && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) cur = btns[btns.length - 1].dataset.s;
   for (const b of btns) { if (b.dataset.s === cur) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }

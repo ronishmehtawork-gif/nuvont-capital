@@ -480,16 +480,18 @@ def test_a_company_opens_with_price_range_fundamentals_brief_filings_and_news(op
     links = {a.inner_text(): a.get_attribute("href") for a in page.locator(".co-sub a").all()}
     assert links == {"Screener": "https://www.screener.in/company/DEMOFORGE/consolidated/", "NSE": "https://www.nseindia.com/get-quotes/equity?symbol=DEMOFORGE"}
     assert page.locator("svg.chart polyline.line").count() == 1 and page.locator("svg.chart .area").count() == 1
-    assert page.locator(".panel .track i").count() == 2 and page.locator(".co-day .track i").count() == 1 and "₹ 1,246.95" in w and "₹ 1,299.96" in w and "₹ 796.42" in w
-    assert "₹ 18,421 Cr" in w and "31.4" in w and "17.2%" in w and "22.8%" in w and "As of 30 Nov 2026" in w
+    assert page.locator(".panel .track i").count() == 2 and page.locator(".co-day").count() == 0 and "₹ 1,246.95" in w and "₹ 1,299.96" in w and "₹ 796.42" in w
+    assert "₹ 18,421 Cr" in w and "31.4" in w and "17.2%" in w and "22.8%" in w and "Fundamentals as of 30 Nov 2026" in w
     assert "Order Win" in w and "The board noted new orders of Rs 120 Cr in the quarter." in w
-    cites = {a.inner_text(): a.get_attribute("href") for a in page.locator(".brief li a.cite").all()}
-    assert cites == {"1": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-0001.pdf", "2": "https://example.com/demo-forge-capacity",
-                     "3": "https://nsearchives.nseindia.in/corporate/demo-0002.pdf", "4": "https://www.screener.in/company/DEMOFORGE/consolidated/"}
+    cites = [a.get_attribute("href") for a in page.locator(".brief a.bc-src").all()]
+    assert cites == ["https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-0001.pdf", "https://example.com/demo-forge-capacity",
+                     "https://nsearchives.nseindia.in/corporate/demo-0002.pdf", "https://www.screener.in/company/DEMOFORGE/consolidated/"], "each card's footer links its sources"
+    drawer = page.locator(".brief details.bc-drawer")
+    assert drawer.locator("summary").inner_text() == "Sources (4)" and drawer.get_attribute("open") is None, "the numbered list is a drawer, closed until asked for"
     # one Catalysts feed replaces the separate BSE, NSE, News and block-deal lists; the brief stays above it
     assert page.locator(".feed").count() == 1 and page.locator(".sub-h").count() == 0 and page.locator(".blk-list").count() == 0
     titles = [h.inner_text() for h in page.locator("#work .panel h2").all()]
-    assert titles.index("AI Marketplace Brief") < titles.index("Catalysts") and "Exchange announcements" not in titles and "News" not in titles
+    assert titles.index("AI Market Brief") < titles.index("Catalysts") and "Exchange announcements" not in titles and "News" not in titles
     rows = cat_rows(page)
     assert rows[:3] == [["BSE filing", "Orders and capex", "Demo: Outcome of board meeting, order inflow update"],
                         ["News · Demo Business Wire", "Orders and capex", "Demo Forge adds capacity at its second plant"],
@@ -511,12 +513,14 @@ def test_every_brief_bullet_shows_its_date_source_and_link(open_page):
     page, _ = open_page()
     open_company(page, "DEMOFORGE")
     assert page.inner_text(".brief .win") == "Reviewed over the last 90 days, 2 Sep 2026 to 1 Dec 2026."
-    tags = page.locator(".brief li").evaluate_all("lis => lis.map(li => [...li.querySelectorAll('.btag .bt')].map(b => [b.textContent, (b.querySelector('a') || {}).href || '']))")
-    assert tags == [
+    cards = page.locator(".brief .bc-card").evaluate_all(
+        "lis => lis.map(li => [li.querySelector('.bc-pill').textContent, li.querySelector('.bc-date').textContent, [...li.querySelectorAll('.bc-foot .bc-src')].map(b => [b.textContent, b.href || ''])])")
+    assert [c[1] for c in cards] == ["1 Dec 2026", "1 Dec 2026", "30 Nov 2026"], "the card's date is the newest of what it cites"
+    assert [c[2] for c in cards] == [
         [["1 Dec 2026 · BSE filing", "https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-0001.pdf"]],
         [["1 Dec 2026 · Demo Business Wire", "https://example.com/demo-forge-capacity"], ["1 Dec 2026 · NSE filing", "https://nsearchives.nseindia.in/corporate/demo-0002.pdf"]],
         [["30 Nov 2026 · Price history", "https://www.screener.in/company/DEMOFORGE/consolidated/"]]]
-    for a in page.locator(".btag a").all():
+    for a in page.locator(".bc-foot a").all():
         assert a.get_attribute("target") == "_blank" and "noopener" in a.get_attribute("rel") and "(opens in a new tab)" in a.get_attribute("aria-label")
     assert page.locator(".brief .src > div").count() == 4, "the numbered source list still shows what each citation is"
     assert "Amounts are in rupees crore" in page.inner_text(".ai-note")
@@ -526,8 +530,8 @@ def test_every_brief_bullet_shows_its_date_source_and_link(open_page):
 def test_a_brief_from_before_the_tags_still_shows_a_date_and_source(open_page):
     page, _ = open_page()
     open_company(page, "DEMOAUTO")
-    assert page.locator(".brief .btag .bt").all_inner_texts() == ["1 Dec 2026 · Exchange filing"]
-    assert page.locator(".brief .btag a").count() == 0, "no link was stored, so none is invented"
+    assert page.locator(".brief .bc-src").all_inner_texts() == ["1 Dec 2026 · Exchange filing"]
+    assert page.locator(".brief a.bc-src").count() == 0, "no link was stored, so none is invented"
     assert page.locator(".brief .win").count() == 0, "an old brief does not claim a review period it never recorded"
     assert page.problems == []
 
@@ -587,14 +591,14 @@ def test_a_hostile_date_source_or_link_in_a_tag_is_shown_as_text_or_dropped(open
     open_company(page, "DEMOFORGE")
     page.wait_for_timeout(200)
     assert page.evaluate("window.__pwned") is None and page.locator("#work img").count() == 0
-    texts = page.locator(".brief .btag .bt").all_inner_texts()
+    texts = page.locator(".brief .bc-src").all_inner_texts()
     assert hostile in " ".join(texts), "shown as the characters it is made of"
     assert "Plain http source" in " ".join(t for t in texts if "1 Dec 2026" in t) and "Odd date" in " ".join(texts)
-    hrefs = page.eval_on_selector_all(".btag a", "els => els.map(e => e.href)")
+    hrefs = page.eval_on_selector_all("a.bc-src", "els => els.map(e => e.href)")
     assert hrefs and all(h.startswith("https://") and "javascript:" not in h and "<" not in h and '"' not in h for h in hrefs), "markup in a link is encoded, never run"
     assert page.locator("#work script").count() == 0
-    assert not [t for t in texts if "Plain http source" in t and page.locator(".btag a", has_text="Plain http source").count()], "an http link is not offered"
-    assert page.locator(".brief li").nth(2).locator(".btag").count() == 1, "a malformed tag list falls back to the sources the bullet cites"
+    assert not [t for t in texts if "Plain http source" in t and page.locator("a.bc-src", has_text="Plain http source").count()], "an http link is not offered"
+    assert page.locator(".brief .bc-card").nth(2).locator(".bc-foot .bc-src").count() == 1, "a malformed tag list falls back to the sources the bullet cites"
     assert page.problems == []
 
 
@@ -836,6 +840,7 @@ def test_hovering_or_using_the_arrow_keys_reads_out_each_sessions_figures_with_d
     assert page.locator("#work rect.bar.on").count() == 0
     # the mouse: the sixth session from the end is one where the file had no trade count or delivery
     n = vol_bars(page)
+    page.locator("#work svg.volbars").scroll_into_view_if_needed()    # the chart sits under the snapshot now, so bring it into the window before pointing at it
     b = page.locator("#work svg.volbars rect.bar").nth(n - 6).bounding_box()
     sb = page.locator("#work svg.volbars").bounding_box()
     page.mouse.move(b["x"] + b["width"] / 2, sb["y"] + sb["height"] / 2)
@@ -880,7 +885,7 @@ def test_the_trading_activity_panel_labels_delayed_and_end_of_day_figures_and_sh
     assert "Bid and offer depth is not shown" in t
     for word in ("buy", "sell", "target", "recommend"):
         assert word not in t.lower().replace("shares", ""), word
-    assert "Volume" not in panel_text(page, "Fundamentals"), "the old unlabelled volume cell is gone"
+    assert "Volume" not in " ".join(page.locator(".xs-grid").inner_text().split()), "the old unlabelled volume cell is gone (the grid's own cell says 20-day avg volume)"
     assert "lakh" not in page.inner_text("#work").lower()
     # a stock whose quote is the end-of-day file says so
     open_company(page, "DEMOPACK")
@@ -1846,7 +1851,7 @@ def test_the_overview_never_fetches_the_long_source_list_and_the_company_view_fe
     open_company(page, "DEMOFORGE")
     one = [r["query"] for r in reqs(be, "GET", "/stock_briefs")][-1]
     assert one["ticker"] == "eq.DEMOFORGE" and one["limit"] == "1" and "sources_json" in one["select"]
-    assert page.locator(".brief li a.cite").count() == 4, "the sources arrive with the company"
+    assert page.locator(".brief details.bc-drawer .src a").count() == 4 and page.locator(".brief a.bc-src").count() == 4, "the sources arrive with the company"
     assert page.problems == []
 
 

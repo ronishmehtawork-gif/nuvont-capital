@@ -16,7 +16,9 @@ const WLFacts = (() => {
     FRESH_DAYS: 7,      // a quote, close or session older than this is not "what changed"
     MIN_CLOSES: 120,    // stored closes needed before "highest or lowest close in the stored history" means anything
     COMPANY_MAX: 3,     // facts on the company view
-    CARD_MAX: 2         // facts on an overview card
+    CARD_MAX: 2,        // facts on an overview card
+    DMA: [20, 50, 200], // moving averages on the Executive Snapshot, in daily closes
+    DMA_GAP: 5          // most calendar days between two closes that still count as daily
   };
   const EPS = 1e-9;       // a figure exactly on a threshold counts, whatever the last binary digit says
   const ORDER = ["resnew", "results", "move", "hist", "w52", "vol", "deliv", "blocks"];
@@ -328,6 +330,74 @@ const WLFacts = (() => {
     return { id: "blocks", head, short: head, lines, note: "Buy and sell sides are totalled separately because one trade can be listed for both its buyer and its seller.", src: { text: "NSE block deals file" } };
   }
 
+  /* ----- Executive Snapshot: figures worked out from the stored data, never estimated ----- */
+  /* A moving average is the plain mean of the last n daily closes. The stored price history is daily for roughly the last year and weekly before that,
+     so only the unbroken run of daily closes at the end counts: a window that would reach into the weekly part, or that holds fewer than n closes (a
+     recent listing), has no average ("—"), never a mean of mixed spacing. Daily means no gap of more than DMA_GAP calendar days between closes
+     (a long weekend with a market holiday is four or five) and a calendar span in proportion to n. */
+  const dmaDays = (n) => Math.ceil(n * 1.6) + 10;
+  function dma(s) {
+    const items = K.DMA.map(n => ({ n, value: null, closes: 0 }));
+    const out = { asof: 0, run: 0, items };
+    if (!s || !Array.isArray(s.d) || !Array.isArray(s.px) || s.d.length !== s.px.length || !s.d.length) return out;
+    let run = 0, later = 0;
+    for (let i = s.d.length - 1; i >= 0; i--) {
+      const x = s.px[i], d = s.d[i];
+      if (!isNum(x) || x <= 0 || !validDay(d)) break;
+      if (run) { const gap = dayNo(later) - dayNo(d); if (gap < 1 || gap > K.DMA_GAP) break; }
+      run++; later = d;
+    }
+    const last = s.d.length - 1;
+    out.run = run; out.asof = run ? s.d[last] : 0;
+    for (const it of items) {
+      it.closes = Math.min(run, it.n);
+      if (run < it.n) continue;
+      if (dayNo(s.d[last]) - dayNo(s.d[last - it.n + 1]) > dmaDays(it.n)) continue;
+      let sum = 0;
+      for (let i = last - it.n + 1; i <= last; i++) sum += s.px[i];
+      it.value = sum / it.n;
+    }
+    return out;
+  }
+  /* Sales (or Revenue for a bank) and Net Profit over the latest four quarters when four consecutive quarters are stored, else the latest quarter alone; EPS the same way.
+     Every figure carries its own basis and period label, so the page can say exactly what it is showing. */
+  function latestResults(fin) {
+    const none = { state: "none" };
+    if (!fin || typeof fin !== "object" || fin.state !== "ok" || !Array.isArray(fin.p) || !fin.p.length || !fin.rows || typeof fin.rows !== "object") return none;
+    const p = fin.p, n = p.length - 1, pd = parsePeriod(p[n]);
+    const four = !!pd && n >= 3 && [1, 2, 3].every(k => p[n - k] === shiftPeriod(pd, -3 * k));
+    const one = (arr) => {
+      if (!Array.isArray(arr) || arr.length !== p.length) return null;
+      if (four && [0, 1, 2, 3].every(k => isNum(arr[n - k]))) return { value: arr[n] + arr[n - 1] + arr[n - 2] + arr[n - 3], basis: "ttm", period: p[n] };
+      return isNum(arr[n]) ? { value: arr[n], basis: "quarter", period: p[n] } : null;
+    };
+    const topKey = column(fin.rows, "Sales", p.length) ? "Sales" : column(fin.rows, "Revenue", p.length) ? "Revenue" : "";
+    const mKey = column(fin.rows, "OPM %", p.length) ? "OPM %" : column(fin.rows, "Financing Margin %", p.length) ? "Financing Margin %" : "";
+    const m = mKey ? fin.rows[mKey][n] : null;
+    return { state: "ok", period: clean(p[n], 24), topKey, top: topKey ? one(fin.rows[topKey]) : null, np: one(fin.rows["Net Profit"]), eps: one(fin.rows["EPS in Rs"]),
+      marginKey: mKey, margin: isNum(m) ? { value: m, basis: "quarter", period: p[n] } : null };
+  }
+  /* how far the latest price is below the stock's own 52-week high; at is true when the price is at or above the stored high */
+  function fromHigh(hi, lo, ltp) {
+    if (!isNum(hi) || !isNum(lo) || !isNum(ltp) || hi <= 0 || lo <= 0 || ltp <= 0 || hi < lo) return null;
+    return ltp >= hi ? { pct: 0, at: true } : { pct: (hi - ltp) / hi * 100, at: false };
+  }
+  /* the plain mean volume of the latest WINDOW sessions; fewer than that, or a missing volume among them, means no average */
+  function avgVolume(rows) {
+    if (!Array.isArray(rows) || rows.length < K.WINDOW) return null;
+    const w = rows.slice(-K.WINDOW);
+    return w.every(r => r && isNum(r.v) && r.v >= 0) ? { value: w.reduce((a, r) => a + r.v, 0) / K.WINDOW, sessions: K.WINDOW, through: w[w.length - 1].day } : null;
+  }
+  /* the latest delivery % against the mean of the WINDOW sessions before it (the same comparison the "What changed" rule uses) */
+  function delivery(rows) {
+    if (!Array.isArray(rows) || !rows.length) return null;
+    const last = rows[rows.length - 1];
+    if (!last || !validDay(last.day)) return null;
+    const prev = rows.length > K.WINDOW ? rows.slice(-(K.WINDOW + 1), -1) : [];
+    const avg = prev.length === K.WINDOW && prev.every(r => r && isNum(r.p)) ? prev.reduce((a, r) => a + r.p, 0) / K.WINDOW : null;
+    return { day: last.day, p: isNum(last.p) && last.p >= 0 && last.p <= 100 ? last.p : null, avgP: avg, sessions: K.WINDOW };
+  }
+
   /* ----- everything one stock has, in the order the panel lists it ----- */
   function build(ctx, opts) {
     const c = ctx && typeof ctx === "object" ? ctx : {}, now = c.now;
@@ -383,6 +453,7 @@ const WLFacts = (() => {
     return { TOPICS, NOTE_MIN, NOTE_MAX, OPEN_MAX, VISIBLE_DAYS, KEEP_DAYS, ADVICE_SRC, adviceFound, tidy, noteIssue, topicLabel, isTopic, visible, fresh };
   })();
 
-  return { K, ORDER, CO, build, pick, summary, summaryFromView, parsePeriod, shiftPeriod, dayText, glance, reference, newestResult, glanceRows, sortGlance, glanceText, glanceNumbers, SORTS, labelOf };
+  return { K, ORDER, CO, build, pick, summary, summaryFromView, parsePeriod, shiftPeriod, dayText, glance, reference, newestResult, glanceRows, sortGlance, glanceText, glanceNumbers, SORTS, labelOf,
+    dma, latestResults, fromHigh, avgVolume, delivery };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = WLFacts;
