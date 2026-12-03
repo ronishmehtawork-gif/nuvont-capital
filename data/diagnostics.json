@@ -27,7 +27,7 @@
     "skipped": true
   },
   "ipo_pipeline": {
-    "note": "kept previous data: HTTP 502",
+    "note": "kept previous data: ReadTimeout",
     "ok": false
   },
   "listings": {
