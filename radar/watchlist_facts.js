@@ -18,6 +18,10 @@ const WLFacts = (() => {
     COMPANY_MAX: 3,     // facts on the company view
     CARD_MAX: 2,        // facts on an overview card
     DMA: [20, 50, 200], // moving averages on the Executive Snapshot, in daily closes
+    RSI: 14,            // days in the relative strength index
+    NEAR_HIGH_PCT: 3,   // "Near 52W High" on the Desk Overview: within this many percent of the 52-week high
+    BAND_MAIN: 20,      // indicative band, percent of the previous close: a main-board stock
+    BAND_SME: 5,        // and an SME stock
     DMA_GAP: 5          // most calendar days between two closes that still count as daily
   };
   const EPS = 1e-9;       // a figure exactly on a threshold counts, whatever the last binary digit says
@@ -386,6 +390,91 @@ const WLFacts = (() => {
     }
     return out;
   }
+  /* ----- Technicals and pivot levels: plain arithmetic on stored figures, never estimated, never a signal. A dash means the stored data is not enough. ----- */
+  /* the index of the first close of the unbroken run of daily closes that ends the series (the same rule as the moving averages), -1 when there is none */
+  function dailyStart(s) {
+    if (!s || !Array.isArray(s.d) || !Array.isArray(s.px) || s.d.length !== s.px.length || !s.d.length) return -1;
+    let run = 0, later = 0, i = s.d.length - 1;
+    for (; i >= 0; i--) {
+      const x = s.px[i], d = s.d[i];
+      if (!isNum(x) || x <= 0 || !validDay(d)) break;
+      if (run) { const gap = dayNo(later) - dayNo(d); if (gap < 1 || gap > K.DMA_GAP) break; }
+      run++; later = d;
+    }
+    return i + 1;
+  }
+  /* Wilder's relative strength index over n daily closes (14 unless asked): the first average is the plain mean of the first n changes, then each is smoothed
+     with the next change. Needs n + 1 unbroken daily closes; fewer give no value. Returns { value, closes, asof }. */
+  function rsi(s, n) {
+    n = n || K.RSI;
+    const from = dailyStart(s);
+    if (from < 0) return { value: null, closes: 0, asof: 0 };
+    const px = s.px.slice(from), run = px.length;
+    if (run < n + 1) return { value: null, closes: run, asof: run ? s.d[s.d.length - 1] : 0 };
+    let g = 0, l = 0;
+    for (let i = 1; i <= n; i++) { const c = px[i] - px[i - 1]; if (c > 0) g += c; else l -= c; }
+    g /= n; l /= n;
+    for (let i = n + 1; i < run; i++) { const c = px[i] - px[i - 1]; g = (g * (n - 1) + (c > 0 ? c : 0)) / n; l = (l * (n - 1) + (c < 0 ? -c : 0)) / n; }
+    const value = l === 0 ? (g === 0 ? 50 : 100) : 100 - 100 / (1 + g / l);
+    return { value, closes: run, asof: s.d[s.d.length - 1] };
+  }
+  /* classic pivot levels from one session's high, low and close; null unless the three are sane (low above zero, close between low and high).
+     A level at or below zero is not a price and comes back null. */
+  function pivots(h, l, c) {
+    if (![h, l, c].every(isNum) || l <= 0 || h < l || c < l || c > h) return null;
+    const p = (h + l + c) / 3, pos = v => v > 0 ? v : null;
+    return { p, r1: pos(2 * p - l), s1: pos(2 * p - h), r2: pos(p + (h - l)), s2: pos(p - (h - l)), r3: pos(h + 2 * (p - l)), s3: pos(l - 2 * (h - p)) };
+  }
+  /* the latest COMPLETED session's high, low and close, for the pivot levels. From the stored daily bars when they carry highs and lows (an index or a commodity): the
+     newest bar that is not today's session while the market is open. Otherwise from the quote itself once its session is over (the market is shut, or the quote is
+     from an earlier day). Returns { h, l, c, day, src } or null: an older session is never substituted when the newest one has no high or low. */
+  function lastSession(stock, ser, now, open, forming) {
+    const today = istInt(now);
+    if (ser && Array.isArray(ser.h) && Array.isArray(ser.l) && ser.h.length === ser.d.length && ser.l.length === ser.d.length) {
+      for (let i = ser.d.length - 1; i >= 0; i--) {
+        const d = ser.d[i];
+        if ((d === today && open) || (forming && i === ser.d.length - 1)) continue;   // `forming`: a market that trades most of the day, whose newest bar is rarely a finished session
+        const h = ser.h[i], l = ser.l[i], c = ser.px[i];
+        return validDay(d) && isNum(h) && isNum(l) && isNum(c) ? { h, l, c, day: d, src: "bars" } : null;
+      }
+      return null;
+    }
+    if (stock && isNum(stock.day_high) && isNum(stock.day_low) && isNum(stock.ltp)) {
+      const t = msOf(stock.quote_asof), qd = isFinite(t) ? istInt(t) : 0;
+      if (qd && (qd < today || !open)) return { h: stock.day_high, l: stock.day_low, c: stock.ltp, day: qd, src: "quote" };
+    }
+    return null;
+  }
+  /* the indicative band around the previous close: 5 percent for an SME stock, 20 for a main-board one. The exchange sets each stock's actual limit (2, 5, 10 or 20),
+     so this is only the widest band, said as such on the page. */
+  function band(prev, small) {
+    if (!isNum(prev) || prev <= 0) return null;
+    const pct = small ? K.BAND_SME : K.BAND_MAIN;
+    return { pct, lo: prev * (1 - pct / 100), hi: prev * (1 + pct / 100) };
+  }
+  /* a day's move in one of three modes: "pct" from the previous close, "abs" the same in rupees (points for an index, the unit's own dollars for a commodity),
+     "open" in percent from today's open. Null when either figure is missing or not above zero. */
+  function move(s, mode) {
+    if (!s || !isNum(s.ltp) || s.ltp <= 0) return null;
+    const base = mode === "open" ? s.day_open : s.prev_close;
+    if (!isNum(base) || base <= 0) return null;
+    return mode === "abs" ? s.ltp - base : (s.ltp - base) / base * 100;
+  }
+  /* the four Market Movers from a list of { t, chg, ltp, hi, lo, vol, avg }: the top gainer and top loser (only a stock that actually rose, or fell), the one nearest
+     its 52-week high (within NEAR_HIGH_PCT), and the biggest volume against its 20-session average (at least VOL_TIMES). Ties go to the smaller symbol. */
+  function movers(list) {
+    const rows = (Array.isArray(list) ? list : []).filter(r => r && typeof r.t === "string");
+    const best = (items, key, dir) => items.reduce((m, r) => !m || dir * (key(r) - key(m)) > 0 || (key(r) === key(m) && r.t < m.t) ? r : m, null);
+    const up = rows.filter(r => isNum(r.chg) && r.chg > 0), down = rows.filter(r => isNum(r.chg) && r.chg < 0);
+    const near = rows.map(r => ({ r, f: fromHigh(r.hi, r.lo, r.ltp) })).filter(x => x.f && x.f.pct <= K.NEAR_HIGH_PCT);
+    const spike = rows.filter(r => isNum(r.vol) && isNum(r.avg) && r.avg > 0 && r.vol / r.avg >= K.VOL_TIMES);
+    const n = best(near.map(x => ({ t: x.r.t, pct: x.f.pct, r: x.r })), x => -x.pct, 1);
+    return {
+      gainer: best(up, r => r.chg, 1), loser: best(down, r => r.chg, -1),
+      near: n ? { t: n.t, pct: n.pct, ltp: n.r.ltp } : null,
+      spike: (m => m ? { t: m.t, times: m.vol / m.avg, vol: m.vol } : null)(best(spike, r => r.vol / r.avg, 1))
+    };
+  }
   /* Sales (or Revenue for a bank) and Net Profit over the latest four quarters when four consecutive quarters are stored, else the latest quarter alone; EPS the same way.
      Every figure carries its own basis and period label, so the page can say exactly what it is showing. */
   function latestResults(fin) {
@@ -598,6 +687,6 @@ const WLFacts = (() => {
   }
 
   return { K, ORDER, CO, build, pick, summary, summaryFromView, parsePeriod, shiftPeriod, dayText, glance, reference, newestResult, glanceRows, sortGlance, glanceText, glanceNumbers, SORTS, labelOf,
-    dma, latestResults, fromHigh, avgVolume, delivery, funding, cashTrail, ownership, namedHolders, nameKey, blockWindow, shareDelta, HOLD_PARTS, HOLDERS, NAMED_MAX };
+    dma, dailyStart, rsi, pivots, lastSession, band, move, movers, latestResults, fromHigh, avgVolume, delivery, funding, cashTrail, ownership, namedHolders, nameKey, blockWindow, shareDelta, HOLD_PARTS, HOLDERS, NAMED_MAX };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = WLFacts;

@@ -618,7 +618,7 @@ def test_phone_the_brief_cards_are_one_column_and_the_drawer_works(open_page):
 def test_phone_the_mini_header_and_chips_still_work_with_the_snapshot_on_top(open_page):
     page, be = open_page(viewport=(390, 844))
     open_company(page, "DEMOFORGE")
-    assert page.evaluate("Array.from(document.querySelectorAll('.top-stack > .panel > .ph h2')).map(h => h.textContent)") == ["Executive Snapshot", "Price history"]
+    assert page.evaluate("Array.from(document.querySelectorAll('.top-stack > .panel > .ph h2')).map(h => h.textContent)") == ["Executive Snapshot", "Price history", "Technicals & Pivot Levels"]
     page.click('.co-nav button[data-s="results"]')
     page.wait_for_timeout(250)
     assert lands_under_the_chips(page, "results")

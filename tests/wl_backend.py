@@ -51,7 +51,32 @@ def _stock(t, name, ltp, prev, sector, industry, mcap, pe, roe, roce, exchange="
         "w52_low": round(ltp * 0.62, 2) if ltp else None, "volume": 1834220 if ltp else None, "quote_source": source if ltp else None,
         "quote_asof": _iso(11) if ltp else None, "sparkline_json": _spark(t, ltp, up) if ltp else [], "market_cap_cr": mcap, "pe": pe,
         "roe_pct": roe, "roce_pct": roce, "fundamentals_asof": _iso(60 * 20) if mcap else None,
+        "asset_class": "EQUITY", "board": "SME" if segment == "S" else "MAIN" if exchange == "NSE" else None, "unit_label": "INR",
     }
+
+
+def _bench(t, name, ltp, prev, unit, kind, up=True):
+    """An index or a commodity as the database holds it: exchange BENCH, segment X, no company figures, a unit instead of rupees."""
+    return {
+        "ticker": t, "name": name, "exchange": "BENCH", "segment": "X", "sector": None, "industry": None, "bse_code": None, "screener_url": None,
+        "asset_class": kind, "board": None, "unit_label": unit,
+        "ltp": ltp, "prev_close": prev, "day_open": round(prev * 1.002, 2), "day_high": round(max(ltp, prev) * 1.006, 2), "day_low": round(min(ltp, prev) * 0.994, 2),
+        "w52_high": round(ltp * 1.18, 2), "w52_low": round(ltp * 0.81, 2), "volume": None, "quote_source": "yahoo", "quote_asof": _iso(11),
+        "sparkline_json": _spark(t, ltp, up), "market_cap_cr": None, "pe": None, "roe_pct": None, "roce_pct": None, "fundamentals_asof": None,
+    }
+
+
+def demo_benchmarks() -> list[dict]:
+    return [
+        _bench("IDX-NIFTY50", "NIFTY 50", 25184.60, 25061.20, "pts", "INDEX"),
+        _bench("IDX-SENSEX", "SENSEX", 82210.35, 81902.80, "pts", "INDEX"),
+        _bench("IDX-NIFTYBANK", "NIFTY BANK", 55120.90, 55340.15, "pts", "INDEX", up=False),
+        _bench("IDX-INDIAVIX", "INDIA VIX", 13.84, 14.21, "pts", "INDEX", up=False),
+        _bench("IDX-NIFTYIT", "NIFTY IT", 39870.45, 39512.30, "pts", "INDEX"),
+        _bench("CMD-GOLD", "Gold", 2648.30, 2631.90, "USD/oz", "COMMODITY"),
+        _bench("CMD-CRUDEWTI", "Crude Oil WTI", 71.42, 72.18, "USD/bbl", "COMMODITY", up=False),
+        _bench("CMD-COTTON", "Cotton", 68.45, 68.10, "USc/lb", "COMMODITY"),
+    ]
 
 
 def demo_stocks() -> list[dict]:
@@ -143,6 +168,22 @@ def _closes(ticker: str, last: float, years: float, daily_days: int, weekly: boo
     return {"d": [int(d.strftime("%Y%m%d")) for d in days], "c": px}
 
 
+def _bars(ticker: str, last: float, days: int = 260) -> dict:
+    """Daily closes with each day's high and low beside them (what the workers store for an index or a commodity), the last bar being today's."""
+    rng = random.Random("bars-" + ticker)
+    end = NOW.date()
+    dates = list(_weekdays(end - timedelta(days=int(days * 7 / 5) + 2), end))[-days:]
+    v, raw = 100.0, []
+    for _ in dates:
+        v *= 1 + rng.uniform(-0.01, 0.011)
+        raw.append(v)
+    scale = last / raw[-1]
+    px = [round(x * scale, 2) for x in raw]
+    hi = [round(x * (1 + rng.uniform(0.002, 0.009)), 2) for x in px]
+    lo = [round(x * (1 - rng.uniform(0.002, 0.009)), 2) for x in px]
+    return {"d": [int(d.strftime("%Y%m%d")) for d in dates], "c": px, "h": hi, "l": lo}
+
+
 def _history_row(ticker: str, closes: dict) -> dict:
     px, d = closes["c"], closes["d"]
     hi, lo = max(range(len(px)), key=lambda i: px[i]), min(range(len(px)), key=lambda i: px[i])
@@ -186,7 +227,9 @@ def demo_profile(bank: bool) -> dict:
 
 def demo_history() -> tuple[dict, dict]:
     hist = {"DEMOFORGE": _history_row("DEMOFORGE", _closes("DEMOFORGE", 1296.5, 11, 400)),
-            "DEMOPHARMA": _history_row("DEMOPHARMA", _closes("DEMOPHARMA", 842.3, 0.2, 400, weekly=False))}
+            "DEMOPHARMA": _history_row("DEMOPHARMA", _closes("DEMOPHARMA", 842.3, 0.2, 400, weekly=False)),
+            "IDX-NIFTY50": _history_row("IDX-NIFTY50", _bars("IDX-NIFTY50", 25184.60)),
+            "CMD-GOLD": _history_row("CMD-GOLD", _bars("CMD-GOLD", 2648.30))}
     q = ["Dec 2024", "Mar 2025", "Jun 2025", "Sep 2025", "Dec 2025", "Mar 2026", "Jun 2026", "Sep 2026"]
     y = ["Mar 2021", "Mar 2022", "Mar 2023", "Mar 2024", "Mar 2025", "Mar 2026", "TTM"]
     fin = {
@@ -306,7 +349,7 @@ def _cmp(value, op: str, arg: str) -> bool:
 
 class Backend:
     def __init__(self, user: dict = ANALYST):
-        self.stocks = {s["ticker"]: s for s in demo_stocks()}
+        self.stocks = {s["ticker"]: s for s in demo_stocks() + demo_benchmarks()}
         self.anns, self.news, self.briefs = demo_content()
         self.anns += demo_older_filings()
         self.history, self.financials = demo_history()
@@ -599,11 +642,34 @@ class Backend:
         return 200, [{"callouts_seen_at": self.seen.get(user["id"])}]
 
     def _rpc(self, name, body):
-        code, nm = str((body or {}).get("p_code", "")), str((body or {}).get("p_name", "")).strip()
-        if name != "add_bse_stock" or not re.fullmatch(r"\d{6}", code) or not 2 <= len(nm) <= 120:
-            return 400, {"code": "23514", "message": "bad request"}
-        self.stocks.setdefault(code, _stock(code, nm, None, None, None, None, None, None, None, None, exchange="BSE", segment="B", code=code))
-        return 200, code
+        body = body or {}
+        nm = body.get("p_name")
+        nm = None if nm is None else str(nm).strip()
+        bad = lambda m: (400, {"code": "23514", "message": m})  # noqa: E731
+        if nm is not None and not 2 <= len(nm) <= 120:
+            return bad("A company name is 2 to 120 characters")
+        if name == "add_bse_stock":
+            code = str(body.get("p_code", ""))
+            if re.fullmatch(r"\d{6}", code):
+                if code[0] != "5":
+                    return bad("A BSE scrip code starts with 5")
+                self.stocks.setdefault(code, _stock(code, nm or "BSE " + code, None, None, None, None, None, None, None, None, exchange="BSE", segment="B", code=code))
+                self.stocks[code].update(asset_class="EQUITY", board=None, unit_label="INR")
+                return 200, code
+            if re.fullmatch(r"[A-Z0-9&-]{1,20}", code) and not code.startswith(("IDX-", "CMD-")):
+                return self._add_nse(code, nm)
+            return bad("A BSE scrip code is six digits")
+        if name == "add_equity_stock":
+            sym = str(body.get("p_symbol", ""))
+            if not re.fullmatch(r"[A-Z0-9&-]{1,20}", sym) or sym.startswith(("IDX-", "CMD-")):
+                return bad("An NSE symbol is up to 20 letters, digits, & or -")
+            return self._add_nse(sym, nm)
+        return 404, {"message": "no such function"}
+
+    def _add_nse(self, sym, nm):
+        self.stocks.setdefault(sym, _stock(sym, nm or sym, None, None, None, None, None, None, None, None, exchange="NSE", segment="M"))
+        self.stocks[sym].update(asset_class="EQUITY", board="MAIN", unit_label="INR", screener_url=None)
+        return 200, sym
 
 
 # ----- plumbing for Playwright -----------------------------------------------------------------------------------

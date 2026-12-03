@@ -163,6 +163,15 @@ def test_a_year_of_closes_becomes_one_history_row_with_its_extremes():
     assert cols["points"] == 30 and cols["first_on"] == bars[0][0].isoformat() and cols["last_on"] == "2026-12-01"
     assert cols["ath"] == 106 and cols["atl"] == 100 and cols["closes"]["d"][-1] == 20261201 and len(cols["closes"]["c"]) == 30
     assert wa.history_columns(bars[:19]) is None, "too few days to draw anything from"
+    with_range = wa.history_columns(bars, {d: (c + 2.0, c - 3.0) for d, c in bars if d != bars[3][0]})["closes"]
+    assert len(with_range["h"]) == len(with_range["l"]) == 30 and with_range["h"][0] == bars[0][1] + 2.0 and with_range["l"][0] == bars[0][1] - 3.0
+    assert with_range["h"][3] is None and with_range["l"][3] is None, "a day the feed gave no high or low carries a null, never a guess"
+
+
+def test_the_chart_answer_carries_each_days_high_and_low_for_the_pivot_levels():
+    got = wa.parse_chart(chart(rising(25), live=24260.55))
+    d = got["bars"][-1][0]
+    assert got["range"][d] == (24242.0, 24237.0) and len(got["range"]) == 25
 
 
 # ------------------------------------------------------------------------------------------------ the timing ----

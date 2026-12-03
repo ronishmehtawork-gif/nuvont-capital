@@ -451,7 +451,7 @@ class Sync:
                 continue
             row = self._apply(cur, wq.to_row(a.ticker, q))
             if long:
-                cols_h = wassets.history_columns(got["bars"])
+                cols_h = wassets.history_columns(got["bars"], got.get("range"))
                 if cols_h:
                     history.append(wh.history_row(a.ticker, cols_h, self.iso))
                     row["history_checked_at"] = self.iso

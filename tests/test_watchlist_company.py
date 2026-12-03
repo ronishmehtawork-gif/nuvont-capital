@@ -15,11 +15,11 @@ BOX = """(sel) => { const e = document.querySelector(sel); if (!e) return null; 
   return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; }"""
 TITLES = """(i) => Array.from(document.querySelector('.grid2').children[i].querySelectorAll(':scope > .panel > .ph h2')).map(h => h.textContent)"""
 CHIPS = """() => Array.from(document.querySelectorAll('.co-nav button')).map(b => [b.dataset.s, b.textContent, b.getAttribute('aria-current')])"""
-TOP = ["Executive Snapshot", "Price history"]
+TOP = ["Executive Snapshot", "Price history", "Technicals & Pivot Levels"]
 LEFT = ["AI Market Brief", "Results", "Money Trail", "Ownership"]
 RIGHT = ["Range", "Trading activity", "Block deals", "Team call-outs", "My note"]
-KEYS = ["overview", "changed", "brief", "results", "money", "ownership", "trading", "team", "catalysts"]
-LABELS = ["Overview", "What Changed", "Brief", "Results", "Money Trail", "Ownership", "Trading", "Team", "Catalysts"]
+KEYS = ["overview", "technicals", "changed", "brief", "results", "money", "ownership", "trading", "team", "catalysts"]
+LABELS = ["Overview", "Technicals", "What Changed", "Brief", "Results", "Money Trail", "Ownership", "Trading", "Team", "Catalysts"]
 
 
 def box(page, sel):

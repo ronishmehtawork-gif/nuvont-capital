@@ -1109,10 +1109,11 @@ def test_search_text_is_cleaned_so_it_cannot_add_conditions_to_the_query(open_pa
     assert "No match" in page.inner_text("#find-res")
 
 
-def test_a_bse_only_company_is_added_by_its_six_digit_code_and_name(open_page):
+def test_a_bse_only_company_is_added_by_its_six_digit_code_and_the_name_is_optional(open_page):
     page, be = open_page()
     page.fill("#find", "543999")
     page.wait_for_selector("#find-res .bse")
+    page.fill("#find-res .bse input", "D")
     page.click("text=Add BSE company")
     assert "at least 2 characters" in toast(page) and not reqs(be, "POST", "/rpc/add_bse_stock")
     page.fill("#find-res .bse input", "Demo Heritage Mills Ltd")
@@ -1121,6 +1122,42 @@ def test_a_bse_only_company_is_added_by_its_six_digit_code_and_name(open_page):
     assert reqs(be, "POST", "/rpc/add_bse_stock")[0]["body"] == {"p_code": "543999", "p_name": "Demo Heritage Mills Ltd"}
     assert reqs(be, "POST", "/watchlist_items")[0]["body"]["ticker"] == "543999"
     assert "BSE" in row(page, "543999").inner_text()
+
+
+def test_a_bse_code_can_be_added_without_a_name_and_only_the_code_is_sent(open_page):
+    page, be = open_page()
+    page.fill("#find", "540123")
+    page.wait_for_selector("#find-res .bse")
+    assert "BSE code 540123 is not tracked yet" in page.inner_text("#find-res .bse")
+    page.click("text=Add BSE company")
+    page.wait_for_selector("#rail-list li.row:has-text('540123')")
+    assert reqs(be, "POST", "/rpc/add_bse_stock")[0]["body"] == {"p_code": "540123"}
+
+
+def test_a_six_digit_code_that_does_not_start_with_5_is_explained_and_nothing_is_added(open_page):
+    page, be = open_page()
+    page.fill("#find", "743999")
+    page.wait_for_selector("#find-res .empty")
+    assert "starts with 5" in page.inner_text("#find-res") and page.locator("#find-res .bse").count() == 0
+    assert not reqs(be, "POST", "/rpc/add_bse_stock") and not reqs(be, "POST", "/rpc/add_equity_stock")
+
+
+def test_a_new_nse_symbol_is_added_on_the_spot_through_the_equity_procedure(open_page):
+    page, be = open_page()
+    page.fill("#find", "NEWCOIND")
+    page.wait_for_selector("#find-res .bse")
+    assert "NSE symbol NEWCOIND is not tracked yet" in page.inner_text("#find-res .bse")
+    page.click("text=Add NSE company")
+    page.wait_for_selector("#rail-list li.row:has-text('NEWCOIND')")
+    assert reqs(be, "POST", "/rpc/add_equity_stock")[0]["body"] == {"p_symbol": "NEWCOIND"}
+    assert not reqs(be, "POST", "/rpc/add_bse_stock") and reqs(be, "POST", "/watchlist_items")[0]["body"]["ticker"] == "NEWCOIND"
+
+
+def test_an_index_or_commodity_code_never_offers_the_on_demand_add(open_page):
+    page, _ = open_page()
+    page.fill("#find", "IDX-FAKE")
+    page.wait_for_selector("#find-res .empty")
+    assert page.locator("#find-res .bse").count() == 0 and "No match" in page.inner_text("#find-res")
 
 
 def test_a_full_list_stops_before_asking_the_database(open_page):
@@ -1250,8 +1287,11 @@ def test_new_prices_and_filings_arrive_without_a_reload_and_only_what_changed_is
     page.wait_for_selector("#rail-list li.row:has-text('DEMOTEXT') .dot.on")
     assert "3" in page.locator(".chip:has-text('Filings')").inner_text()
     newer = be.log[n:]
-    st = [r for r in newer if r["path"].endswith("/stocks")][0]["query"]
+    stocks = [r["query"] for r in newer if r["path"].endswith("/stocks")]
+    st = [q for q in stocks if "exchange" not in q][0]
     assert st["quote_asof"].startswith("gt.2026-12-01T05:49"), "only quotes newer than the newest one held"
+    bench = [q for q in stocks if q.get("exchange") == "eq.BENCH"]
+    assert len(bench) == 1 and bench[0]["quote_asof"].startswith("gt.2026-12-0"), "the index and commodity rows are asked for separately, only the newer quotes"
     assert [r for r in newer if r["path"].endswith("/announcements")][0]["query"]["id"] == "gt.5"
     assert not [r for r in newer if r["path"].endswith("/stock_briefs") and r["query"].get("limit") == "600"], "the long brief list is not fetched again"
 
@@ -1345,7 +1385,8 @@ def test_desktop_is_a_split_pane_with_a_sticky_rail_and_nothing_overflows(open_p
     row(page, "DEMOFORGE").locator(".row-main").click()
     page.wait_for_selector(".note-ta")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-    assert page.eval_on_selector("#rail", "e => e.getBoundingClientRect().top") == 60, "the rail stays put while the company scrolls"
+    strip = page.eval_on_selector("#strip", "e => e.hidden ? 0 : e.getBoundingClientRect().bottom")
+    assert strip == 103 and page.eval_on_selector("#rail", "e => e.getBoundingClientRect().top") == strip, "the rail stays put, directly under the pinned market strip, while the company scrolls"
 
 
 def test_mobile_has_a_watchlist_and_a_digest_switcher_and_a_full_company_view_with_a_back_bar(open_page):

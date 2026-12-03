@@ -156,6 +156,7 @@ def parse_chart(text: str) -> dict | None:
         return None
     days = sorted(by_day)
     bars = [(d, by_day[d][1]) for d in days]
+    rng = {d: (by_day[d][3], by_day[d][4]) for d in days}
     live = _price(meta.get("regularMarketPrice"))
     ltp = live or bars[-1][1]
     session_epoch = (_num(meta.get("regularMarketTime")) if live else None) or by_day[days[-1]][0]
@@ -175,18 +176,24 @@ def parse_chart(text: str) -> dict | None:
         "w52_high": _price(meta.get("fiftyTwoWeekHigh")), "w52_low": _price(meta.get("fiftyTwoWeekLow")),
         "volume": int(vol) if vol is not None and vol > 0 else None,
         "sparkline": spark, "asof": datetime.fromtimestamp(session_epoch, tz=timezone.utc), "source": "yahoo"},
-        "bars": bars}
+        "bars": bars, "range": rng}
 
 
-def history_columns(bars: list[tuple[date, float]]) -> dict | None:
-    """The columns of a `stock_history` row (everything except ticker and time), from a year of daily closes; None when there are too few."""
+def history_columns(bars: list[tuple[date, float]], rng: dict | None = None) -> dict | None:
+    """The columns of a `stock_history` row (everything except ticker and time), from a year of daily closes; None when there are too few.
+    With `rng` (each day's high and low) the stored closes also carry "h" and "l", level with "d" and "c" (null for a day the feed gave no
+    figure), which the page uses for the previous session's pivot levels."""
     if len(bars) < 20:
         return None
     days = [d for d, _c in bars][-4000:]
     closes = [c for _d, c in bars][-4000:]
     hi = max(range(len(closes)), key=lambda i: (closes[i], i))
     lo = min(range(len(closes)), key=lambda i: (closes[i], -i))
-    return {"closes": {"d": [int(d.strftime("%Y%m%d")) for d in days], "c": closes}, "points": len(days),
+    stored = {"d": [int(d.strftime("%Y%m%d")) for d in days], "c": closes}
+    if rng:
+        stored["h"] = [(rng.get(d) or (None, None))[0] for d in days]
+        stored["l"] = [(rng.get(d) or (None, None))[1] for d in days]
+    return {"closes": stored, "points": len(days),
             "first_on": days[0].isoformat(), "last_on": days[-1].isoformat(),
             "ath": closes[hi], "ath_on": days[hi].isoformat(), "atl": closes[lo], "atl_on": days[lo].isoformat()}
 
