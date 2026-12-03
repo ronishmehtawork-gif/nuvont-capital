@@ -69,10 +69,10 @@
     ],
     "live": true,
     "missing_prev_examples": [
-      "AIAENG: no bar on 2026-12-02, last bars 2026-11-30, 2026-12-01, 2026-12-03",
       "ABB: no bar on 2026-12-02, last bars 2026-11-30, 2026-12-01, 2026-12-03",
-      "AUBANK: no bar on 2026-12-02, last bars 2026-11-30, 2026-12-01, 2026-12-03",
-      "AADHARHFC: no bar on 2026-12-02, last bars 2026-11-30, 2026-12-01, 2026-12-03"
+      "AIAENG: no bar on 2026-12-02, last bars 2026-11-30, 2026-12-01, 2026-12-03",
+      "AADHARHFC: no bar on 2026-12-02, last bars 2026-11-30, 2026-12-01, 2026-12-03",
+      "ABBOTINDIA: no bar on 2026-12-02, last bars 2026-11-30, 2026-12-01, 2026-12-03"
     ],
     "note": "saved",
     "ok": true,
