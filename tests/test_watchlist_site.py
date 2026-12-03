@@ -675,7 +675,7 @@ def test_results_show_quarterly_and_annual_tables_in_a_readable_order_in_crores(
     assert page.locator(".panel h2", has_text="Results").count() == 1
     assert "₹ crore" in page.inner_text("#work") and "lakh" not in page.inner_text("#work").lower()
     state = chip_state(page, "Results period")
-    assert state == {"Quarterly": ("true", False), "Annual": ("false", False)}
+    assert state == {"Quarterly": ("true", False), "Annual": ("false", False), "Balance Sheet": ("false", False)}
     labels = page.eval_on_selector_all("#work table.fintab tbody th", "els => els.map(e => e.textContent)")
     assert labels[:4] == ["Sales", "Expenses", "Operating Profit", "OPM %"], "ordered like a results page, not alphabetically"
     assert labels.index("Net Profit") < labels.index("EPS in Rs")
@@ -703,7 +703,7 @@ def test_results_show_quarterly_and_annual_tables_in_a_readable_order_in_crores(
 def test_a_bank_that_reports_other_headings_and_only_quarters_shows_those_as_they_are(open_page):
     page, _ = open_page()
     open_company(page, "DEMOBANK")
-    assert page.locator('[aria-label="Results period"]').count() == 0, "one table needs no switch"
+    assert list(chip_state(page, "Results period")) == ["Quarterly", "Balance Sheet"], "quarters, and the balance sheet tab beside them"
     labels = page.eval_on_selector_all("#work table.fintab tbody th", "els => els.map(e => e.textContent)")
     assert labels == ["Revenue", "Financing Profit", "Financing Margin %", "Net Profit", "Net margin %"]
     assert page.problems == []

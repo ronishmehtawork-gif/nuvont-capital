@@ -16,10 +16,10 @@ BOX = """(sel) => { const e = document.querySelector(sel); if (!e) return null; 
 TITLES = """(i) => Array.from(document.querySelector('.grid2').children[i].querySelectorAll(':scope > .panel > .ph h2')).map(h => h.textContent)"""
 CHIPS = """() => Array.from(document.querySelectorAll('.co-nav button')).map(b => [b.dataset.s, b.textContent, b.getAttribute('aria-current')])"""
 TOP = ["Executive Snapshot", "Price history", "Technicals & Pivot Levels"]
-LEFT = ["AI Market Brief", "Results", "Money Trail", "Ownership"]
+LEFT = ["AI Market Brief", "Results", "What changed", "Money Trail", "Ownership"]
 RIGHT = ["Range", "Trading activity", "Block deals", "Team call-outs", "My note"]
-KEYS = ["overview", "technicals", "changed", "brief", "results", "money", "ownership", "trading", "team", "catalysts"]
-LABELS = ["Overview", "Technicals", "What Changed", "Brief", "Results", "Money Trail", "Ownership", "Trading", "Team", "Catalysts"]
+KEYS = ["overview", "brief", "results", "changed", "money", "ownership", "trading", "team", "catalysts"]
+LABELS = ["Overview", "Brief", "Results", "What Changed", "Money Trail", "Ownership", "Trading", "Team", "Catalysts"]
 
 
 def box(page, sel):
@@ -74,14 +74,16 @@ def test_laptop_quote_strip_is_one_row_with_name_links_price_change_and_freshnes
     shot(page, "company_1440_top")
 
 
-def test_laptop_snapshot_chart_and_the_change_cards_sit_under_the_chips_above_two_columns_and_catalysts_closes_the_page(open_page):
+def test_laptop_snapshot_chart_and_technicals_sit_under_the_chips_above_two_columns_with_the_change_cards_under_results_and_catalysts_closes_the_page(open_page):
     page, be = open_page(viewport=(1440, 900))
     open_company(page, "DEMOFORGE")
     assert page.evaluate("Array.from(document.querySelectorAll('.top-stack > .panel > .ph h2')).map(h => h.textContent)") == TOP
-    nav, snap, chart, chg, grid = (box(page, s) for s in (".co-nav", ".top-stack > .panel:nth-child(1)", ".top-stack > .panel:nth-child(2)", "#co-changed", ".grid2"))
-    assert nav["b"] <= snap["t"] < snap["b"] <= chart["t"] < chart["b"] <= chg["t"] < chg["b"] <= grid["t"], "chips, snapshot, chart, What changed, then the two columns"
+    nav, snap, chart, tech, grid = (box(page, s) for s in (".co-nav", ".top-stack > .panel:nth-child(1)", ".top-stack > .panel:nth-child(2)", ".top-stack > .panel:nth-child(3)", ".grid2"))
+    assert nav["b"] <= snap["t"] < snap["b"] <= chart["t"] < chart["b"] <= tech["t"] < tech["b"] <= grid["t"], "chips, snapshot, chart, technicals, then the two columns"
+    res, chg, money = (box(page, s) for s in ("#co-results", "#co-changed", "#co-money"))
+    assert res["b"] <= chg["t"] < chg["b"] <= money["t"] and abs(res["l"] - chg["l"]) < 1 and abs(res["w"] - chg["w"]) < 1, "What changed sits directly under Results, in the same column and width, above Money Trail"
     strip = box(page, ".co-h")
-    assert abs(snap["l"] - strip["l"]) < 1 and abs(snap["w"] - strip["w"]) < 1 and abs(chart["w"] - strip["w"]) < 1 and abs(chg["w"] - strip["w"]) < 1, "all three are as wide as the strip"
+    assert abs(snap["l"] - strip["l"]) < 1 and abs(snap["w"] - strip["w"]) < 1 and abs(chart["w"] - strip["w"]) < 1, "snapshot and chart are as wide as the strip"
     svg = box(page, ".top-stack svg.chart")
     assert svg["w"] > 900 and svg["w"] <= chart["w"], "the price line uses the whole panel, not a side-by-side half"
     assert abs(box(page, ".top-stack svg.volbars")["w"] - svg["w"]) < 1, "the volume bars share the line's width"

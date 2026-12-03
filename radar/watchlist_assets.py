@@ -17,7 +17,7 @@ import json
 import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
-from urllib.parse import quote, quote_plus
+from urllib.parse import quote, quote_plus, urlsplit
 
 from . import cadence
 from .watchlist_net import Net
@@ -43,6 +43,7 @@ class Asset:
     yahoo: str         # the quote symbol
     news_q: str        # the Google News phrase
     news_re: str       # a headline must match this to be kept
+    alt: str = ""      # a second quote symbol, tried only when the first one gives no usable chart
 
 
 def _near(word: str, *near: str) -> str:
@@ -59,7 +60,7 @@ CATALOG: tuple[Asset, ...] = (
     Asset("IDX-SENSEX",       "BSE SENSEX",         "INDEX", "pts", "^BSESN",     "Sensex",               r"\bsensex\b"),
     Asset("IDX-NIFTYNXT50",   "NIFTY NEXT 50",      "INDEX", "pts", "^NSMIDCP",   "Nifty Next 50",        r"nifty\s?next\s?50"),
     Asset("IDX-NIFTY100",     "NIFTY 100",          "INDEX", "pts", "^CNX100",    "Nifty 100 index",      r"nifty\s?100\b"),
-    Asset("IDX-NIFTYMID100",  "NIFTY MIDCAP 100",   "INDEX", "pts", "^CRSMID",    "Nifty Midcap 100",     r"nifty\s?midcap|midcap\s?100"),
+    Asset("IDX-NIFTYMID100",  "NIFTY MIDCAP 100",   "INDEX", "pts", "^CRSMID",    "Nifty Midcap 100",     r"nifty\s?midcap|midcap\s?100", alt="NIFTY_MIDCAP_100.NS"),
     Asset("IDX-NIFTYSML100",  "NIFTY SMALLCAP 100", "INDEX", "pts", "^CNXSC",     "Nifty Smallcap 100",   r"nifty\s?smallcap|smallcap\s?100"),
     Asset("IDX-INDIAVIX",     "INDIA VIX",          "INDEX", "pts", "^INDIAVIX",  "India VIX",            r"india\s?vix|volatility index"),
     Asset("IDX-NIFTYBANK",    "NIFTY BANK",         "INDEX", "pts", "^NSEBANK",   "Bank Nifty",           r"bank\s?nifty|nifty\s?bank"),
@@ -71,7 +72,7 @@ CATALOG: tuple[Asset, ...] = (
     Asset("IDX-NIFTYENERGY",  "NIFTY ENERGY",       "INDEX", "pts", "^CNXENERGY", "Nifty Energy index",   r"nifty\s?energy"),
     Asset("IDX-NIFTYREALTY",  "NIFTY REALTY",       "INDEX", "pts", "^CNXREALTY", "Nifty Realty index",   r"nifty\s?realty"),
     Asset("IDX-NIFTYPSUBANK", "NIFTY PSU BANK",     "INDEX", "pts", "^CNXPSUBANK", "Nifty PSU Bank index", r"nifty\s?psu\s?bank|psu\s?bank\s?index"),
-    Asset("IDX-NIFTYFINSERV", "NIFTY FIN SERVICE",  "INDEX", "pts", "^CNXFIN",    "Nifty Financial Services", r"nifty\s?fin(?:ancial)?\s?services?|fin\s?nifty"),
+    Asset("IDX-NIFTYFINSERV", "NIFTY FIN SERVICE",  "INDEX", "pts", "^CNXFIN",    "Nifty Financial Services", r"nifty\s?fin(?:ancial)?\s?services?|fin\s?nifty", alt="NIFTY_FIN_SERVICE.NS"),
     Asset("IDX-NIFTYINFRA",   "NIFTY INFRA",        "INDEX", "pts", "^CNXINFRA",  "Nifty Infra index",    r"nifty\s?infra"),
     Asset("IDX-NIFTYMEDIA",   "NIFTY MEDIA",        "INDEX", "pts", "^CNXMEDIA",  "Nifty Media index",    r"nifty\s?media"),
     Asset("CMD-GOLD",      "GOLD",          "COMMODITY", "USD/oz",   "GC=F", "Gold price commodity",          _near("gold", *_MKT)),
@@ -118,8 +119,9 @@ def differs(stock: dict) -> bool:
                         or stock.get("exchange") != EXCHANGE or stock.get("segment") != SEGMENT)
 
 
-def chart_url(ticker: str, long: bool) -> str:
-    return CHART.format(sym=quote(BY_TICKER[ticker].yahoo, safe=""), rng=YEAR if long else WEEK)
+def chart_url(ticker: str, long: bool, alt: bool = False) -> str:
+    a = BY_TICKER[ticker]
+    return CHART.format(sym=quote((a.alt if alt and a.alt else a.yahoo), safe=""), rng=YEAR if long else WEEK)
 
 
 def page_url(ticker: str) -> str:
@@ -198,9 +200,18 @@ def history_columns(bars: list[tuple[date, float]], rng: dict | None = None) -> 
             "ath": closes[hi], "ath_on": days[hi].isoformat(), "atl": closes[lo], "atl_on": days[lo].isoformat()}
 
 
-def fetch(net: Net, ticker: str, long: bool) -> dict | None:
-    r = net.get(chart_url(ticker, long), gap=YAHOO_GAP, headers={"Accept": "application/json"})
+def _chart(net: Net, ticker: str, long: bool, alt: bool) -> dict | None:
+    r = net.get(chart_url(ticker, long, alt), gap=YAHOO_GAP, headers={"Accept": "application/json"})
     return parse_chart(r.text) if r.ok else None
+
+
+def fetch(net: Net, ticker: str, long: bool) -> dict | None:
+    """The chart for one benchmark. A benchmark with a second symbol (a few Yahoo index symbols are unreliable) is asked a second time
+    with it only when the first gave nothing usable, and never once Yahoo has refused the run: a refusal is final, not a wrong symbol."""
+    got = _chart(net, ticker, long, False)
+    if got is None and BY_TICKER[ticker].alt and urlsplit(chart_url(ticker, long, True)).hostname not in net.refused:
+        got = _chart(net, ticker, long, True)
+    return got
 
 
 # ------------------------------------------------------------------------------------------------------ timing ----

@@ -97,10 +97,12 @@ def spike_everything(be):
 
 # ============================================================================================================ the panel ===
 
-def test_the_panel_sits_after_the_price_history_and_before_the_brief_and_shows_what_the_stored_data_says(open_page):
+def test_the_panel_sits_directly_below_results_and_shows_what_the_stored_data_says(open_page):
     page, be = open_page()
     open_company(page, "DEMOFORGE")
-    assert panels(page)[:5] == ["Executive Snapshot", "Price history", "Technicals & Pivot Levels", "What changed", "AI Market Brief"]
+    assert panels(page)[:6] == ["Executive Snapshot", "Price history", "Technicals & Pivot Levels", "AI Market Brief", "Results", "What changed"]
+    assert page.evaluate("""() => { const h = [...document.querySelectorAll('#work .panel')].find(p => p.querySelector('h2').textContent === 'What changed'), r = document.querySelector('#co-results');
+        return h.parentElement === r.parentElement && r.nextElementSibling === h; }"""), "the same column, the very next panel after Results"
     assert page.locator("#work .panel:has(h2:text-is('What changed')) .sub").inner_text() == "Stored data · information only"
     got = facts(page)
     assert [f["head"] for f in got] == ["Results for the quarter ended Sep 2026", "Block deals in the last 7 days · latest 30 Nov 2026"]
@@ -450,15 +452,16 @@ def card_boxes(page):
     return page.eval_on_selector_all("#work .fc-grid .fc", "els => els.map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; })")
 
 
-def test_at_1440_the_cards_sit_three_across_in_equal_columns_with_a_serif_hero_and_a_closed_drawer(open_page):
+def test_at_1440_the_cards_sit_two_across_in_the_left_column_in_equal_widths_with_a_serif_hero_and_a_closed_drawer(open_page):
     page, be = open_page(viewport=(1440, 900), setup=spike_everything)
     open_company(page, "DEMOFORGE")
     cards = card_boxes(page)
     assert len(cards) == 3, "the three facts the rules allow"
-    assert len({c[1] for c in cards}) == 1 and len({c[0] for c in cards}) == 3, "one row, three columns"
+    assert cards[0][1] == cards[1][1] and cards[0][0] < cards[1][0], "two across in the first row (the column is narrower than the full width)"
+    assert cards[2][1] > cards[0][1] and cards[2][0] == cards[0][0], "the third wraps under the first"
     assert max(c[2] for c in cards) - min(c[2] for c in cards) <= 2, "equal widths"
-    assert cards[0][0] < cards[1][0] < cards[2][0] and cards[0][0] + cards[0][2] <= cards[1][0] and cards[1][0] + cards[1][2] <= cards[2][0], "no card overlaps the next"
-    assert len({c[3] for c in cards}) == 1, "the cards in a row are the same height"
+    assert cards[0][0] + cards[0][2] <= cards[1][0], "no card overlaps the next"
+    assert cards[0][3] == cards[1][3], "the cards in a row are the same height"
     for f in page.locator("#work .fc").all():
         css = f.evaluate("""e => { const v = getComputedStyle(e.querySelector('.fc-v')), p = getComputedStyle(e.querySelector('.fc-pill'));
             return { ff: v.fontFamily, fs: parseFloat(v.fontSize), tn: v.fontVariantNumeric, pill: p.backgroundColor, drawer: [...e.querySelectorAll('details.fc-more')].map(d => d.open) }; }""")

@@ -450,3 +450,58 @@ def test_a_refused_merge_costs_the_company_id_only_and_the_run_carries_on():
     db.rpc = refuse
     code, _ = run(db, Web(merge_routes()), env={"GEMINI_API_KEY": ""})
     assert code == 0 and stock(db, "500325").get("screener_company_id") is None and stock(db, "500325")["screener_checked_at"]
+
+
+# ------------------------------------------------------------------------- a second quote symbol, when the first is empty ----
+
+def _net(routes):
+    from tests.watchlist_fakes import FakeWeb
+    web = FakeWeb(routes)
+    return wn.Net(session=web, sleep=lambda s: None), web
+
+
+def test_only_midcap_100_and_financial_services_carry_a_second_symbol():
+    alts = {a.ticker: a.alt for a in wa.CATALOG if a.alt}
+    assert alts == {"IDX-NIFTYMID100": "NIFTY_MIDCAP_100.NS", "IDX-NIFTYFINSERV": "NIFTY_FIN_SERVICE.NS"}
+    assert wa.BY_TICKER["IDX-NIFTYMID100"].yahoo == "^CRSMID" and wa.BY_TICKER["IDX-NIFTYFINSERV"].yahoo == "^CNXFIN"
+
+
+@pytest.mark.parametrize("ticker, first, second", [("IDX-NIFTYMID100", "%5ECRSMID", "NIFTY_MIDCAP_100.NS"),
+                                                   ("IDX-NIFTYFINSERV", "%5ECNXFIN", "NIFTY_FIN_SERVICE.NS")])
+def test_an_empty_first_symbol_falls_back_to_the_second_and_the_answer_is_used(ticker, first, second):
+    net, web = _net({first: FakeResp(404, "not found", "text/plain"), second: FakeResp(200, chart(rising(25), live=61000.5), "application/json")})
+    got = wa.fetch(net, ticker, False)
+    assert got and got["quote"]["ltp"] == 61000.5
+    urls = [u for u, _ in web.calls]
+    assert len(urls) == 2 and first in urls[0] and second in urls[1]
+
+
+def test_a_chart_with_no_usable_bars_also_counts_as_empty_for_the_first_symbol():
+    empty = json.dumps({"chart": {"result": None, "error": {"code": "Not Found", "description": "No data found"}}})
+    net, web = _net({"%5ECRSMID": FakeResp(200, empty, "application/json"), "NIFTY_MIDCAP_100.NS": FakeResp(200, chart(rising(25)), "application/json")})
+    assert wa.fetch(net, "IDX-NIFTYMID100", False) is not None
+    assert len(web.calls) == 2
+
+
+def test_a_working_first_symbol_is_the_only_request_made():
+    net, web = _net({"%5ECRSMID": FakeResp(200, chart(rising(25)), "application/json")})
+    assert wa.fetch(net, "IDX-NIFTYMID100", True) is not None
+    assert len(web.calls) == 1 and "%5ECRSMID" in web.calls[0][0]
+
+
+def test_both_symbols_empty_gives_nothing_and_stops_at_two_requests():
+    net, web = _net({})
+    assert wa.fetch(net, "IDX-NIFTYFINSERV", False) is None
+    assert len(web.calls) == 2
+
+
+def test_a_refusal_is_final_so_the_second_symbol_is_not_tried():
+    net, web = _net({"%5ECRSMID": FakeResp(429, "slow down", "text/plain"), "NIFTY_MIDCAP_100.NS": FakeResp(200, chart(rising(25)), "application/json")})
+    assert wa.fetch(net, "IDX-NIFTYMID100", False) is None
+    assert len(web.calls) == 1
+
+
+def test_a_benchmark_without_a_second_symbol_is_asked_once_only():
+    net, web = _net({})
+    assert wa.fetch(net, "IDX-NIFTY50", False) is None
+    assert len(web.calls) == 1

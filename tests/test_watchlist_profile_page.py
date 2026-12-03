@@ -103,7 +103,7 @@ def test_money_trail_follows_results_and_shows_debt_equity_and_cash_flow(open_pa
     page, _ = open_page(viewport=(1440, 900))
     open_company(page, "DEMOFORGE")
     titles = page.eval_on_selector_all("#work h2", "els => els.map(e => e.textContent)")
-    assert titles.index("Money Trail") == titles.index("Results") + 1 and titles.index("Ownership") == titles.index("Money Trail") + 1
+    assert titles.index("What changed") == titles.index("Results") + 1 and titles.index("Money Trail") == titles.index("What changed") + 1 and titles.index("Ownership") == titles.index("Money Trail") + 1
     mt = panel(page, "Money Trail")
     assert mt.locator("h2 + *, .ttl, .sub").first.count() >= 0 and "₹ crore" in mt.inner_text()
     heads = mt.locator("h3").all_inner_texts()

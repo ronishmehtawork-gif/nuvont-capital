@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n3mdAl1+iFFG+y9Asx6fXCLyjlSOdgVaKt57MB9RUz8='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Tw+gAWNTMLWHqG+wTOnEfqAg9v+MvA7/3KbZnr09p1s='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="color-scheme" content="light">
@@ -2989,30 +2989,37 @@ function activityPanel(s, d) {
 }
 
 const RES_ORDER = ["Sales", "Revenue", "Expenses", "Operating Profit", "Financing Profit", "OPM %", "Financing Margin %", "Other Income", "Interest", "Depreciation", "Profit before tax", "Tax %", "Net Profit", "Net margin %", "EPS in Rs", "Dividend Payout %"];
-function resRows(block) {
+/* the balance sheet lines the workers store: a company's Equity Capital, Reserves, Borrowings and Total Liabilities, a bank's or lender's Deposits and Borrowing besides */
+const BAL_ORDER = ["Equity Capital", "Reserves", "Deposits", "Borrowings", "Borrowing", "Total Liabilities"];
+function resRows(block, order = RES_ORDER, only = null) {
   const r = block && block.r && typeof block.r === "object" ? block.r : null, p = block && Array.isArray(block.p) ? block.p : null;
   if (!r || !p || !p.length) return null;
   const rows = {};
-  for (const k of Object.keys(r)) if (Array.isArray(r[k]) && r[k].length === p.length) rows[k] = r[k].map(num);
+  for (const k of Object.keys(r)) if ((!only || only.includes(k)) && Array.isArray(r[k]) && r[k].length === p.length) rows[k] = r[k].map(num);
   const top = rows.Sales || rows.Revenue, np = rows["Net Profit"];
   if (top && np) rows["Net margin %"] = top.map((x, i) => x && np[i] !== null && x > 0 ? np[i] / x * 100 : null);
-  const rank = k => { const i = RES_ORDER.indexOf(k); return i < 0 ? RES_ORDER.length : i; };
+  const rank = k => { const i = order.indexOf(k); return i < 0 ? order.length : i; };
   const keys = Object.keys(rows).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   return keys.length ? { p, keys, rows } : null;
 }
 /* one row, one precision: whole crores when the row reaches 100 anywhere, otherwise two decimals */
 const resCell = (k, v, whole) => v === null ? "—" : (/%$/.test(k) ? plain(v, 1) + "%" : /^EPS/.test(k) ? nf2.format(v) : (whole ? nf0 : nf2).format(v)).replace("-", "−");
 function resPanel(fin) {
-  const blocks = [["Quarterly", resRows(fin && fin.quarterly)], ["Annual", resRows(fin && fin.annual)]].filter(x => x[1]);
-  if (!blocks.length) return null;
+  /* Quarterly and Annual appear when the stock has them; Balance Sheet is always offered beside them and says so plainly when the profile has not been read yet */
+  const qa = [["Quarterly", resRows(fin && fin.quarterly)], ["Annual", resRows(fin && fin.annual)]].filter(x => x[1]);
+  const bal = resRows(fin && fin.balance, BAL_ORDER, BAL_ORDER);
+  if (!qa.length && !bal) return null;
+  const blocks = [...qa, ["Balance Sheet", bal]];
   const [p, b] = panel("Results", "₹ crore, as Screener shows them" + (fin.fetched_at ? " · updated " + dayOf(fin.fetched_at) : ""));
   const holder = el("div"), chips = el("div", "chips rngs"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Results period");
-  let cur = blocks.some(x => x[0] === S.period) ? S.period : blocks[0][0];
+  let cur = blocks.some(x => x[0] === S.period) ? S.period : blocks.find(x => x[1])[0];
   const draw = () => {
     for (const c of chips.children) c.setAttribute("aria-pressed", String(c.dataset.r === cur));
     clear(holder);
-    const { p: periods, keys, rows } = blocks.find(x => x[0] === cur)[1];
-    const wrap = el("div", "res-wrap"); wrap.tabIndex = 0; wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", cur + " results, scroll sideways for earlier periods");
+    const blk = blocks.find(x => x[0] === cur)[1];
+    if (!blk) { holder.appendChild(el("p", "mut bal-empty", "The balance sheet for this stock has not been read from Screener yet. It is added on a schedule.")); return; }
+    const { p: periods, keys, rows } = blk;
+    const wrap = el("div", "res-wrap"); wrap.tabIndex = 0; wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", cur + (cur === "Balance Sheet" ? "" : " results") + ", scroll sideways for earlier periods");
     const t = el("table", "fintab"), hr = el("tr"); hr.appendChild(el("th", null, ""));
     for (const x of periods) { const th = el("th", null, x); th.scope = "col"; hr.appendChild(th); }
     const th0 = el("thead"); th0.appendChild(hr); t.appendChild(th0);
@@ -3026,6 +3033,7 @@ function resPanel(fin) {
       tb.appendChild(tr);
     }
     t.appendChild(tb); wrap.appendChild(t); holder.appendChild(wrap);
+    if (cur === "Balance Sheet") holder.appendChild(el("p", "mut hist-note", "Annual balance sheet, ₹ crore, as Screener shows it" + (fin.profile_fetched_at ? " · read " + dayOf(fin.profile_fetched_at) : "") + ". Banks and lenders show Deposits and Borrowing; other companies show Borrowings."));
     requestAnimationFrame(() => { wrap.scrollLeft = wrap.scrollWidth; });
   };
   if (blocks.length > 1) for (const [k] of blocks) {
@@ -3615,8 +3623,9 @@ function renderStock(w) {
   hd.append(hl, pr); w.appendChild(hd);
   w.appendChild(snapquoteEl(s, d));
 
-  /* under the section chips: the Executive Snapshot, then the price and volume chart across the full width, then What changed as a band of cards. Below them, left column:
-     brief, Results, Money Trail, Ownership; right column: ranges, trading, block deals, team call-outs, my note; and last, across both, Catalysts. On a phone everything stacks in that order. */
+  /* under the section chips: the Executive Snapshot, then the price and volume chart and the technicals across the full width. Below them, left column:
+     brief, Results (Quarterly | Annual | Balance Sheet), What changed as a grid of cards, Money Trail, Ownership; right column: ranges, trading, block deals, team call-outs, my note;
+     and last, across both, Catalysts. On a phone everything stacks in that order. */
   const grid = el("div", "grid2"), main = el("div", "stack"), side = el("div", "stack");
   let p, b;
   const changed = bench ? null : factsPanel(t, d); if (changed) changed.id = "co-changed";
@@ -3628,6 +3637,7 @@ function renderStock(w) {
   [p, b] = panel(bench ? (assetOf(s) === "COMMODITY" ? "Commodity Brief" : "Macro Brief") : "AI Market Brief", tagNode || (d ? "" : "Loading")); b.appendChild(d ? briefEl(brief, bench) : el("p", "mut", "Loading…")); p.id = "co-brief"; main.appendChild(p);
 
   if (fin) { fin.id = "co-results"; main.appendChild(fin); }
+  if (changed) main.appendChild(changed);
   if (!bench) {
     p = moneyPanel(d); p.id = "co-money"; main.appendChild(p);
     p = ownerPanel(d); p.id = "co-ownership"; main.appendChild(p);
@@ -3665,7 +3675,7 @@ function renderStock(w) {
   const top = el("div", "top-stack"); top.append(...(bench ? [techPanel(s, d), histPanel(s, d)] : [snapshotEl(t, s, d, !!fin), histPanel(s, d), techPanel(s, d)]));
   /* Catalysts is the last thing on the page, across both columns: filings, headlines and block deals are a reference list, read after the figures above them */
   const bottom = el("div", "co-bottom"); p = catalystsPanel(d); p.id = "co-catalysts"; bottom.appendChild(p);
-  w.append(sent, nav, top); if (changed) w.appendChild(changed);
+  w.append(sent, nav, top);
   grid.append(main, side); w.append(grid, bottom);
   coScroll();
 }
@@ -3978,7 +3988,7 @@ function teamPanel(t, s) {
 }
 
 /* ---------- company view: section chips and the phone mini header ---------- */
-const CO_SECS = [["overview", "Overview"], ["technicals", "Technicals"], ["changed", "What Changed"], ["brief", "Brief"], ["results", "Results"], ["money", "Money Trail"], ["ownership", "Ownership"], ["trading", "Trading"], ["team", "Team"], ["catalysts", "Catalysts"]];
+const CO_SECS = [["overview", "Overview"], ["brief", "Brief"], ["results", "Results"], ["changed", "What Changed"], ["money", "Money Trail"], ["ownership", "Ownership"], ["trading", "Trading"], ["team", "Team"], ["catalysts", "Catalysts"]];
 /* an index or a commodity has no results, money trail, ownership or NSE delivery: its page is the technicals and pivots, the chart, the macro or commodity brief, the team's call-outs and the news feed */
 const CO_BENCH_SECS = [["technicals", "Technicals"], ["chart", "Chart"], ["brief", "Brief"], ["team", "Team"], ["catalysts", "News"]];
 let coLock = 0, coQueued = false;
@@ -4019,12 +4029,23 @@ function showLogin(msg) {
   const m = $("#login-msg"); m.textContent = msg || ""; m.className = "msg"; $("#pw").value = "";
   setTimeout(() => $("#em").focus(), 0);
 }
+/* A link from the public page, watchlist.html#t=SYMBOL (an NSE symbol or a six-digit BSE code): open that company when it is on a list this member can see,
+   otherwise put the symbol in the search box so it can be added. The link carries a symbol only, and only letters, digits, & and - are read from it. */
+function deepTicker() { const m = /(?:^#|&)t=([A-Za-z0-9&-]{1,20})(?:&|$)/.exec(location.hash || ""); return m ? m[1].toUpperCase() : ""; }
+function applyDeep() {
+  const t = deepTicker(); if (!t || !S.token) return;
+  const hit = S.stocks.has(t) ? t : S.bench.has(t) ? t : (Array.from(S.stocks.values()).find(x => x && x.bse_code === t) || {}).ticker;
+  if (hit) { openStock(hit); return; }
+  if (R.inp && !R.inp.disabled) { R.inp.value = t; runSearch(t); R.inp.focus(); }
+}
+window.addEventListener("hashchange", applyDeep);
 async function start() {
   await loadAll();
   await coLoad();
   $("#login").hidden = true; $("#app").hidden = false;
   buildRail(); S.view = "overview"; S.sel = ""; document.body.dataset.m = "rail";
   S.lastPoll = Date.now(); render(); startPolling();
+  applyDeep();
 }
 $("#login-form").addEventListener("submit", async e => {
   e.preventDefault();
