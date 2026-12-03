@@ -453,7 +453,9 @@ def test_the_overview_shows_the_digest_cards_and_money_in_crores(open_page):
     assert chips == ["All10", "With updates today2", "Filings2", "News2", "Block deals2"]
     forge = page.locator("#work .card", has_text="Demo Forge")
     text = forge.inner_text()
-    assert "₹ 1,284.55" in text and "+1.78%" in text and "Order Win" in text and "M-Cap ₹ 18,421 Cr" in text and "P/E 31.4" in text and "ROCE 22.8%" in text
+    assert "₹ 1,284.55" in text and "+1.78%" in text and "M-Cap ₹ 18,421 Cr" in text and "P/E 31.4" in text and "ROCE 22.8%" in text
+    # the pill top right names the topic of the line at the bottom (it used to be the brief's own tag, which could disagree with it)
+    assert forge.locator(".c-h .tag").inner_text() == "Orders and capex" and "Orders and capex" in forge.locator(".ai-src").inner_text()
     assert "Demo: Outcome of board meeting, order inflow update" in text, "under Important the card carries the newest important item"
     assert forge.locator("svg.spark polyline").count() == 1
     assert "No price yet" in page.locator("#work .card", has_text="Orient Fabrics").inner_text()
@@ -1745,7 +1747,8 @@ def test_under_important_the_overview_line_is_the_newest_important_item_and_unde
     assert "Nothing important in the last 3 days." in text and "trading window closure" not in text, "a routine filing is not put on the card in place of an important one"
     page.click("#work .imp-sw button:has-text('All')")
     text = page.locator("#work .card", has_text="Demo Textiles").inner_text()
-    assert "Demo Textiles: trading window closure" in text and "1 Dec 2026 · NSE filing" in text, "under All the newest filing is the line when there is no brief"
+    assert "Demo Textiles: trading window closure" in text and "1 Dec 2026 · Routine · NSE filing" in text, "under All the newest filing is the line when there is no brief"
+    assert page.locator("#work .card", has_text="Demo Textiles").locator(".c-h .tag").inner_text() == "Routine", "and the pill names that filing's own topic"
     forge = page.locator("#work .card", has_text="Demo Forge").inner_text()
     assert "The board noted new orders of Rs 120 Cr" in forge
     page.click("#work .imp-sw button:has-text('Important')")

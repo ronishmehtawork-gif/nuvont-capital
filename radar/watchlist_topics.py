@@ -89,6 +89,17 @@ ANNOUNCEMENT_RULES = (
     ("clarify", r"price movement|spurt in volume|(?:news|rumou?r) verification|regulation 30\(11\)", ""),
 )
 
+# Market chatter about derivatives ("call contracts", "put contracts", "futures contracts", strike price, open interest, option chain, F&O)
+# uses the word "contract" for a traded instrument, not for work a company has won. It is kept apart from Orders and capex.
+DERIVATIVES_WORDS = (r"\b(?:call|put|futures?|options?|index|weekly|monthly|derivatives?) contracts?\b|\bf ?& ?o\b|\bf and o\b|\bfno\b|"
+                     r"\bstrike prices?\b|\bopen interest\b|\boption chain\b|\bfutures? (?:and|&) options?\b|\bderivatives?\b|"
+                     r"\boptions? (?:expiry|writers?|trad(?:e|ing)|premium)\b|\bnifty (?:futures|options)\b")
+# Wording that can only mean work, an order book or a project: it counts even when a headline also mentions derivatives.
+STRONG_ORDER_WORDS = (r"work orders?|purchase orders?|\bepc\b|letter of (?:award|intent)|\bloi\b|\bawarded\b|\border (?:book|inflow|win)s?\b|"
+                      r"\borders? (?:worth|valued|of (?:rs|inr)\b)|\b(?:bags?|bagged|wins?|won|secures?|secured|receives?|received)\b.{0,40}\borders?\b|"
+                      r"\b(?:epc|construction|supply|service|infrastructure|government|defence|road|rail|metro|power|project|turnkey|maintenance) contracts?\b|"
+                      r"\bcapex\b|capital expenditure")
+
 # A headline has no category, so only its own words count. A call or presentation is checked before results, so "earnings call" is a
 # concall headline, not a results one. Not tuned on live headlines yet (the
 # database held 62 when this was written): see the build notes in claude/watchlist-desk-spec.md.
@@ -99,6 +110,8 @@ HEADLINE_RULES = (
                     r"\binvestigation\b|\bprobe\b|\braid\b|\barrest|\bresign|\bceo\b|\bcfo\b|managing director|\bchairman\b|\bauditors?\b|\bforensic\b")),
     ("action", (r"\bdividend\b|\bbonus\b|\bsplit\b|buy[- ]?back|rights issue|\bpreferential\b|\bqip\b|fund[- ]?rais|\bmerger\b|amalgamation|"
                 r"\bacquires?\b|\bacquisition\b|\bdemerger\b|open offer|\bdelist|stake (?:sale|purchase)")),
+    ("orders", STRONG_ORDER_WORDS),
+    ("news", DERIVATIVES_WORDS),     # derivatives chatter is never an order: it stays an ordinary headline (shown under All)
     ("orders", r"\borders?\b|\bcontracts?\b|\bbags\b|\bwins\b|\bsecures\b|awarded|letter of (?:award|intent)|capex|capital expenditure|capacity|\bcommissioned\b"),
     ("rating", r"credit rating|\brating (?:upgrade|downgrade|action|reaffirm)|(?:upgrades?|downgrades?|reaffirms?) .{0,30}rating|\b(?:crisil|icra|care ratings|india ratings)\b"),
 )

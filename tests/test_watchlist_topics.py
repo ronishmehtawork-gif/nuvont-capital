@@ -88,6 +88,22 @@ HEADLINES = [
     ("Demo Forge earnings call: management outlines plans", "", "concall"),
     ("Demo Forge shares trade higher in a firm market", "", "news"),
     ("Sector watch: forging companies in focus", "", "news"),
+    # Derivatives chatter uses the word "contract" for a traded instrument: never Orders and capex (it stays an ordinary headline)
+    ("Demo Forge call contracts see heavy open interest at the 500 strike", "", "news"),
+    ("Demo Forge put contracts added as the stock slips", "", "news"),
+    ("Demo Forge futures contracts: long build-up seen in the near month", "", "news"),
+    ("Demo Forge option chain shows highest open interest at 480 strike price", "", "news"),
+    ("F&O watch: Demo Forge sees fresh additions", "", "news"),
+    ("Demo Forge: futures and options expiry today", "", "news"),
+    ("Demo Forge index contracts rolled over ahead of expiry", "", "news"),
+    # Genuine work stays Important, even when the same headline mentions the market
+    ("Demo Forge wins EPC contract worth Rs 300 crore", "", "orders"),
+    ("Demo Forge receives work order from Demo Rail; shares in F&O ban list", "", "orders"),
+    ("Demo Forge bags order worth Rs 75 crore, futures contracts see build-up", "", "orders"),
+    ("Demo Forge secures road construction contract from Demo Highways", "", "orders"),
+    ("Demo Forge gets a defence supply contract", "", "orders"),
+    ("Demo Forge signs a contract with Demo Rail", "", "orders"),
+    ("Demo Forge letter of award received", "", "orders"),
 ]
 
 

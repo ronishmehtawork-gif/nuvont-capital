@@ -292,7 +292,7 @@ function newestImportant(t) {
   const take = (at, text, iso, topic, src) => { if (!best || at > best.at) best = { at, text, iso, topic, src }; };
   for (const a of annsOf(t)) if (isImp(annTopic(a))) take(tms(a.published_at), a.title, a.published_at, annTopic(a), annIsNse(a) ? "NSE filing" : "BSE filing");
   for (const n of newsOf(t)) if (isImp(newsTopic(n))) take(tms(n.published_at), n.title, n.published_at, newsTopic(n), "News" + (n.outlet ? " · " + String(n.outlet).slice(0, 40) : ""));
-  return best ? { text: String(best.text || "Announcement"), tag: [dayOf(best.iso), topicName(best.topic), best.src].filter(Boolean).join(" · ") } : null;
+  return best ? { text: String(best.text || "Announcement"), topic: best.topic, tag: [dayOf(best.iso), topicName(best.topic), best.src].filter(Boolean).join(" · ") } : null;
 }
 
 /* polling: only what changed since the last look, so a quiet minute costs a few hundred bytes */
@@ -345,7 +345,14 @@ function showBanner(t) { const b = $("#banner"); b.textContent = t; b.hidden = f
 function hideBanner() { $("#banner").hidden = true; bannerH(); }
 const busy = on => { S.busy = Math.max(0, S.busy + (on ? 1 : -1)); if (!S.busy && S.dirty) { S.dirty = false; render(); } };
 const exch = s => s.exchange === "BSE" ? "BSE" : s.segment === "S" ? "SME" : "NSE";
-const stamp = s => !s || num(s.ltp) === null ? "" : s.quote_source === "yahoo" ? "~15 min delayed" : s.quote_source === "bhavcopy" ? "End of day" : s.quote_source === "screener" ? "Screener price, may lag" : "";
+/* Yahoo's price is about 15 minutes behind only while the market is open and the price is from today. A price Yahoo last had a trade for
+   long ago (a thinly traded SME stock) is labelled as the last trade, and after the close it is the last price of a session. */
+function yahooStamp(s) {
+  const day = dayOf(s.quote_asof);
+  if (!marketHours() || !day || day !== dayOf(new Date().toISOString())) return "End of day";
+  return (Date.now() - tms(s.quote_asof)) / 6e4 <= 45 ? "~15 min delayed" : "Last traded";
+}
+const stamp = s => !s || num(s.ltp) === null ? "" : s.quote_source === "yahoo" ? yahooStamp(s) : s.quote_source === "bhavcopy" ? "End of day" : s.quote_source === "screener" ? "Screener price, may lag" : "";
 function spark(vals, cls) {
   const v = (vals || []).map(num).filter(x => x !== null);
   const s = sv("svg", { viewBox: "0 0 120 34", class: "spark", preserveAspectRatio: "none", role: "img", "aria-label": v.length > 1 ? "Price over the last " + v.length + " sessions" : "No chart yet" });
@@ -385,7 +392,7 @@ const briefHead = (t, filingFallback = true) => {
     return { text: f.t, tag: tag ? tagText(tag) : "AI summary" + (day ? " · " + day : "") };
   }
   const a = filingFallback ? annsOf(t)[0] : null;
-  return a ? { text: a.title, tag: [dayOf(a.published_at), a.source === "nse" ? "NSE filing" : a.source === "bse" ? "BSE filing" : "Exchange filing"].filter(Boolean).join(" · ") } : null;
+  return a ? { text: a.title, topic: annTopic(a), tag: [dayOf(a.published_at), topicName(annTopic(a)), a.source === "nse" ? "NSE filing" : a.source === "bse" ? "BSE filing" : "Exchange filing"].filter(Boolean).join(" · ") } : null;
 };
 
 /* ---------- changes the member makes ---------- */
@@ -760,7 +767,7 @@ function renderOverview(w) {
   if (S.digest === "blocks" && !S.blocksOk) S.digest = "all";
   const counts = { all: rows.length, today: rows.filter(r => r.fresh.total).length, filings: rows.filter(r => r.fresh.a).length, news: rows.filter(r => r.fresh.n).length, blocks: rows.filter(r => blocksOf(r.item.ticker).length).length };
   const dg = el("div", "digest"), left = el("div", "d-l"), what = S.imp ? "an important filing or headline" : "a filing or headline";
-  left.append(el("div", "d-t", "Marketplace Digest"), el("div", "d-s", counts.today ? counts.today + " of " + rows.length + " stocks have " + what + " in the last 24 hours" : S.imp ? "No important filings or headlines in the last 24 hours" : "No new filings or headlines in the last 24 hours"),
+  left.append(el("div", "d-t", "Market Digest"), el("div", "d-s", counts.today ? counts.today + " of " + rows.length + " stocks have " + what + " in the last 24 hours" : S.imp ? "No important filings or headlines in the last 24 hours" : "No new filings or headlines in the last 24 hours"),
     impSwitch(rows.reduce((m, r) => m + r.fresh.imp, 0), rows.reduce((m, r) => m + r.fresh.all, 0), "Filings and headlines in the last 24 hours"));
   const chips = el("div", "chips"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Filter the digest");
   for (const [k, t] of [["all", "All"], ["today", "With updates today"], ["filings", "Filings"], ["news", "News"], ...(S.blocksOk ? [["blocks", "Block deals"]] : [])]) {
@@ -772,9 +779,9 @@ function renderOverview(w) {
   if (capText) { const cn = el("p", "cap-note", capText); cn.setAttribute("role", "note"); w.appendChild(cn); }
   const shown = rows.filter(r => S.digest === "all" || (S.digest === "today" && r.fresh.total) || (S.digest === "filings" && r.fresh.a) || (S.digest === "news" && r.fresh.n) || (S.digest === "blocks" && blocksOf(r.item.ticker).length));
   if (!shown.length) { const e = el("div", "empty-work"); e.append(el("b", null, "Nothing in this view"), el("span", null, S.digest === "blocks" ? "None of these stocks has a block deal in the last " + BLK_CUE_DAYS + " days. Choose All to see every stock." : "Choose All to see every stock.")); w.appendChild(e); return; }
-  const grid = el("div", "cards");
+  const grid = el("div", "cards"), wrap = el("div", "cards-wrap");
   for (const r of sortRows(shown.slice())) grid.appendChild(cardEl(r));
-  w.appendChild(grid);
+  wrap.appendChild(grid); w.appendChild(wrap);
 }
 function cardEl(r) {
   const s = r.stock, t = r.item.ticker, b = el("button", "card"); b.type = "button";
@@ -783,15 +790,17 @@ function cardEl(r) {
   l.append(el("div", "c-n", s && s.name ? s.name : t), el("div", "c-s", [t, s ? exch(s) : "", s ? s.sector : ""].filter(Boolean).join(" · ")));
   h.appendChild(l);
   const br = S.briefs.get(t);
-  if (br && br.catalyst_tag && br.catalyst_tag !== "No Update") h.appendChild(el("span", "tag", br.catalyst_tag));
+  /* under Important: the newest important item, else the brief's lead; a routine filing is never put on the card in its place */
+  const line = S.imp ? newestImportant(t) || briefHead(t, false) : briefHead(t);
+  /* the pill top right names the topic of the line at the bottom, so the two can never disagree; a brief's lead keeps the brief's own tag */
+  const pill = !line ? "" : line.topic ? topicName(line.topic) : br && br.catalyst_tag && br.catalyst_tag !== "No Update" ? br.catalyst_tag : "";
+  if (pill) h.appendChild(el("span", "tag", pill));
   const p = el("div", "c-p"), pl = el("div");
   if (s && num(s.ltp) !== null) pl.append(el("div", "px", "₹ " + price(s.ltp)), el("div", "mv2 " + tone(r.chg), signed(r.chg)));
   else pl.append(el("div", "px none", "No price yet"), el("div", "fx", "Prices arrive after the next sync"));
   p.append(pl, spark(s ? s.sparkline_json : []));
   const fx = el("div", "fx", s ? "M-Cap " + crore(s.market_cap_cr) + " · P/E " + plain(s.pe) + " · ROCE " + pctOf(s.roce_pct) : "");
-  /* under Important: the newest important item, else the brief's lead; a routine filing is never put on the card in its place */
-  const line = S.imp ? newestImportant(t) || briefHead(t, false) : briefHead(t);
-  b.append(h, p, fx, el("div", "ai" + (line ? "" : " none"), line ? line.text : annsOf(t).length + newsOf(t).length ? (S.imp ? "Nothing important in the last 3 days." : "Headlines only, no filings in the last 3 days.") : "No filings or headlines in the last 3 months."));
+  b.append(h, p, fx, el("div", "ai" + (line ? "" : " none"), line ? line.text : annsOf(t).length + newsOf(t).length ? (S.imp ? "Nothing important in the last 3 days." : "Headlines only, no filings in the last 3 days.") : "No filings or headlines in the last 3 days."));
   if (line && line.tag) b.appendChild(el("div", "ai-src", line.tag));
   const bl = blocksOf(t), fx2 = cardFacts(t, line);
   let said = "Open " + (s && s.name ? s.name : t);
@@ -1541,7 +1550,8 @@ function briefEl(brief) {
     ? "Reviewed from the listing day, " + from + (to ? " to " + to : "") + ", as it listed less than 90 days ago."
     : "Reviewed over the last 90 days, " + from + (to ? " to " + to : "") + ".";
   if (!brief || brief.catalyst_tag === "No Update" || !bullets.length) {
-    box.appendChild(el("p", "mut", !from ? "No filings or headlines in the last 3 months, so there is nothing to summarise."
+    box.appendChild(el("p", "mut", !brief ? "No 90-day brief has been written for this stock yet. It is added by a later sync run."
+      : !from ? "No filings or headlines in the last 3 months, so there is nothing to summarise."
       : win.ipo === true ? "No filings or headlines since the listing on " + from + ", so there is nothing to summarise."
       : "No filings or headlines in the last 3 months (since " + from + "), so there is nothing to summarise."));
     return box;

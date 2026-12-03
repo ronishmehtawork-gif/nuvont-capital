@@ -59,7 +59,7 @@ MISSING_STREAK = 25            # this many "no such company" answers in a row me
 NSE_HOST = "www.nseindia.com"
 YAHOO_HOST, SCREENER_HOST, GOOGLE_HOST, GEMINI_HOST = "query1.finance.yahoo.com", "www.screener.in", "news.google.com", "generativelanguage.googleapis.com"
 STOCK_COLUMNS = ("ticker,name,exchange,segment,screener_url,bse_code,sector,quote_source,quote_asof,sparkline_json,"
-                 "screener_checked_at,news_checked_at,w52_high,w52_low,listed_on")
+                 "screener_checked_at,news_checked_at,w52_high,w52_low,series,listed_on")
 HISTORY_COLUMNS = ",screener_company_id,history_checked_at"
 ACTIVE_DAYS = 2               # a regular run revisits only stocks with a filing or headline published this recently
 FIRST_NEWS_DAYS = 90          # the first news search for a stock reaches back over the whole review period
@@ -130,14 +130,28 @@ def last_close(now: datetime) -> datetime:
 
 
 def yahoo_due(stock: dict, now: datetime) -> bool:
-    """Does this main-board stock need a fresh Yahoo price? Every few minutes while the market is open; after the close,
-    only until the closing price is in."""
+    """Does this stock need a fresh Yahoo price? Every few minutes while the market is open; after the close,
+    only until the closing price is in. An SME stock is asked about only while it has no price from the latest session:
+    one that already holds that session's official close, or a Yahoo price from it, is left alone."""
     asof = _ts(stock.get("quote_asof"))
+    if stock.get("segment") == "S":
+        return _sme_yahoo_due(stock, asof, now)
     if asof is None or stock.get("quote_source") != "yahoo":
         return True
     if cadence.session_open(now):
         return now - asof >= timedelta(minutes=5)
     return asof < last_close(now) - timedelta(seconds=90)
+
+
+def _sme_yahoo_due(stock: dict, asof: datetime | None, now: datetime) -> bool:
+    if asof is None or stock.get("quote_source") not in ("yahoo", "bhavcopy"):
+        return True
+    close = last_close(now)
+    if stock.get("quote_source") == "bhavcopy":
+        return asof < close - timedelta(seconds=90)      # the latest session's end-of-day price is already in
+    if cadence.session_open(now):
+        return asof.astimezone(IST).date() != now.astimezone(IST).date() or now - asof >= timedelta(minutes=5)
+    return asof.astimezone(IST).date() < close.date()     # a Yahoo price from the last session is final once the market is shut
 
 
 def seed_rows(data: dict) -> list[dict]:
@@ -323,22 +337,35 @@ class Sync:
             self.note("listing_dates_unavailable")
             return self.store.select_in("stocks", "ticker", tickers, {"select": self.columns})
 
+    def _yahoo_quote(self, s: dict) -> dict | None:
+        """Yahoo's price for one stock, or None. An SME stock is tried under each of its Yahoo names (SYMBOL-SM.NS, SYMBOL.NS) and a
+        price counts only when it is from today's session: an older one is no better than the end-of-day file, so that file is used."""
+        sme = s.get("segment") == "S"
+        for name in wq.yahoo_names(s["ticker"], s.get("segment"), s.get("series")):
+            if YAHOO_HOST in self.net.refused:
+                break
+            q = wq.fetch_yahoo(self.net, name)
+            if q is not None and (not sme or wq.is_today(q, self.now)):
+                return q
+        return None
+
     def quotes(self, stocks: list[dict]) -> None:
         rows, fallback = [], []
-        mainboard = [s for s in stocks if s["segment"] == "M"]
-        for i, s in enumerate(mainboard):
+        listed = [s for s in stocks if s["segment"] in ("M", "S")]
+        for i, s in enumerate(listed):
             if not yahoo_due(s, self.now):
                 continue
             if YAHOO_HOST in self.net.refused:
-                fallback.extend(x for x in mainboard[i:] if yahoo_due(x, self.now))
+                fallback.extend(x for x in listed[i:] if yahoo_due(x, self.now))
                 break
-            q = wq.fetch_yahoo(self.net, s["ticker"])
+            q = self._yahoo_quote(s)
             if q is None:
                 fallback.append(s)
+                self.note("quotes_sme_eod" if s["segment"] == "S" else "quotes_yahoo_missing")
                 continue
             rows.append(self._apply(s, wq.to_row(s["ticker"], q)))
-            self.note("quotes_yahoo")
-        eod = [s for s in stocks if s["segment"] == "S"] + fallback
+            self.note("quotes_yahoo_sme" if s["segment"] == "S" else "quotes_yahoo")
+        eod = fallback
         if eod and wq.bhav_needed(eod, self.now):
             got = wq.fetch_bhav(self.net, self.now)
             if got:

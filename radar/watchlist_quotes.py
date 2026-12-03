@@ -2,8 +2,9 @@
 
 Where each price comes from, and how it is labelled:
   * Main-board NSE stocks: Yahoo's chart feed, about 15 minutes behind the market. 30 daily closes make the chart.
-  * SME stocks, and anything Yahoo does not carry: NSE's own end-of-day file (bhavcopy). It is labelled End of day.
-    The chart is built up one closing price per day, since there is no history feed for these.
+  * SME stocks: Yahoo too, under its SME names (SYMBOL-SM.NS, then SYMBOL.NS), but only when Yahoo has a price from today's session.
+    Otherwise, like anything else Yahoo does not carry: NSE's own end-of-day file (bhavcopy), labelled End of day.
+    The end-of-day chart is built up one closing price per day, since there is no history feed for these.
   * BSE-only companies: Screener's current price (set in radar/watchlist_screener.py), also End of day.
 
 Prices are rupees per share. Nothing here guesses: a malformed answer gives no quote and the old figures stay.
@@ -81,6 +82,23 @@ def parse_yahoo(text: str) -> dict | None:
         "asof": datetime.fromtimestamp(session_epoch, tz=timezone.utc),
         "source": "yahoo",
     }
+
+
+SME_SERIES = ("SM", "ST")
+
+
+def yahoo_names(ticker: str, segment: str | None = None, series: str | None = None) -> list[str]:
+    """The names Yahoo may know one NSE stock by, best guess first, without the ".NS". A main-board stock is just its symbol. An
+    SME stock is listed as SYMBOL-SM (or -ST for the other SME series) and sometimes plain, so both are tried, in that order."""
+    if segment != "S":
+        return [ticker]
+    first = series.upper() if isinstance(series, str) and series.upper() in SME_SERIES else "SM"
+    return [f"{ticker}-{first}", ticker]
+
+
+def is_today(q: dict | None, now: datetime) -> bool:
+    """Is this Yahoo quote from today's session (IST)? Only such a quote beats the end-of-day file, which is a day behind."""
+    return bool(q) and _ist_date(q["asof"].timestamp()) == now.astimezone(IST).date()
 
 
 def fetch_yahoo(net: Net, symbol: str) -> dict | None:

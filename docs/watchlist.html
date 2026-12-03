@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-277pmLvc8HhmQey7L1IGtq6NeRuesJNqwV7mQ8wioW8='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PjiEBiuZSEH3vRfJPyzut2qAj8ZP6NfbsJmwpch4cMw='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="color-scheme" content="light">
@@ -168,21 +168,31 @@ svg.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .chip:hover{background:var(--line-2)}
 .chip[aria-pressed="true"]{background:var(--brand);color:#fff;border-color:var(--brand)}
 .chip b{font-weight:500;margin-left:4px;opacity:.75}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--gap)}
-.card{display:grid;gap:10px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;min-width:0}
+/* The Digest's columns follow the width the cards are given (a container, not the window), and every column may shrink to nothing
+   (minmax(0,1fr)), so a long headline or a wide figure can never push a card past its neighbour or the page edge. */
+.cards-wrap{container-type:inline-size;min-width:0}
+.cards{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);min-width:0}
+@container (min-width:620px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (min-width:920px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* align-content:start keeps every card's rows at the top: a card stretched to match a taller neighbour does not spread its rows out, so
+   the price and the chart sit at the same height on a card with nothing recent as on one with a filing and facts. */
+.card{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:10px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;min-width:0;max-width:100%;overflow:hidden}
 button.card:hover{border-color:var(--g4)}
 .card .c-h>div:first-child{min-width:0}
 .card .c-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.card .c-h .tag{flex:none;max-width:48%;overflow:hidden;text-overflow:ellipsis}
 .card .c-n{font-weight:500;color:var(--brand);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card .c-s{font-size:var(--t-xs);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card .c-p{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.card .c-p{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;min-width:0;min-height:48px}
+.card .c-p>div:first-child{flex:none;max-width:60%;min-width:0}
+.card .px,.card .mv2{overflow-wrap:anywhere}
 .card .px{font:400 var(--t-xl)/1 var(--serif);color:var(--brand);letter-spacing:-.01em}
 .card .px.none{font:400 var(--t-lg)/1.2 var(--serif);color:var(--muted)}
 .card .ai.none{color:var(--muted)}
 .card .mv2{font-size:var(--t-sm);font-weight:500;margin-top:4px}
-.card svg.spark{width:120px;height:34px;flex:none}
-.card .fx{font-size:var(--t-xs);color:var(--muted)}
-.card .ai{font-size:var(--t-sm);color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em}
+.card svg.spark{flex:1 1 0;width:100%;min-width:40px;max-width:140px;height:34px}
+.card .fx{font-size:var(--t-xs);color:var(--muted);overflow-wrap:anywhere}
+.card .ai{font-size:var(--t-sm);color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;min-height:2.9em}
 .tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:var(--t-xs);font-weight:500;color:var(--brand-2);background:var(--acc-wash);white-space:nowrap}
 .tag.none{background:var(--bg);color:var(--muted)}
 .empty-work{background:var(--panel);border:1px dashed var(--line);border-radius:var(--r);padding:36px;color:var(--muted);text-align:center}
@@ -303,7 +313,7 @@ button.card:hover{border-color:var(--g4)}
 .b-d{grid-area:d;font-size:var(--t-xs);color:var(--muted);white-space:nowrap}
 .b-q{grid-area:q;min-width:0;font-size:var(--t-xs);color:var(--muted);overflow-wrap:anywhere}
 .b-v{grid-area:v;font-weight:500;color:var(--brand);white-space:nowrap;text-align:right}
-.c-blk{font-size:var(--t-xs);color:var(--muted);display:flex;align-items:center;gap:6px}
+.c-blk{font-size:var(--t-xs);color:var(--muted);display:flex;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere}
 .c-blk::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--brand-2)}
 @media (max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .range{margin:14px 0}
@@ -341,7 +351,7 @@ span.bc-src{color:var(--muted);font-weight:400}
 .src{margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line-2);display:grid;gap:4px;font-size:var(--t-xs);color:var(--muted)}
 .src a{font-weight:500}
 .ai-note{margin:12px 0 0;font-size:var(--t-xs);color:var(--faint)}
-.card .ai-src{margin-top:3px;font-size:var(--t-xs);color:var(--muted)}
+.card .ai-src{margin-top:3px;font-size:var(--t-xs);color:var(--muted);overflow-wrap:anywhere}
 .feed{list-style:none;margin:0;padding:0}
 .feed li{display:grid;gap:3px;padding:11px 0;border-top:1px solid var(--line-2)}
 .feed li:first-child{border-top:0;padding-top:2px}
@@ -494,7 +504,6 @@ th[aria-sort="descending"] .gl-h::after{content:" ▼";font-size:9px}
   .co-mini .n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 var(--t-lg)/1 var(--serif);color:var(--brand)}
   .co-mini .p,.co-mini .c{flex:none;font-weight:500;font-variant-numeric:tabular-nums}
   .co-nav button{padding:0 10px}
-  .cards{grid-template-columns:minmax(0,1fr)}
   .gl-ctl{width:100%} .gl-ctl select{flex:1 1 140px;max-width:none;min-width:0}
   .tc-row{grid-template-columns:minmax(0,1fr)}
   .tc-foot{align-items:flex-start}
@@ -515,7 +524,7 @@ th[aria-sort="descending"] .gl-h::after{content:" ▼";font-size:9px}
 </style>
 </head>
 <body data-m="rail">
-<script type="application/json" id="cfg">{"url":"https://rudepjszyrvuaoagockx.supabase.co","key":"sb_publishable_ArpsYdlARZZVFrTvaE-5Jw_BUQd3nHL","rules":{"topics":[["results","Results",true],["orders","Orders and capex",true],["concall","Concall and presentation",true],["governance","Governance and legal",true],["action","Corporate action",true],["rating","Credit rating",true],["clarify","Exchange clarification",true],["block","Block deal",true],["news","News",false],["routine","Routine",false]],"ann":[["results","integrated filing\\W*financial|clarification\\W*financial results?|reasons for delayed|voluntary revision of financial|^results?$",""],["results","^outcome of board meeting","financial results?|\\bunaudited\\b|\\baudited\\b|\\bresults? for\\b|\\bquarter(?:ly)? (?:ended|results?)|\\bhalf[- ]?year(?:ly)? (?:ended|results?)|\\byear ended|\\bq[1-4] (?:fy|results?)"],["results","^(?:press release|general updates?|updates?|others?|company update|board meeting)?$","financial results?|\\bunaudited\\b|\\baudited\\b|\\bresults? for\\b|\\bquarter(?:ly)? (?:ended|results?)|\\bhalf[- ]?year(?:ly)? (?:ended|results?)|\\byear ended|\\bq[1-4] (?:fy|results?)"],["concall","^investor presentation",""],["concall","investor meet|con\\. ?call","\\btranscripts?\\b|\\baudio\\b|\\brecordings?\\b|\\bvideo\\b|\\bpresentations?\\b"],["governance","resignation of (?:director|kmp|statutory|auditor)|change in auditors?|\\bauditors?\\b|\\bfraud|\\bdefault|forensic|litigation|dispute|action\\(s\\)|actions? initiated|orders? passed|insolvency|bankrupt|\\barrest|material (?:event|issue|information|development)|suspension of trading|\\bstrikes?\\b|lock-?outs?|disturbance|disruption|closure of (?:operations?|units?|plants?|facilit|division|business)",""],["governance","^(?:appointment|change in management|change in directors?|cessation|retirement|resignation)\\b","\\b(?:managing director|md|ceo|cfo|chairman|chairperson|chief executive|chief financial|whole[- ]?time director|wtd|key managerial|kmp)\\b"],["governance","^(?:press release|general updates?|updates?|others?|company update|board meeting)?$","\\bpenalt(?:y|ies)\\b|show[- ]?cause|\\bsebi\\b.{0,40}\\border\\b|\\border\\b.{0,40}\\bsebi\\b|\\bgst\\b|income[- ]tax|\\btax (?:demand|notice|order|authorit)"],["action","^(?:dividend|bonus|sub-?division|stock split|buy[- ]?back|rights\\b|preferential|qip|qualified institutional|issue of securities|acquisition|amalgamation|merger|scheme|demerger|sale or disposal|disposal|diversification|restructuring|open offer|delisting|change (?:in|of) name|name change|alteration of capital|authori[sz]ed capital|conversion|redemption|record date|corporate actions?$)",""],["action","^allotment of securities","preferential|\\brights\\b|\\bqip\\b|warrants?|convertible|debentures?"],["action","^outcome of board meeting","dividend|fund[- ]?rais|\\bissue\\b|\\bncds?\\b|buy[- ]?back|acquisition|merger|scheme"],["orders","bagging|receiving of orders|awarding of order|capacity addition|commencement of commercial|postponement of commercial|commercial production|strategic tie|\\bmou\\b|^agreements?\\b",""],["orders","^(?:press release|general updates?|updates?|others?|company update|board meeting)?$","\\borders?\\b|\\bawarded?\\b|\\bawards?\\b|letter of (?:award|intent)|\\bloi\\b|\\bcapex\\b|capital expenditure"],["rating","credit rating",""],["clarify","price movement|spurt in volume|(?:news|rumou?r) verification|regulation 30\\(11\\)",""]],"news":[["concall","earnings call|\\bconcall\\b|conference call|investor presentation|transcript"],["results","\\bresults?\\b|\\bq[1-4]\\b|\\bquarter(?:ly)?\\b|\\bnet profit\\b|\\bearnings\\b"],["governance","\\bfraud\\b|\\bdefaults?\\b|\\bdefaulted\\b|\\binsolvency\\b|\\bnclt\\b|\\bsebi\\b|\\bpenalt(?:y|ies)\\b|show[- ]?cause|\\binvestigation\\b|\\bprobe\\b|\\braid\\b|\\barrest|\\bresign|\\bceo\\b|\\bcfo\\b|managing director|\\bchairman\\b|\\bauditors?\\b|\\bforensic\\b"],["action","\\bdividend\\b|\\bbonus\\b|\\bsplit\\b|buy[- ]?back|rights issue|\\bpreferential\\b|\\bqip\\b|fund[- ]?rais|\\bmerger\\b|amalgamation|\\bacquires?\\b|\\bacquisition\\b|\\bdemerger\\b|open offer|\\bdelist|stake (?:sale|purchase)"],["orders","\\borders?\\b|\\bcontracts?\\b|\\bbags\\b|\\bwins\\b|\\bsecures\\b|awarded|letter of (?:award|intent)|capex|capital expenditure|capacity|\\bcommissioned\\b"],["rating","credit rating|\\brating (?:upgrade|downgrade|action|reaffirm)|(?:upgrades?|downgrades?|reaffirms?) .{0,30}rating|\\b(?:crisil|icra|care ratings|india ratings)\\b"]],"max":700,"blockDays":7}}</script>
+<script type="application/json" id="cfg">{"url":"https://rudepjszyrvuaoagockx.supabase.co","key":"sb_publishable_ArpsYdlARZZVFrTvaE-5Jw_BUQd3nHL","rules":{"topics":[["results","Results",true],["orders","Orders and capex",true],["concall","Concall and presentation",true],["governance","Governance and legal",true],["action","Corporate action",true],["rating","Credit rating",true],["clarify","Exchange clarification",true],["block","Block deal",true],["news","News",false],["routine","Routine",false]],"ann":[["results","integrated filing\\W*financial|clarification\\W*financial results?|reasons for delayed|voluntary revision of financial|^results?$",""],["results","^outcome of board meeting","financial results?|\\bunaudited\\b|\\baudited\\b|\\bresults? for\\b|\\bquarter(?:ly)? (?:ended|results?)|\\bhalf[- ]?year(?:ly)? (?:ended|results?)|\\byear ended|\\bq[1-4] (?:fy|results?)"],["results","^(?:press release|general updates?|updates?|others?|company update|board meeting)?$","financial results?|\\bunaudited\\b|\\baudited\\b|\\bresults? for\\b|\\bquarter(?:ly)? (?:ended|results?)|\\bhalf[- ]?year(?:ly)? (?:ended|results?)|\\byear ended|\\bq[1-4] (?:fy|results?)"],["concall","^investor presentation",""],["concall","investor meet|con\\. ?call","\\btranscripts?\\b|\\baudio\\b|\\brecordings?\\b|\\bvideo\\b|\\bpresentations?\\b"],["governance","resignation of (?:director|kmp|statutory|auditor)|change in auditors?|\\bauditors?\\b|\\bfraud|\\bdefault|forensic|litigation|dispute|action\\(s\\)|actions? initiated|orders? passed|insolvency|bankrupt|\\barrest|material (?:event|issue|information|development)|suspension of trading|\\bstrikes?\\b|lock-?outs?|disturbance|disruption|closure of (?:operations?|units?|plants?|facilit|division|business)",""],["governance","^(?:appointment|change in management|change in directors?|cessation|retirement|resignation)\\b","\\b(?:managing director|md|ceo|cfo|chairman|chairperson|chief executive|chief financial|whole[- ]?time director|wtd|key managerial|kmp)\\b"],["governance","^(?:press release|general updates?|updates?|others?|company update|board meeting)?$","\\bpenalt(?:y|ies)\\b|show[- ]?cause|\\bsebi\\b.{0,40}\\border\\b|\\border\\b.{0,40}\\bsebi\\b|\\bgst\\b|income[- ]tax|\\btax (?:demand|notice|order|authorit)"],["action","^(?:dividend|bonus|sub-?division|stock split|buy[- ]?back|rights\\b|preferential|qip|qualified institutional|issue of securities|acquisition|amalgamation|merger|scheme|demerger|sale or disposal|disposal|diversification|restructuring|open offer|delisting|change (?:in|of) name|name change|alteration of capital|authori[sz]ed capital|conversion|redemption|record date|corporate actions?$)",""],["action","^allotment of securities","preferential|\\brights\\b|\\bqip\\b|warrants?|convertible|debentures?"],["action","^outcome of board meeting","dividend|fund[- ]?rais|\\bissue\\b|\\bncds?\\b|buy[- ]?back|acquisition|merger|scheme"],["orders","bagging|receiving of orders|awarding of order|capacity addition|commencement of commercial|postponement of commercial|commercial production|strategic tie|\\bmou\\b|^agreements?\\b",""],["orders","^(?:press release|general updates?|updates?|others?|company update|board meeting)?$","\\borders?\\b|\\bawarded?\\b|\\bawards?\\b|letter of (?:award|intent)|\\bloi\\b|\\bcapex\\b|capital expenditure"],["rating","credit rating",""],["clarify","price movement|spurt in volume|(?:news|rumou?r) verification|regulation 30\\(11\\)",""]],"news":[["concall","earnings call|\\bconcall\\b|conference call|investor presentation|transcript"],["results","\\bresults?\\b|\\bq[1-4]\\b|\\bquarter(?:ly)?\\b|\\bnet profit\\b|\\bearnings\\b"],["governance","\\bfraud\\b|\\bdefaults?\\b|\\bdefaulted\\b|\\binsolvency\\b|\\bnclt\\b|\\bsebi\\b|\\bpenalt(?:y|ies)\\b|show[- ]?cause|\\binvestigation\\b|\\bprobe\\b|\\braid\\b|\\barrest|\\bresign|\\bceo\\b|\\bcfo\\b|managing director|\\bchairman\\b|\\bauditors?\\b|\\bforensic\\b"],["action","\\bdividend\\b|\\bbonus\\b|\\bsplit\\b|buy[- ]?back|rights issue|\\bpreferential\\b|\\bqip\\b|fund[- ]?rais|\\bmerger\\b|amalgamation|\\bacquires?\\b|\\bacquisition\\b|\\bdemerger\\b|open offer|\\bdelist|stake (?:sale|purchase)"],["orders","work orders?|purchase orders?|\\bepc\\b|letter of (?:award|intent)|\\bloi\\b|\\bawarded\\b|\\border (?:book|inflow|win)s?\\b|\\borders? (?:worth|valued|of (?:rs|inr)\\b)|\\b(?:bags?|bagged|wins?|won|secures?|secured|receives?|received)\\b.{0,40}\\borders?\\b|\\b(?:epc|construction|supply|service|infrastructure|government|defence|road|rail|metro|power|project|turnkey|maintenance) contracts?\\b|\\bcapex\\b|capital expenditure"],["news","\\b(?:call|put|futures?|options?|index|weekly|monthly|derivatives?) contracts?\\b|\\bf ?& ?o\\b|\\bf and o\\b|\\bfno\\b|\\bstrike prices?\\b|\\bopen interest\\b|\\boption chain\\b|\\bfutures? (?:and|&) options?\\b|\\bderivatives?\\b|\\boptions? (?:expiry|writers?|trad(?:e|ing)|premium)\\b|\\bnifty (?:futures|options)\\b"],["orders","\\borders?\\b|\\bcontracts?\\b|\\bbags\\b|\\bwins\\b|\\bsecures\\b|awarded|letter of (?:award|intent)|capex|capital expenditure|capacity|\\bcommissioned\\b"],["rating","credit rating|\\brating (?:upgrade|downgrade|action|reaffirm)|(?:upgrades?|downgrades?|reaffirms?) .{0,30}rating|\\b(?:crisil|icra|care ratings|india ratings)\\b"]],"max":700,"blockDays":7}}</script>
 
 <main class="login" id="login" hidden>
   <form class="login-card" id="login-form" autocomplete="on" novalidate>
@@ -1319,7 +1328,7 @@ function newestImportant(t) {
   const take = (at, text, iso, topic, src) => { if (!best || at > best.at) best = { at, text, iso, topic, src }; };
   for (const a of annsOf(t)) if (isImp(annTopic(a))) take(tms(a.published_at), a.title, a.published_at, annTopic(a), annIsNse(a) ? "NSE filing" : "BSE filing");
   for (const n of newsOf(t)) if (isImp(newsTopic(n))) take(tms(n.published_at), n.title, n.published_at, newsTopic(n), "News" + (n.outlet ? " · " + String(n.outlet).slice(0, 40) : ""));
-  return best ? { text: String(best.text || "Announcement"), tag: [dayOf(best.iso), topicName(best.topic), best.src].filter(Boolean).join(" · ") } : null;
+  return best ? { text: String(best.text || "Announcement"), topic: best.topic, tag: [dayOf(best.iso), topicName(best.topic), best.src].filter(Boolean).join(" · ") } : null;
 }
 
 /* polling: only what changed since the last look, so a quiet minute costs a few hundred bytes */
@@ -1372,7 +1381,14 @@ function showBanner(t) { const b = $("#banner"); b.textContent = t; b.hidden = f
 function hideBanner() { $("#banner").hidden = true; bannerH(); }
 const busy = on => { S.busy = Math.max(0, S.busy + (on ? 1 : -1)); if (!S.busy && S.dirty) { S.dirty = false; render(); } };
 const exch = s => s.exchange === "BSE" ? "BSE" : s.segment === "S" ? "SME" : "NSE";
-const stamp = s => !s || num(s.ltp) === null ? "" : s.quote_source === "yahoo" ? "~15 min delayed" : s.quote_source === "bhavcopy" ? "End of day" : s.quote_source === "screener" ? "Screener price, may lag" : "";
+/* Yahoo's price is about 15 minutes behind only while the market is open and the price is from today. A price Yahoo last had a trade for
+   long ago (a thinly traded SME stock) is labelled as the last trade, and after the close it is the last price of a session. */
+function yahooStamp(s) {
+  const day = dayOf(s.quote_asof);
+  if (!marketHours() || !day || day !== dayOf(new Date().toISOString())) return "End of day";
+  return (Date.now() - tms(s.quote_asof)) / 6e4 <= 45 ? "~15 min delayed" : "Last traded";
+}
+const stamp = s => !s || num(s.ltp) === null ? "" : s.quote_source === "yahoo" ? yahooStamp(s) : s.quote_source === "bhavcopy" ? "End of day" : s.quote_source === "screener" ? "Screener price, may lag" : "";
 function spark(vals, cls) {
   const v = (vals || []).map(num).filter(x => x !== null);
   const s = sv("svg", { viewBox: "0 0 120 34", class: "spark", preserveAspectRatio: "none", role: "img", "aria-label": v.length > 1 ? "Price over the last " + v.length + " sessions" : "No chart yet" });
@@ -1412,7 +1428,7 @@ const briefHead = (t, filingFallback = true) => {
     return { text: f.t, tag: tag ? tagText(tag) : "AI summary" + (day ? " · " + day : "") };
   }
   const a = filingFallback ? annsOf(t)[0] : null;
-  return a ? { text: a.title, tag: [dayOf(a.published_at), a.source === "nse" ? "NSE filing" : a.source === "bse" ? "BSE filing" : "Exchange filing"].filter(Boolean).join(" · ") } : null;
+  return a ? { text: a.title, topic: annTopic(a), tag: [dayOf(a.published_at), topicName(annTopic(a)), a.source === "nse" ? "NSE filing" : a.source === "bse" ? "BSE filing" : "Exchange filing"].filter(Boolean).join(" · ") } : null;
 };
 
 /* ---------- changes the member makes ---------- */
@@ -1787,7 +1803,7 @@ function renderOverview(w) {
   if (S.digest === "blocks" && !S.blocksOk) S.digest = "all";
   const counts = { all: rows.length, today: rows.filter(r => r.fresh.total).length, filings: rows.filter(r => r.fresh.a).length, news: rows.filter(r => r.fresh.n).length, blocks: rows.filter(r => blocksOf(r.item.ticker).length).length };
   const dg = el("div", "digest"), left = el("div", "d-l"), what = S.imp ? "an important filing or headline" : "a filing or headline";
-  left.append(el("div", "d-t", "Marketplace Digest"), el("div", "d-s", counts.today ? counts.today + " of " + rows.length + " stocks have " + what + " in the last 24 hours" : S.imp ? "No important filings or headlines in the last 24 hours" : "No new filings or headlines in the last 24 hours"),
+  left.append(el("div", "d-t", "Market Digest"), el("div", "d-s", counts.today ? counts.today + " of " + rows.length + " stocks have " + what + " in the last 24 hours" : S.imp ? "No important filings or headlines in the last 24 hours" : "No new filings or headlines in the last 24 hours"),
     impSwitch(rows.reduce((m, r) => m + r.fresh.imp, 0), rows.reduce((m, r) => m + r.fresh.all, 0), "Filings and headlines in the last 24 hours"));
   const chips = el("div", "chips"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Filter the digest");
   for (const [k, t] of [["all", "All"], ["today", "With updates today"], ["filings", "Filings"], ["news", "News"], ...(S.blocksOk ? [["blocks", "Block deals"]] : [])]) {
@@ -1799,9 +1815,9 @@ function renderOverview(w) {
   if (capText) { const cn = el("p", "cap-note", capText); cn.setAttribute("role", "note"); w.appendChild(cn); }
   const shown = rows.filter(r => S.digest === "all" || (S.digest === "today" && r.fresh.total) || (S.digest === "filings" && r.fresh.a) || (S.digest === "news" && r.fresh.n) || (S.digest === "blocks" && blocksOf(r.item.ticker).length));
   if (!shown.length) { const e = el("div", "empty-work"); e.append(el("b", null, "Nothing in this view"), el("span", null, S.digest === "blocks" ? "None of these stocks has a block deal in the last " + BLK_CUE_DAYS + " days. Choose All to see every stock." : "Choose All to see every stock.")); w.appendChild(e); return; }
-  const grid = el("div", "cards");
+  const grid = el("div", "cards"), wrap = el("div", "cards-wrap");
   for (const r of sortRows(shown.slice())) grid.appendChild(cardEl(r));
-  w.appendChild(grid);
+  wrap.appendChild(grid); w.appendChild(wrap);
 }
 function cardEl(r) {
   const s = r.stock, t = r.item.ticker, b = el("button", "card"); b.type = "button";
@@ -1810,15 +1826,17 @@ function cardEl(r) {
   l.append(el("div", "c-n", s && s.name ? s.name : t), el("div", "c-s", [t, s ? exch(s) : "", s ? s.sector : ""].filter(Boolean).join(" · ")));
   h.appendChild(l);
   const br = S.briefs.get(t);
-  if (br && br.catalyst_tag && br.catalyst_tag !== "No Update") h.appendChild(el("span", "tag", br.catalyst_tag));
+  /* under Important: the newest important item, else the brief's lead; a routine filing is never put on the card in its place */
+  const line = S.imp ? newestImportant(t) || briefHead(t, false) : briefHead(t);
+  /* the pill top right names the topic of the line at the bottom, so the two can never disagree; a brief's lead keeps the brief's own tag */
+  const pill = !line ? "" : line.topic ? topicName(line.topic) : br && br.catalyst_tag && br.catalyst_tag !== "No Update" ? br.catalyst_tag : "";
+  if (pill) h.appendChild(el("span", "tag", pill));
   const p = el("div", "c-p"), pl = el("div");
   if (s && num(s.ltp) !== null) pl.append(el("div", "px", "₹ " + price(s.ltp)), el("div", "mv2 " + tone(r.chg), signed(r.chg)));
   else pl.append(el("div", "px none", "No price yet"), el("div", "fx", "Prices arrive after the next sync"));
   p.append(pl, spark(s ? s.sparkline_json : []));
   const fx = el("div", "fx", s ? "M-Cap " + crore(s.market_cap_cr) + " · P/E " + plain(s.pe) + " · ROCE " + pctOf(s.roce_pct) : "");
-  /* under Important: the newest important item, else the brief's lead; a routine filing is never put on the card in its place */
-  const line = S.imp ? newestImportant(t) || briefHead(t, false) : briefHead(t);
-  b.append(h, p, fx, el("div", "ai" + (line ? "" : " none"), line ? line.text : annsOf(t).length + newsOf(t).length ? (S.imp ? "Nothing important in the last 3 days." : "Headlines only, no filings in the last 3 days.") : "No filings or headlines in the last 3 months."));
+  b.append(h, p, fx, el("div", "ai" + (line ? "" : " none"), line ? line.text : annsOf(t).length + newsOf(t).length ? (S.imp ? "Nothing important in the last 3 days." : "Headlines only, no filings in the last 3 days.") : "No filings or headlines in the last 3 days."));
   if (line && line.tag) b.appendChild(el("div", "ai-src", line.tag));
   const bl = blocksOf(t), fx2 = cardFacts(t, line);
   let said = "Open " + (s && s.name ? s.name : t);
@@ -2568,7 +2586,8 @@ function briefEl(brief) {
     ? "Reviewed from the listing day, " + from + (to ? " to " + to : "") + ", as it listed less than 90 days ago."
     : "Reviewed over the last 90 days, " + from + (to ? " to " + to : "") + ".";
   if (!brief || brief.catalyst_tag === "No Update" || !bullets.length) {
-    box.appendChild(el("p", "mut", !from ? "No filings or headlines in the last 3 months, so there is nothing to summarise."
+    box.appendChild(el("p", "mut", !brief ? "No 90-day brief has been written for this stock yet. It is added by a later sync run."
+      : !from ? "No filings or headlines in the last 3 months, so there is nothing to summarise."
       : win.ipo === true ? "No filings or headlines since the listing on " + from + ", so there is nothing to summarise."
       : "No filings or headlines in the last 3 months (since " + from + "), so there is nothing to summarise."));
     return box;
