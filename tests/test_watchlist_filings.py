@@ -103,16 +103,23 @@ def test_parse_nse_reads_a_data_envelope_and_trims_long_headlines():
     assert len(out[0]["title"]) <= 300 and len(out[0]["detail"]) <= 400
 
 
-def test_fetch_nse_asks_one_dated_question_with_a_referer_and_reports_refusal():
+def test_fetch_nse_asks_one_dated_question_per_feed_main_board_and_sme_with_a_referer_and_reports_refusal():
     web = FakeWeb({"corporate-announcements": FakeResp(200, json.dumps([nse_row()]))})
     net = wn.Net(web, sleep=lambda _x: None)
     rows, answered = wf.fetch_nse(net, NOW, {"RELIANCE"})
-    assert answered and len(rows) == 1 and len(web.calls) == 1
-    url, headers = web.calls[0]
-    assert "from_date=29-11-2026" in url and "to_date=01-12-2026" in url and "symbol=" not in url
-    assert headers["Referer"].startswith("https://www.nseindia.com/")
+    assert answered and len(rows) == 1, "the same filing seen in both feeds is one row"
+    assert [("index=equities" in u, "index=sme" in u) for u, _h in web.calls] == [(True, False), (False, True)]
+    for url, headers in web.calls:
+        assert "from_date=29-11-2026" in url and "to_date=01-12-2026" in url and "symbol=" not in url
+        assert headers["Referer"].startswith("https://www.nseindia.com/")
     refused = FakeWeb({"corporate-announcements": FakeResp(403, "denied")})
     assert wf.fetch_nse(wn.Net(refused, sleep=lambda _x: None), NOW, {"RELIANCE"}) == ([], False)
+
+
+def test_fetch_nse_still_answers_when_only_the_sme_feed_does():
+    web = FakeWeb({"index=sme": FakeResp(200, json.dumps([nse_row(sym="SMARTEN", text="Board meeting intimation")])), "index=equities": FakeResp(503, "busy")})
+    rows, answered = wf.fetch_nse(wn.Net(web, sleep=lambda _x: None), NOW, {"SMARTEN", "RELIANCE"})
+    assert answered and [r["ticker"] for r in rows] == ["SMARTEN"]
 
 
 # ----------------------------------------------------------------------------------------------------- Screener ----

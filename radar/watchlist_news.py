@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import quote_plus
 
+from . import watchlist_assets as assets
 from .watchlist_filings import clean_text
 from .watchlist_net import Net
 
@@ -175,14 +176,17 @@ class Search:
 
 
 def search_google(net: Net, ticker: str, name: str, now: datetime, days: int = GOOGLE_DAYS) -> Search:
-    """Headlines for one company from the last `days` days (the first search for a stock goes back over the whole review period)."""
-    r = net.get(GOOGLE.format(q=google_query(ticker, name, days)), gap=GOOGLE_GAP, headers={"Accept": "application/rss+xml, application/xml, text/xml"})
+    """Headlines for one company from the last `days` days (the first search for a stock goes back over the whole review period).
+    An index or a commodity is searched by its macro or commodity phrase and its headlines kept when they talk about it."""
+    bench = ticker in assets.BY_TICKER
+    query = assets.news_query(ticker, days) if bench else google_query(ticker, name, days)
+    r = net.get(GOOGLE.format(q=query), gap=GOOGLE_GAP, headers={"Accept": "application/rss+xml, application/xml, text/xml"})
     if not r.ok:
         return Search("failed", [])
     if not is_feed(r.text):
         return Search("unreadable", [])
     items = parse_feed(r.text, now, max(NEWS_DAYS, int(days)))
-    return Search("ok", to_rows(ticker, items, matcher(ticker, name)), len(items))
+    return Search("ok", to_rows(ticker, items, assets.headline_hit(ticker) if bench else matcher(ticker, name)), len(items))
 
 
 def fetch_google(net: Net, ticker: str, name: str, now: datetime, days: int = GOOGLE_DAYS) -> tuple[list[dict], bool]:
@@ -208,8 +212,9 @@ def fetch_outlets(net: Net, now: datetime) -> tuple[list[tuple[str, list[dict]]]
 
 
 def match_outlets(feeds: list[tuple[str, list[dict]]], stocks: list[dict]) -> list[dict]:
-    """News rows for every watched stock an outlet headline names."""
-    hits = [(s["ticker"], matcher(s["ticker"], s.get("name") or "")) for s in stocks]
+    """News rows for every watched stock an outlet headline names (and every watched index or commodity it talks about)."""
+    hits = [(s["ticker"], assets.headline_hit(s["ticker"]) if s["ticker"] in assets.BY_TICKER else matcher(s["ticker"], s.get("name") or ""))
+            for s in stocks]
     rows: list[dict] = []
     for _outlet, items in feeds:
         for it in items:

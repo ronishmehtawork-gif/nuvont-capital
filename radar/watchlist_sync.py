@@ -40,6 +40,7 @@ from pathlib import Path
 from . import cadence
 from . import watchlist_activity as wa
 from . import watchlist_ai as ai
+from . import watchlist_assets as wassets
 from . import watchlist_blocks as wb
 from . import watchlist_filings as wf
 from . import watchlist_history as wh
@@ -62,6 +63,7 @@ YAHOO_HOST, SCREENER_HOST, GOOGLE_HOST, GEMINI_HOST = "query1.finance.yahoo.com"
 STOCK_COLUMNS = ("ticker,name,exchange,segment,screener_url,bse_code,sector,quote_source,quote_asof,sparkline_json,"
                  "screener_checked_at,news_checked_at,w52_high,w52_low,series,listed_on")
 HISTORY_COLUMNS = ",screener_company_id,history_checked_at"
+MULTI_COLUMNS = ",asset_class,board,unit_label"      # sql/watchlist_multi_asset.sql: what kind of instrument a row is, its board, its price unit
 ACTIVE_DAYS = 2               # a regular run revisits only stocks with a filing or headline published this recently
 FIRST_BRIEFS_MAX = 5          # a regular run writes at most this many FIRST briefs (stocks that have none), so adding many stocks never stalls it
 FIRST_LOOK_MAX = 15           # and reads the filings and headlines of at most this many such stocks, the rest wait for a later run
@@ -161,9 +163,10 @@ def _sme_yahoo_due(stock: dict, asof: datetime | None, now: datetime) -> bool:
     return asof.astimezone(IST).date() < close.date()     # a Yahoo price from the last session is final once the market is shut
 
 
-def seed_rows(data: dict) -> list[dict]:
+def seed_rows(data: dict, board: bool = False) -> list[dict]:
     """`stocks` rows from the NSE symbol list. A symbol the table could not hold is skipped, never allowed to sink the batch:
-    six digits would be read as a BSE code, and the table's rule forbids that on an NSE row."""
+    six digits would be read as a BSE code, and the table's rule forbids that on an NSE row. With `board` the row also says which NSE board it
+    trades on (MAIN or SME), for a database that has the column."""
     rows, seen = [], set()
     for seg in ("M", "S"):
         block = (data.get("seg") or {}).get(seg) or {}
@@ -176,6 +179,8 @@ def seed_rows(data: dict) -> list[dict]:
                 continue
             seen.add(ticker)
             row = {"ticker": ticker, "exchange": "NSE", "name": name, "segment": seg}
+            if board:
+                row["board"] = "SME" if seg == "S" else "MAIN"
             series = str(r.get("se") or "").strip().upper()
             if re.fullmatch(r"[A-Z0-9]{1,4}", series):
                 row["series"] = series
@@ -190,8 +195,9 @@ def seed_rows(data: dict) -> list[dict]:
 def base(stock: dict) -> dict:
     """The columns every `stocks` row we send must carry. The database checks a row's NOT NULL and CHECK rules before it
     notices the row already exists, so a price-only update would be refused (no name) or rejected (a BSE-only company
-    arriving as exchange NSE)."""
-    return {"ticker": stock["ticker"], "name": stock["name"], "exchange": stock["exchange"], "segment": stock["segment"]}
+    arriving as exchange NSE, or an index arriving as an equity)."""
+    return {"ticker": stock["ticker"], "name": stock["name"], "exchange": stock["exchange"], "segment": stock["segment"],
+            **wassets.base_columns(stock)}      # an index or a commodity must say so on every write, or the table reads it as an equity
 
 
 class Sync:
@@ -202,6 +208,7 @@ class Sync:
         model = (env.get("GEMINI_MODEL") or "").strip() or ai.MODEL
         self.model = model if ai.MODEL_RE.match(model) else ai.MODEL
         self.history_on = False
+        self.assets_on = False            # the database has asset_class, board and unit_label (sql/watchlist_multi_asset.sql)
         self.profile_on = False
         self.holders_off = False          # set when Screener stops answering the named-holder questions, so the rest of the run does not keep asking
         self._holders_missing = 0         # companies in a row it had no investor answer for
@@ -281,7 +288,23 @@ class Sync:
         except (OSError, ValueError):
             self.warn("the NSE symbol list could not be read; the stock search will be empty until it can")
             return
-        self.note("seeded", self.put("stocks", seed_rows(data), "ticker"))
+        self.note("seeded", self.put("stocks", seed_rows(data, self.assets_on), "ticker"))
+
+    def probe_assets(self) -> None:
+        """Indices, commodities and the board of each stock are switched on only when the database has their columns, so a run before
+        sql/watchlist_multi_asset.sql has been applied carries on exactly as it always did. The daily run says so once."""
+        try:
+            self.store.has_rows("stocks", "ticker" + MULTI_COLUMNS)
+        except StoreError as e:
+            self._escalate(e)
+            if e.status is not None and e.status < 500 and e.status != 429:
+                self.note("assets_off")
+                if self.plan.daily:
+                    self.warn("indices, commodities and boards are off: the database does not have their columns yet (run sql/watchlist_multi_asset.sql in Supabase)")
+                return
+            raise
+        self.assets_on = True
+        self.columns = STOCK_COLUMNS + MULTI_COLUMNS
 
     def probe_history(self) -> None:
         """Turn the history work on only when the database has what it needs, so a sync that runs before the SQL file has
@@ -298,7 +321,7 @@ class Sync:
                 return
             raise
         self.history_on = True
-        self.columns = STOCK_COLUMNS + HISTORY_COLUMNS
+        self.columns = STOCK_COLUMNS + HISTORY_COLUMNS + (MULTI_COLUMNS if self.assets_on else "")
 
     def probe_activity(self) -> None:
         """Trading activity is switched on only when its table exists, so a run before sql/watchlist_volume.sql has been
@@ -393,7 +416,50 @@ class Sync:
                 self.note("bhavcopy_missing")
         self.put("stocks", rows, "ticker")
 
-    # -- trading activity: volume, traded value, trades, average price and delivery, a year of sessions per stock --------
+    # -- indices and commodities: quotes every few minutes, a year of closes about once a day, whoever watches them ------
+    def benchmarks(self) -> None:
+        """Quote the 28 indices and commodities from Yahoo's chart feed (about 15 minutes behind the market). Each is looked at when its
+        figure is due (every few minutes while the Indian market is open) and its year of daily closes is reloaded about once a day, for the
+        chart, the 52-week range, the moving averages and the pivot levels. They are priced whether or not anyone watches them, so the
+        Desk's header strip is always current; nothing here touches a watchlist. A refused or unreadable answer leaves the old figure."""
+        if not self.assets_on:
+            return
+        cols = "ticker,name,exchange,segment,asset_class,unit_label,quote_source,quote_asof,sparkline_json" + (",history_checked_at" if self.history_on else "")
+        have = {r["ticker"]: r for r in self.store.select_in("stocks", "ticker", [a.ticker for a in wassets.CATALOG], {"select": cols})}
+        heal = [r for r in wassets.rows() if r["ticker"] not in have or wassets.differs(have[r["ticker"]])]
+        if heal:
+            self.note("bench_identity", self.put("stocks", heal, "ticker"))
+            for r in heal:
+                have[r["ticker"]] = {**have.get(r["ticker"], {}), **r}
+        rows, history = [], []
+        for a in wassets.CATALOG:
+            if YAHOO_HOST in self.net.refused:
+                self.note("bench_refused")
+                break
+            cur = have[a.ticker]
+            if not wassets.quote_due(cur, self.now):
+                continue
+            long = self.history_on and wassets.history_due({"checked_at": cur.get("history_checked_at")}, self.now)
+            got = wassets.fetch(self.net, a.ticker, long)
+            if got is None:
+                self.note("bench_failed")
+                continue
+            q = got["quote"]
+            old = _ts(cur.get("quote_asof"))
+            if old is not None and q["asof"] < old:
+                self.note("bench_older")           # the feed answered with something older than what is stored: keep the stored figure
+                continue
+            row = self._apply(cur, wq.to_row(a.ticker, q))
+            if long:
+                cols_h = wassets.history_columns(got["bars"])
+                if cols_h:
+                    history.append(wh.history_row(a.ticker, cols_h, self.iso))
+                    row["history_checked_at"] = self.iso
+            rows.append(row)
+        self.note("bench_quotes", self.put("stocks", rows, "ticker"))
+        if history:
+            self.note("bench_history", self.put("stock_history", history, "ticker"))
+
     def activity(self, stocks: list[dict]) -> None:
         """Top up the watched stocks' activity with the sessions published since their last one. A stock with no row yet
         needs a whole year, not a few days, so it waits for the history run."""
@@ -567,9 +633,11 @@ class Sync:
     def screener(self, stocks: list[dict]) -> None:
         budget = Budget(self.plan.screener_s, self.clock)
         parse = wp.parse_page if self.history_on else wf.parse_screener
-        for s in sorted(stocks, key=lambda x: (x.get("screener_checked_at") or "", x["ticker"])):
+        for s in sorted((x for x in stocks if not wassets.is_bench(x)), key=lambda x: (x.get("screener_checked_at") or "", x["ticker"])):
             if not budget.has(wf.SCREENER_GAP + 15) or SCREENER_HOST in self.net.refused:
                 break
+            if not any(x is s for x in stocks):
+                continue  # folded into another listing earlier in this run: the row is gone, writing it would bring it back
             if _age_hours(s.get("screener_checked_at"), self.now) < self.plan.screener_min_age_h:
                 break  # sorted stalest first, so every later stock is fresher still
             page, url, outcome = wf.fetch_screener(self.net, s["ticker"], parse=parse)
@@ -582,6 +650,8 @@ class Sync:
                 self._screener_announcements(s, page)
                 if self.history_on:
                     row.update(self._history_columns(s, page, budget))
+                    if "screener_company_id" in row and not self._claim_company(s, row, stocks):
+                        continue          # this row was folded into the company's other listing: nothing more to write for it
                     cid = row.get("screener_company_id") or s.get("screener_company_id")
                     if cid and _age_hours(s.get("history_checked_at"), self.now) >= CHART_MIN_AGE_H and budget.has(2 * wf.SCREENER_GAP + 15):
                         if self._chart(s, cid):
@@ -590,6 +660,44 @@ class Sync:
             else:
                 self.note("screener_missing")
             self.put("stocks", [self._apply(s, row)], "ticker")
+
+    # -- one company, two listings: a BSE row and an NSE row that turn out to be the same Screener company -------------
+    def _claim_company(self, s: dict, row: dict, stocks: list[dict] | None = None) -> bool:
+        """Before a stock stores its Screener company id: if another stock already holds that id, the two rows are one company. A BSE row
+        and an NSE row are folded into the NSE one by the database (merge_duplicate_stock moves the watchlist entries, filings, headlines and
+        history across and deletes the BSE row); the id is then stored on the NSE row. Returns False when `s` itself no longer exists.
+        Two rows that cannot be folded (both NSE, say) are left as they are and the id is simply not stored on the second."""
+        cid = row.get("screener_company_id")
+        try:
+            other = [r for r in self.store.select("stocks", {"select": "ticker,exchange", "screener_company_id": f"eq.{cid}"}) if r.get("ticker") != s["ticker"]]
+        except StoreError as e:
+            self._escalate(e)
+            row.pop("screener_company_id", None)
+            return True
+        if not other:
+            return True
+        o = other[0]
+        pair = None
+        if s["exchange"] == "BSE" and o.get("exchange") == "NSE":
+            pair = (s["ticker"], o["ticker"])
+        elif s["exchange"] == "NSE" and o.get("exchange") == "BSE":
+            pair = (o["ticker"], s["ticker"])
+        if pair is None:
+            row.pop("screener_company_id", None)
+            self.note("company_id_clash")
+            return True
+        try:
+            self.store.rpc("merge_duplicate_stock", {"source_ticker": pair[0], "target_ticker": pair[1]})
+        except StoreError as e:
+            self._escalate(e)
+            row.pop("screener_company_id", None)
+            self.note("merge_failed")
+            return True
+        self.note("merged_duplicates")
+        gone = pair[0]
+        if stocks is not None:
+            stocks[:] = [x for x in stocks if x["ticker"] != gone]
+        return gone != s["ticker"]
 
     # -- history: price history and results history, for the watched stocks (here) and for every stock (backfill) ---
     def _history_columns(self, s: dict, page: dict, budget: Budget | None = None) -> dict:
@@ -720,6 +828,7 @@ class Sync:
         todo = self.store.select("stocks", {"select": "ticker,name,exchange,segment,screener_company_id,history_checked_at",
                                             "history_checked_at": "is.null", "order": "ticker.asc"})
         watched = {w["ticker"] for w in self.store.select("watchlist_items", {"select": "ticker"}) if isinstance(w.get("ticker"), str)}
+        todo = [x for x in todo if not wassets.is_bench(x)]     # an index or a commodity has no Screener page
         todo.sort(key=lambda x: (x["ticker"] not in watched, x["segment"] != "M", x["ticker"]))
         self.note("history_todo", len(todo))
         unmarked: list[dict] = []   # "no such company" answers, written only once a real page proves Screener is serving
@@ -742,6 +851,9 @@ class Sync:
                 self.note("history_missing", len(unmarked))
                 unmarked = []
             row = self._history_columns(s, page)
+            if "screener_company_id" in row and not self._claim_company(s, row):
+                self.note("history_merged")
+                continue
             cid = row.get("screener_company_id") or s.get("screener_company_id")
             if cid and self._chart(s, cid) is None:
                 self.put("stocks", [self._apply(s, row)], "ticker") if row else None
@@ -759,9 +871,11 @@ class Sync:
         cap = Budget(self.plan.profile_s, self.clock)
         watched = {w["ticker"] for w in self.store.select("watchlist_items", {"select": "ticker"}) if isinstance(w.get("ticker"), str)}
         stale_before = (self.now - timedelta(days=PROFILE_STALE_DAYS)).astimezone(timezone.utc).isoformat(timespec="seconds")
-        cols = "ticker,name,exchange,segment,profile_checked_at"
+        cols = "ticker,name,exchange,segment,profile_checked_at,bse_code"
         todo = self.store.select("stocks", {"select": cols, "profile_checked_at": "is.null", "order": "ticker.asc"})
         old = self.store.select("stocks", {"select": cols, "profile_checked_at": f"lt.{stale_before}", "order": "profile_checked_at.asc"})
+        todo = [x for x in todo if not wassets.is_bench(x)]
+        old = [x for x in old if not wassets.is_bench(x)]
         todo.sort(key=lambda x: (x["ticker"] not in watched, x["segment"] != "M", x["ticker"]))
         todo += old
         self.note("profile_todo", len(todo))
@@ -790,7 +904,10 @@ class Sync:
                     wp.with_holders(prof, self._stored_holders(s["ticker"]))
                 self.put("stock_financials", [prof], "ticker")
                 self.note("profile_stored")
-            self.put("stocks", [self._apply(s, {"profile_checked_at": self.iso})], "ticker")
+            stamp = {"profile_checked_at": self.iso}
+            if page.get("bse_code") and s["exchange"] == "NSE" and not s.get("bse_code"):
+                stamp["bse_code"] = page["bse_code"]       # the page names the company's BSE scrip code: kept, so a BSE listing can be matched to it
+            self.put("stocks", [self._apply(s, stamp)], "ticker")
             self.note("profile_done")
 
     def filings_backfill(self, budget: Budget) -> None:
@@ -834,6 +951,8 @@ class Sync:
             row["industry"] = page["industry"][:120]
         if page.get("bse_code") and s["exchange"] == "NSE" and not s.get("bse_code"):
             row["bse_code"] = page["bse_code"]
+        if self.assets_on and s["exchange"] == "BSE" and page.get("board") in ("MAIN", "SME") and s.get("board") != page["board"]:
+            row["board"] = page["board"]       # Screener's header says "BSE - SME" or "BSE"; an NSE row's board comes from NSE's own list
         for k in ("w52_high", "w52_low"):
             if k in r and s.get(k) is None:  # Yahoo's figure wins when there is one
                 row[k] = r[k]
@@ -961,7 +1080,8 @@ class Sync:
                 firsts += 1
             price = self._price(by_t[t], start) if t in hist else None
             sources = ai.collect_sources(anns.get(t, []), news.get(t, []), self.now, start, price)
-            out = ai.make_brief(self.net, self.gemini_key, self.model, by_t[t]["name"], t, sources, start, self.today, ipo)
+            kind = by_t[t].get("asset_class") if wassets.is_bench(by_t[t]) else None
+            out = ai.make_brief(self.net, self.gemini_key, self.model, by_t[t]["name"], t, sources, start, self.today, ipo, kind)
             calls += 1
             if out is None:
                 self.note("ai_unavailable")
@@ -991,6 +1111,8 @@ class Sync:
         except StoreError as e:
             self._escalate(e)
             return None
+        if wassets.is_bench(stock) and t in wassets.BY_TICKER:
+            return ai.price_source(got[0].get("closes") if got else None, start, self.today, wassets.page_url(t), wassets.BY_TICKER[t].unit) if got else None
         url = str(stock.get("screener_url") or "")
         if not url.startswith("https://www.screener.in/"):
             url = f"https://www.screener.in/company/{t}/" if wf.TICKER_RE.match(t) else ""
@@ -1035,6 +1157,7 @@ class Sync:
 
     # -- the run ------------------------------------------------------------------------------------------------
     def run(self) -> None:
+        self.step("assets_check", self.probe_assets)
         self.step("seed", self.seed)
         self.step("history_check", self.probe_history)
         self.step("profile_check", self.probe_profile)
@@ -1043,6 +1166,7 @@ class Sync:
         if self.plan.history_s:
             self.run_history()
             return
+        self.step("benchmarks", self.benchmarks)
         stocks: list[dict] = []
         try:
             stocks = self.watched()

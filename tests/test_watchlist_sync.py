@@ -37,7 +37,9 @@ class MemStore:
         self.t = {"stocks": {}, "watchlist_items": [], "announcements": {}, "news_items": {}, "stock_briefs": {}}
         self.puts: list[tuple[str, list[dict], bool]] = []
         self.deleted: list[tuple[str, dict]] = []
+        self.rpcs: list[tuple[str, dict]] = []
         self.fail: ws.StoreError | None = None
+        self.multi = False      # a database that has had sql/watchlist_multi_asset.sql applied (asset_class, board, unit_label); off = the older one
         self._id = 0
 
     # setup
@@ -57,7 +59,13 @@ class MemStore:
 
     # the Store interface
     def has_rows(self, table, column, where=None):
+        if "asset_class" in column and not self.multi:
+            raise ws.StoreError(400, "42703")        # PostgREST: column stocks.asset_class does not exist
         return bool(self._filter(self.rows(table), where))
+
+    def rpc(self, name, args):
+        self.rpcs.append((name, dict(args)))
+        return None
 
     def _filter(self, rows, params):
         out = list(rows)
@@ -65,6 +73,9 @@ class MemStore:
             if k in ("select", "order", "limit", "offset"):
                 continue
             op, _, val = v.partition(".")
+            if op == "eq":
+                out = [r for r in out if str(r.get(k)) == val]
+                continue
             out = [r for r in out if (str(r[k]) >= val if op == "gte" else str(r[k]) < val)]
         order = (params or {}).get("order")
         if order:
@@ -87,6 +98,11 @@ class MemStore:
             if not p.get("name"):
                 raise ws.StoreError(400, "23502")
             if (p["exchange"] == "BSE") != bool(re.fullmatch(r"[0-9]{6}", p["ticker"])) or (p["exchange"] == "BSE") != (p["segment"] == "B"):
+                raise ws.StoreError(400, "23514")
+            bench = p["exchange"] == "BENCH"                      # stocks_asset_shape: an index or a commodity says so on every row
+            if bench != (p.get("asset_class") in ("INDEX", "COMMODITY")) or bench != (p["segment"] == "X") or (bench and not p.get("unit_label")):
+                raise ws.StoreError(400, "23514")
+            if not bench and p.get("unit_label"):
                 raise ws.StoreError(400, "23514")
         else:
             if row["ticker"] not in self.t["stocks"]:

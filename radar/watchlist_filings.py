@@ -120,13 +120,31 @@ def parse_nse(text: str, watched: set[str], now: datetime, max_age_days: int = 3
     return out
 
 
-def fetch_nse(net: Net, now: datetime, watched: set[str], days: int = 2) -> tuple[list[dict], bool]:
-    """(announcements for the watched symbols, whether NSE answered). One request covers every company."""
+NSE_INDEXES = ("equities", "sme")      # NSE keeps the main board and the Emerge (SME) platform in two separate feeds
+
+
+def fetch_nse_index(net: Net, now: datetime, watched: set[str], days: int, index: str) -> tuple[list[dict], bool]:
+    """(announcements for the watched symbols in one NSE feed, whether it answered). One request covers every company in the feed."""
+    if index not in NSE_INDEXES:
+        raise ValueError("index must be equities or sme")
     t = now.astimezone(IST).date()
-    r = net.get(NSE_URL.format(a=t - timedelta(days=days), b=t), gap=NSE_GAP, headers={"Referer": NSE_REFERER, "Accept": "application/json"}, timeout=30)
+    url = NSE_URL.format(a=t - timedelta(days=days), b=t).replace("index=equities", f"index={index}")
+    r = net.get(url, gap=NSE_GAP, headers={"Referer": NSE_REFERER, "Accept": "application/json"}, timeout=30)
     if not r.ok:
         return [], False
     return parse_nse(r.text, watched, now), True
+
+
+def fetch_nse(net: Net, now: datetime, watched: set[str], days: int = 2) -> tuple[list[dict], bool]:
+    """(announcements for the watched symbols from the main-board and the SME feeds, whether NSE answered at least one of them).
+    Two requests, each for every company in its feed. A watched SME stock's filings come from the second."""
+    rows: dict[str, dict] = {}
+    answered = False
+    for index in NSE_INDEXES:
+        got, ok = fetch_nse_index(net, now, watched, days, index)
+        rows.update({r["source_hash"]: r for r in got})
+        answered = answered or ok
+    return list(rows.values()), answered
 
 
 # -------------------------------------------------------------------------------------------- Screener company page ----
@@ -199,6 +217,7 @@ def parse_screener(html: str) -> dict:
             break
     figures = {k: v for k, v in ratios.items() if v is not None}
     return {
+        "board": _bse_board(soup),
         "recognised": seen >= 3 and bool(figures),
         # a real company page whose ratio boxes are empty: what Screener serves at /consolidated/ for a company that
         # only reports standalone accounts
@@ -210,6 +229,21 @@ def parse_screener(html: str) -> dict:
         "ratios": figures,
         "announcements": _screener_announcements(soup),
     }
+
+
+def _bse_board(soup: BeautifulSoup) -> str | None:
+    """MAIN or SME from the label of the BSE link in the page header ("BSE: 500325", "BSE - SME: 544877"), None when there is no BSE link
+    or its label says neither. Only the short label of the link is read, never the company's own text."""
+    for a in soup.find_all("a", href=True):
+        if not re.search(r"bseindia\.com/stock-share-price/", a["href"]):
+            continue
+        label = re.sub(r"\s+", " ", a.get_text(" ", strip=True)).strip()
+        if re.match(r"^BSE\s*-\s*SME\b", label, re.I):
+            return "SME"
+        if re.match(r"^BSE\b", label, re.I):
+            return "MAIN"
+        return None
+    return None
 
 
 def _screener_announcements(soup: BeautifulSoup) -> list[dict]:
