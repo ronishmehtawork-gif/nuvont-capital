@@ -27,29 +27,33 @@
 
 create or replace view public.watchlist_signals with (security_invoker = true) as
 select a.ticker,
-       case when (a.sessions -> 'd' ->> (k.n - 1)) ~ '^20[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])$'
-            then substr(a.sessions -> 'd' ->> (k.n - 1), 1, 4) || '-' || substr(a.sessions -> 'd' ->> (k.n - 1), 5, 2) || '-' || substr(a.sessions -> 'd' ->> (k.n - 1), 7, 2)
+       case when (k.d ->> (k.n - 1)) ~ '^20[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])$'
+            then substr(k.d ->> (k.n - 1), 1, 4) || '-' || substr(k.d ->> (k.n - 1), 5, 2) || '-' || substr(k.d ->> (k.n - 1), 7, 2)
        end                                                                                   as session_on,
-       case when jsonb_typeof(a.sessions -> 'v' -> (k.n - 1)) = 'number'
-            then case when (a.sessions -> 'v' -> (k.n - 1) #>> '{}')::numeric >= 0 then (a.sessions -> 'v' -> (k.n - 1) #>> '{}')::numeric end
+       case when jsonb_typeof(k.v -> (k.n - 1)) = 'number'
+            then case when (k.v -> (k.n - 1) #>> '{}')::numeric >= 0 then (k.v -> (k.n - 1) #>> '{}')::numeric end
        end                                                                                   as volume,
        v.avg_v                                                                               as avg_volume_20,
-       case when jsonb_typeof(a.sessions -> 'p' -> (k.n - 1)) = 'number'
-            then case when (a.sessions -> 'p' -> (k.n - 1) #>> '{}')::numeric between 0 and 100 then (a.sessions -> 'p' -> (k.n - 1) #>> '{}')::numeric end
+       case when jsonb_typeof(k.p -> (k.n - 1)) = 'number'
+            then case when (k.p -> (k.n - 1) #>> '{}')::numeric between 0 and 100 then (k.p -> (k.n - 1) #>> '{}')::numeric end
        end                                                                                   as delivery_pct,
        p.avg_p                                                                               as avg_delivery_20
 from public.stock_activity a
-cross join lateral (select jsonb_array_length(a.sessions -> 'd') as n) k
+-- "offset 0" keeps the planner from folding this step into the lines below: the three stored arrays are taken out of
+-- the row once, not once per figure (that made the first version take about 17 ms a stock instead of a few).
+cross join lateral (select a.sessions -> 'd' as d, a.sessions -> 'v' as v, a.sessions -> 'p' as p,
+                           jsonb_array_length(a.sessions -> 'd') as n
+                    offset 0) k
 cross join lateral (
   select case when count(*) filter (where case when jsonb_typeof(t.e) = 'number' then (t.e #>> '{}')::numeric >= 0 else false end) = 20
               then avg((t.e #>> '{}')::numeric) filter (where jsonb_typeof(t.e) = 'number') end as avg_v
-  from jsonb_array_elements(a.sessions -> 'v') with ordinality as t(e, ord)
+  from jsonb_array_elements(k.v) with ordinality as t(e, ord)
   where t.ord between k.n - 20 and k.n - 1
 ) v
 cross join lateral (
   select case when count(*) filter (where case when jsonb_typeof(t.e) = 'number' then (t.e #>> '{}')::numeric between 0 and 100 else false end) = 20
               then avg((t.e #>> '{}')::numeric) filter (where jsonb_typeof(t.e) = 'number') end as avg_p
-  from jsonb_array_elements(a.sessions -> 'p') with ordinality as t(e, ord)
+  from jsonb_array_elements(k.p) with ordinality as t(e, ord)
   where t.ord between k.n - 20 and k.n - 1
 ) p
 where k.n >= 21;

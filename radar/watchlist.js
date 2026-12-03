@@ -113,7 +113,8 @@ const icon = n => { const s = sv("svg", { viewBox: "0 0 16 16", class: "ic", "ar
 const S = {
   token: "", refresh: "", exp: 0, uid: "", keep: true, name: "", admin: false,
   items: [], stocks: new Map(), anns: [], news: [], briefs: new Map(), blocks: new Map(), blocksOk: false, blocksAt: 0, blkAll: false, sig: new Map(), sigAt: 0,
-  scope: "personal", sort: "chg", collapsed: new Set(), view: "overview", sel: "", digest: "all", detail: null,
+  scope: "personal", sort: "chg", collapsed: new Set(), view: "overview", sub: "digest", sel: "", digest: "all", detail: null,
+  gl: { key: "", state: "idle", busy: false, at: 0, fin: new Map(), anns: [], capped: false, sort: "new", dir: "desc" },
   imp: true, cap: { anns: false, news: false }, briefMax: "",
   addGroup: "Core", busy: 0, dirty: false, lastPoll: 0, offline: false, openMove: 0, armed: 0
 };
@@ -334,6 +335,7 @@ async function poll() {
     if (Date.now() - S.blocksAt > BLK_REFRESH && setBlockCue(await fetchBlockCue(f))) changed = true;
     if (Date.now() - S.sigAt > SIG_REFRESH && setSignals(await fetchSignals(f))) changed = true;
     hideBanner();
+    if (S.view === "overview" && S.sub === "glance") loadGlance();   // a no-op until the results are 15 minutes old
     if (changed) { render(); sayLive("Watchlist updated"); } else renderBar();
   } catch (e) { if (e.status === 0) showBanner("Can't reach the database. Showing the last data; retrying."); }
 }
@@ -460,6 +462,15 @@ async function addBse(code, name, group) {
 const csvQuote = s => /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 const csvText = v => { let s = v === null || v === undefined ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return csvQuote(s); };
 const csvNum = v => num(v) === null ? "" : String(num(v));
+/* one download for every export: a byte-order mark so Excel reads the rupee text correctly, CRLF line ends, a dated file name */
+function saveCsv(lines, prefix) {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const blob = new Blob(["﻿" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob), a = el("a");
+  a.href = url; a.download = prefix + "-" + day + ".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
 function exportCsv() {
   const head = ["Ticker", "Company", "Exchange", "Group", "LTP (INR)", "Change %", "Market cap (INR Cr)", "P/E", "ROCE %", "Price as of", "Note"];
   const lines = [head.map(csvText).join(",")];
@@ -467,12 +478,7 @@ function exportCsv() {
     const s = r.stock || {};
     lines.push([csvText(r.item.ticker), csvText(s.name || ""), csvText(r.stock ? exch(s) : ""), csvText(r.item.group_name), csvNum(s.ltp), r.chg === null ? "" : csvNum(Math.round(r.chg * 100) / 100), csvNum(s.market_cap_cr), csvNum(s.pe), csvNum(s.roce_pct), csvText(s.quote_asof || ""), csvText(r.item.notes)].join(","));
   }
-  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
-  const blob = new Blob(["﻿" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob), a = el("a");
-  a.href = url; a.download = "nuvont-watchlist-" + day + ".csv";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  saveCsv(lines, "nuvont-watchlist");
   toast("Exported " + (lines.length - 1) + " stocks.");
 }
 
@@ -751,6 +757,8 @@ function renderOverview(w) {
     e.append(el("b", null, S.scope === "desk" ? "Desk Core is empty" : "Nothing here yet"), el("span", null, canEdit() ? "Use the search box in the Watchlist panel to add your first company. Prices, filings and news appear here." : "A desk admin adds the team's core names here."));
     w.appendChild(e); return;
   }
+  w.appendChild(subNav());
+  if (S.sub === "glance") { renderGlance(w, rows); return; }
   if (S.digest === "blocks" && !S.blocksOk) S.digest = "all";
   const counts = { all: rows.length, today: rows.filter(r => r.fresh.total).length, filings: rows.filter(r => r.fresh.a).length, news: rows.filter(r => r.fresh.n).length, blocks: rows.filter(r => blocksOf(r.item.ticker).length).length };
   const dg = el("div", "digest"), left = el("div", "d-l"), what = S.imp ? "an important filing or headline" : "a filing or headline";
@@ -794,6 +802,177 @@ function cardEl(r) {
   if (said !== "Open " + (s && s.name ? s.name : t)) b.setAttribute("aria-label", said);
   b.addEventListener("click", () => openStock(t));
   return b;
+}
+
+/* ---------- Desk Overview sections ---------- */
+const SUBS = [["digest", "Digest"], ["glance", "Results at a Glance"]];
+function subNav() {
+  const nav = el("div", "subtabs"); nav.setAttribute("role", "tablist"); nav.setAttribute("aria-label", "Desk Overview sections");
+  for (const [k, t] of SUBS) {
+    const b = el("button", null, t); b.type = "button"; b.dataset.sub = k; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(S.sub === k));
+    b.addEventListener("click", () => { if (S.sub === k) return; S.sub = k; renderWork(); });
+    nav.appendChild(b);
+  }
+  return nav;
+}
+
+/* ---------- Results at a Glance ----------
+   The latest quarter of every stock in the list, worked out from the stored Screener tables (rules in watchlist_facts.js). The tables and the
+   last 7 days of filings are fetched once, when this section is first opened, and again at most every 15 minutes while it stays open. */
+const GL_REFRESH = 15 * 60e3, GL_COLS = "ticker,quarterly,fetched_at";
+const glTickers = () => [...new Set(rowsOf(S.scope).map(r => r.item.ticker))].sort();
+async function loadGlance(force) {
+  const g = S.gl, t = glTickers();
+  if (!t.length) return;
+  const key = S.scope + ":" + t.join(",");
+  if (g.busy && g.key === key) return;
+  if (!force && g.key === key && g.state === "ok" && Date.now() - g.at < GL_REFRESH) return;
+  if (g.key !== key || g.state !== "ok") { g.state = "loading"; g.fin = new Map(); g.anns = []; g.capped = false; }
+  g.key = key; g.busy = true;
+  const f = inList(t), since = new Date(Date.now() - FX.K.RESULT_DAYS * DAY).toISOString();
+  try {
+    const [fi, an] = await Promise.all([
+      call("GET", "/rest/v1/stock_financials" + qs({ select: GL_COLS, ticker: f, limit: 1000 })),
+      call("GET", "/rest/v1/announcements" + qs({ select: ANN_LIST_COLS, ticker: f, published_at: "gte." + since, order: "published_at.desc", limit: ANN_OVERVIEW })).catch(() => null)   // only for the cue: the figures do not wait on it
+    ]);
+    if (g.key !== key) return;   // another list was chosen while this one was loading: its own load decides what is shown
+    g.fin = new Map((Array.isArray(fi) ? fi : []).filter(x => x && typeof x.ticker === "string").map(x => [x.ticker, x]));
+    g.anns = Array.isArray(an) ? an : []; g.capped = g.anns.length >= ANN_OVERVIEW; g.at = Date.now(); g.state = "ok";
+  } catch (e) { if (g.key === key && g.state !== "ok") g.state = "fail"; }
+  finally { if (g.key === key) g.busy = false; }
+  if (g.key === key && S.view === "overview" && S.sub === "glance") renderWork();
+}
+function glanceData() {
+  const have = new Set(), byT = new Map();
+  for (const a of S.gl.anns.concat(S.anns)) {   // the 7-day list, and anything newer the polling has brought in since
+    if (!a || typeof a.ticker !== "string" || (a.id !== undefined && have.has(a.id))) continue;
+    have.add(a.id); if (!byT.has(a.ticker)) byT.set(a.ticker, []); byT.get(a.ticker).push(a);
+  }
+  const items = [], seen = new Set();
+  for (const r of rowsOf(S.scope)) {
+    const t = r.item.ticker;
+    if (seen.has(t)) continue;
+    seen.add(t);
+    items.push({ ticker: t, name: r.stock && r.stock.name ? r.stock.name : t, fin: finInput(S.gl.fin.get(t)), filings: filingsOf(byT.get(t)) });
+  }
+  return FX.glanceRows(items, Date.now());
+}
+const GL_SORTS = [["new", "Newest quarter, then net profit YoY"], ["name", "Company"], ["sales", "Sales / Revenue"], ["salesyoy", "Sales / Revenue YoY"], ["salesqoq", "Sales / Revenue QoQ"],
+  ["np", "Net profit"], ["npyoy", "Net profit YoY"], ["npqoq", "Net profit QoQ"], ["margin", "OPM / Financing margin"], ["marginyoy", "Margin change YoY"], ["marginqoq", "Margin change QoQ"]];
+function glSort(key, dir, focus) {
+  const g = S.gl;
+  if (dir) { g.sort = key; g.dir = dir; }
+  else if (g.sort === key && key !== "new") g.dir = g.dir === "desc" ? "asc" : "desc";
+  else { g.sort = key; g.dir = key === "name" ? "asc" : "desc"; }
+  renderWork();
+  const back = document.querySelector(focus || '#work [data-gl="' + key + '"]') || $("#gl-sort");
+  if (back) back.focus();
+}
+function glCell(c) {
+  const td = el("td", "gl-n"), m = el("span", "gl-m" + (c.nm ? " mut" : c.tone ? " " + c.tone : ""), c.main);
+  if (c.nm) m.title = "Not meaningful: the earlier figure is zero, negative or missing, or the figure turned negative";
+  td.appendChild(m);
+  if (c.sub) for (const part of c.sub.split(" · ")) td.appendChild(el("span", "gl-s", part));   // the earlier figure on one line, its quarter on the next
+  return td;
+}
+function glRow(r) {
+  const tr = el("tr", "gl-row"), x = FX.glanceText(r), s = S.stocks.get(r.ticker);
+  const co = el("th", "gl-c"); co.scope = "row";
+  const b = el("button", "gl-co", r.name); b.type = "button"; b.setAttribute("aria-label", "Open " + r.name); b.addEventListener("click", () => openStock(r.ticker));
+  co.append(b, el("span", "gl-s", [r.ticker, s ? exch(s) : ""].filter(Boolean).join(" · ")));
+  tr.appendChild(co);
+  if (x.status === "unsupported" || x.status === "none") {
+    const td = el("td", "gl-note", x.quarter); td.colSpan = 10; tr.appendChild(td); return tr;
+  }
+  const q = el("td", "gl-q"); q.appendChild(el("span", x.status === "awaiting" ? "gl-m mut" : "gl-m", x.quarter));
+  if (r.newly) {
+    const badge = el("span", "fact-new gl-new", "Newly reported"); badge.title = "Results filing dated " + dayOf(r.newly.iso);
+    q.appendChild(badge); q.appendChild(el("span", "gl-s", "Filed " + dayOf(r.newly.iso)));
+  } else if (x.sub) q.appendChild(el("span", "gl-s", x.sub));
+  tr.appendChild(q);
+  if (x.status === "awaiting") { const td = el("td", "gl-note", "Not in the stored results yet"); td.colSpan = 9; tr.appendChild(td); return tr; }
+  for (const [blk, key] of [[x.top, "sales"], [x.np, "np"], [x.margin, "margin"]]) {
+    const v = el("td", "gl-n"); v.appendChild(el("span", "gl-m" + (blk.neg ? " neg" : ""), blk.value)); v.appendChild(el("span", "gl-s", blk.label));
+    tr.append(v, glCell(blk.yoy), glCell(blk.qoq));
+  }
+  return tr;
+}
+function glTable(d) {
+  const g = S.gl, wrap = el("div", "gl-wrap"); wrap.tabIndex = 0; wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", "Results at a Glance, scroll sideways for every column");
+  const t = el("table", "gl-tab"), head = el("thead"), top = el("tr"), cols = el("tr");
+  const gh = (text, span) => { const th = el("th", "gl-g", text); th.colSpan = span; th.scope = "colgroup"; return th; };
+  const first = el("th", "gl-c"); first.rowSpan = 2; first.scope = "col";
+  const sortBtn = (key, label) => {
+    const b = el("button", "gl-h", label); b.type = "button"; b.dataset.gl = key;
+    const on = g.sort === key; b.addEventListener("click", () => glSort(key));
+    return [b, on];
+  };
+  { const [b, on] = sortBtn("name", "Company"); first.appendChild(b); first.setAttribute("aria-sort", on ? (g.dir === "asc" ? "ascending" : "descending") : "none"); }
+  const q = el("th", "gl-q"); q.rowSpan = 2; q.scope = "col";
+  { const [b, on] = sortBtn("new", "Latest quarter"); q.appendChild(b); q.setAttribute("aria-sort", on ? "descending" : "none"); }
+  top.append(first, q, gh("Sales or Revenue, ₹ Cr", 3), gh("Net profit, ₹ Cr", 3), gh("OPM % or Financing Margin %", 3));
+  for (const [key, label] of [["sales", "Latest"], ["salesyoy", "YoY"], ["salesqoq", "QoQ"], ["np", "Latest"], ["npyoy", "YoY"], ["npqoq", "QoQ"], ["margin", "Latest"], ["marginyoy", "YoY, pp"], ["marginqoq", "QoQ, pp"]]) {
+    const th = el("th", "gl-n"); th.scope = "col"; const [b, on] = sortBtn(key, label); th.appendChild(b);
+    th.setAttribute("aria-sort", on ? (g.dir === "asc" ? "ascending" : "descending") : "none"); cols.appendChild(th);
+  }
+  head.append(top, cols); t.appendChild(head);
+  const tb = el("tbody");
+  for (const r of FX.sortGlance(d.rows, g.sort, g.dir)) tb.appendChild(glRow(r));
+  t.appendChild(tb); wrap.appendChild(t);
+  return wrap;
+}
+function renderGlance(w, rows) {
+  const g = S.gl, key = S.scope + ":" + glTickers().join(",");
+  if (g.key !== key || g.state === "idle") loadGlance();
+  const d = g.key === key && g.state === "ok" ? glanceData() : null;
+  const bar = el("div", "gl-bar"), left = el("div", "gl-l");
+  left.appendChild(el("div", "d-t", "Results at a Glance"));
+  let said = g.key === key && g.state === "fail" ? "Results could not be loaded" : "Loading stored results…";
+  if (d) {
+    const newly = d.rows.filter(r => r.newly).length, awaiting = d.rows.filter(r => r.status === "awaiting").length;
+    said = d.ref === null ? "No stored quarterly results for these stocks yet"
+      : d.reported + " of " + d.rows.length + (d.rows.length === 1 ? " stock has" : " stocks have") + " reported " + d.refLabel
+        + (awaiting ? " · " + awaiting + " awaiting" : "") + (newly ? " · " + newly + " newly reported (results filed in the last " + FX.K.RESULT_DAYS + " days)" : "");
+  }
+  left.appendChild(el("div", "d-s", said));
+  const ctl = el("div", "gl-ctl"), lab = el("label", null, "Sort by"); lab.htmlFor = "gl-sort";
+  const sel = el("select"); sel.id = "gl-sort";
+  for (const [k, t] of GL_SORTS) { const o = el("option", null, t); o.value = k; o.selected = g.sort === k; sel.appendChild(o); }
+  sel.addEventListener("change", () => glSort(sel.value, sel.value === "name" ? "asc" : "desc", "#gl-sort"));
+  const dir = el("button", "btn sm", g.sort === "new" ? "Default order" : g.sort === "name" ? (g.dir === "asc" ? "A to Z" : "Z to A") : g.dir === "desc" ? "High to low" : "Low to high");
+  dir.type = "button"; dir.id = "gl-dir"; dir.disabled = g.sort === "new"; dir.title = g.sort === "new" ? "The default order has no direction" : "Reverse the order";
+  dir.addEventListener("click", () => { g.dir = g.dir === "desc" ? "asc" : "desc"; renderWork(); const x = $("#gl-dir"); if (x) x.focus(); });
+  const ex = el("button", "btn sm", "Export CSV"); ex.type = "button"; ex.id = "gl-export"; ex.disabled = !d || !d.rows.length; ex.addEventListener("click", exportGlanceCsv);
+  ctl.append(lab, sel, dir, ex);
+  bar.append(left, ctl); w.appendChild(bar);
+  if (!d) {
+    if (g.key === key && g.state === "fail") {
+      const e = el("div", "empty-work"); e.append(el("b", null, "Results could not be loaded"), el("span", null, "The stored results did not arrive. Nothing was changed."));
+      const rt = el("button", "btn sm", "Try again"); rt.type = "button"; rt.addEventListener("click", () => { g.state = "idle"; g.key = ""; renderWork(); }); e.appendChild(rt); w.appendChild(e);
+    }
+    return;
+  }
+  if (g.capped) { const cn = el("p", "cap-note", "The Newly reported cue uses the latest " + nf0.format(ANN_OVERVIEW) + " filings of the last " + FX.K.RESULT_DAYS + " days, so a few results filings may not be marked."); cn.setAttribute("role", "note"); w.appendChild(cn); }
+  w.appendChild(glTable(d));
+  const note = el("p", "gl-foot", "Figures are ₹ crore, as Screener shows them" + (d.refLabel ? ", compared with the same quarter a year earlier (YoY) and the previous quarter (QoQ). pp is percentage points. n.m. means not meaningful: the earlier figure is zero, negative or missing, or the figure turned negative. “Awaiting” marks a stock whose stored results end before " + d.refLabel + ", the latest quarter more than half of these stocks have reported. Stored data · information only." : ". Stored data · information only."));
+  w.appendChild(note);
+}
+function exportGlanceCsv() {
+  if (S.gl.state !== "ok") return;
+  const d = glanceData();
+  if (!d.rows.length) return;
+  const head = ["Ticker", "Company", "Status", "Latest quarter", "Reference quarter", "Newly reported (last " + FX.K.RESULT_DAYS + " days)", "Newest results filing date", "Top line", "Sales or Revenue (INR Cr)", "Sales or Revenue YoY %", "Sales or Revenue QoQ %",
+    "Net profit (INR Cr)", "Net profit YoY %", "Net profit QoQ %", "Margin measure", "Margin %", "Margin YoY (pp)", "Margin QoQ (pp)", "Notes"];
+  const lines = [head.map(csvText).join(",")];
+  const word = { reported: "Reported", awaiting: "Awaiting", unsupported: "Results layout not supported yet", none: "No stored results" };
+  const ist = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
+  for (const r of FX.sortGlance(d.rows, S.gl.sort, S.gl.dir)) {
+    const n = FX.glanceNumbers(r), filed = r.newly && isFinite(Date.parse(r.newly.iso)) ? ist.format(new Date(r.newly.iso)) : "";
+    lines.push([csvText(r.ticker), csvText(r.name), csvText(word[r.status] || ""), csvText(r.latest), csvText(d.refLabel), csvText(r.newly ? "Yes" : "No"), csvText(filed), csvText(n.salesLabel || ""),
+      csvNum(n.sales), csvNum(n.salesYoy), csvNum(n.salesQoq), csvNum(n.np), csvNum(n.npYoy), csvNum(n.npQoq), csvText(n.marginLabel || ""), csvNum(n.margin), csvNum(n.marginYoy), csvNum(n.marginQoq), csvText(n.notes.join("; "))].join(","));
+  }
+  saveCsv(lines, "nuvont-results-at-a-glance");
+  toast("Exported " + d.rows.length + " stocks.");
 }
 
 /* ---------- selected stock ---------- */

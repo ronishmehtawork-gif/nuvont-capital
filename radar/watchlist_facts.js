@@ -99,14 +99,139 @@ const WLFacts = (() => {
       note: "YoY compares with the same quarter a year earlier, QoQ with the previous quarter. n.m. means the comparison is not meaningful: the earlier figure is zero, negative or missing, or the figure turned negative." };
   }
   function newlyReported(filings, now) {
+    const w = newestResult(filings, now);
+    if (!w) return null;
+    const day = instantDay(w.iso), lines = [w.title || "Results filing"];
+    if (w.count > 1) lines.push(w.count + " results filings in the last " + K.RESULT_DAYS + " days");
+    return { id: "resnew", head: "Results filing dated " + day, short: "Newly reported: results filing dated " + day, badge: "Newly reported", lines,
+      src: { text: (w.nse === true ? "NSE filing" : w.nse === false ? "BSE filing" : "Exchange filing") + " · " + day, href: w.href } };
+  }
+
+  /* ----- Results at a Glance: the latest quarter of each stock as figures, one reference quarter for the list, and the sort ----- */
+  const rankOf = pd => pd.y * 12 + pd.m;
+  const labelOf = rank => MON[rank % 12] + " " + Math.floor(rank / 12);
+  /* one stock: figures and comparisons by period label, or why there are none. Nothing is estimated or carried over from another quarter. */
+  function glance(fin) {
+    if (!fin || typeof fin !== "object" || (fin.state !== "ok" && fin.state !== "unsupported")) return { state: "none" };
+    if (fin.state !== "ok" || !Array.isArray(fin.p) || !fin.p.length || !fin.rows || typeof fin.rows !== "object") return { state: "unsupported" };
+    const p = fin.p, n = p.length - 1, pd = parsePeriod(p[n]);
+    const topKey = column(fin.rows, "Sales", p.length) ? "Sales" : column(fin.rows, "Revenue", p.length) ? "Revenue" : "";
+    const npCol = column(fin.rows, "Net Profit", p.length);
+    if (!pd || !topKey || !npCol) return { state: "unsupported" };
+    const ly = shiftPeriod(pd, -12), pq = shiftPeriod(pd, -3);
+    const money = arr => { const cur = arr[n]; return isNum(cur) ? { cur, yoy: against(cur, arr, p, ly), qoq: against(cur, arr, p, pq) } : { cur: null, yoy: null, qoq: null }; };
+    const marginKey = column(fin.rows, "OPM %", p.length) ? "OPM %" : column(fin.rows, "Financing Margin %", p.length) ? "Financing Margin %" : "";
+    let margin = null;
+    if (marginKey) {
+      const arr = fin.rows[marginKey], cur = arr[n];
+      const pick = label => { const i = p.indexOf(label); return i < 0 || !isNum(arr[i]) ? null : { label, base: arr[i], d: cur - arr[i] }; };
+      margin = isNum(cur) ? { cur, yoy: pick(ly), qoq: pick(pq) } : { cur: null, yoy: null, qoq: null };
+    }
+    return { state: "ok", period: pd ? p[n] : "", rank: rankOf(pd), label: labelOf(rankOf(pd)), topKey, top: money(fin.rows[topKey]), np: money(npCol), marginKey, margin };
+  }
+  /* the latest quarter that more than half of the stocks on the list have reported: the middle of their latest quarters, newest first */
+  function reference(ranks) {
+    const r = (Array.isArray(ranks) ? ranks : []).filter(Number.isInteger).sort((a, b) => b - a);
+    return r.length ? r[Math.floor(r.length / 2)] : null;
+  }
+  /* the newest results filing inside the window, and how many there were */
+  function newestResult(filings, now) {
     const hits = (Array.isArray(filings) ? filings : []).filter(f => f && typeof f === "object").map(f => ({ f, t: msOf(f.iso) }))
       .filter(x => isFinite(x.t) && now - x.t <= K.RESULT_DAYS * DAY && x.t - now <= DAY).sort((a, b) => b.t - a.t);
-    if (!hits.length) return null;
-    const { f } = hits[0], day = instantDay(f.iso);
-    const lines = [clean(f.title, 160) || "Results filing"];
-    if (hits.length > 1) lines.push(hits.length + " results filings in the last " + K.RESULT_DAYS + " days");
-    return { id: "resnew", head: "Results filing dated " + day, short: "Newly reported: results filing dated " + day, badge: "Newly reported", lines,
-      src: { text: (f.nse === true ? "NSE filing" : f.nse === false ? "BSE filing" : "Exchange filing") + " · " + day, href: typeof f.href === "string" ? f.href : "" } };
+    return hits.length ? { t: hits[0].t, iso: hits[0].f.iso, title: clean(hits[0].f.title, 160), href: typeof hits[0].f.href === "string" ? hits[0].f.href : "", nse: hits[0].f.nse, count: hits.length } : null;
+  }
+  /* items: [{ ticker, name, fin: the stock's checked results input, filings: its results filings }] -> { ref, refLabel, reported, rows } */
+  function glanceRows(items, now) {
+    const rows = (Array.isArray(items) ? items : []).filter(x => x && typeof x === "object").map(x => {
+      const g = glance(x.fin);
+      return { ticker: String(x.ticker || ""), name: clean(x.name, 120) || String(x.ticker || ""), g, newly: newestResult(x.filings, now) };
+    });
+    const ref = reference(rows.filter(r => r.g.state === "ok").map(r => r.g.rank));
+    for (const r of rows) {
+      r.status = r.g.state === "ok" ? (r.g.rank >= ref ? "reported" : "awaiting") : r.g.state;
+      r.latest = r.g.state === "ok" ? r.g.label : "";
+      r.refLabel = ref === null ? "" : labelOf(ref);
+    }
+    return { ref, refLabel: ref === null ? "" : labelOf(ref), reported: rows.filter(r => r.status === "reported").length, rows };
+  }
+  const figure = (r, key) => {
+    if (r.status !== "reported") return null;
+    const g = r.g, c = x => x && !x.nm && isNum(x.pct) ? x.pct : null;
+    switch (key) {
+      case "sales": return isNum(g.top.cur) ? g.top.cur : null;
+      case "np": return isNum(g.np.cur) ? g.np.cur : null;
+      case "salesyoy": return c(g.top.yoy);
+      case "salesqoq": return c(g.top.qoq);
+      case "npyoy": return c(g.np.yoy);
+      case "npqoq": return c(g.np.qoq);
+      case "margin": return g.margin && isNum(g.margin.cur) ? g.margin.cur : null;
+      case "marginyoy": return g.margin && g.margin.yoy ? g.margin.yoy.d : null;
+      case "marginqoq": return g.margin && g.margin.qoq ? g.margin.qoq.d : null;
+      default: return null;
+    }
+  };
+  const STATUS_RANK = { reported: 0, awaiting: 1, unsupported: 2, none: 3 };
+  const SORTS = ["new", "name", "sales", "np", "salesyoy", "salesqoq", "npyoy", "npqoq", "margin", "marginyoy", "marginqoq"];
+  /* "new" (the default): reported before awaiting, the newest quarter first, a results filing in the last 7 days first, then net profit YoY.
+     A figure that is missing is always last, whichever way the column is sorted. dir is "desc" or "asc". */
+  function sortGlance(rows, key, dir) {
+    const k = SORTS.includes(key) ? key : "new", sign = dir === "asc" ? 1 : -1, byName = (a, b) => a.name.localeCompare(b.name) || a.ticker.localeCompare(b.ticker);
+    const nulls = (x, y) => x === null && y === null ? 0 : x === null ? 1 : y === null ? -1 : null;
+    return rows.slice().sort((a, b) => {
+      if (k === "name") return (dir === "desc" ? -1 : 1) * byName(a, b);
+      if (k !== "new") { const n = nulls(figure(a, k), figure(b, k)); return n !== null ? n || byName(a, b) : sign * (figure(a, k) - figure(b, k)) || byName(a, b); }
+      const sr = STATUS_RANK[a.status] - STATUS_RANK[b.status];
+      if (sr) return sr;
+      if (a.status === "reported" || a.status === "awaiting") {
+        if (a.g.rank !== b.g.rank) return b.g.rank - a.g.rank;
+        if (a.status === "reported") {
+          const na = a.newly ? a.newly.t : null, nb = b.newly ? b.newly.t : null;
+          if (na !== nb) { const n = nulls(na, nb); if (n !== null) return n; return nb - na; }
+          const n = nulls(figure(a, "npyoy"), figure(b, "npyoy"));
+          if (n !== null) { if (n) return n; } else if (figure(a, "npyoy") !== figure(b, "npyoy")) return figure(b, "npyoy") - figure(a, "npyoy");
+        }
+      }
+      return byName(a, b);
+    });
+  }
+  /* the words for one comparison; the page only places them. main is the headline of the cell, sub the earlier figure it was worked from. */
+  const sp = v => Math.abs(v) < 0.05 ? "unchanged" : (v > 0 ? "+" : "−") + N1.format(Math.abs(v)) + "%";
+  const spp = v => Math.abs(v) < 0.05 ? "unchanged" : (v > 0 ? "+" : "−") + N1.format(Math.abs(v)) + " pp";
+  const NONE = { main: "—", sub: "", none: true, nm: false, tone: "" };
+  function moneyCmp(c) {
+    if (!c) return NONE;
+    if (c.nm) return { main: "n.m.", sub: c.base === null ? "No figure for " + c.label : cr(c.base) + " · " + c.label, none: false, nm: true, tone: "" };
+    return { main: sp(c.pct), sub: cr(c.base) + " · " + c.label, none: false, nm: false, tone: c.pct >= 0.05 ? "pos" : c.pct <= -0.05 ? "neg" : "" };
+  }
+  function marginCmp(c) {
+    if (!c) return NONE;
+    return { main: spp(c.d), sub: pc(c.base) + " · " + c.label, none: false, nm: false, tone: c.d >= 0.05 ? "pos" : c.d <= -0.05 ? "neg" : "" };
+  }
+  function glanceText(r) {
+    const g = r.g;
+    if (r.status === "none") return { status: "none", quarter: "No stored results", sub: "" };
+    if (r.status === "unsupported") return { status: "unsupported", quarter: "Results layout not supported yet", sub: "" };
+    if (r.status === "awaiting") return { status: "awaiting", quarter: "Awaiting " + r.refLabel, sub: "Latest stored quarter " + g.label };
+    const m = (x, label) => ({ label, value: isNum(x.cur) ? cr(x.cur) : "—", neg: isNum(x.cur) && x.cur < 0, yoy: moneyCmp(x.yoy), qoq: moneyCmp(x.qoq) });
+    const out = { status: "reported", quarter: g.label, sub: "", top: m(g.top, g.topKey), np: m(g.np, "Net profit") };
+    if (g.margin) out.margin = { label: g.marginKey === "OPM %" ? "OPM" : "Financing margin", value: isNum(g.margin.cur) ? pc(g.margin.cur) : "—", yoy: marginCmp(g.margin.yoy), qoq: marginCmp(g.margin.qoq) };
+    else out.margin = { label: "OPM", value: "—", yoy: NONE, qoq: NONE };
+    return out;
+  }
+  /* plain numbers for the export: crores and percentages to two places, nothing else; a comparison that is not meaningful is blank, with the reason in notes */
+  const r2 = v => isNum(v) ? Number(v.toFixed(2)) : null;
+  function glanceNumbers(r) {
+    const out = { status: r.status, quarter: r.status === "reported" ? r.g.label : "", latest: r.latest, notes: [] };
+    if (r.status !== "reported") return out;
+    const g = r.g, pct = (c, what) => { if (!c) return null; if (c.nm) { out.notes.push(what + " n.m."); return null; } return r2(c.pct); };
+    out.sales = r2(g.top.cur); out.salesLabel = g.topKey;
+    out.salesYoy = pct(g.top.yoy, g.topKey + " YoY"); out.salesQoq = pct(g.top.qoq, g.topKey + " QoQ");
+    out.np = r2(g.np.cur);
+    out.npYoy = pct(g.np.yoy, "Net profit YoY"); out.npQoq = pct(g.np.qoq, "Net profit QoQ");
+    out.marginLabel = g.marginKey === "OPM %" ? "OPM %" : g.marginKey ? "Financing Margin %" : "";
+    out.margin = g.margin ? r2(g.margin.cur) : null;
+    out.marginYoy = g.margin && g.margin.yoy ? r2(g.margin.yoy.d) : null; out.marginQoq = g.margin && g.margin.qoq ? r2(g.margin.qoq.d) : null;
+    return out;
   }
 
   /* ----- price ----- */
@@ -217,6 +342,6 @@ const WLFacts = (() => {
   }
   const pick = (list, n) => list.slice(0, n);
 
-  return { K, ORDER, build, pick, summary, summaryFromView, parsePeriod, shiftPeriod, dayText };
+  return { K, ORDER, build, pick, summary, summaryFromView, parsePeriod, shiftPeriod, dayText, glance, reference, newestResult, glanceRows, sortGlance, glanceText, glanceNumbers, SORTS, labelOf };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = WLFacts;
