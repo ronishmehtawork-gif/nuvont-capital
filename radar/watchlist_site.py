@@ -16,6 +16,8 @@ import os
 import re
 from pathlib import Path
 
+from . import watchlist_topics
+
 TEMPLATE = Path(__file__).with_name("watchlist.html")
 SCRIPT = Path(__file__).with_name("watchlist.js")
 URL_RE = re.compile(r"^https://[a-z0-9]{8,40}\.supabase\.co$")
@@ -73,7 +75,7 @@ def render(url: str, key: str) -> str:
     if "</script" in code.lower() or "<!--" in code:
         raise WatchlistSiteError("the page script contains markup that would end the script early")
     html = html.replace("__SCRIPT__", code.strip("\n"))
-    html = html.replace("__CONFIG__", _safe_json({"url": url, "key": key}))
+    html = html.replace("__CONFIG__", _safe_json({"url": url, "key": key, "rules": watchlist_topics.page_config()}))
     html = html.replace("__SUPABASE_ORIGIN__", url)
     html = html.replace("__SCRIPT_HASH__", _script_hash(html))
     for token in PLACEHOLDERS:

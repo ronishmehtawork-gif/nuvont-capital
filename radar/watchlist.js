@@ -12,6 +12,38 @@ const CFG = JSON.parse($("#cfg").textContent);
 const SESSION_KEY = "nuvont.wl.session", PREFS_KEY = "nuvont.wl.prefs";
 const DAY = 864e5;
 
+/* ---------- what matters: the shared relevance rules ---------- */
+/* The rules are written once, in radar/watchlist_topics.py, and the builder copies them into this page's configuration, so the
+   Python tests and this page read the very same patterns. A topic only names what a notice is about; it never judges it.
+   Important = results, orders and capex, concall and presentation, governance and legal, corporate action, credit rating,
+   exchange clarification, and a block deal in the last 7 days. Everything else is Routine, and stays one click away under All. */
+const RULES = CFG.rules || { topics: [], ann: [], news: [], max: 700, blockDays: 7 };
+const TOPIC_NAME = new Map(RULES.topics.map(t => [String(t[0]), String(t[1])]));
+const TOPIC_IMPORTANT = new Set(RULES.topics.filter(t => t[2] === true).map(t => String(t[0])));
+const compile = p => { if (!p) return null; try { return new RegExp(p, "i"); } catch (e) { return false; } };   // a pattern that will not compile drops its rule, never the page
+const ANN_RULES = RULES.ann.map(r => [r[0], compile(r[1]), compile(r[2])]).filter(r => r[1] !== false && r[2] !== false);
+const NEWS_RULES = RULES.news.map(r => [r[0], compile(r[1])]).filter(r => r[1]);
+const normText = v => String(v === null || v === undefined ? "" : v).toLowerCase().replace(/\s+/g, " ").trim();
+const clipText = (a, b) => (String(a || "") + " " + String(b || "")).slice(0, RULES.max);
+function topicOfAnn(a) {
+  const c = normText(a.category), x = normText(clipText(a.title, a.detail));
+  for (const [t, cr, xr] of ANN_RULES) { if (cr && !cr.test(c)) continue; if (xr && !xr.test(x)) continue; return t; }
+  return "routine";
+}
+function topicOfNews(n) {
+  const x = normText(clipText(n.title, n.snippet));
+  for (const [t, r] of NEWS_RULES) if (r.test(x)) return t;
+  return "news";
+}
+const TOPIC_MEMO = new WeakMap();   // a row is read once, however many times the page is drawn
+const memoTopic = (o, f) => { if (!o || typeof o !== "object") return "routine"; let t = TOPIC_MEMO.get(o); if (!t) { t = f(o); TOPIC_MEMO.set(o, t); } return t; };
+const annTopic = a => memoTopic(a, topicOfAnn), newsTopic = n => memoTopic(n, topicOfNews);
+const isImp = t => TOPIC_IMPORTANT.has(t);
+const topicName = t => TOPIC_NAME.get(t) || "Routine";
+const tms = iso => { const n = new Date(iso).getTime(); return isFinite(n) ? n : 0; };
+const hostOf = u => { try { return new URL(u).hostname; } catch (e) { return ""; } };
+const annIsNse = a => a.pdf_url ? /(^|\.)nseindia\.(com|in)$/.test(hostOf(a.pdf_url)) : a.source === "nse";
+
 /* ---------- formatting ---------- */
 const nf = d => new Intl.NumberFormat("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
 const nf0 = nf(0), nf1 = nf(1), nf2 = nf(2);
@@ -82,14 +114,16 @@ const S = {
   token: "", refresh: "", exp: 0, uid: "", keep: true, name: "", admin: false,
   items: [], stocks: new Map(), anns: [], news: [], briefs: new Map(), blocks: new Map(), blocksOk: false, blocksAt: 0, blkAll: false,
   scope: "personal", sort: "chg", collapsed: new Set(), view: "overview", sel: "", digest: "all", detail: null,
+  imp: true, cap: { anns: false, news: false }, briefMax: "",
   addGroup: "Core", busy: 0, dirty: false, lastPoll: 0, offline: false, openMove: 0, armed: 0
 };
 try {
   const p = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
   if (["chg", "ltp", "az", "upd"].includes(p.sort)) S.sort = p.sort;
   if (Array.isArray(p.collapsed)) S.collapsed = new Set(p.collapsed.filter(x => typeof x === "string").slice(0, 60));
+  if (typeof p.imp === "boolean") S.imp = p.imp;   // Important or All: remembered on this device
 } catch (e) { /* no saved preferences */ }
-const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify({ sort: S.sort, collapsed: [...S.collapsed] })); } catch (e) { /* storage unavailable */ } };
+const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify({ sort: S.sort, collapsed: [...S.collapsed], imp: S.imp })); } catch (e) { /* storage unavailable */ } };
 
 /* ---------- talking to Supabase ---------- */
 class ApiError extends Error { constructor(status, code) { super("request failed"); this.status = status; this.code = code || ""; } }
@@ -135,7 +169,7 @@ function setSession(j) {
 }
 function dropSession() {
   clearTimeout(refreshTimer); clearInterval(pollTimer);
-  S.token = S.refresh = ""; S.uid = ""; S.items = []; S.stocks = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); S.blocks = new Map(); S.blocksOk = false; S.detail = null; S.sel = ""; S.view = "overview";
+  S.token = S.refresh = ""; S.uid = ""; S.items = []; S.stocks = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); S.briefMax = ""; S.cap = { anns: false, news: false }; S.blocks = new Map(); S.blocksOk = false; S.detail = null; S.sel = ""; S.view = "overview";
   try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* storage unavailable */ }
 }
 function endSession(msg) { dropSession(); showLogin(msg || ""); }
@@ -166,25 +200,44 @@ async function loadAll() {
   S.items = items || [];
   await loadMarket();
 }
+/* Overview reads up to 1,000 filings (the most the database sends in one request) and 500 headlines from the last 3 days, and says so when
+   either limit is reached. Briefs for the cards are fetched WITHOUT their long source list: the overview never draws it, and it is the
+   heaviest column. The company view fetches the one brief it shows in full. */
+const ANN_OVERVIEW = 1000, NEWS_OVERVIEW = 500, ANN_LIST_COLS = "id,ticker,source,title,category,detail,pdf_url,published_at", NEWS_LIST_COLS = "id,ticker,outlet,title,snippet,url,published_at";
+const BRIEF_LIST = "ticker,brief_date,catalyst_tag,bullets,updated_at", BRIEF_FULL = BRIEF_LIST + ",sources_json";
+const briefSince = () => new Date(Date.now() - 10 * DAY).toISOString().slice(0, 10);
+/* keep the newest brief of each stock, and remember the newest change seen so the next poll can ask only for what changed after it */
+function mergeBriefs(rows) {
+  let changed = false;
+  for (const b of Array.isArray(rows) ? rows : []) {
+    if (!b || typeof b.ticker !== "string") continue;
+    if (typeof b.updated_at === "string" && tms(b.updated_at) > tms(S.briefMax)) S.briefMax = b.updated_at;
+    const cur = S.briefs.get(b.ticker);
+    if (!cur || String(b.brief_date) >= String(cur.brief_date)) { S.briefs.set(b.ticker, b); changed = true; }
+  }
+  return changed;
+}
 async function loadMarket() {
   const t = tickersOf();
-  if (!t.length) { S.stocks = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); S.blocks = new Map(); S.blocksOk = false; return; }
+  if (!t.length) { S.stocks = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); S.briefMax = ""; S.cap = { anns: false, news: false }; S.blocks = new Map(); S.blocksOk = false; return; }
   const f = inList(t), since = new Date(Date.now() - 3 * DAY).toISOString();
   const blocksP = fetchBlockCue(f);   // optional: the table may not exist yet
   const [st, an, nw, br] = await Promise.all([
     call("GET", "/rest/v1/stocks" + qs({ select: STOCK_COLS, ticker: f })),
-    call("GET", "/rest/v1/announcements" + qs({ select: "id,ticker,source,title,category,detail,pdf_url,published_at", ticker: f, published_at: "gte." + since, order: "published_at.desc", limit: 500 })),
-    call("GET", "/rest/v1/news_items" + qs({ select: "id,ticker,outlet,title,snippet,url,published_at", ticker: f, published_at: "gte." + since, order: "published_at.desc", limit: 500 })),
-    call("GET", "/rest/v1/stock_briefs" + qs({ select: "ticker,brief_date,catalyst_tag,bullets,sources_json,updated_at", ticker: f, brief_date: "gte." + new Date(Date.now() - 10 * DAY).toISOString().slice(0, 10), order: "brief_date.desc", limit: 600 }))
+    call("GET", "/rest/v1/announcements" + qs({ select: ANN_LIST_COLS, ticker: f, published_at: "gte." + since, order: "published_at.desc", limit: ANN_OVERVIEW })),
+    call("GET", "/rest/v1/news_items" + qs({ select: NEWS_LIST_COLS, ticker: f, published_at: "gte." + since, order: "published_at.desc", limit: NEWS_OVERVIEW })),
+    call("GET", "/rest/v1/stock_briefs" + qs({ select: BRIEF_LIST, ticker: f, brief_date: "gte." + briefSince(), order: "brief_date.desc", limit: 600 }))
   ]);
   S.stocks = new Map((st || []).map(s => [s.ticker, s]));
   setBlockCue(await blocksP);
   S.anns = an || []; S.news = nw || [];
-  S.briefs = new Map();
-  for (const b of br || []) if (!S.briefs.has(b.ticker)) S.briefs.set(b.ticker, b);
+  S.cap = { anns: S.anns.length >= ANN_OVERVIEW, news: S.news.length >= NEWS_OVERVIEW };
+  S.briefs = new Map(); S.briefMax = "";
+  mergeBriefs(br);
 }
-const ANN_COLS = "id,source,title,category,detail,pdf_url,published_at", ANN_PAGE = 40;
+const ANN_COLS = "id,source,title,category,detail,pdf_url,published_at", ANN_PAGE = 40, NEWS_PAGE = 25, CAT_SHOW = 30;
 const annPath = (f, offset) => "/rest/v1/announcements" + qs({ select: ANN_COLS, ticker: f, order: "published_at.desc,id.desc", limit: ANN_PAGE, offset });
+const newsPath = (f, offset) => "/rest/v1/news_items" + qs({ select: "id,outlet,title,snippet,url,published_at", ticker: f, order: "published_at.desc,id.desc", limit: NEWS_PAGE, offset });
 async function loadDetail(ticker) {
   S.detail = { ticker, loading: true };
   const f = "eq." + ticker;
@@ -192,8 +245,8 @@ async function loadDetail(ticker) {
   try {
     const [an, nw, br, st, hi, fi, ac, bd] = await Promise.all([
       call("GET", annPath(f, 0)),
-      call("GET", "/rest/v1/news_items" + qs({ select: "id,outlet,title,snippet,url,published_at", ticker: f, order: "published_at.desc", limit: 25 })),
-      call("GET", "/rest/v1/stock_briefs" + qs({ select: "ticker,brief_date,catalyst_tag,bullets,sources_json,updated_at", ticker: f, order: "brief_date.desc", limit: 1 })),
+      call("GET", newsPath(f, 0)),
+      call("GET", "/rest/v1/stock_briefs" + qs({ select: BRIEF_FULL, ticker: f, order: "brief_date.desc", limit: 1 })),
       S.stocks.has(ticker) ? Promise.resolve(null) : call("GET", "/rest/v1/stocks" + qs({ select: STOCK_COLS, ticker: f })),
       optional("/rest/v1/stock_history" + qs({ select: "closes,points,first_on,last_on,ath,ath_on,atl,atl_on,checked_at", ticker: f })),
       optional("/rest/v1/stock_financials" + qs({ select: "quarterly,annual,fetched_at", ticker: f })),
@@ -201,31 +254,49 @@ async function loadDetail(ticker) {
       optional("/rest/v1/block_deals" + qs({ select: BLK_COLS, ticker: f, order: "deal_on.desc,id.desc", limit: BLK_FETCH }))
     ]);
     if (st && st[0]) S.stocks.set(ticker, st[0]);
-    if (S.sel === ticker) S.detail = { ticker, anns: an || [], annMore: (an || []).length >= ANN_PAGE, news: nw || [], brief: (br && br[0]) || S.briefs.get(ticker) || null, hist: (hi && hi[0]) || null, fin: (fi && fi[0]) || null, act: (ac && ac[0]) || null, blocks: Array.isArray(bd) ? blockRows(bd) : null, blocksCapped: Array.isArray(bd) && bd.length >= BLK_FETCH };
+    if (S.sel === ticker) S.detail = { ticker, anns: an || [], annMore: (an || []).length >= ANN_PAGE, news: nw || [], newsMore: (nw || []).length >= NEWS_PAGE, src: "all", catShow: CAT_SHOW,
+      brief: (br && br[0]) || S.briefs.get(ticker) || null, hist: (hi && hi[0]) || null, fin: (fi && fi[0]) || null, act: (ac && ac[0]) || null, blocks: Array.isArray(bd) ? blockRows(bd) : null, blocksCapped: Array.isArray(bd) && bd.length >= BLK_FETCH };
   } catch (e) {
-    if (S.sel === ticker) S.detail = { ticker, anns: annsOf(ticker), news: newsOf(ticker), brief: S.briefs.get(ticker) || null, failed: true };
+    if (S.sel === ticker) S.detail = { ticker, anns: annsOf(ticker), news: newsOf(ticker), annMore: false, newsMore: false, src: "all", catShow: CAT_SHOW, brief: S.briefs.get(ticker) || null, failed: true };
   }
   if (S.sel === ticker) renderWork();
 }
-async function moreAnns() {
+/* older filings and headlines come in together, a page of each, so the feed stays in order with no gaps */
+const addRows = (old, rows) => { const have = new Set(old.map(x => x.id)); return old.concat((rows || []).filter(x => !have.has(x.id))); };
+async function moreCat() {
   const d = S.detail;
-  if (!d || d.loading || d.annBusy || !d.annMore) return;
-  d.annBusy = true; d.annErr = false; renderWork();
-  const t = d.ticker;
+  if (!d || d.loading || d.catBusy || !(d.annMore || d.newsMore)) return;
+  d.catBusy = true; d.catErr = false; renderWork();
+  const t = d.ticker, f = "eq." + t;
   try {
-    const rows = await call("GET", annPath("eq." + t, d.anns.length));
-    if (S.detail === d) { d.anns = d.anns.concat(rows || []); d.annMore = (rows || []).length >= ANN_PAGE; }
-  } catch (e) { d.annErr = true; }
-  d.annBusy = false;
+    const [an, nw] = await Promise.all([d.annMore ? call("GET", annPath(f, d.anns.length)) : null, d.newsMore ? call("GET", newsPath(f, d.news.length)) : null]);
+    if (S.detail === d) {
+      if (an) { d.anns = addRows(d.anns, an); d.annMore = an.length >= ANN_PAGE; }
+      if (nw) { d.news = addRows(d.news, nw); d.newsMore = nw.length >= NEWS_PAGE; }
+      d.catShow = (d.catShow || CAT_SHOW) + CAT_SHOW;
+    }
+  } catch (e) { d.catErr = true; }
+  d.catBusy = false;
   if (S.detail === d && S.sel === t) renderWork();
 }
 const annsOf = t => S.anns.filter(a => a.ticker === t);
 const newsOf = t => S.news.filter(n => n.ticker === t);
+/* what is new in the last 24 hours: all of it under All, only the Important items under Important. imp and all are always counted, for the switch. */
 const freshOf = t => {
   const cut = Date.now() - DAY;
-  const a = annsOf(t).filter(x => new Date(x.published_at).getTime() >= cut).length, n = newsOf(t).filter(x => new Date(x.published_at).getTime() >= cut).length;
-  return { a, n, total: a + n };
+  const ra = annsOf(t).filter(x => tms(x.published_at) >= cut), rn = newsOf(t).filter(x => tms(x.published_at) >= cut);
+  const ia = ra.filter(x => isImp(annTopic(x))).length, inn = rn.filter(x => isImp(newsTopic(x))).length;
+  const a = S.imp ? ia : ra.length, n = S.imp ? inn : rn.length;
+  return { a, n, total: a + n, imp: ia + inn, all: ra.length + rn.length };
 };
+/* the newest Important filing or headline held for a stock: the line on its card under Important */
+function newestImportant(t) {
+  let best = null;
+  const take = (at, text, iso, topic, src) => { if (!best || at > best.at) best = { at, text, iso, topic, src }; };
+  for (const a of annsOf(t)) if (isImp(annTopic(a))) take(tms(a.published_at), a.title, a.published_at, annTopic(a), annIsNse(a) ? "NSE filing" : "BSE filing");
+  for (const n of newsOf(t)) if (isImp(newsTopic(n))) take(tms(n.published_at), n.title, n.published_at, newsTopic(n), "News" + (n.outlet ? " · " + String(n.outlet).slice(0, 40) : ""));
+  return best ? { text: String(best.text || "Announcement"), tag: [dayOf(best.iso), topicName(best.topic), best.src].filter(Boolean).join(" · ") } : null;
+}
 
 /* polling: only what changed since the last look, so a quiet minute costs a few hundred bytes */
 let pollTimer = 0;
@@ -246,20 +317,18 @@ async function poll() {
     const f = inList(t);
     const newest = [...S.stocks.values()].reduce((m, s) => s.quote_asof && s.quote_asof > m ? s.quote_asof : m, "1970-01-01T00:00:00Z");
     const maxA = S.anns.reduce((m, a) => Math.max(m, a.id), 0), maxN = S.news.reduce((m, a) => Math.max(m, a.id), 0);
-    const [st, an, nw] = await Promise.all([
+    /* the fourth question asks only for briefs changed after the newest one already held (and never their source list), so a quiet minute is four small requests */
+    const [st, an, nw, br] = await Promise.all([
       call("GET", "/rest/v1/stocks" + qs({ select: STOCK_COLS, ticker: f, quote_asof: "gt." + newest })),
-      call("GET", "/rest/v1/announcements" + qs({ select: "id,ticker,source,title,category,detail,pdf_url,published_at", ticker: f, id: "gt." + maxA, order: "published_at.desc", limit: 200 })),
-      call("GET", "/rest/v1/news_items" + qs({ select: "id,ticker,outlet,title,snippet,url,published_at", ticker: f, id: "gt." + maxN, order: "published_at.desc", limit: 200 }))
+      call("GET", "/rest/v1/announcements" + qs({ select: ANN_LIST_COLS, ticker: f, id: "gt." + maxA, order: "published_at.desc", limit: 200 })),
+      call("GET", "/rest/v1/news_items" + qs({ select: NEWS_LIST_COLS, ticker: f, id: "gt." + maxN, order: "published_at.desc", limit: 200 })),
+      call("GET", "/rest/v1/stock_briefs" + qs({ select: BRIEF_LIST, ticker: f, brief_date: "gte." + briefSince(), updated_at: "gt." + (S.briefMax || "1970-01-01T00:00:00Z"), order: "updated_at.asc", limit: 200 }))
     ]);
     let changed = false;
     for (const s of st || []) { S.stocks.set(s.ticker, s); changed = true; }
     if (an && an.length) { S.anns = an.concat(S.anns); changed = true; }
     if (nw && nw.length) { S.news = nw.concat(S.news); changed = true; }
-    if ((an && an.length) || (nw && nw.length)) {
-      const br = await call("GET", "/rest/v1/stock_briefs" + qs({ select: "ticker,brief_date,catalyst_tag,bullets,sources_json,updated_at", ticker: f, brief_date: "gte." + new Date(Date.now() - 10 * DAY).toISOString().slice(0, 10), order: "brief_date.desc", limit: 600 }));
-      S.briefs = new Map();
-      for (const b of br || []) if (!S.briefs.has(b.ticker)) S.briefs.set(b.ticker, b);
-    }
+    if (mergeBriefs(br)) changed = true;
     if (Date.now() - S.blocksAt > BLK_REFRESH && setBlockCue(await fetchBlockCue(f))) changed = true;
     hideBanner();
     if (changed) { render(); sayLive("Watchlist updated"); } else renderBar();
@@ -307,13 +376,14 @@ function sortRows(rows) {
   return rows.sort((a, b) => by(a, b) || a.item.ticker.localeCompare(b.item.ticker));
 }
 const rowsOf = scope => myItems(scope).map(item => { const stock = S.stocks.get(item.ticker) || null; return { item, stock, chg: stock ? chgOf(stock) : null, fresh: freshOf(item.ticker) }; });
-const briefHead = t => {
+const briefHead = (t, filingFallback = true) => {
   const b = S.briefs.get(t), f = b && b.catalyst_tag !== "No Update" && Array.isArray(b.bullets) ? b.bullets[0] : null;
   if (f && typeof f.t === "string") {
-    const tag = tagsOf(f, Array.isArray(b.sources_json) ? b.sources_json : [])[0];
-    return { text: f.t, tag: tag ? tagText(tag) : "" };
+    /* the card's briefs come without their source list: the bullet's own tag (written by the worker) when it has one, else the brief's date */
+    const tag = tagsOf(f, Array.isArray(b.sources_json) ? b.sources_json : [])[0], day = briefDay(b.brief_date);
+    return { text: f.t, tag: tag ? tagText(tag) : "AI summary" + (day ? " · " + day : "") };
   }
-  const a = annsOf(t)[0];
+  const a = filingFallback ? annsOf(t)[0] : null;
   return a ? { text: a.title, tag: [dayOf(a.published_at), a.source === "nse" ? "NSE filing" : a.source === "bse" ? "BSE filing" : "Exchange filing"].filter(Boolean).join(" · ") } : null;
 };
 
@@ -349,7 +419,7 @@ async function removeItem(item) {
     S.items = S.items.filter(i => i.id !== item.id); S.armed = 0;
     if (S.sel === item.ticker && !S.items.some(i => i.ticker === item.ticker)) { S.sel = ""; S.detail = null; go("overview", "rail"); }
     toast(item.ticker + " removed.");
-    if (!tickersOf().length) { S.stocks = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); S.blocks = new Map(); S.blocksOk = false; }
+    if (!tickersOf().length) { S.stocks = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); S.briefMax = ""; S.cap = { anns: false, news: false }; S.blocks = new Map(); S.blocksOk = false; }
   } catch (e) { toast(friendly(e), true); } finally { busy(false); render(); }
 }
 async function renameGroup(scope, from, to) {
@@ -566,8 +636,8 @@ function rowEl(r) {
   const li = el("li", "row" + (S.sel === t ? " sel" : "") + (S.armed === item.id || S.openMove === item.id ? " open" : ""));
   const main = el("button", "row-main"); main.type = "button";
   main.title = stock && stock.name ? stock.name : t;
-  main.setAttribute("aria-label", (stock && stock.name ? stock.name : t) + ", " + (stock ? "last price " + price(stock.ltp) + ", change " + signed(r.chg) : "no price yet") + (r.fresh.total ? ", new filings or news" : ""));
-  const dot = el("span", "dot" + (r.fresh.total ? " on" : "")); if (r.fresh.total) dot.title = "Filings or news in the last 24 hours";
+  main.setAttribute("aria-label", (stock && stock.name ? stock.name : t) + ", " + (stock ? "last price " + price(stock.ltp) + ", change " + signed(r.chg) : "no price yet") + (r.fresh.total ? (S.imp ? ", important new filings or news" : ", new filings or news") : ""));
+  const dot = el("span", "dot" + (r.fresh.total ? " on" : "")); if (r.fresh.total) dot.title = (S.imp ? "Important filings or news" : "Filings or news") + " in the last 24 hours";
   const lab = el("span", "lab"); lab.append(el("b", null, t), el("span", null, stock ? exch(stock) : ""));
   main.append(dot, lab, el("span", "ltp", stock ? price(stock.ltp) : "—"), el("span", "chg " + tone(r.chg), signed(r.chg)));
   main.addEventListener("click", () => openStock(t));
@@ -636,6 +706,24 @@ function renderBar() {
   const fm = $("#fresh-m"); fm.className = "fresh-m " + cls; $("span", fm).textContent = text;
 }
 
+/* ---------- Important | All, and the overview's size limit ---------- */
+/* One switch for the whole page, remembered on this device. Both counts are always shown, so what the switch hides is never a surprise. */
+function setImp(on) { if (S.imp === on) return; S.imp = on; savePrefs(); render(); }
+function impSwitch(nImp, nAll, label) {
+  const g = el("div", "imp-sw"); g.setAttribute("role", "group"); g.setAttribute("aria-label", label + ": show important items or all");
+  for (const [on, t, n] of [[true, "Important", nImp], [false, "All", nAll]]) {
+    const b = el("button", null, t); b.type = "button"; b.setAttribute("aria-pressed", String(S.imp === on)); b.title = label;
+    b.appendChild(el("b", null, nf0.format(n))); b.addEventListener("click", () => setImp(on)); g.appendChild(b);
+  }
+  return g;
+}
+const capNote = () => {
+  const parts = [];
+  if (S.cap.anns) parts.push("the latest " + nf0.format(ANN_OVERVIEW) + " filings");
+  if (S.cap.news) parts.push("the latest " + nf0.format(NEWS_OVERVIEW) + " headlines");
+  return parts.length ? "Showing " + parts.join(" and ") + " from the last 3 days for these stocks, so some counts here may be lower than the full total. Open a company to see all of its filings and headlines." : "";
+};
+
 /* ---------- the workspace ---------- */
 function render() { renderBar(); if (R.list) renderRail(); renderWork(); }
 function renderWork() {
@@ -662,14 +750,17 @@ function renderOverview(w) {
   }
   if (S.digest === "blocks" && !S.blocksOk) S.digest = "all";
   const counts = { all: rows.length, today: rows.filter(r => r.fresh.total).length, filings: rows.filter(r => r.fresh.a).length, news: rows.filter(r => r.fresh.n).length, blocks: rows.filter(r => blocksOf(r.item.ticker).length).length };
-  const dg = el("div", "digest"), left = el("div");
-  left.append(el("div", "d-t", "Marketplace Digest"), el("div", "d-s", counts.today ? counts.today + " of " + rows.length + " stocks have a filing or headline in the last 24 hours" : "No new filings or headlines in the last 24 hours"));
+  const dg = el("div", "digest"), left = el("div", "d-l"), what = S.imp ? "an important filing or headline" : "a filing or headline";
+  left.append(el("div", "d-t", "Marketplace Digest"), el("div", "d-s", counts.today ? counts.today + " of " + rows.length + " stocks have " + what + " in the last 24 hours" : S.imp ? "No important filings or headlines in the last 24 hours" : "No new filings or headlines in the last 24 hours"),
+    impSwitch(rows.reduce((m, r) => m + r.fresh.imp, 0), rows.reduce((m, r) => m + r.fresh.all, 0), "Filings and headlines in the last 24 hours"));
   const chips = el("div", "chips"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Filter the digest");
   for (const [k, t] of [["all", "All"], ["today", "With updates today"], ["filings", "Filings"], ["news", "News"], ...(S.blocksOk ? [["blocks", "Block deals"]] : [])]) {
     const c = el("button", "chip", t); c.type = "button"; c.setAttribute("aria-pressed", String(S.digest === k)); c.appendChild(el("b", null, String(counts[k])));
     c.addEventListener("click", () => { S.digest = k; renderWork(); }); chips.appendChild(c);
   }
   dg.append(left, chips); w.appendChild(dg);
+  const capText = capNote();
+  if (capText) { const cn = el("p", "cap-note", capText); cn.setAttribute("role", "note"); w.appendChild(cn); }
   const shown = rows.filter(r => S.digest === "all" || (S.digest === "today" && r.fresh.total) || (S.digest === "filings" && r.fresh.a) || (S.digest === "news" && r.fresh.n) || (S.digest === "blocks" && blocksOf(r.item.ticker).length));
   if (!shown.length) { const e = el("div", "empty-work"); e.append(el("b", null, "Nothing in this view"), el("span", null, S.digest === "blocks" ? "None of these stocks has a block deal in the last " + BLK_CUE_DAYS + " days. Choose All to see every stock." : "Choose All to see every stock.")); w.appendChild(e); return; }
   const grid = el("div", "cards");
@@ -689,8 +780,9 @@ function cardEl(r) {
   else pl.append(el("div", "px none", "No price yet"), el("div", "fx", "Prices arrive after the next sync"));
   p.append(pl, spark(s ? s.sparkline_json : []));
   const fx = el("div", "fx", s ? "M-Cap " + crore(s.market_cap_cr) + " · P/E " + plain(s.pe) + " · ROCE " + pctOf(s.roce_pct) : "");
-  const line = briefHead(t);
-  b.append(h, p, fx, el("div", "ai" + (line ? "" : " none"), line ? line.text : "No filings or headlines in the last 3 months."));
+  /* under Important: the newest important item, else the brief's lead; a routine filing is never put on the card in its place */
+  const line = S.imp ? newestImportant(t) || briefHead(t, false) : briefHead(t);
+  b.append(h, p, fx, el("div", "ai" + (line ? "" : " none"), line ? line.text : annsOf(t).length + newsOf(t).length ? (S.imp ? "Nothing important in the last 3 days." : "Headlines only, no filings in the last 3 days.") : "No filings or headlines in the last 3 months."));
   if (line && line.tag) b.appendChild(el("div", "ai-src", line.tag));
   const bl = blocksOf(t);
   if (bl.length) { b.appendChild(el("div", "c-blk", cueText(bl))); b.setAttribute("aria-label", "Open " + (s && s.name ? s.name : t) + ". " + cueText(bl)); }
@@ -811,7 +903,7 @@ function histPanel(s, d) {
    (the worker works that out as shares x price; a price NSE leaves blank leaves the value blank too, never zero). A trade can be
    listed once for its buyer and once for its seller, so the two sides are totalled separately and never added together.
    The table may not exist yet, or may be empty: both are shown in words, and nothing else on the page depends on it. */
-const BLK_COLS = "id,deal_on,client,side,quantity,price,value_cr", BLK_FETCH = 300, BLK_SHOW = 8, BLK_WINDOW = 30, BLK_CUE_DAYS = 7, BLK_REFRESH = 15 * 60e3;
+const BLK_COLS = "id,deal_on,client,side,quantity,price,value_cr", BLK_FETCH = 300, BLK_WINDOW = 30, BLK_CUE_DAYS = RULES.blockDays || 7, BLK_REFRESH = 15 * 60e3;
 const istDay = back => new Date(Date.now() + 19800000 - back * DAY).toISOString().slice(0, 10);
 function blockRows(rows) {
   const out = [];
@@ -863,22 +955,93 @@ function blocksPanel(d) {
     sum.appendChild(box);
   }
   b.appendChild(sum);
-  /* two lines a deal, so the value in crore is always in view: side, client and date above; shares, price and value below */
-  const ul = el("ul", "blk-list");
-  for (const r of d.blkMore ? rows : rows.slice(0, BLK_SHOW)) {
-    const li = el("li", "blk"), cl = el("span", "b-c", r.client || "—");
-    if (r.client) cl.title = r.client;
-    li.append(el("span", "tag side " + (r.side === "BUY" ? "buy" : "sell"), r.side === "BUY" ? "Buy" : "Sell"), cl, el("span", "b-d", dayText(r.date)),
-      el("span", "b-q", shares(r.qty) + " shares" + (r.px === null ? " · price not given" : " at ₹ " + price(r.px))), el("span", "b-v", worth(r.val)));
-    ul.appendChild(li);
-  }
-  b.appendChild(ul);
-  if (rows.length > BLK_SHOW) {
-    const mb = el("button", "btn sm older", d.blkMore ? "Show fewer" : "Show all " + rows.length); mb.type = "button";
-    mb.addEventListener("click", () => { d.blkMore = !d.blkMore; renderWork(); }); b.appendChild(mb);
-  }
-  b.appendChild(el("p", "mut hist-note", "Buy and sell are totalled separately because a trade may be listed for both its buyer and its seller. Value is shares × price in ₹ crore. NSE can revise a day's deals after publishing them." +
+  b.appendChild(el("p", "mut hist-note", "Each deal is listed in the Catalysts feed above. Buy and sell are totalled separately because a trade may be listed for both its buyer and its seller. Value is shares × price in ₹ crore. NSE can revise a day's deals after publishing them." +
     (d.blocksCapped ? " Showing the latest " + BLK_FETCH + " entries for this stock." : "")));
+  return p;
+}
+
+/* ---------- the catalysts feed: filings, headlines and block deals in one list, newest first ---------- */
+/* Filings (NSE and BSE), headlines and block deals are merged by time. Filings and headlines come a page at a time, so the feed never shows
+   a stretch that one source has loaded and another has not: it stops at the oldest item of any source that still has more, and "Show older"
+   fetches the next page of both. A block deal is placed at the close of its trading day (15:30 IST). */
+const CAT_SOURCES = [["nse", "NSE filings"], ["bse", "BSE filings"], ["news", "News"], ["blk", "Block deals"]];
+function catItems(d) {
+  const out = [], blkCut = istDay(RULES.blockDays);
+  for (const a of d.anns) {
+    if (!a || typeof a !== "object") continue;
+    const topic = annTopic(a), nse = annIsNse(a);
+    out.push({ kind: nse ? "nse" : "bse", at: tms(a.published_at), iso: a.published_at, id: a.id, topic, imp: isImp(topic), chip: nse ? "NSE filing" : "BSE filing", tag: topicName(topic),
+      title: String(a.title || "Announcement"), detail: a.detail ? String(a.detail).slice(0, 220) : "", label: a.category ? String(a.category).slice(0, 40) : "", pdf: a.pdf_url ? safePdf(a.pdf_url) : "", url: "" });
+  }
+  for (const n of d.news) {
+    if (!n || typeof n !== "object") continue;
+    const topic = newsTopic(n);
+    out.push({ kind: "news", at: tms(n.published_at), iso: n.published_at, id: n.id, topic, imp: isImp(topic), chip: "News" + (n.outlet ? " · " + String(n.outlet).slice(0, 40) : ""), tag: topicName(topic),
+      title: String(n.title || "Headline"), detail: n.snippet ? String(n.snippet).slice(0, 220) : "", label: "", pdf: "", url: n.url ? safeHttp(n.url) : "" });
+  }
+  if (Array.isArray(d.blocks)) for (const r of d.blocks) {
+    const imp = r.day >= blkCut;
+    out.push({ kind: "blk", at: Date.parse(r.day + "T15:30:00+05:30") || 0, day: r.date, id: 0, topic: imp ? "block" : "routine", imp, chip: "Block deal", tag: imp ? "Last " + RULES.blockDays + " days" : topicName("routine"),
+      title: (r.side === "BUY" ? "Buy" : "Sell") + " · " + (r.client || "Client not given"),
+      detail: shares(r.qty) + " shares" + (r.px === null ? " · price not given" : " at ₹ " + price(r.px)) + " · " + worth(r.val), label: "", pdf: "", url: "" });
+  }
+  const rank = { nse: 0, bse: 1, news: 2, blk: 3 };
+  return out.sort((x, y) => y.at - x.at || rank[x.kind] - rank[y.kind] || (Number(y.id) || 0) - (Number(x.id) || 0));
+}
+/* the time the feed can be trusted back to: the oldest item of a source that has more to load (a block deal source is complete, with its own cap note) */
+function catHorizon(d) {
+  let h = 0;
+  const oldest = rows => rows.map(x => tms(x.published_at)).filter(Boolean).reduce((m, v) => Math.min(m, v), Infinity);
+  if (d.annMore) { const o = oldest(d.anns); if (isFinite(o)) h = Math.max(h, o); }
+  if (d.newsMore) { const o = oldest(d.news); if (isFinite(o)) h = Math.max(h, o); }
+  return h;
+}
+function catalystsPanel(d) {
+  if (!d) { const [p0, b0] = panel("Catalysts", "Loading"); b0.appendChild(el("p", "mut", "Loading…")); return p0; }
+  const horizon = catHorizon(d), all = catItems(d), seen = all.filter(x => x.kind === "blk" || x.at >= horizon);
+  const nImp = seen.filter(x => x.imp).length, byMode = S.imp ? seen.filter(x => x.imp) : seen;
+  const [p, b] = panel("Catalysts", impSwitch(nImp, seen.length, "Items for this stock"));
+  if (d.failed) b.appendChild(el("p", "mut", "Could not load the full list. Showing the last 3 days."));
+  const have = CAT_SOURCES.filter(([k]) => byMode.some(x => x.kind === k));
+  if (d.src !== "all" && !have.some(([k]) => k === d.src)) d.src = "all";
+  if (have.length > 1) {
+    const chips = el("div", "chips rngs"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Catalysts source");
+    for (const [k, t] of [["all", "All sources"], ...have]) {
+      const c = el("button", "chip", t); c.type = "button"; c.setAttribute("aria-pressed", String(d.src === k));
+      c.appendChild(el("b", null, String(k === "all" ? byMode.length : byMode.filter(x => x.kind === k).length)));
+      c.addEventListener("click", () => { d.src = k; d.catShow = CAT_SHOW; renderWork(); }); chips.appendChild(c);
+    }
+    b.appendChild(chips);
+  }
+  const rows = d.src === "all" ? byMode : byMode.filter(x => x.kind === d.src), shown = rows.slice(0, d.catShow || CAT_SHOW);
+  if (!rows.length) {
+    const none = !seen.length;
+    b.appendChild(el("p", "mut", none ? "No filings, headlines or block deals are stored for this stock yet." : S.imp ? "Nothing important in what is loaded for this stock. " + (seen.length - nImp) + " routine " + ((seen.length - nImp) === 1 ? "item is" : "items are") + " under All." : "Nothing from this source in what is loaded."));
+    if (!none && S.imp) { const bt = el("button", "btn sm", "Show all"); bt.type = "button"; bt.addEventListener("click", () => setImp(false)); b.appendChild(bt); }
+  } else {
+    const ul = el("ul", "feed cat-feed");
+    for (const x of shown) {
+      const li = el("li", "cat-i" + (x.imp ? " imp" : "")), meta = el("div", "meta");
+      meta.append(el("span", "cat-src cat-" + x.kind, x.chip), el("span", "cat-tp" + (x.imp ? " imp" : ""), x.tag), el("span", null, x.kind === "blk" ? dayText(x.day) : x.at ? when(x.iso) : ""));
+      if (x.label) meta.appendChild(el("span", "cat-cl", x.label));
+      li.appendChild(meta);
+      li.appendChild(x.url ? link(x.title, x.url, "ttl") : el("span", "ttl", x.title));
+      if (x.detail) li.appendChild(el("div", "det", x.detail));
+      if (x.pdf) li.appendChild(link("Open PDF", x.pdf, "pdf"));
+      ul.appendChild(li);
+    }
+    b.appendChild(ul);
+  }
+  const more = rows.length > shown.length, fetchable = d.annMore || d.newsMore;
+  if (more || fetchable) {
+    const mb = el("button", "btn sm older", d.catBusy ? "Loading older items…" : more ? "Show more" : "Show older filings and headlines"); mb.type = "button"; mb.disabled = !!d.catBusy;
+    mb.addEventListener("click", () => { if (more) { d.catShow = (d.catShow || CAT_SHOW) + CAT_SHOW; renderWork(); } else moreCat(); });
+    b.appendChild(mb);
+    if (d.catErr) b.appendChild(el("p", "mut", "Could not load older items. Try again."));
+  }
+  if (horizon && all.some(x => x.kind !== "blk" && x.at < horizon)) b.appendChild(el("p", "mut hist-note", "Showing filings and headlines back to " + dayOf(new Date(horizon).toISOString()) + ". Show older loads more."));
+  b.appendChild(el("p", "mut hist-note", "Important means results, orders and capex, concall and presentation material, governance and legal items, corporate actions, credit ratings, exchange clarifications, and block deals in the last " + RULES.blockDays +
+    " days. It is a reading aid, not a view on the company. Information only."));
   return p;
 }
 
@@ -1109,19 +1272,6 @@ function briefEl(brief) {
   box.appendChild(el("p", "ai-note", "A short summary of the cited filings, headlines and price history only. Amounts are in rupees crore. Open the source before you rely on it."));
   return box;
 }
-function annList(items) {
-  const ul = el("ul", "feed");
-  for (const a of items) {
-    const li = el("li"), meta = el("div", "meta"), pdf = a.pdf_url ? safePdf(a.pdf_url) : "";
-    meta.append(el("span", null, when(a.published_at)));
-    if (a.category) meta.appendChild(el("span", "tag none", String(a.category).slice(0, 40)));
-    li.append(meta, el("span", "ttl", a.title || "Announcement"));
-    if (a.detail) li.appendChild(el("div", "det", String(a.detail).slice(0, 220)));
-    if (pdf) li.appendChild(link("Open PDF", pdf, "pdf"));
-    ul.appendChild(li);
-  }
-  return ul;
-}
 function renderStock(w) {
   const t = S.sel, s = S.stocks.get(t) || { ticker: t, name: t }, d = S.detail && S.detail.ticker === t && !S.detail.loading ? S.detail : null;
   const bk = el("button", "back"); bk.type = "button"; bk.append(icon("back"), document.createTextNode("Watchlist")); bk.addEventListener("click", () => { S.view = "overview"; document.body.dataset.m = "rail"; render(); window.scrollTo(0, 0); });
@@ -1145,42 +1295,15 @@ function renderStock(w) {
   const grid = el("div", "grid2"), main = el("div", "stack"), side = el("div", "stack");
   let p = histPanel(s, d), b; main.appendChild(p);
 
-  const brief = d ? d.brief : S.briefs.get(t) || null;
+  /* the brief's source list is fetched with the company, not with the overview: until it arrives the panel says so rather than showing a summary without its sources */
+  const brief = d ? d.brief : null;
   const tagNode = brief && brief.catalyst_tag ? el("span", "tag" + (brief.catalyst_tag === "No Update" ? " none" : ""), brief.catalyst_tag) : null;
-  [p, b] = panel("AI Marketplace Brief", tagNode || ""); b.appendChild(briefEl(brief)); main.appendChild(p);
+  [p, b] = panel("AI Marketplace Brief", tagNode || (d ? "" : "Loading")); b.appendChild(d ? briefEl(brief) : el("p", "mut", "Loading…")); main.appendChild(p);
 
+  main.appendChild(catalystsPanel(d));
   const fin = d ? resPanel(d.fin) : null;
   if (fin) main.appendChild(fin);
   main.appendChild(blocksPanel(d));
-
-  const anns = d ? d.anns : annsOf(t), isNse = a => a.pdf_url ? /(^|\.)nseindia\.(com|in)$/.test((() => { try { return new URL(a.pdf_url).hostname; } catch (e) { return ""; } })()) : a.source === "nse";
-  [p, b] = panel("Exchange announcements", d ? "" : "Loading");
-  const bse = anns.filter(a => !isNse(a)), nse = anns.filter(isNse);
-  if (d && d.failed) b.appendChild(el("p", "mut", "Could not load the full list. Showing the last 3 days."));
-  b.appendChild(el("h3", "sub-h", "BSE")); b.appendChild(bse.length ? annList(bse) : el("p", "mut", d ? "No BSE announcements recorded." : "Loading…"));
-  b.appendChild(el("h3", "sub-h", "NSE")); b.appendChild(nse.length ? annList(nse) : el("p", "mut", d ? "No NSE announcements recorded." : "Loading…"));
-  if (d && d.annMore) {
-    const mb = el("button", "btn sm older", d.annBusy ? "Loading older filings…" : "Show older filings"); mb.type = "button"; mb.disabled = !!d.annBusy;
-    mb.addEventListener("click", moreAnns); b.appendChild(mb);
-    if (d.annErr) b.appendChild(el("p", "mut", "Could not load older filings. Try again."));
-  }
-  main.appendChild(p);
-
-  const news = d ? d.news : newsOf(t);
-  [p, b] = panel("News", d ? "" : "Loading");
-  if (!news.length) b.appendChild(el("p", "mut", d ? "No recent headlines from the tracked outlets." : "Loading…"));
-  else {
-    const ul = el("ul", "feed");
-    for (const n of news) {
-      const li = el("li"), u = n.url ? safeHttp(n.url) : "", meta = el("div", "meta");
-      meta.append(el("span", null, n.outlet || "News"), el("span", null, when(n.published_at)));
-      li.appendChild(meta); li.appendChild(u ? link(n.title || "Headline", u, "ttl") : el("span", "ttl", n.title || "Headline"));
-      if (n.snippet) li.appendChild(el("div", "det", String(n.snippet).slice(0, 220)));
-      ul.appendChild(li);
-    }
-    b.appendChild(ul);
-  }
-  main.appendChild(p);
 
   [p, b] = panel("Range"); b.append(rangeEl("Today", s.day_low, s.day_high, s.ltp), rangeEl("52 weeks", s.w52_low, s.w52_high, s.ltp)); side.appendChild(p);
   side.appendChild(activityPanel(s, d));

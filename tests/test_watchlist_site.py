@@ -20,8 +20,10 @@ import pytest
 
 import wl_backend as wb
 from radar import watchlist_site as ws
+from radar import watchlist_topics as wt
 from radar.run import IST
 from radar.site import build_site
+from test_watchlist_topics import ANNOUNCEMENTS, HEADLINES
 
 ENV = {"SUPABASE_URL": wb.URL, "SUPABASE_PUBLISHABLE_KEY": wb.PUBLISHABLE}
 TEMPLATE_JS = Path(ws.SCRIPT)
@@ -452,10 +454,10 @@ def test_the_overview_shows_the_digest_cards_and_money_in_crores(open_page):
     forge = page.locator("#work .card", has_text="Demo Forge")
     text = forge.inner_text()
     assert "₹ 1,284.55" in text and "+1.78%" in text and "Order Win" in text and "M-Cap ₹ 18,421 Cr" in text and "P/E 31.4" in text and "ROCE 22.8%" in text
-    assert "The board noted new orders of Rs 120 Cr" in text, "the card carries the first line of the brief"
+    assert "Demo: Outcome of board meeting, order inflow update" in text, "under Important the card carries the newest important item"
     assert forge.locator("svg.spark polyline").count() == 1
     assert "No price yet" in page.locator("#work .card", has_text="Orient Fabrics").inner_text()
-    assert "2 of 10 stocks have a filing or headline in the last 24 hours" in page.inner_text(".digest")
+    assert "2 of 10 stocks have an important filing or headline in the last 24 hours" in page.inner_text(".digest")
     body = page.inner_text("body").lower()
     assert "lakh" not in body and "thousand" not in body
 
@@ -472,7 +474,7 @@ def test_a_company_opens_with_price_range_fundamentals_brief_filings_and_news(op
     page, be = open_page()
     row(page, "DEMOFORGE").locator(".row-main").click()
     page.wait_for_selector(".note-ta")
-    wait_until(page, "document.querySelector('#work').innerText.includes('No NSE announcements') === false")
+    wait_until(page, "document.querySelector('#work').innerText.includes('Loading') === false")
     w = page.inner_text("#work")
     assert "Demo Forge Industries Ltd" in w and "₹ 1,284.55" in w and "+22.45 (+1.78%)" in w and "~15 min delayed" in w
     links = {a.inner_text(): a.get_attribute("href") for a in page.locator(".co-sub a").all()}
@@ -484,16 +486,24 @@ def test_a_company_opens_with_price_range_fundamentals_brief_filings_and_news(op
     cites = {a.inner_text(): a.get_attribute("href") for a in page.locator(".brief li a.cite").all()}
     assert cites == {"1": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-0001.pdf", "2": "https://example.com/demo-forge-capacity",
                      "3": "https://nsearchives.nseindia.in/corporate/demo-0002.pdf", "4": "https://www.screener.in/company/DEMOFORGE/consolidated/"}
-    feed = page.locator(".feed").all()
-    assert len(feed) == 3
-    assert "Demo: Outcome of board meeting" in feed[0].inner_text() and "Demo: Disclosure of order received" in feed[1].inner_text()
-    pdfs = [a.get_attribute("href") for a in page.locator(".feed a.pdf").all()]
+    # one Catalysts feed replaces the separate BSE, NSE, News and block-deal lists; the brief stays above it
+    assert page.locator(".feed").count() == 1 and page.locator(".sub-h").count() == 0 and page.locator(".blk-list").count() == 0
+    titles = [h.inner_text() for h in page.locator("#work .panel h2").all()]
+    assert titles.index("AI Marketplace Brief") < titles.index("Catalysts") and "Exchange announcements" not in titles and "News" not in titles
+    rows = cat_rows(page)
+    assert rows[:3] == [["BSE filing", "Orders and capex", "Demo: Outcome of board meeting, order inflow update"],
+                        ["News · Demo Business Wire", "Orders and capex", "Demo Forge adds capacity at its second plant"],
+                        ["NSE filing", "Orders and capex", "Demo: Disclosure of order received"]], "newest first, each with its source and topic"
+    assert [r[0] for r in rows[3:]] == ["Block deal"] * 3, "and the last week's block deals sit in the same list"
+    pdfs = [a.get_attribute("href") for a in page.locator(".cat-feed a.pdf").all()]
     assert pdfs == ["https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-0001.pdf", "https://nsearchives.nseindia.in/corporate/demo-0002.pdf"]
-    assert page.locator(".feed a.ttl").get_attribute("href") == "https://example.com/demo-forge-capacity"
+    assert page.locator(".cat-feed a.ttl").get_attribute("href") == "https://example.com/demo-forge-capacity"
     assert page.locator("textarea.note-ta").input_value() == "Watching order book and capacity."
     # it asked for the company's own filings and news, newest first
     ann = [r for r in reqs(be, "GET", "/announcements") if r["query"].get("ticker") == "eq.DEMOFORGE"][0]
     assert ann["query"]["order"] == "published_at.desc,id.desc" and ann["query"]["limit"] == "40" and ann["query"]["offset"] == "0"
+    nws = [r for r in reqs(be, "GET", "/news_items") if r["query"].get("ticker") == "eq.DEMOFORGE"][0]
+    assert nws["query"]["order"] == "published_at.desc,id.desc" and nws["query"]["limit"] == "25" and nws["query"]["offset"] == "0"
     assert page.problems == []
 
 
@@ -540,10 +550,26 @@ def test_the_brief_says_what_period_it_covers_and_what_an_empty_one_means(open_p
 def test_the_overview_card_carries_the_date_and_source_of_the_line_it_shows(open_page):
     page, _ = open_page()
     forge = page.locator("#work .card", has_text="Demo Forge")
-    assert forge.locator(".ai").inner_text().startswith("The board noted new orders") and forge.locator(".ai-src").inner_text() == "1 Dec 2026 · BSE filing"
+    # under Important (the default) the line is the newest important filing or headline, with its date, topic and source
+    assert forge.locator(".ai").inner_text() == "Demo: Outcome of board meeting, order inflow update"
+    assert forge.locator(".ai-src").inner_text() == "1 Dec 2026 · Orders and capex · BSE filing"
     assert forge.locator("a").count() == 0, "a card is one button, so the source is text here and a link inside the stock"
     green = page.locator("#work .card", has_text="Demo Green Energy")
-    assert "No filings or headlines in the last 3 months." in green.inner_text() and green.locator(".ai-src").count() == 0
+    assert "Nothing important in the last 3 days." in green.inner_text() and green.locator(".ai-src").count() == 0, "it has one headline stored, but not an important one"
+    # under All it is the brief's first line, tagged by the bullet's own date and source (the brief came without its source list)
+    page.click("#work .imp-sw button:has-text('All')")
+    forge = page.locator("#work .card", has_text="Demo Forge")
+    assert forge.locator(".ai").inner_text().startswith("The board noted new orders") and forge.locator(".ai-src").inner_text() == "1 Dec 2026 · BSE filing"
+    assert page.problems == []
+
+
+def test_a_card_whose_brief_has_no_tag_of_its_own_says_it_is_an_ai_summary_and_when(open_page):
+    """Adjustment B: the overview fetches briefs without their source list, so an older brief (no per-bullet tag) cannot name a source."""
+    page, _ = open_page()
+    page.click("#work .imp-sw button:has-text('All')")
+    auto = page.locator("#work .card", has_text="Demo Auto Components")
+    assert auto.locator(".ai").inner_text() == "A dividend record date has been announced."
+    assert auto.locator(".ai-src").inner_text() == "AI summary · 1 Dec 2026", "an honest label, not a guessed source"
     assert page.problems == []
 
 
@@ -677,32 +703,38 @@ def test_a_bank_that_reports_other_headings_and_only_quarters_shows_those_as_the
     assert page.problems == []
 
 
-def test_older_filings_load_forty_at_a_time_on_request_and_the_button_goes_when_there_are_no_more(open_page):
+def test_older_items_show_thirty_at_a_time_then_load_forty_filings_at_a_time_and_the_button_goes_when_there_are_no_more(open_page):
     page, be = open_page()
     total = len([a for a in be.anns if a["ticker"] == "DEMOLOGI"])
     assert total > 40
     open_company(page, "DEMOLOGI")
-    assert page.locator(".feed li").count() == 40 and page.locator("button.older").count() == 1
+    show_all(page)                      # these filings are routine: they are under All
+    assert page.locator(".cat-feed li").count() == 30 and page.locator("button.older").inner_text() == "Show more"
+    page.click("button.older")          # more of what is already loaded: no request
+    assert page.locator(".cat-feed li").count() == 40 and page.locator("button.older").inner_text() == "Show older filings and headlines"
+    assert len([r for r in reqs(be, "GET", "/announcements") if r["query"].get("ticker") == "eq.DEMOLOGI"]) == 1
     page.click("button.older")
-    wait_until(page, f"document.querySelectorAll('.feed li').length === {total}")
+    wait_until(page, f"document.querySelectorAll('.cat-feed li').length === {total}")
     assert page.locator("button.older").count() == 0, "the last page was shorter than a full page"
     asked = [r["query"] for r in reqs(be, "GET", "/announcements") if r["query"].get("ticker") == "eq.DEMOLOGI"]
     assert [q["offset"] for q in asked] == ["0", "40"] and all(q["limit"] == "40" for q in asked)
-    assert len(set(page.eval_on_selector_all(".feed li .ttl", "els => els.map(e => e.textContent)"))) == total, "no filing is shown twice"
+    assert len(set(page.eval_on_selector_all(".cat-feed li .ttl", "els => els.map(e => e.textContent)"))) == total, "no filing is shown twice"
     assert page.problems == []
 
 
-def test_a_failure_loading_older_filings_is_said_and_can_be_retried(open_page):
+def test_a_failure_loading_older_items_is_said_and_can_be_retried(open_page):
     page, be = open_page()
     open_company(page, "DEMOLOGI")
+    show_all(page)
+    page.click("button.older")
     be.fail["announcements"] = 500
     page.click("button.older")
-    wait_until(page, "document.querySelector('#work').innerText.includes('Could not load older filings')")
-    assert page.locator(".feed li").count() == 40 and page.locator("button.older").is_enabled()
+    wait_until(page, "document.querySelector('#work').innerText.includes('Could not load older items')")
+    assert page.locator(".cat-feed li").count() == 40 and page.locator("button.older").is_enabled()
     be.fail.pop("announcements")
     page.click("button.older")
-    wait_until(page, "document.querySelectorAll('.feed li').length > 40")
-    assert "Could not load older filings" not in page.inner_text("#work")
+    wait_until(page, "document.querySelectorAll('.cat-feed li').length > 40")
+    assert "Could not load older items" not in page.inner_text("#work")
 
 
 def test_a_project_without_the_history_tables_still_opens_every_company(open_page):
@@ -957,6 +989,7 @@ def test_every_outside_link_opens_safely_and_only_to_the_places_it_should(open_p
     row(page, "DEMOFORGE").locator(".row-main").click()
     page.wait_for_selector(".note-ta")
     page.wait_for_timeout(300)
+    show_all(page)      # the odd rows are routine, so they are listed under All
     anchors = page.eval_on_selector_all("#work a[href]", "els => els.map(e => [e.href, e.rel, e.target, e.textContent])")
     assert anchors, "some links exist"
     for href, rel, target, _text in anchors:
@@ -1203,7 +1236,7 @@ def test_the_shared_list_is_read_only_for_a_member_and_editable_for_an_admin(ope
 def test_new_prices_and_filings_arrive_without_a_reload_and_only_what_changed_is_fetched(open_page):
     page, be = open_page()
     be.stocks["DEMOFORGE"].update(ltp=1300.0, quote_asof=wb._iso(1))
-    be.anns.append({"id": 6, "ticker": "DEMOTEXT", "source": "bse", "title": "Demo: fresh filing", "category": "Company Update", "detail": "", "pdf_url": None, "published_at": wb._iso(3)})
+    be.anns.append({"id": 6, "ticker": "DEMOTEXT", "source": "bse", "title": "Demo: fresh filing", "category": "Bagging/Receiving of orders/contracts", "detail": "", "pdf_url": None, "published_at": wb._iso(3)})
     n = len(be.log)
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     wait_until(page, "document.querySelector('#rail-list').innerText.includes('1,300.00')")
@@ -1213,6 +1246,7 @@ def test_new_prices_and_filings_arrive_without_a_reload_and_only_what_changed_is
     st = [r for r in newer if r["path"].endswith("/stocks")][0]["query"]
     assert st["quote_asof"].startswith("gt.2026-12-01T05:49"), "only quotes newer than the newest one held"
     assert [r for r in newer if r["path"].endswith("/announcements")][0]["query"]["id"] == "gt.5"
+    assert not [r for r in newer if r["path"].endswith("/stock_briefs") and r["query"].get("limit") == "600"], "the long brief list is not fetched again"
 
 
 def test_losing_the_connection_says_so_and_recovers(open_page):
@@ -1354,9 +1388,22 @@ def deals_of(be, ticker, since="2026-11-01"):
     return [r for r in be.blocks if r["ticker"] == ticker and r["deal_on"] >= since]
 
 
+def show_all(page):
+    """Switch the Important | All control (either place it appears) to All."""
+    page.click("#work .imp-sw button:has-text('All')")
+
+
 def blk_rows(page):
-    """Each deal as [side, client, date, shares and price line, value]."""
-    return [[c.strip() for c in r] for r in page.eval_on_selector_all(".blk-list li.blk", "rs => rs.map(r => [...r.children].map(c => c.textContent))")]
+    """Each block deal in the Catalysts feed as [side, client, date, shares and price line, value]."""
+    return [[c.strip() for c in r] for r in page.eval_on_selector_all("#work .cat-feed li", """lis => lis.filter(li => li.querySelector('.cat-blk')).map(li => {
+        const t = li.querySelector('.ttl').textContent, d = li.querySelector('.det').textContent, i = t.indexOf(' · '), j = d.lastIndexOf(' · ');
+        return [t.slice(0, i), t.slice(i + 3), li.querySelector('.meta').children[2].textContent, d.slice(0, j), d.slice(j + 3)];
+    })""")]
+
+
+def cat_rows(page):
+    """Every row of the Catalysts feed as [source chip, topic tag, title]."""
+    return page.eval_on_selector_all("#work .cat-feed li", "lis => lis.map(li => [li.querySelector('.cat-src').textContent, li.querySelector('.cat-tp').textContent, li.querySelector('.ttl').textContent])")
 
 
 def test_the_block_deals_panel_lists_recent_deals_and_totals_each_side_in_crores(open_page):
@@ -1364,6 +1411,7 @@ def test_the_block_deals_panel_lists_recent_deals_and_totals_each_side_in_crores
     open_company(page, "DEMOFORGE")
     t = panel_text(page, "Block deals")
     assert t.startswith("Block deals NSE · information only Last 30 days All stored")
+    assert page.locator(".blk-list").count() == 0, "the deals themselves are in the Catalysts feed, not repeated here"
     inside = deals_of(be, "DEMOFORGE")
     for side, label in (("BUY", "Buy side"), ("SELL", "Sell side")):
         rows = [r for r in inside if r["side"] == side]
@@ -1371,20 +1419,18 @@ def test_the_block_deals_panel_lists_recent_deals_and_totals_each_side_in_crores
         assert f"{label} ₹ {value:.2f} Cr {len(rows)} deals · {indian(qty)} shares" in t, label
     assert "Buy side ₹ 218.59 Cr 6 deals" in t and "Sell side ₹ 181.66 Cr 5 deals" in t and "1 without a price" in t
     rows = blk_rows(page)
-    assert len(rows) == 8, "the eight newest are shown first"
+    assert len(rows) == 3, "under Important the feed carries the deals of the last 7 days only"
+    show_all(page)
+    rows = blk_rows(page)
+    assert len(rows) == 12, "under All it carries every stored deal"
     assert rows[0] == ["Sell", "Demo Capital Partners LLP", "30 Nov 2026", f"{indian(1250000)} shares at ₹ 1,265.50", "₹ 158.19 Cr"]
     assert rows[1] == ["Buy", "Demo Growth Fund A", "30 Nov 2026", f"{indian(1250000)} shares at ₹ 1,265.50", "₹ 158.19 Cr"]
     assert rows[2] == ["Buy", "Demo Insurance Co Ltd", "27 Nov 2026", f"{indian(400000)} shares at ₹ 1,240.00", "₹ 49.60 Cr"]
     assert rows[4] == ["Buy", "Demo Overseas Fund (price not given)", "12 Nov 2026", f"{indian(20000)} shares · price not given", "—"], "no price: a dash, never zero"
-    page.click("text=Show all 11")
-    assert len(blk_rows(page)) == 11 and page.locator("button", has_text="Show fewer").count() == 1
-    page.click("text=Show fewer")
-    assert len(blk_rows(page)) == 8
-    page.click(".chip:has-text('All stored')")
+    page.click("#work .panel:has(h2:text-is('Block deals')) .chip:has-text('All stored')")
     t = panel_text(page, "Block deals")
     assert "Buy side ₹ 273.59 Cr 7 deals" in t and "Sell side ₹ 181.66 Cr 5 deals" in t, "the August deal joins the totals"
-    page.click("text=Show all 12")
-    assert blk_rows(page)[-1][1] == "Demo Old Fund" and len(blk_rows(page)) == 12
+    assert blk_rows(page)[-1][1] == "Demo Old Fund" and len(blk_rows(page)) == 12, "the period chips change the totals, not the feed"
     assert page.locator('.chip:has-text("All stored")').get_attribute("aria-pressed") == "true"
     assert "totalled separately because a trade may be listed for both its buyer and its seller" in t and "Value is shares × price in ₹ crore" in t
     for word in ("recommend", "target", "should", "opportunity", "upside", "lakh"):
@@ -1398,9 +1444,9 @@ def test_every_amount_in_the_block_deals_panel_is_in_crores_or_rupees_per_share_
     t = panel_text(page, "Block deals")
     assert not re.search(r"\b(lakh|lac|thousand|million)s?\b|₹\s*[\d,.]+\s*(L|K|M)\b", t, re.I)
     assert "%" not in t
-    for cell in page.eval_on_selector_all(".blk-list .b-v", "cs => cs.map(c => c.textContent)"):
+    show_all(page)
+    for _side, _client, _day, line, cell in blk_rows(page):
         assert cell == "—" or re.fullmatch(r"₹ \d{1,3}(,\d{2})*(,\d{3})?\.\d{2,4} Cr", cell), cell
-    for line in page.eval_on_selector_all(".blk-list .b-q", "cs => cs.map(c => c.textContent)"):
         assert re.fullmatch(r"[\d,]+ shares( at ₹ [\d,]+\.\d{2}| · price not given)", line), line
 
 
@@ -1408,7 +1454,7 @@ def test_a_company_with_no_deals_says_so_one_with_old_deals_only_says_where_they
     page, be = open_page()
     open_company(page, "DEMOCHEM")
     t = panel_text(page, "Block deals")
-    assert "No block deals stored for this stock yet" in t and "the last 180 days are kept" in t and page.locator(".blk-list").count() == 0
+    assert "No block deals stored for this stock yet" in t and "the last 180 days are kept" in t and blk_rows(page) == []
     open_company(page, "DEMOPHARMA")
     t = panel_text(page, "Block deals")
     assert "Sell side ₹ 26.40 Cr 1 deal · 3,00,000 shares" in t and "Buy side — No deals" in t, "only the November sale is inside thirty days"
@@ -1421,7 +1467,7 @@ def test_a_company_with_no_deals_says_so_one_with_old_deals_only_says_where_they
     page3, _ = open_page(setup=lambda be: be.fail.__setitem__("block_deals", 404))
     open_company(page3, "DEMOFORGE")
     t = panel_text(page3, "Block deals")
-    assert "Block deals are not available right now" in t and page3.locator(".blk-list").count() == 0
+    assert "Block deals are not available right now" in t and blk_rows(page3) == []
     assert "Results" in page3.inner_text("#work") and toast(page3) == "" and page3.locator(".panel h2", has_text="Trading activity").count() == 1, "nothing else is lost"
     assert page.problems == [] and page2.problems == [] and page3.problems == []
 
@@ -1499,8 +1545,7 @@ def test_hostile_block_deal_values_become_plain_text_dashes_or_nothing_and_are_n
         ]
     page, be = open_page(setup=poison)
     open_company(page, "DEMOFORGE")
-    page.click(".chip:has-text('All stored')")
-    page.click("text=/Show all \\d+/")
+    show_all(page)
     assert page.locator("#work img").count() == 0 and page.evaluate("window.__pwned") is None
     rows = blk_rows(page)
     clients = [r[1] for r in rows]
@@ -1512,7 +1557,7 @@ def test_hostile_block_deal_values_become_plain_text_dashes_or_nothing_and_are_n
     assert neg[4] == "—", "a negative value is a dash"
     assert next(r for r in rows if r[1] == "Demo Text Price")[3:] == [f"{indian(1000)} shares · price not given", "—"]
     assert next(r for r in rows if r[1].startswith("=HYPERLINK"))[4] == "₹ 0.1200 Cr", "kept as text, never a formula, never a link"
-    assert page.locator(".blk-list a").count() == 0
+    assert page.locator(".cat-feed li:has(.cat-blk) a").count() == 0
     assert page.problems == []
 
 
@@ -1538,13 +1583,21 @@ def test_on_a_phone_the_block_deals_panel_and_the_overview_cue_fit_the_screen(op
         b = box.bounding_box()
         assert b["x"] >= pb["x"] and b["x"] + b["width"] <= pb["x"] + pb["width"] + 1
         assert box.evaluate("e => e.scrollWidth <= e.clientWidth + 1"), "a crore figure does not spill out of its tile"
-    for li in page.locator(".blk-list li.blk").all():
+    show_all(page)
+    feed = page.locator(".panel", has=page.locator("h2", has_text="Catalysts")).first
+    feed.scroll_into_view_if_needed()
+    fb = feed.bounding_box()
+    assert fb["x"] >= 0 and fb["x"] + fb["width"] <= 390 and page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    for li in page.locator(".cat-feed li").all():
         b = li.bounding_box()
-        assert b["x"] >= pb["x"] and b["x"] + b["width"] <= pb["x"] + pb["width"] + 1
-        assert li.evaluate("e => e.scrollWidth <= e.clientWidth + 1"), "no deal spills out sideways"
-        v = li.locator(".b-v").bounding_box()
+        assert b["x"] >= fb["x"] and b["x"] + b["width"] <= fb["x"] + fb["width"] + 1
+        assert li.evaluate("e => e.scrollWidth <= e.clientWidth + 1"), "no item spills out sideways"
+    for det in page.locator(".cat-feed li:has(.cat-blk) .det").all():
+        v = det.bounding_box()
         assert v["x"] >= 0 and v["x"] + v["width"] <= 390, "the value in crore is on screen without scrolling"
-    assert page.locator("text=Show all 11").count() == 1 and page.problems == []
+    sw = page.locator("#work .panel:has(h2:text-is('Catalysts')) .imp-sw").bounding_box()
+    assert sw["x"] >= 0 and sw["x"] + sw["width"] <= 390, "the Important | All switch fits the phone"
+    assert page.locator(".cat-feed li").count() >= 12 and page.problems == []
 
 
 def test_on_a_laptop_and_a_tablet_the_block_deals_panel_stays_inside_the_work_area(open_page):
@@ -1557,19 +1610,336 @@ def test_on_a_laptop_and_a_tablet_the_block_deals_panel_stays_inside_the_work_ar
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), size
         tiles = [b.bounding_box() for b in page.locator(".blk-sum > div").all()]
         assert abs(tiles[0]["y"] - tiles[1]["y"]) < 2, "buy and sell sit side by side"
-        for v in page.locator(".blk-list .b-v").all():
-            vb = v.bounding_box()
-            assert vb["x"] + vb["width"] <= pb["x"] + pb["width"] and vb["x"] + vb["width"] <= size[0], ("the value in crore is fully visible", size)
+        show_all(page)
+        feed = page.locator(".panel", has=page.locator("h2", has_text="Catalysts")).first.bounding_box()
+        assert feed["x"] >= wk["x"] - 1 and feed["x"] + feed["width"] <= wk["x"] + wk["width"] + 1, size
+        for d in page.locator(".cat-feed li:has(.cat-blk) .det").all():
+            vb = d.bounding_box()
+            assert vb["x"] + vb["width"] <= feed["x"] + feed["width"] and vb["x"] + vb["width"] <= size[0], ("the value in crore is fully visible", size)
         assert page.problems == []
 
 
-def test_the_brand_colours_and_tabular_numerals_are_used_by_the_block_deals_panel(open_page):
+def test_the_brand_colours_and_tabular_numerals_are_used_by_the_block_deals_panel_and_the_catalysts_feed(open_page):
     page, _ = open_page()
     open_company(page, "DEMOFORGE")
     css = page.evaluate("""() => {
         const g = (s, p) => getComputedStyle(document.querySelector(s))[p];
-        return {num: g('.blk-list', 'fontVariantNumeric'), sum: g('.blk-sum .v', 'color'), buy: g('.tag.side.buy', 'color'), val: g('.b-v', 'color'), page: getComputedStyle(document.body).backgroundColor};
+        return {num: g('.cat-feed', 'fontVariantNumeric'), sw: g('.imp-sw', 'fontVariantNumeric'), sum: g('.blk-sum .v', 'color'), src: g('.cat-src', 'color'), tp: g('.cat-tp.imp', 'color'),
+                on: g('.imp-sw button[aria-pressed=true]', 'backgroundColor'), page: getComputedStyle(document.body).backgroundColor, font: g('.cat-feed .ttl', 'fontFamily')};
     }""")
-    assert "tabular-nums" in css["num"]
+    assert "tabular-nums" in css["num"] and "tabular-nums" in css["sw"]
     assert css["sum"] == "rgb(6, 54, 49)", "deep green #063631"
-    assert css["buy"] == "rgb(4, 79, 72)" and css["val"] == "rgb(6, 54, 49)" and css["page"] == "rgb(244, 238, 230)", "brand greens on the cream page"
+    assert css["src"] == "rgb(4, 79, 72)" and css["tp"] == "rgb(6, 54, 49)" and css["on"] == "rgb(6, 54, 49)" and css["page"] == "rgb(244, 238, 230)", "brand greens on the cream page"
+    assert "IBM Plex Sans" in css["font"]
+
+
+
+# ===================================================================================================================================
+# Important | All, the relevance rules in the page, the Catalysts feed, and the lighter reading of briefs
+# ===================================================================================================================================
+
+def ann_row(i, ticker, title, category, minutes, detail="", source="nse", pdf=None):
+    return {"id": i, "ticker": ticker, "source": source, "title": title, "category": category, "detail": detail, "pdf_url": pdf, "published_at": wb._iso(minutes)}
+
+
+def load_everything(page):
+    """Press the one 'Show more' / 'Show older' button until it goes."""
+    for _ in range(15):
+        b = page.locator("#work button.older")
+        if b.count() == 0:
+            return
+        b.click()
+        wait_until(page, "!document.querySelector('#work button.older') || !document.querySelector('#work button.older').disabled")
+
+
+def switch_state(page, scope="#work"):
+    return {b.inner_text(): b.get_attribute("aria-pressed") for b in page.locator(scope + " .imp-sw button").all()}
+
+
+# ----- the rules, run by the page itself ---------------------------------------------------------------------------------------
+
+def test_the_page_gives_every_filing_and_headline_the_same_topic_as_the_python_rules(open_page):
+    def seed(be):
+        for i, (cat, title, detail, _e) in enumerate(ANNOUNCEMENTS):
+            be.anns.append(ann_row(3000 + i, "DEMOTEXT", f"{title} [{i}]", cat or None, 1 + i * 0.1, detail))
+        for i, (title, snippet, _e) in enumerate(HEADLINES):
+            be.news.append({"id": 3000 + i, "ticker": "DEMOTEXT", "outlet": "Demo Wire", "title": f"{title} [{i}]", "snippet": snippet, "url": None, "published_at": wb._iso(0.5 + i * 0.01)})
+    page, be = open_page(setup=seed)
+    open_company(page, "DEMOTEXT")
+    show_all(page)
+    load_everything(page)
+    got = {r[2]: r[1] for r in cat_rows(page)}
+    assert len(got) == len(ANNOUNCEMENTS) + len(HEADLINES), "every row is listed, once"
+    for i, (cat, title, detail, expected) in enumerate(ANNOUNCEMENTS):
+        assert got[f"{title} [{i}]"] == wt.LABELS[wt.topic_for_announcement(cat, f"{title} [{i}]", detail)] == wt.LABELS[expected], (cat, title)
+    for i, (title, snippet, expected) in enumerate(HEADLINES):
+        assert got[f"{title} [{i}]"] == wt.LABELS[wt.topic_for_headline(f"{title} [{i}]", snippet)] == wt.LABELS[expected], title
+    page.click("#work .imp-sw button:has-text('Important')")
+    load_everything(page)
+    want = sum(wt.is_important(e) for *_, e in ANNOUNCEMENTS) + sum(wt.is_important(e) for *_, e in HEADLINES)
+    assert len(cat_rows(page)) == want and all(r[1] != "Routine" and r[1] != "News" for r in cat_rows(page))
+    assert page.problems == []
+
+
+def test_credit_rating_and_exchange_clarification_are_important_and_a_concall_schedule_is_not(open_page):
+    """Adjustment A, in plain terms."""
+    def seed(be):
+        be.anns += [ann_row(3101, "DEMOTEXT", "Demo Textiles: rating action", "Credit Rating", 10),
+                    ann_row(3102, "DEMOTEXT", "Demo Textiles: reply to the exchange", "Price Movement", 20),
+                    ann_row(3103, "DEMOTEXT", "Demo Textiles: transcript of the earnings call", "Analysts/Institutional Investor Meet/Con. Call Updates", 30),
+                    ann_row(3104, "DEMOTEXT", "Demo Textiles: schedule of analyst meet", "Analysts/Institutional Investor Meet/Con. Call Updates", 40),
+                    ann_row(3105, "DEMOTEXT", "Demo Textiles: investor presentation", "Investor Presentation", 50)]
+    page, _ = open_page(setup=seed)
+    open_company(page, "DEMOTEXT")
+    assert cat_rows(page) == [["NSE filing", "Credit rating", "Demo Textiles: rating action"], ["NSE filing", "Exchange clarification", "Demo Textiles: reply to the exchange"],
+                              ["NSE filing", "Concall and presentation", "Demo Textiles: transcript of the earnings call"], ["NSE filing", "Concall and presentation", "Demo Textiles: investor presentation"]]
+    show_all(page)
+    assert ["NSE filing", "Routine", "Demo Textiles: schedule of analyst meet"] in cat_rows(page) and len(cat_rows(page)) == 5
+    assert page.problems == []
+
+
+# ----- Important | All ----------------------------------------------------------------------------------------------------------
+
+def routine_today(be):
+    be.anns.append(ann_row(3200, "DEMOTEXT", "Demo Textiles: trading window closure", "Trading Window", 100))
+
+
+def test_important_is_the_default_both_counts_are_shown_and_the_choice_is_remembered_on_this_device(open_page):
+    page, _ = open_page(setup=routine_today)
+    assert switch_state(page) == {"Important5": "true", "All6": "false"}, "both counts are always visible"
+    assert "2 of 10 stocks have an important filing or headline in the last 24 hours" in page.inner_text(".digest")
+    assert page.locator("#rail-list li.row:has-text('DEMOTEXT') .dot.on").count() == 0 and row(page, "DEMOFORGE").locator(".dot.on").count() == 1
+    assert page.locator(".chip", has_text="Filings").inner_text().replace("\n", "") == "Filings2"
+    page.click("#work .imp-sw button:has-text('All')")
+    assert switch_state(page) == {"Important5": "false", "All6": "true"}
+    assert "3 of 10 stocks have a filing or headline in the last 24 hours" in page.inner_text(".digest")
+    assert page.locator("#rail-list li.row:has-text('DEMOTEXT') .dot.on").count() == 1, "the rail dot follows the same choice"
+    assert page.locator(".chip", has_text="Filings").inner_text().replace("\n", "") == "Filings3"
+    import json as _json
+    assert _json.loads(page.evaluate("localStorage.getItem('nuvont.wl.prefs')"))["imp"] is False
+    assert sorted(page.evaluate("Object.keys(localStorage)")) == ["nuvont.wl.prefs", "nuvont.wl.session"], "no new storage key"
+    page.reload()
+    page.wait_for_selector("#app:not([hidden])")
+    page.wait_for_selector("#work .imp-sw")
+    assert switch_state(page) == {"Important5": "false", "All6": "true"}, "remembered after a reload"
+    # the company view shares the same choice
+    open_company(page, "DEMOFORGE")
+    assert switch_state(page) == {"Important3": "false", "All3": "true"} or switch_state(page)["All" + str(len(cat_rows(page)))] == "true"
+    page.click("#work .imp-sw button:has-text('Important')")
+    page.click("#work .back, .wtabs button:has-text('Desk Overview')") if page.locator("#work .back:visible").count() else page.click(".wtabs button:has-text('Desk Overview')")
+    assert switch_state(page)["Important5"] == "true"
+    # another device (a new browser profile) starts at the default
+    page2, _ = open_page(setup=routine_today)
+    assert switch_state(page2)["Important5"] == "true"
+    assert page.problems == [] and page2.problems == []
+
+
+def test_under_important_the_overview_line_is_the_newest_important_item_and_under_all_it_is_the_brief(open_page):
+    page, _ = open_page(setup=routine_today)
+    text = page.locator("#work .card", has_text="Demo Textiles").inner_text()
+    assert "Nothing important in the last 3 days." in text and "trading window closure" not in text, "a routine filing is not put on the card in place of an important one"
+    page.click("#work .imp-sw button:has-text('All')")
+    text = page.locator("#work .card", has_text="Demo Textiles").inner_text()
+    assert "Demo Textiles: trading window closure" in text and "1 Dec 2026 · NSE filing" in text, "under All the newest filing is the line when there is no brief"
+    forge = page.locator("#work .card", has_text="Demo Forge").inner_text()
+    assert "The board noted new orders of Rs 120 Cr" in forge
+    page.click("#work .imp-sw button:has-text('Important')")
+    green = page.locator("#work .card", has_text="Demo Green Energy").inner_text()
+    assert "Nothing important in the last 3 days." in green, "one routine headline is stored, so it is not 'nothing at all'"
+    page.click("#work .imp-sw button:has-text('All')")
+    assert "Headlines only, no filings in the last 3 days." in page.locator("#work .card", has_text="Demo Green Energy").inner_text()
+    assert page.problems == []
+
+
+# ----- the Catalysts feed -------------------------------------------------------------------------------------------------------
+
+def test_the_feed_has_source_chips_with_counts_that_follow_important_or_all_and_filter_the_rows(open_page):
+    page, _ = open_page()
+    open_company(page, "DEMOFORGE")
+    chips = lambda: [c.inner_text().replace("\n", "") for c in page.locator("#work .panel:has(h2:text-is('Catalysts')) .chip").all()]   # noqa: E731
+    assert chips() == ["All sources6", "NSE filings1", "BSE filings1", "News1", "Block deals3"]
+    assert switch_state(page) == {"Important6": "true", "All15": "false"}
+    page.click(".chip:has-text('Block deals')")
+    assert [r[0] for r in cat_rows(page)] == ["Block deal"] * 3
+    show_all(page)
+    assert chips() == ["All sources15", "NSE filings1", "BSE filings1", "News1", "Block deals12"] and page.locator("#work .panel:has(h2:text-is('Catalysts')) .chip[aria-pressed=true]").inner_text().startswith("Block deals")
+    assert len(cat_rows(page)) == 12, "the chosen source stays chosen when the switch changes"
+    page.click(".chip:has-text('News')")
+    assert cat_rows(page) == [["News · Demo Business Wire", "Orders and capex", "Demo Forge adds capacity at its second plant"]]
+    page.click(".chip:has-text('All sources')")
+    assert len(cat_rows(page)) == 15
+    assert page.problems == []
+
+
+def test_a_company_with_nothing_important_says_so_and_offers_all_and_one_with_nothing_at_all_says_that(open_page):
+    def seed(be):
+        be.anns.append(ann_row(3300, "DEMOTEXT", "Demo Textiles: trading window closure", "Trading Window", 100))
+        be.news.append({"id": 3300, "ticker": "DEMOTEXT", "outlet": "Demo Wire", "title": "Demo Textiles shares trade in a narrow range", "snippet": "", "url": "https://example.com/a", "published_at": wb._iso(200)})
+    page, _ = open_page(setup=seed)
+    open_company(page, "DEMOTEXT")
+    assert switch_state(page) == {"Important0": "true", "All2": "false"}
+    assert "Nothing important in what is loaded for this stock. 2 routine items are under All." in page.inner_text("#work")
+    page.click("#work button:has-text('Show all')")
+    assert switch_state(page)["All2"] == "true" and [r[1] for r in cat_rows(page)] == ["Routine", "News"]
+    open_company(page, "DEMOCHEM")
+    assert "No filings, headlines or block deals are stored for this stock yet." in page.inner_text("#work") and page.locator(".cat-feed").count() == 0
+    assert page.problems == []
+
+
+def test_older_filings_never_leave_a_gap_a_headline_older_than_the_loaded_filings_waits_until_they_are_loaded(open_page):
+    """41 filings, so the first page of 40 does not reach the oldest; the one older headline must not appear above that gap."""
+    def seed(be):
+        be.anns += [ann_row(3400 + i, "DEMOTEXT", f"Demo Textiles: order number {i}", "Bagging/Receiving of orders/contracts", 10 + i * 10) for i in range(41)]
+        be.news.append({"id": 3400, "ticker": "DEMOTEXT", "outlet": "Demo Wire", "title": "Demo Textiles wins a contract", "snippet": "", "url": "https://example.com/c", "published_at": wb._iso(405)})
+    page, be = open_page(setup=seed)
+    open_company(page, "DEMOTEXT")
+    page.click("#work button.older") if page.locator("#work button.older").inner_text() == "Show more" else None
+    assert page.locator(".cat-feed li").count() == 40 and "Demo Textiles wins a contract" not in page.inner_text("#work")
+    assert "Showing filings and headlines back to" in page.inner_text("#work") and page.locator(".chip", has_text="News").count() == 0, "the headline is held back, not lost"
+    page.click("#work button.older")
+    wait_until(page, "document.querySelectorAll('.cat-feed li').length >= 30 && !document.querySelector('#work button.older:disabled')")
+    load_everything(page)
+    titles = [r[2] for r in cat_rows(page)]
+    assert len(titles) == 42 and titles.index("Demo Textiles wins a contract") == titles.index("Demo Textiles: order number 39") + 1, "it falls between the filings either side of it"
+    assert "Showing filings and headlines back to" not in page.inner_text("#work")
+    assert [r["query"]["offset"] for r in reqs(be, "GET", "/announcements") if r["query"].get("ticker") == "eq.DEMOTEXT"] == ["0", "40"]
+    assert page.problems == []
+
+
+# ----- a limit of 1,000 filings on the overview ---------------------------------------------------------------------------------
+
+def flood(filings=0, headlines=0):
+    def seed(be):
+        be.anns += [ann_row(10_000 + i, "DEMOTEXT", f"Demo Textiles: notice {i}", "Trading Window", 5 + i * 0.05) for i in range(filings)]
+        be.news += [{"id": 10_000 + i, "ticker": "DEMOTEXT", "outlet": "Demo Wire", "title": f"Demo Textiles headline {i}", "snippet": "", "url": None, "published_at": wb._iso(5 + i * 0.05)} for i in range(headlines)]
+    return seed
+
+
+def test_the_overview_asks_for_up_to_1000_filings_and_says_so_when_it_is_cut_off(open_page):
+    page, be = open_page(setup=flood(filings=1005))
+    first = [r for r in reqs(be, "GET", "/announcements") if r["query"]["ticker"].startswith("in.(")][0]["query"]
+    assert first["limit"] == "1000" and first["order"] == "published_at.desc"
+    assert [r for r in reqs(be, "GET", "/news_items") if r["query"]["ticker"].startswith("in.(")][0]["query"]["limit"] == "500", "headlines keep their own limit"
+    note = page.inner_text(".cap-note")
+    assert note == "Showing the latest 1,000 filings from the last 3 days for these stocks, so some counts here may be lower than the full total. Open a company to see all of its filings and headlines."
+    open_company(page, "DEMOTEXT")
+    assert page.locator(".cap-note").count() == 0, "the note belongs to the overview"
+    assert page.problems == []
+
+
+def test_the_note_names_both_limits_when_both_are_reached_and_is_absent_when_neither_is(open_page):
+    page, _ = open_page(setup=lambda be: (flood(filings=1000, headlines=505)(be)))
+    assert "Showing the latest 1,000 filings and the latest 500 headlines from the last 3 days" in page.inner_text(".cap-note")
+    page2, _ = open_page()
+    assert page2.locator(".cap-note").count() == 0
+    page3, _ = open_page(setup=flood(filings=990))
+    assert page3.locator(".cap-note").count() == 0, "995 filings (990 and the five demo ones) are under the limit, so nothing was cut off"
+    assert page.problems == [] and page2.problems == [] and page3.problems == []
+
+
+# ----- Adjustment B: lighter reading of briefs ----------------------------------------------------------------------------------
+
+def test_the_overview_never_fetches_the_long_source_list_and_the_company_view_fetches_it_for_one_brief(open_page):
+    page, be = open_page()
+    briefs = [r["query"] for r in reqs(be, "GET", "/stock_briefs")]
+    assert len(briefs) == 1 and briefs[0]["select"] == "ticker,brief_date,catalyst_tag,bullets,updated_at" and "sources_json" not in briefs[0]["select"]
+    open_company(page, "DEMOFORGE")
+    one = [r["query"] for r in reqs(be, "GET", "/stock_briefs")][-1]
+    assert one["ticker"] == "eq.DEMOFORGE" and one["limit"] == "1" and "sources_json" in one["select"]
+    assert page.locator(".brief li a.cite").count() == 4, "the sources arrive with the company"
+    assert page.problems == []
+
+
+def test_a_poll_asks_only_for_briefs_changed_after_the_newest_one_held_and_never_refetches_the_long_list(open_page):
+    page, be = open_page()
+    newest = max(b["updated_at"] for b in be.briefs)
+    n = len(be.log)
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    wait_until(page, "true")
+    page.wait_for_timeout(400)
+    quiet = [r for r in be.log[n:] if r["path"].endswith("/stock_briefs")]
+    assert len(quiet) == 1, "one small question a poll, whether or not anything new arrived"
+    q = quiet[0]["query"]
+    assert q["updated_at"] == "gt." + newest and q["order"] == "updated_at.asc" and q["limit"] == "200" and q["brief_date"].startswith("gte.2026-11-21")
+    assert q["select"] == "ticker,brief_date,catalyst_tag,bullets,updated_at"
+    assert len([r for r in be.log[n:] if r["path"].endswith("/stock_briefs") and r["query"].get("limit") == "600"]) == 0
+    # a brief rewritten since: the card shows it, and the next poll asks after it
+    page.click("#work .imp-sw button:has-text('All')")
+    be.briefs[0]["bullets"][0]["t"] = "Demo: the rewritten first line."
+    be.briefs[0]["updated_at"] = wb._iso(1)
+    n = len(be.log)
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    wait_until(page, "document.querySelector('#work').innerText.includes('Demo: the rewritten first line.')")
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_timeout(400)
+    asked = [r["query"]["updated_at"] for r in be.log[n:] if r["path"].endswith("/stock_briefs")]
+    assert asked[0] == "gt." + newest and asked[-1] == "gt." + wb._iso(1)
+    assert page.problems == []
+
+
+def test_an_older_brief_that_arrives_later_does_not_replace_a_newer_one(open_page):
+    page, be = open_page()
+    page.click("#work .imp-sw button:has-text('All')")
+    be.briefs.append({"ticker": "DEMOFORGE", "brief_date": "2026-11-25", "catalyst_tag": "Corporate Action", "bullets": [{"t": "Demo: an older brief.", "c": []}], "sources_json": [], "updated_at": wb._iso(2)})
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_timeout(500)
+    text = page.locator("#work .card", has_text="Demo Forge").inner_text()
+    assert "The board noted new orders" in text and "an older brief" not in text and "Order Win" in text
+    assert page.problems == []
+
+
+# ----- hostile inputs, vocabulary, and the policy --------------------------------------------------------------------------------
+
+def test_odd_and_hostile_filing_and_headline_values_never_break_the_feed_or_run(open_page):
+    hostile = '<img src=x onerror="window.__pwned=1">'
+
+    def poison(be):
+        rows = [{"id": 7001, "category": {"a": 1}, "title": hostile, "detail": hostile * 3, "pdf_url": "javascript:alert(1)", "published_at": wb._iso(5)},
+                {"id": 7002, "category": ["x"], "title": None, "detail": 12345, "pdf_url": "https://evil.example/a.pdf", "published_at": "not a date"},
+                {"id": 7003, "category": hostile, "title": "Bagging/Receiving", "detail": None, "pdf_url": 42, "published_at": None},
+                {"id": 7004, "category": "Credit Rating" * 300, "title": "x" * 5000, "detail": "y" * 5000, "pdf_url": "https://www.bseindia.com/x.pdf?a=<script>", "published_at": wb._iso(6)},
+                {"id": 7005, "category": True, "title": 0, "detail": False, "pdf_url": "", "published_at": wb._iso(7)}]
+        be.anns += [{"ticker": "DEMOTEXT", "source": "weird", **r} for r in rows]
+        be.news += [{"id": 7001, "ticker": "DEMOTEXT", "outlet": hostile, "title": hostile, "snippet": {"x": 1}, "url": "javascript:alert(2)", "published_at": wb._iso(8)},
+                    {"id": 7002, "ticker": "DEMOTEXT", "outlet": None, "title": None, "snippet": None, "url": 5, "published_at": "?"},
+                    {"id": 7003, "ticker": "DEMOTEXT", "outlet": "o" * 500, "title": "Demo Textiles bags an order", "snippet": "s" * 5000, "url": "https://example.com/" + "z" * 300, "published_at": wb._iso(9)}]
+    page, _ = open_page(setup=poison)
+    page.wait_for_timeout(200)
+    open_company(page, "DEMOTEXT")
+    show_all(page)
+    load_everything(page)
+    assert page.evaluate("window.__pwned") is None and page.locator("#work img, #work script, #rail img").count() == 0
+    assert hostile in page.inner_text("#work"), "shown as the characters it is made of"
+    assert all(a.get_attribute("href").startswith("https://") for a in page.locator("#work .cat-feed a").all())
+    assert page.locator("#work .cat-feed a.pdf").count() == 1, "only the real exchange file is linked"
+    assert page.locator("#work .cat-feed a.ttl[href^='https://example.com/']").count() == 1 and "Announcement" in page.inner_text("#work .cat-feed") and "Headline" in page.inner_text("#work .cat-feed")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "a 5,000-character title does not widen the page"
+    page.click("#work .imp-sw button:has-text('Important')")
+    page.click(".wtabs button:has-text('Desk Overview')")
+    assert page.locator("#work .card").count() == 10 and page.problems == []
+
+
+def test_the_new_wording_is_information_only_and_never_speaks_in_lakhs_or_advice(open_page):
+    page, _ = open_page()
+    texts = [page.inner_text("#work")]
+    open_company(page, "DEMOFORGE")
+    show_all(page)
+    texts.append(page.inner_text("#work"))
+    text = " ".join(texts).lower() + " " + " ".join(wt.LABELS.values()).lower()
+    for word in ("recommend", "advice", "target", "strong", "weak", "beat", "outperform", "underperform", "lakh", "thousand", "buy now", "sell now"):
+        assert not re.search(r"\b" + word, text), word
+    assert not re.search(r"\brecord\b", text.replace("record date", "")), "no 'record' claims"
+    assert "information only" in text and "reading aid" in text
+
+
+def test_the_rules_travel_in_the_data_block_never_in_the_script_and_the_policy_hash_still_matches(tmp_path):
+    import json as _json
+    html = built(tmp_path)
+    cfg = _json.loads(re.search(r'<script type="application/json" id="cfg">(.*?)</script>', html, re.S).group(1).replace("<\\/", "</"))
+    assert set(cfg) == {"url", "key", "rules"} and cfg["rules"] == wt.page_config()
+    code = script_of(html)
+    assert "receiving of orders" not in code.lower() and "integrated filing" not in code.lower(), "the patterns live once, in watchlist_topics.py"
+    assert len(re.findall(r"<script>", html)) == 1 and "</script" not in _json.dumps(cfg)
+    digest = "sha256-" + base64.b64encode(hashlib.sha256(code.encode()).digest()).decode()
+    assert csp_of(html)["script-src"] == f"'{digest}'"
+    assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|eval\(|new Function", code)
