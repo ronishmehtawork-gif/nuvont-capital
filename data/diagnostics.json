@@ -21,10 +21,9 @@
     "skipped": true
   },
   "flows": {
-    "asof": "2026-12-03",
-    "days": 7,
-    "ok": true,
-    "skipped": true
+    "asof": "2026-12-04",
+    "days": 8,
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
