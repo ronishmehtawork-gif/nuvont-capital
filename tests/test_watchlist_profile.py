@@ -27,7 +27,8 @@ def test_the_three_top_figures_are_read():
 
 def test_a_non_bank_page_gives_funding_lines_cash_flow_and_both_shareholding_tables():
     got = wp.parse_profile(page(profile_html()))
-    assert got["balance"]["p"] == PERIODS_B and list(got["balance"]["r"]) == ["Equity Capital", "Reserves", "Borrowings", "Total Liabilities"], "the compact key rows only"
+    assert got["balance"]["p"] == PERIODS_B and list(got["balance"]["r"]) == [
+        "Equity Capital", "Reserves", "Borrowings", "Other Liabilities", "Total Liabilities", "Fixed Assets", "CWIP", "Investments", "Other Assets", "Total Assets"], "both sides of the sheet, in the page's order"
     assert got["balance"]["r"]["Reserves"] == [70875.0, 80100.5, 90200.0, 95000.0] and got["balance"]["r"]["Borrowings"] == [245.0, 300.0, 358.0, 310.0]
     assert got["cashflow"]["p"] == ["Mar 2024", "Mar 2025", "Mar 2026"]
     assert got["cashflow"]["r"] == {"Operating": [19109.0, 20500.0, 22000.0], "Investing": [-5010.0, -4000.0, -3500.0],
@@ -43,7 +44,7 @@ def test_a_non_bank_page_gives_funding_lines_cash_flow_and_both_shareholding_tab
 
 def test_a_bank_page_keeps_deposits_and_borrowing_in_crore():
     got = wp.parse_profile(page(profile_html(bank=True)))
-    assert list(got["balance"]["r"]) == ["Equity Capital", "Reserves", "Deposits", "Borrowing", "Total Liabilities"]
+    assert list(got["balance"]["r"]) == ["Equity Capital", "Reserves", "Deposits", "Borrowing", "Other Liabilities", "Total Liabilities", "Fixed Assets", "Investments", "Total Assets"]
     assert got["balance"]["r"]["Deposits"][-1] == 6347305.0 and got["balance"]["r"]["Borrowing"][-1] == 741291.0 and "Borrowings" not in got["balance"]["r"]
 
 
@@ -55,10 +56,10 @@ def test_the_written_about_text_never_comes_through():
     assert "about" not in json.dumps(full, default=str).lower() and "invented things" not in json.dumps(full, default=str)
 
 
-def test_rows_that_are_not_wanted_are_left_out():
+def test_rows_that_are_not_wanted_are_left_out_and_the_asset_side_is_kept():
     got = wp.parse_profile(page(profile_html()))
-    for gone in ("Other Liabilities", "Fixed Assets", "CWIP", "Investments", "Other Assets", "Total Assets"):
-        assert gone not in got["balance"]["r"]
+    for kept in ("Other Liabilities", "Fixed Assets", "CWIP", "Investments", "Other Assets", "Total Assets"):
+        assert kept in got["balance"]["r"], "the asset side and the other liabilities are kept for the Balance Sheet tab"
     assert "Free Cash Flow" not in got["cashflow"]["r"] and not any("CFO" in k for k in got["cashflow"]["r"])
 
 

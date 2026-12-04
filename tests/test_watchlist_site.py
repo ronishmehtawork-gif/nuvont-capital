@@ -494,7 +494,7 @@ def test_a_company_opens_with_price_range_fundamentals_brief_filings_and_news(op
     page.wait_for_selector(".note-ta")
     wait_until(page, "document.querySelector('#work').innerText.includes('Loading') === false")
     w = page.inner_text("#work")
-    assert "Demo Forge Industries Ltd" in w and "₹ 1,284.55" in w and "+22.45 (+1.78%)" in w and "~15 min delayed" in w
+    assert "Demo Forge Industries Ltd" in w and "₹ 1,284.55" in w and "+₹22.45 (+1.78%)" in w and "~15 min delayed" in w
     links = {a.inner_text(): a.get_attribute("href") for a in page.locator(".co-sub a").all()}
     assert links == {"Screener": "https://www.screener.in/company/DEMOFORGE/consolidated/", "NSE": "https://www.nseindia.com/get-quotes/equity?symbol=DEMOFORGE"}
     assert page.locator("svg.chart polyline.line").count() == 1 and page.locator("svg.chart .area").count() == 1
@@ -1344,7 +1344,7 @@ def test_the_export_is_a_csv_of_the_members_own_list_and_defuses_formulas(open_p
     data = Path(dl.value.path()).read_bytes().decode("utf-8")
     assert data.startswith("﻿")
     rows = list(csv.reader(io.StringIO(data.lstrip("﻿"))))
-    assert rows[0] == ["Ticker", "Company", "Exchange", "Group", "LTP (INR)", "Change %", "Market cap (INR Cr)", "P/E", "ROCE %", "Price as of", "Note"]
+    assert rows[0] == ["Ticker", "Company", "Exchange", "Group", "LTP (INR)", "Change vs today's open %", "Market cap (INR Cr)", "P/E", "ROCE %", "Price as of", "Note"]
     by = {r[0]: r for r in rows[1:]}
     assert len(by) == 10 and "DEMOMETAL" not in by, "only the member's own list, not the shared one"
     assert by["DEMOFORGE"][10] == '\'=HYPERLINK("http://evil.example","x")', "a spreadsheet will show this as text"

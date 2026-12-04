@@ -3,8 +3,10 @@
 Read from the page the workers already download (no extra request per company):
   * three more of the top ratios: Book Value (rupees per share), Dividend Yield (per cent) and Face Value (rupees per share)
   * `section#shareholding`: Promoters, FIIs, DIIs, Government and Public in per cent, and the number of shareholders, quarterly and yearly
-  * `section#balance-sheet`: the few lines that show how a company is funded: Equity Capital, Reserves, Borrowings (a bank: Borrowing and
-    Deposits) and Total Liabilities, in rupees crore
+  * `section#balance-sheet`: the whole sheet, in rupees crore: Equity Capital, Reserves, Borrowings (a bank: Borrowing and Deposits), Other
+    Liabilities and Total Liabilities, then Fixed Assets, CWIP, Investments, Other Assets and Total Assets. For a watched stock Screener's
+    expandable breakdowns are read too (Cash & Equivalents, Trade Receivables, Inventories, Long- and Short-Term Borrowings, Trade Payables,
+    Gross Block) and stored inside the same `balance` value under "s", period by period (no new column)
   * `section#cash-flow`: Operating, Investing and Financing cash flow and the net cash flow, in rupees crore
 
 Named holders (who holds the shares, by name) come from Screener's expandable shareholding rows, which the page loads from a small JSON endpoint per
@@ -26,12 +28,17 @@ from datetime import datetime
 from bs4 import BeautifulSoup
 
 from . import watchlist_filings as wf
-from .watchlist_history import parse_page as _parse_page, parse_results_table
+from .watchlist_history import _cell_number, parse_page as _parse_page, parse_results_table
 
 # lower-case label as Screener prints it (a trailing "+" is dropped before the match) -> label stored
 TOP_FIGURES = {"book value": ("book_value", -1e7, 1e7), "dividend yield": ("dividend_yield_pct", 0.0, 100.0), "face value": ("face_value", 0.0001, 1e5)}
 BALANCE_ROWS = {"equity capital": "Equity Capital", "reserves": "Reserves", "borrowings": "Borrowings", "borrowing": "Borrowing",
-                "deposits": "Deposits", "total liabilities": "Total Liabilities"}
+                "deposits": "Deposits", "other liabilities": "Other Liabilities", "total liabilities": "Total Liabilities",
+                "fixed assets": "Fixed Assets", "cwip": "CWIP", "investments": "Investments", "other assets": "Other Assets", "total assets": "Total Assets"}
+# a breakdown line as Screener prints it (letters only, lower case) -> the label stored
+SCHEDULE_ROWS = {"cashequivalents": "Cash & Equivalents", "cashandcashequivalents": "Cash & Equivalents", "tradereceivables": "Trade Receivables",
+                 "inventories": "Inventories", "longtermborrowings": "Long-Term Borrowings", "shorttermborrowings": "Short-Term Borrowings",
+                 "tradepayables": "Trade Payables", "grossblock": "Gross Block"}
 CASH_ROWS = {"cash from operating activity": "Operating", "cash from investing activity": "Investing",
              "cash from financing activity": "Financing", "net cash flow": "Net Cash Flow"}
 SHARE_ROWS = {"promoters": "Promoters", "fiis": "FIIs", "diis": "DIIs", "government": "Government", "public": "Public",
@@ -114,11 +121,84 @@ def parse_profile(html: str) -> dict:
     return out
 
 
+def balance_unit(html: str) -> str:
+    """The unit line printed under the balance sheet heading ("Consolidated Figures in Rs. Crores"), '' when there is none."""
+    sub = BeautifulSoup(html or "", "html.parser").select_one("section#balance-sheet p.sub")
+    return sub.get_text(" ", strip=True) if sub is not None else ""
+
+
+def is_consolidated(html: str) -> bool:
+    """Does the page show the consolidated accounts? Screener says so on the company-info element; the breakdown questions must ask for the same ones."""
+    el = BeautifulSoup(html or "", "html.parser").select_one("#company-info")
+    return el is not None and str(el.get("data-consolidated", "")).strip().lower() in ("true", "1", "yes")
+
+
 def parse_page(html: str) -> dict:
-    """The ordinary page parse of radar/watchlist_history.py, plus the profile numbers."""
+    """The ordinary page parse of radar/watchlist_history.py, plus the profile numbers and what a breakdown read needs (the unit and the basis)."""
     page = _parse_page(html)
     page["profile"] = parse_profile(html)
+    page["balance_unit"], page["consolidated"] = balance_unit(html), is_consolidated(html)
     return page
+
+
+# ---------------------------------------------------------------------------------- balance sheet breakdowns ----
+
+def _sched_key(label: object) -> str:
+    return re.sub(r"[^a-z]", "", label.lower()) if isinstance(label, str) else ""
+
+
+def build_schedules(raw: dict | None, unit: str = "") -> dict | None:
+    """{"p": [period...], "r": {line: [figure or None...]}} from the raw breakdown answers {parent row: {line: {period: figure}}}, keeping only the
+    lines in SCHEDULE_ROWS and the newest FUNDING_PERIODS periods; None when nothing usable was in them. Figures are made rupees crore like the
+    rest of the sheet; a figure that is not a number, or is impossible, is left blank. Read defensively: Screener's answer is not documented."""
+    if not isinstance(raw, dict):
+        return None
+    found: dict[str, dict[str, float]] = {}
+    for payload in raw.values():
+        if not isinstance(payload, dict):
+            continue
+        for name, series in payload.items():
+            label = SCHEDULE_ROWS.get(_sched_key(name))
+            if not label or label in found or not isinstance(series, dict):
+                continue
+            by: dict[str, float] = {}
+            for period, v in series.items():
+                if not isinstance(period, str) or _label_key(period) is None or isinstance(v, bool):
+                    continue
+                x = v if isinstance(v, (int, float)) else _cell_number(str(v)) if isinstance(v, str) else None
+                if isinstance(x, (int, float)) and abs(x) < MAX_CRORE:
+                    by[period.strip()] = round(wf.to_crore(float(x), unit), 2)
+            if by:
+                found[label] = by
+    if not found:
+        return None
+    periods = sorted({p for by in found.values() for p in by}, key=lambda p: _label_key(p) or 0)[-FUNDING_PERIODS:]
+    return {"p": periods, "r": {k: [by.get(p) for p in periods] for k, by in found.items()}}
+
+
+def with_schedules(prof: dict | None, block: dict | None, day: str | None) -> dict | None:
+    """Put a breakdown block (fresh or the stored one) and the day it was read inside a profile's balance sheet. The balance is written whole by a
+    profile refresh, so without this a refresh would drop the breakdowns. A profile with no balance sheet gets nothing."""
+    if prof and isinstance(prof.get("balance"), dict) and isinstance(block, dict) and block.get("p") is not None:
+        prof["balance"] = {**prof["balance"], "s": block, **({"sd": day} if day else {})}
+    return prof
+
+
+def schedules_due(stored: dict | None, read_on: str | None, balance: dict | None, today: str, stale_days: int) -> bool:
+    """Should a stock's balance sheet breakdowns be read now? When none was ever read, when the sheet has a newer year than the breakdowns, or when
+    they are `stale_days` old. A stock whose sheet has no balance rows has nothing to break down."""
+    if not isinstance(balance, dict) or not balance.get("p"):
+        return False
+    if not read_on:
+        return True
+    try:
+        age = (datetime.fromisoformat(today[:10]) - datetime.fromisoformat(str(read_on)[:10])).days
+    except ValueError:
+        return True
+    sp = stored.get("p") if isinstance(stored, dict) else None
+    newest = max((k for k in (_label_key(p) for p in balance["p"]) if k is not None), default=None)
+    have = max((k for k in (_label_key(p) for p in (sp or [])) if k is not None), default=None)
+    return age >= stale_days or (newest is not None and (have is None or newest > have) and age >= 7)
 
 
 def profile_row(ticker: str, profile: dict | None, now_iso: str) -> dict | None:

@@ -137,7 +137,7 @@ svg.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .lab b{color:var(--brand);overflow:hidden;text-overflow:ellipsis}
 .lab span{font-size:var(--t-xs);color:var(--faint)}
 .ltp{font-weight:500;text-align:right;min-width:62px}
-.chg{font-size:var(--t-sm);text-align:right;min-width:58px}
+.chg{font-size:var(--t-sm);text-align:right;min-width:58px;max-width:112px;line-height:1.15;font-variant-numeric:tabular-nums}
 .acts{position:absolute;right:0;top:0;height:38px;display:none;align-items:center;gap:4px;padding:0 10px;background:var(--line-2)}
 .row:hover .acts,.row:focus-within .acts,.row.open .acts{display:flex}
 .acts .btn{background:var(--panel)}
@@ -300,6 +300,12 @@ button.card:hover{border-color:var(--g4)}
 .fintab thead th:first-child,.ptab thead th:first-child{position:sticky;left:0;background:var(--bg);z-index:1}
 .fintab tr.sm th,.fintab tr.sm td,.ptab tr.sm th,.ptab tr.sm td{color:var(--muted);font-size:var(--t-xs)}
 .fintab td.neg,.ptab td.neg{color:var(--neg)}
+.fintab tr.grp td{background:var(--bg);padding-top:10px;padding-bottom:6px}
+.fintab tr.grp th{background:var(--bg);color:var(--brand);font:400 15px/1.3 var(--serif);text-align:left;padding-top:10px;padding-bottom:6px}
+.fintab tr.sub th{font-weight:400;color:var(--muted);padding-left:26px;font-size:var(--t-xs)}
+.fintab tr.sub td{color:var(--muted);font-size:var(--t-xs)}
+.fintab tr.tot th,.fintab tr.tot td{font-weight:600}
+.bs-snap,.bs-wc{margin:0 0 12px}
 /* Money Trail and Ownership: the same hairline grid and table as the snapshot and Results, with Nuvont's own greens for the shareholding bar */
 .mt-sec+.mt-sec{margin-top:18px}
 .mt-sec h3{margin:0 0 8px;font-size:var(--t-sm);font-weight:500;color:var(--brand)}
@@ -555,8 +561,6 @@ th[aria-sort="descending"] .gl-h::after{content:" ▼";font-size:9px}
 .apill[disabled]{opacity:.45;cursor:default}
 .apill[disabled]:hover{background:var(--panel)}
 .apill b{margin-left:5px;font-weight:500;opacity:.75;font-variant-numeric:tabular-nums}
-.mode-sw{justify-self:start}
-.mode-sw button{padding:3px 10px}
 .star{position:absolute;right:2px;top:4px;width:30px;height:30px;display:grid;place-items:center;border:0;background:none;color:var(--faint);border-radius:6px}
 .star:hover{background:var(--line);color:var(--brand)}
 .star.on{color:var(--brand)}
@@ -664,6 +668,9 @@ th[aria-sort="descending"] .gl-h::after{content:" ▼";font-size:9px}
   .row-main{grid-template-columns:8px minmax(0,1fr) auto auto 30px}
   .row .dots{position:absolute;right:2px;top:8px}
 }
+/* a price being fetched right now (an opened or just-added company): a slow, quiet fade, never a spinner */
+@keyframes nvpulse{0%,100%{opacity:1}50%{opacity:.38}}
+.pulse{animation:nvpulse 1.1s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>

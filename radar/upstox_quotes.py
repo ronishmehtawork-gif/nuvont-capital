@@ -235,57 +235,72 @@ def _day(d: datetime):
     return d.astimezone(IST).date()
 
 
-def market_open(now: datetime) -> bool:
-    """The trading session itself: 09:15 to 15:30 IST on a weekday. (cadence.session_open runs to 15:45, to catch the day's final bar.)"""
+MCX_OPEN, MCX_CLOSE = (9, 0), (23, 30)       # an MCX commodity trades 09:00 to 23:30 IST on weekdays; equities and indices 09:15 to 15:30
+
+
+def market_open(now: datetime, mcx: bool = False) -> bool:
+    """The trading session itself: 09:15 to 15:30 IST on a weekday (an MCX commodity: 09:00 to 23:30). (cadence.session_open runs to 15:45, to catch the
+    day's final bar.)"""
     from datetime import time as dtime
     t = now.astimezone(IST)
-    return t.weekday() < 5 and dtime(9, 15) <= t.time() < dtime(15, 30)
+    lo, hi = (dtime(*MCX_OPEN), dtime(*MCX_CLOSE)) if mcx else (dtime(9, 15), dtime(15, 30))
+    return t.weekday() < 5 and lo <= t.time() < hi
 
 
-def stamp(q: dict, now: datetime) -> datetime:
+def stamp(q: dict, now: datetime, mcx: bool = False) -> datetime:
     """When the price counts as being from. While the market is open and the stock has traded today (or nothing says otherwise), the
     price is live: now. Otherwise (the market is shut, or it is a weekday holiday and nothing has traded today) it is the close of the
     last session, so a quote fetched just after 15:30 is the day's final one and is not asked for again."""
     t = q.get("traded_at")
-    if market_open(now) and (t is None or _day(t) == _day(now)):
+    if market_open(now, mcx) and (t is None or _day(t) == _day(now)):
         return now
-    return last_close(now)
+    return last_close(now, mcx)
 
 
-def last_close(now: datetime) -> datetime:
+def last_close(now: datetime, mcx: bool = False) -> datetime:
     from datetime import time as dtime
     t = now.astimezone(IST)
+    h, m = MCX_CLOSE if mcx else (15, 30)
     day = t.date()
-    if t.weekday() >= 5 or t.time() < dtime(15, 30):
+    if t.weekday() >= 5 or t.time() < dtime(h, m):
         day -= timedelta(days=1)
     while day.weekday() >= 5:
         day -= timedelta(days=1)
-    return datetime(day.year, day.month, day.day, 15, 30, tzinfo=IST)
+    return datetime(day.year, day.month, day.day, h, m, tzinfo=IST)
 
 
-def to_row(stock: dict, q: dict, now: datetime, bench: bool = False) -> dict:
+def to_row(stock: dict, q: dict, now: datetime, bench: bool = False, unit: str | None = None) -> dict:
     """The `stocks` columns for an Upstox quote. The day's range, volume, VWAP and circuit limits are written as Upstox gave them, empty
     included, so yesterday's never stays beside today's price. The previous close is written only when Upstox said it. The chart's last
-    point follows the price during the day and a new point is added on a new day."""
-    asof = stamp(q, now)
-    spark = [x for x in (stock.get("sparkline_json") or []) if _num(x) is not None][-wq.SPARK_POINTS:]
+    point follows the price during the day and a new point is added on a new day. `unit` marks an MCX commodity quote: its price is in rupees
+    per the contract's unit, so the row carries that unit and its chart (a US-dollar series) is left exactly as it is."""
+    asof = stamp(q, now, unit is not None)
     old = wq._ist_day(stock.get("quote_asof"))
-    if spark and old == _day(asof):
-        spark[-1] = q["ltp"]
-    else:
-        spark = (spark + [q["ltp"]])[-wq.SPARK_POINTS:]
     row = {
         "ticker": stock["ticker"], "ltp": q["ltp"], "day_open": q["day_open"], "day_high": q["day_high"], "day_low": q["day_low"],
         "volume": None if bench else q["volume"], "vwap": None if bench else q["vwap"],
         "upper_circuit": None if bench else q["upper"], "lower_circuit": None if bench else q["lower"],
-        "sparkline_json": spark, "quote_source": "upstox", "quote_asof": asof.astimezone(timezone.utc).isoformat(timespec="seconds"),
+        "quote_source": "upstox", "quote_asof": asof.astimezone(timezone.utc).isoformat(timespec="seconds"),
     }
+    if unit is not None:
+        row["unit_label"] = unit
+    else:
+        spark = [x for x in (stock.get("sparkline_json") or []) if _num(x) is not None][-wq.SPARK_POINTS:]
+        if spark and old == _day(asof):
+            spark[-1] = q["ltp"]
+        else:
+            spark = (spark + [q["ltp"]])[-wq.SPARK_POINTS:]
+        row["sparkline_json"] = spark
+    # The previous close is written whenever Upstox states it. When it does not, a stored one is kept only if it was struck in this same session
+    # (it is then still the right figure); an older one is cleared, so a figure from an earlier day is never left beside today's price.
     if q["prev_close"] is not None:
         row["prev_close"] = q["prev_close"]
+    elif old != _day(asof):
+        row["prev_close"] = None
     return row
 
 
-def fresh(stock: dict, now: datetime, minutes: int) -> bool:
+def fresh(stock: dict, now: datetime, minutes: int, mcx: bool = False) -> bool:
     """Is the stored quote an Upstox one that is as current as this moment needs? While the market is open: struck within `minutes`.
     Otherwise: it was fetched after the last session's close (stamped with the close itself), so it is that session's final price."""
     if stock.get("quote_source") != "upstox":
@@ -293,9 +308,9 @@ def fresh(stock: dict, now: datetime, minutes: int) -> bool:
     asof = _ts(stock.get("quote_asof"))
     if asof is None:
         return False
-    if market_open(now):
+    if market_open(now, mcx):
         return now - asof < timedelta(minutes=minutes)
-    return asof >= last_close(now)
+    return asof >= last_close(now, mcx)
 
 
 def _ts(iso) -> datetime | None:

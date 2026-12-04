@@ -83,6 +83,7 @@ FIRST_LOOK_MAX = 15           # and reads the filings and headlines of at most t
 FIRST_NEWS_DAYS = 90          # the first news search for a stock reaches back over the whole review period
 ACTIVITY_STALE_DAYS = 28      # the history run tops up a stock nobody watches only when its activity is this old
 PROFILE_STALE_DAYS = 40       # a stock's profile (shareholding changes each quarter) is read again when it is this old
+SCHEDULES_STALE_DAYS = 90     # a watched stock's balance sheet breakdowns (up to four more Screener requests) are read again when this old, or when a newer year is on the sheet
 HOLDERS_STALE_DAYS = 80       # a stock's named holders (up to five more Screener requests) are read again when this old, or when its table moves on
 ACTIVITY_BATCH = 40           # rows per write: each carries a year of sessions
 BLOCKS_AFTER = dtime(18, 30)  # NSE publishes the day's block deals after the close; a regular run asks only from here on
@@ -534,13 +535,18 @@ class Sync:
                 + (",history_checked_at" if self.history_on else "") + (",upstox_key" if self.broker_on else ""))
         have = {r["ticker"]: r for r in self.store.select_in("stocks", "ticker", [a.ticker for a in wassets.CATALOG], {"select": cols})}
         heal = [r for r in wassets.rows() if r["ticker"] not in have or wassets.differs(have[r["ticker"]])]
+        heal = [{**r, "unit_label": (have.get(r["ticker"]) or {}).get("unit_label")} if (have.get(r["ticker"]) or {}).get("unit_label") in wassets.allowed_units(r["ticker"]) else r for r in heal]
         if heal:
             self.note("bench_identity", self.put("stocks", heal, "ticker"))
             for r in heal:
                 have[r["ticker"]] = {**have.get(r["ticker"], {}), **r}
-        # An index that has an Upstox key is quoted from Upstox when the token works. A commodity never is: the list prices it in US
-        # dollars from Yahoo's futures, and an Upstox (MCX) contract would be rupees. Yahoo still brings the year of closes about once a day.
-        ups = self._upstox_round([have[a.ticker] for a in wassets.CATALOG if a.kind == "INDEX" and not uq.fresh(have[a.ticker], self.now, UPSTOX_FRESH_MIN)])
+        # An index that has an Upstox key is quoted from Upstox when the token works, in the same batch as the equities. So is each commodity that
+        # trades on MCX and has a front-month contract key (wassets.MCX): its quote is then in rupees per the contract's unit and its row says so.
+        # Brent and Soybean, and any commodity without a key, stay on Yahoo's US-dollar futures. Yahoo still brings the year of closes about once a
+        # day, for the chart, the 52-week range and the technicals, which stay in US dollars (the page says so beside a rupee quote).
+        mcx = lambda a, u=True: wassets.MCX[a.ticker][1] if u and a.ticker in wassets.MCX else None   # noqa: E731
+        ups = self._upstox_round([have[a.ticker] for a in wassets.CATALOG if (a.kind == "INDEX" or a.ticker in wassets.MCX)
+                                  and not uq.fresh(have[a.ticker], self.now, UPSTOX_FRESH_MIN, a.ticker in wassets.MCX)])
         rows, history = [], []
         for a in wassets.CATALOG:
             cur = have[a.ticker]
@@ -549,12 +555,12 @@ class Sync:
                 continue
             long = self.history_on and wassets.history_due({"checked_at": cur.get("history_checked_at")}, self.now)
             if u is not None and not long:
-                rows.append(self._apply(cur, uq.to_row(cur, u, self.now, bench=True)))
+                rows.append(self._apply(cur, uq.to_row(cur, u, self.now, bench=True, unit=mcx(a))))
                 self.note("bench_upstox")
                 continue
             if YAHOO_HOST in self.net.refused:
                 if u is not None:
-                    rows.append(self._apply(cur, uq.to_row(cur, u, self.now, bench=True)))
+                    rows.append(self._apply(cur, uq.to_row(cur, u, self.now, bench=True, unit=mcx(a))))
                     self.note("bench_upstox")
                 elif not self._bench_refused_noted:
                     self._bench_refused_noted = True
@@ -563,7 +569,7 @@ class Sync:
             got = wassets.fetch(self.net, a.ticker, long)
             if got is None:
                 if u is not None:                      # Yahoo did not answer, but the quote did: the history waits for another run
-                    rows.append(self._apply(cur, uq.to_row(cur, u, self.now, bench=True)))
+                    rows.append(self._apply(cur, uq.to_row(cur, u, self.now, bench=True, unit=mcx(a))))
                     self.note("bench_upstox")
                 else:
                     self.note("bench_failed")
@@ -573,7 +579,8 @@ class Sync:
             if u is None and old is not None and q["asof"] < old:
                 self.note("bench_older")           # the feed answered with something older than what is stored: keep the stored figure
                 continue
-            row = self._apply(cur, uq.to_row(cur, u, self.now, bench=True) if u is not None else self._plain(cur, wq.to_row(a.ticker, q)))
+            row = self._apply(cur, uq.to_row(cur, u, self.now, bench=True, unit=mcx(a)) if u is not None
+                              else {**self._plain(cur, wq.to_row(a.ticker, q)), "unit_label": a.unit})      # a Yahoo quote is in the list's own unit
             if u is not None:
                 self.note("bench_upstox")
             if long:
@@ -826,9 +833,10 @@ class Sync:
         return gone != s["ticker"]
 
     # -- history: price history and results history, for the watched stocks (here) and for every stock (backfill) ---
-    def _history_columns(self, s: dict, page: dict, budget: Budget | None = None) -> dict:
+    def _history_columns(self, s: dict, page: dict, budget: Budget | None = None, sched: Budget | None = None) -> dict:
         """Store the results tables from a Screener page; return the `stocks` columns this page adds. With a `budget` (the watched stocks' visit) the
-        named holders are read too when they are due; without one the stored holders are only carried forward."""
+        named holders are read too when they are due; without one the stored holders are only carried forward. `sched` is the run's budget for a
+        watched stock met in the backfill: its balance sheet breakdowns are read in this same visit, so the page is not read a second time for them."""
         cols: dict = {}
         cid = page.get("company_id")
         if cid and cid != s.get("screener_company_id"):
@@ -837,6 +845,8 @@ class Sync:
         prof = wp.profile_row(s["ticker"], page.get("profile"), self.iso) if self.profile_on else None
         if prof and "shareholding" in prof:
             wp.with_holders(prof, self._holders_for(s["ticker"], cid or s.get("screener_company_id"), prof["shareholding"], budget))
+        if prof and "balance" in prof and (budget is not None or sched is not None):   # a watched stock's visit: its balance sheet breakdowns are read when due
+            self._schedules_into(s["ticker"], cid or s.get("screener_company_id"), page, prof, budget if budget is not None else sched)
         if fin or prof:
             self.note("financials", self.put("stock_financials", [{**(fin or {}), **(prof or {}), "ticker": s["ticker"]}], "ticker"))
             if prof:
@@ -844,6 +854,31 @@ class Sync:
         if self.profile_on:
             cols["profile_checked_at"] = self.iso     # looked at, whether or not the page held any figures
         return cols
+
+    # -- balance sheet breakdowns: cash, receivables, inventories, borrowings, payables, gross block; watched stocks only, kept inside `balance` ---
+    def _stored_schedules(self, ticker: str) -> tuple[dict | None, str | None]:
+        """The breakdowns and the day they were read, already stored for a stock, so a profile refresh (which rewrites the whole balance sheet) can put them back."""
+        rows = self.store.select_in("stock_financials", "ticker", [ticker], {"select": "ticker,balance->s,balance->sd"})
+        r = rows[0] if rows else {}
+        s, d = r.get("s"), r.get("sd")
+        return (s if isinstance(s, dict) and s.get("p") is not None else None), (d if isinstance(d, str) else None)
+
+    def _schedules_into(self, ticker: str, cid, page: dict, prof: dict, budget: Budget | None) -> None:
+        """Read the stock's balance sheet breakdowns when due (and the budget and Screener allow), then put them, or the stored ones, inside the
+        fresh balance sheet in `prof`. An answer Screener does not have (every question a 404) is stored as an empty block, so it is asked again
+        only after a week, not at every visit. A refusal stores nothing and is asked again at the next visit."""
+        stored, day = self._stored_schedules(ticker)
+        block, read_on = stored, day
+        if (cid and budget is not None and SCREENER_HOST not in self.net.refused and budget.has(4 * wf.SCREENER_GAP + 15)
+                and wp.schedules_due(stored, day, prof["balance"], self.today.isoformat(), SCHEDULES_STALE_DAYS)):
+            raw, outcome = wh.fetch_schedules(self.net, cid, bool(page.get("consolidated")))
+            if outcome == "failed":
+                self.note("schedules_failed")
+            else:
+                built = wp.build_schedules(raw, page.get("balance_unit") or "") if raw else None
+                block, read_on = built or {"p": [], "r": {}}, self.today.isoformat()
+                self.note("schedules_read" if built else "schedules_none")
+        wp.with_schedules(prof, block, read_on)
 
     # -- named holders: who holds the shares, by name, kept inside the stored shareholding (no column of their own) ---
     def _stored_holders(self, ticker: str) -> dict | None:
@@ -976,7 +1011,7 @@ class Sync:
                 self.put("stocks", [self._apply(x, {"history_checked_at": self.iso}) for x in unmarked], "ticker")
                 self.note("history_missing", len(unmarked))
                 unmarked = []
-            row = self._history_columns(s, page)
+            row = self._history_columns(s, page, sched=budget if s["ticker"] in watched else None)
             if "screener_company_id" in row and not self._claim_company(s, row):
                 self.note("history_merged")
                 continue
@@ -1004,6 +1039,12 @@ class Sync:
         old = [x for x in old if not wassets.is_bench(x)]
         todo.sort(key=lambda x: (x["ticker"] not in watched, x["segment"] != "M", x["ticker"]))
         todo += old
+        # A watched stock whose balance sheet has no breakdowns yet (or only the older, shorter sheet) is read again now, once, whatever its profile's age.
+        if watched:
+            fin = self.store.select_in("stock_financials", "ticker", watched, {"select": "ticker,balance->p,balance->sd"})
+            want = {r["ticker"] for r in fin if isinstance(r.get("p"), list) and r["p"] and not r.get("sd")} - {x["ticker"] for x in todo}
+            if want:
+                todo = [x for x in self.store.select_in("stocks", "ticker", want, {"select": cols}) if not wassets.is_bench(x)] + todo
         self.note("profile_todo", len(todo))
         unmarked: list[dict] = []   # "no such company" answers, stamped only once a real page proves Screener is serving
         for s in todo:
@@ -1028,6 +1069,8 @@ class Sync:
             if prof:
                 if "shareholding" in prof:
                     wp.with_holders(prof, self._stored_holders(s["ticker"]))
+                if "balance" in prof and s["ticker"] in watched:
+                    self._schedules_into(s["ticker"], page.get("company_id"), page, prof, cap)
                 self.put("stock_financials", [prof], "ticker")
                 self.note("profile_stored")
             stamp = {"profile_checked_at": self.iso}

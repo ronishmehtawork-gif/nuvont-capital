@@ -70,6 +70,9 @@ def card_lines(page, ticker):
 
 
 def stock(be, ticker, **kw):
+    """The day move is measured from today's open, so a fixture that sets the base of the move (`prev_close`) sets the open to match."""
+    if "prev_close" in kw and "day_open" not in kw:
+        kw["day_open"] = kw["prev_close"]
     be.stocks[ticker].update(kw)
 
 
@@ -137,10 +140,10 @@ def test_at_most_three_facts_are_shown_in_a_fixed_order_with_the_rest_left_out(o
     page, be = open_page(setup=spike_everything)
     open_company(page, "DEMOFORGE")
     got = facts(page)
-    assert [f["head"] for f in got] == ["Results filing dated 1 Dec 2026", "Results for the quarter ended Sep 2026", "Day move: 6.0% higher than the previous close"]
+    assert [f["head"] for f in got] == ["Results filing dated 1 Dec 2026", "Results for the quarter ended Sep 2026", "Day move: 6.0% higher than today's open"]
     assert got[0]["badge"] == "Newly reported" and got[0]["lines"] == [RES_TITLE]
     assert got[0]["src"] == "BSE filing · 1 Dec 2026" and got[0]["link"] == "https://www.bseindia.com/xml-data/corpfiling/AttachLive/demo-res.pdf"
-    assert got[2]["lines"] == ["Latest price ₹ 1,272.00 against a previous close of ₹ 1,200.00."] and got[2]["src"] == "Quote · ~15 min delayed · 1 Dec 2026"
+    assert got[2]["lines"] == ["Latest price ₹ 1,272.00 against today's open of ₹ 1,200.00."] and got[2]["src"] == "Quote · ~15 min delayed · 1 Dec 2026"
     assert page.locator("#work .fc").count() == 3
     # the facts beyond the third are not shown anywhere on the page
     body = page.inner_text("#work")
@@ -160,8 +163,8 @@ def test_each_fact_appears_when_the_ones_before_it_are_not_there(open_page, hide
             stock(be, "DEMOFORGE", prev_close=1270.0)
     page, be = open_page(setup=setup)
     open_company(page, "DEMOFORGE")
-    want = {1: ["Results for the quarter ended Sep 2026", "Day move: 6.0% higher than the previous close", "Within 1% of its 52-week high of ₹ 1,280.00"],
-            2: ["Day move: 6.0% higher than the previous close", "Within 1% of its 52-week high of ₹ 1,280.00"],
+    want = {1: ["Results for the quarter ended Sep 2026", "Day move: 6.0% higher than today's open", "Within 1% of its 52-week high of ₹ 1,280.00"],
+            2: ["Day move: 6.0% higher than today's open", "Within 1% of its 52-week high of ₹ 1,280.00"],
             3: ["Within 1% of its 52-week high of ₹ 1,280.00"]}[len(hide)]
     got = heads(page)
     assert got[:len(want)] == want[:len(got)] and len(got) <= 3
@@ -309,7 +312,7 @@ def test_an_overview_card_shows_at_most_two_facts_under_its_own_line_and_keeps_t
     card = page.locator("#work .card", has_text="DEMOFORGE").first
     lines = card_lines(page, "DEMOFORGE")
     # six things changed; a card holds two, in the fixed order. The card's own line is the order-win filing (the newest important item), not the results filing.
-    assert lines == ["Newly reported: results filing dated 1 Dec 2026", "Day move: 6.0% higher than the previous close"]
+    assert lines == ["Newly reported: results filing dated 1 Dec 2026", "Day move: 6.0% higher than today's open"]
     assert card.locator(".ai").inner_text().startswith("Demo: Outcome of board meeting")
     assert card.locator(".c-blk").count() == 1 and card.locator(".c-blk").inner_text().startswith("Block deals in the last 7 days · latest 30 Nov")
     order = card.evaluate("e => [...e.children].map(c => c.className.split(' ')[0])")
@@ -319,7 +322,7 @@ def test_an_overview_card_shows_at_most_two_facts_under_its_own_line_and_keeps_t
     assert label.startswith("Open Demo Forge Industries Ltd. Newly reported: results filing dated 1 Dec 2026. Day move: 6.0% higher") and "Block deals in the last 7 days" in label
     # when the results filing is the newest important item it is the card's own line, so it is not said twice and the next facts move up
     page2, be2 = open_page(setup=lambda b: (spike_everything(b), b.anns.__setitem__(slice(None), [a for a in b.anns if a["id"] != 900]), results_filing(b, "DEMOFORGE", 20)))
-    assert card_lines(page2, "DEMOFORGE") == ["Day move: 6.0% higher than the previous close", "Within 1% of its 52-week high of ₹ 1,280.00"]
+    assert card_lines(page2, "DEMOFORGE") == ["Day move: 6.0% higher than today's open", "Within 1% of its 52-week high of ₹ 1,280.00"]
     assert page2.locator("#work .card", has_text="DEMOFORGE").locator(".ai").inner_text() == RES_TITLE
 
 
@@ -329,7 +332,7 @@ def test_a_results_filing_is_newly_reported_on_a_card_when_it_is_not_the_cards_o
         be.anns.append(ann_row(901, "DEMOTEXT", "Demo: Disclosure of order received", "Company Update", 60 * 2, pdf=None))      # newer, and the card's line
         stock(be, "DEMOTEXT", prev_close=300.0, ltp=330.0, w52_high=400.0, w52_low=250.0)
     page, be = open_page(setup=setup)
-    assert card_lines(page, "DEMOTEXT") == ["Newly reported: results filing dated 1 Dec 2026", "Day move: 10.0% higher than the previous close"]
+    assert card_lines(page, "DEMOTEXT") == ["Newly reported: results filing dated 1 Dec 2026", "Day move: 10.0% higher than today's open"]
     # and when the filing IS the card's line, it is left out of the facts
     page2, be2 = open_page()
     assert card_lines(page2, "DEMOBANK") == []

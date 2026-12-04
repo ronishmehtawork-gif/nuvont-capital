@@ -6,7 +6,7 @@
 const WLFacts = (() => {
   "use strict";
   const K = {
-    MOVE_PCT: 5,        // a day move of at least this many percent from the previous close
+    MOVE_PCT: 5,        // a day move of at least this many percent from today's open
     NEAR_PCT: 1,        // within this many percent of the stock's own 52-week high or low
     VOL_TIMES: 2,       // end-of-day volume at least this many times the previous sessions' average
     DELIV_POINTS: 15,   // delivery % at least this many percentage points above its own average
@@ -260,12 +260,13 @@ const WLFacts = (() => {
   /* ----- price ----- */
   function quoteOk(q, now) { return q && isNum(q.ltp) && q.ltp > 0 && freshAt(now, q.asof); }
   const quoteSrc = q => ({ text: "Quote · " + (clean(q.label, 30) || "Latest") + " · " + instantDay(q.asof) });
+  /* the day's move is always the last price against TODAY'S OPEN (never the previous close, and never a multi-day figure): one rule for every card and cue */
   function moveFact(q, now) {
-    if (!quoteOk(q, now) || !isNum(q.prev) || q.prev <= 0) return null;
-    const chg = (q.ltp - q.prev) / q.prev * 100;
+    if (!quoteOk(q, now) || !isNum(q.open) || q.open <= 0) return null;
+    const chg = (q.ltp - q.open) / q.open * 100;
     if (Math.abs(chg) + EPS < K.MOVE_PCT) return null;
-    const head = "Day move: " + N1.format(Math.abs(chg)) + "% " + (chg > 0 ? "higher" : "lower") + " than the previous close";
-    const line = "Latest price " + rs(q.ltp) + " against a previous close of " + rs(q.prev) + ".";
+    const head = "Day move: " + N1.format(Math.abs(chg)) + "% " + (chg > 0 ? "higher" : "lower") + " than today's open";
+    const line = "Latest price " + rs(q.ltp) + " against today's open of " + rs(q.open) + ".";
     return { id: "move", head, short: head, lines: [line], src: quoteSrc(q), hero: { v: heroPct(chg), k: "Day move", tone: toneOf(chg) }, ctx: line };
   }
   function w52Fact(q, now) {
@@ -452,13 +453,13 @@ const WLFacts = (() => {
     const pct = small ? K.BAND_SME : K.BAND_MAIN;
     return { pct, lo: prev * (1 - pct / 100), hi: prev * (1 + pct / 100) };
   }
-  /* a day's move in one of three modes: "pct" from the previous close, "abs" the same in rupees (points for an index, the unit's own dollars for a commodity),
-     "open" in percent from today's open. Null when either figure is missing or not above zero. */
-  function move(s, mode) {
-    if (!s || !isNum(s.ltp) || s.ltp <= 0) return null;
-    const base = mode === "open" ? s.day_open : s.prev_close;
-    if (!isNum(base) || base <= 0) return null;
-    return mode === "abs" ? s.ltp - base : (s.ltp - base) / base * 100;
+  /* a day's move from TODAY'S OPEN: { abs, pct } where abs is rupees for a stock, points for an index and the unit's own figure for a commodity, and pct is percent of the open.
+     Null (shown as a dash) when the last price or the open is missing or not above zero: an end-of-day-only row has no open, and nothing else is ever put in its place. */
+  function vsOpen(s) {
+    const f = v => v === null || v === undefined || v === "" ? NaN : Number(v);
+    const l = s ? f(s.ltp) : NaN, o = s ? f(s.day_open) : NaN;
+    if (!isNum(l) || l <= 0 || !isNum(o) || o <= 0) return null;
+    return { abs: l - o, pct: (l - o) / o * 100 };
   }
   /* the four Market Movers from a list of { t, chg, ltp, hi, lo, vol, avg }: the top gainer and top loser (only a stock that actually rose, or fell), the one nearest
      its 52-week high (within NEAR_HIGH_PCT), and the biggest volume against its 20-session average (at least VOL_TIMES). Ties go to the smaller symbol. */
@@ -601,6 +602,59 @@ const WLFacts = (() => {
     return { state: "ok", bank, period: latest.period, latest, rows: rows.slice(Math.max(0, k - 5), k + 1),
              deState: bank ? "bank" : latest.borrowings === null || latest.worth === null ? "na" : latest.worth > 0 ? "ok" : "nm" };
   }
+  /* ----- the balance sheet: both halves, the six snapshot tiles and the working-capital reading. Everything comes from the stored sheet (rupees crore) and the stock's own
+     quote; nothing is fetched here and nothing is stored. A figure whose inputs are missing is null, never estimated. ----- */
+  const BAL_LIAB = ["Equity Capital", "Reserves", "Deposits", "Borrowings", "Borrowing", "Other Liabilities", "Total Liabilities"];
+  const BAL_ASSET = ["Fixed Assets", "CWIP", "Investments", "Other Assets", "Total Assets"];
+  const BAL_SUB = { Borrowings: ["Long-Term Borrowings", "Short-Term Borrowings"], Borrowing: ["Long-Term Borrowings", "Short-Term Borrowings"], "Other Liabilities": ["Trade Payables"],
+    "Fixed Assets": ["Gross Block"], "Other Assets": ["Cash & Equivalents", "Trade Receivables", "Inventories"] };
+  const SCHED_LINES = ["Long-Term Borrowings", "Short-Term Borrowings", "Trade Payables", "Gross Block", "Cash & Equivalents", "Trade Receivables", "Inventories"];
+  const yearOf = p => { const m = /^([A-Za-z]{3}) (\d{4})/.exec(typeof p === "string" ? p : ""); return m ? { m: m[1], y: Number(m[2]) } : null; };
+  const nextYear = (a, b) => { const x = yearOf(a), y = yearOf(b); return !!x && !!y && x.m === y.m && y.y - x.y === 1; };
+  const pctChg = (cur, prev) => isNum(cur) && isNum(prev) && prev > 0 ? (cur - prev) / prev * 100 : null;
+  function balanceSheet(fin, q) {
+    const bal = fin && typeof fin === "object" ? fin.balance : null, b = block(bal, BAL_LIAB.concat(BAL_ASSET));
+    if (!b) return { state: "none" };
+    const sb = bal && bal.s && typeof bal.s === "object" ? block(bal.s, SCHED_LINES) : null, sched = {};
+    if (sb) for (const k of Object.keys(sb.r)) sched[k] = b.p.map(per => { const j = sb.p.indexOf(per); return j >= 0 ? cellAt(sb.r[k], j) : null; });
+    const debtKey = b.r.Borrowings ? "Borrowings" : b.r.Borrowing ? "Borrowing" : null, bank = !!b.r.Deposits;
+    const at = (k, i) => (b.r[k] ? cellAt(b.r[k], i) : null), sc = (k, i) => (sched[k] ? cellAt(sched[k], i) : null);
+    const worthAt = i => { const e = at("Equity Capital", i), r = at("Reserves", i); return isNum(e) && isNum(r) ? e + r : null; };
+    let i = b.p.length - 1;
+    while (i >= 0 && worthAt(i) === null && at("Total Assets", i) === null && at("Total Liabilities", i) === null) i--;
+    if (i < 0) return { state: "none" };
+    const j = i > 0 && nextYear(b.p[i - 1], b.p[i]) ? i - 1 : -1, period = b.p[i];
+    const price = q && isNum(q.ltp) && q.ltp > 0 ? q.ltp : null, cap = q && isNum(q.cap) && q.cap > 0 ? q.cap : null;
+    const ann = fin && fin.annual ? block(fin.annual, ["Sales", "Revenue", "Expenses"]) : null;
+    const annAt = (k, per) => { const x = ann && ann.r[k] ? ann.p.indexOf(per) : -1; return x >= 0 ? cellAt(ann.r[k], x) : null; };
+    const sales = annAt("Sales", period) !== null ? annAt("Sales", period) : annAt("Revenue", period), expenses = annAt("Expenses", period);
+    const worth = worthAt(i), prevWorth = j >= 0 ? worthAt(j) : null, debt = debtKey ? at(debtKey, i) : null;
+    const fa = at("Fixed Assets", i), cw = at("CWIP", i), fa0 = j >= 0 ? at("Fixed Assets", j) : null, cw0 = j >= 0 ? at("CWIP", j) : null;
+    const inv = at("Investments", i), assets = at("Total Assets", i);
+    /* the house formulas use the AVERAGE of the opening and closing balance (asset turnover, receivable, inventory and payable days): used when the column before is exactly a year earlier, else the closing balance, and the page says which */
+    const mean = (cur, prev) => j >= 0 && isNum(cur) && isNum(prev) ? { v: (cur + prev) / 2, avg: true } : { v: cur, avg: false };
+    const aT = mean(assets, j >= 0 ? at("Total Assets", j) : null);
+    const bv = fin && isNum(fin.book_value) && fin.book_value > 0 ? fin.book_value : null;
+    const tiles = {
+      worth: { value: worth, prev: prevWorth, yoy: pctChg(worth, prevWorth), period },
+      de: { state: bank ? "bank" : debt === null || worth === null ? "na" : worth > 0 ? "ok" : "nm", value: debt !== null && worth !== null && worth > 0 ? debt / worth : null, debt, bank },
+      capex: { cwip: cw, fixed: isNum(fa) && isNum(cw) ? fa + cw : null, yoy: isNum(fa) && isNum(cw) && isNum(fa0) && isNum(cw0) ? pctChg(fa + cw, fa0 + cw0) : null },
+      invest: { value: inv, pctAssets: isNum(inv) && isNum(assets) && assets > 0 ? inv / assets * 100 : null },
+      turnover: { value: isNum(sales) && sales > 0 && isNum(aT.v) && aT.v > 0 ? sales / aT.v : null, sales, assets: aT.v, avg: aT.avg, basis: annAt("Sales", period) !== null ? "Sales" : "Revenue" },
+      pb: bv !== null && price !== null ? { value: price / bv, basis: "price" } : cap !== null && worth !== null && worth > 0 ? { value: cap / worth, basis: "cap" } : { value: null, basis: "none" }
+    };
+    /* the working-capital reading needs the breakdowns Screener's expandable rows give (read for watched stocks); without them it says so and shows nothing */
+    const cash = sc("Cash & Equivalents", i), recv = sc("Trade Receivables", i), stock = sc("Inventories", i), pay = sc("Trade Payables", i);
+    const ls = sc("Long-Term Borrowings", i), ss = sc("Short-Term Borrowings", i);
+    const borrow = isNum(ls) && isNum(ss) ? ls + ss : debt, cost = isNum(expenses) && expenses > 0 ? expenses : null, costBasis = cost !== null ? "operating expenses" : "sales";
+    const base = cost !== null ? cost : isNum(sales) && sales > 0 ? sales : null, days = m => isNum(m.v) && m.v >= 0 && base !== null ? m.v / base * 365 : null;
+    const rcv = mean(recv, j >= 0 ? sc("Trade Receivables", j) : null), stk = mean(stock, j >= 0 ? sc("Inventories", j) : null), pyb = mean(pay, j >= 0 ? sc("Trade Payables", j) : null);
+    const wc = { state: sb ? "ok" : "none", period, cash, borrowings: borrow, netDebt: isNum(borrow) && isNum(cash) ? borrow - cash : null,
+      cashInvPct: isNum(cash) && isNum(inv) && cap !== null ? (cash + inv) / cap * 100 : null,
+      recDays: isNum(rcv.v) && isNum(sales) && sales > 0 && rcv.v >= 0 ? rcv.v / sales * 365 : null, invDays: days(stk), payDays: days(pyb), recAvg: rcv.avg, invAvg: stk.avg, payAvg: pyb.avg, costBasis };
+    const rowsOf = keys => keys.filter(k => b.r[k]).map(k => ({ k, v: b.r[k], sub: (BAL_SUB[k] || []).filter(x => sched[x] && sched[x].some(isNum)).map(x => ({ k: x, v: sched[x] })) }));
+    return { state: "ok", p: b.p, period, bank, liab: rowsOf(BAL_LIAB), asset: rowsOf(BAL_ASSET), hasAssets: BAL_ASSET.some(k => b.r[k]), hasSched: !!sb && Object.keys(sched).length > 0, tiles, wc };
+  }
   /* cash flow of the latest stored year, and operating cash flow against the net profit of the same year when both are positive ("n.m." when not, blank when the year's profit is not stored) */
   function cashTrail(cash, annual) {
     const c = block(cash, ["Operating", "Investing", "Financing", "Net Cash Flow"]);
@@ -687,6 +741,6 @@ const WLFacts = (() => {
   }
 
   return { K, ORDER, CO, build, pick, summary, summaryFromView, parsePeriod, shiftPeriod, dayText, glance, reference, newestResult, glanceRows, sortGlance, glanceText, glanceNumbers, SORTS, labelOf,
-    dma, dailyStart, rsi, pivots, lastSession, band, move, movers, latestResults, fromHigh, avgVolume, delivery, funding, cashTrail, ownership, namedHolders, nameKey, blockWindow, shareDelta, HOLD_PARTS, HOLDERS, NAMED_MAX };
+    dma, dailyStart, rsi, pivots, lastSession, band, vsOpen, balanceSheet, movers, latestResults, fromHigh, avgVolume, delivery, funding, cashTrail, ownership, namedHolders, nameKey, blockWindow, shareDelta, HOLD_PARTS, HOLDERS, NAMED_MAX };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = WLFacts;

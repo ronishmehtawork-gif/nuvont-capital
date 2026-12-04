@@ -213,7 +213,10 @@ def demo_profile(bank: bool) -> dict:
     if bank:
         return {"book_value": 612.5, "dividend_yield_pct": 1.2, "face_value": 2.0, "profile_fetched_at": _iso(60 * 5), "shareholding": own,
                 "balance": {"p": ["Mar 2025", "Mar 2026", "Sep 2026"], "r": {"Borrowing": [9000.5, 9500, 9800], "Deposits": [62000, 66000.25, 69000], "Equity Capital": [120, 120, 120],
-                                                                                 "Reserves": [8800, 9700, 10400], "Total Liabilities": [90000, 95500, 99000]}},
+                                                                                 "Reserves": [8800, 9700, 10400], "Total Liabilities": [90000, 95500, 99000],
+                                                                                 "Other Liabilities": [10079.5, 10179.75, 9680], "Fixed Assets": [1100, 1200, 1250],
+                                                                                 "Investments": [25000, 27000, 28500], "Other Assets": [63900, 67300, 69250],
+                                                                                 "Total Assets": [90000, 95500, 99000]}},
                 "cashflow": {"p": ["Mar 2025", "Mar 2026"], "r": {"Financing": [-300, -250], "Investing": [-1500, -1700], "Net Cash Flow": [200, 350], "Operating": [2000, 2300]}}}
     # the named holders the workers store beside the pattern (invented names): [name, per cent, per cent a quarter earlier or None]
     own = {**own, "n": {"p": "Sep 2026", "q": "Jun 2026", "at": _iso(60 * 5), "g": {
@@ -223,7 +226,14 @@ def demo_profile(bank: bool) -> dict:
         "Public": [["Demo Marquee Investor", 1.8, 1.5]]}}}
     return {"book_value": 412.35, "dividend_yield_pct": 0.85, "face_value": 10.0, "profile_fetched_at": _iso(60 * 5), "shareholding": own,
             "balance": {"p": ["Mar 2024", "Mar 2025", "Mar 2026", "Sep 2026"], "r": {"Borrowings": [45, 60.5, 52, 48], "Equity Capital": [48, 48, 48, 48],
-                                                                                    "Reserves": [610, 690.5, 780, 830], "Total Liabilities": [1100, 1250, 1390, 1450]}},
+                                                                                    "Reserves": [610, 690.5, 780, 830], "Total Liabilities": [1100, 1250, 1390, 1450],
+                                                                                    "Other Liabilities": [397, 451, 510, 524], "Fixed Assets": [520, 560, 610, 640], "CWIP": [30, 45, 70, 90],
+                                                                                    "Investments": [110, 130, 150, 175], "Other Assets": [440, 515, 560, 545], "Total Assets": [1100, 1250, 1390, 1450]},
+                        # Screener's expandable rows, read for a watched stock: the day they were read, and the lines under each parent row
+                        "s": {"p": ["Mar 2024", "Mar 2025", "Mar 2026", "Sep 2026"], "r": {
+                            "Cash & Equivalents": [55, 60, 70, 85], "Trade Receivables": [140, 150, 160, 170], "Inventories": [115, 120, 130, 140],
+                            "Long-Term Borrowings": [25, 30, 25, 22], "Short-Term Borrowings": [20, 30.5, 27, 26], "Trade Payables": [85, 90, 95, 100],
+                            "Gross Block": [760, 800, 860, 900]}}, "sd": _iso(60 * 24 * 3)[:10]},
             "cashflow": {"p": ["Mar 2024", "Mar 2025", "Mar 2026"], "r": {"Financing": [-30, -40, -45], "Investing": [-60, -70, -85], "Net Cash Flow": [4, 6, 8],
                                                                          "Operating": [94, 116, 138]}}}
 
@@ -398,6 +408,10 @@ class Backend:
         # public.dashboard_snapshots as a signed-in member sees it: id -> payload. Empty until a test publishes one (the workers do that in production).
         self.snapshots: dict[str, dict] = {}
         self.snapshot_at = "2026-12-01T05:50:00+00:00"
+        # the live-quotes Edge Function as a signed-in member's browser meets it. Not deployed until a test says so (then it answers 404, as the platform does).
+        # `prices` is what Upstox would say for a ticker: a dict of stocks columns. Every call is recorded; an answered quote is also written to the stock's row,
+        # as the real function's upsert does.
+        self.live: dict = {"deployed": False, "prices": {}, "calls": [], "reason": None, "force": []}   # force: statuses to answer with, one per call, before answering normally
 
     def publish(self, payload: dict, history: dict | None = None, at: str | None = None) -> None:
         """What radar/snapshots.py does with the service role: the 'latest' row, and the banker record beside it."""
@@ -442,6 +456,11 @@ class Backend:
             self.signups += 1
             return 422, {"error_code": "signup_disabled"}
         user = self._user(headers)
+        if u.path == "/functions/v1/live-quotes":
+            self.live["calls"].append({"method": method, "tickers": None})
+            if not user:     # a missing, anonymous or unknown token is refused before anything else, as the function does
+                return 401, {"error": "sign_in_required"}
+            return self._live(method, q, body, user)
         if not user:
             return 401, {"code": "PGRST301", "message": "JWT expired or invalid"}
         table = u.path.rsplit("/", 1)[-1]
@@ -450,6 +469,48 @@ class Backend:
         if self.fail.get(table):
             return self.fail[table], {"code": "XX000", "message": "forced failure"}
         return getattr(self, "_" + method.lower())(table, q, body, user)
+
+    # ----- the live-quotes function --------------------------------------------------------------------------------
+    _LIVE_COLS = ("ltp", "day_open", "day_high", "day_low", "prev_close", "w52_high", "w52_low", "volume", "vwap", "upper_circuit", "lower_circuit")
+
+    def _live_quote(self, t: str, now: str) -> dict | None:
+        row, over = self.stocks.get(t), self.live["prices"].get(t)
+        if row is None or over is None:
+            return None
+        row.update(over, quote_source="upstox", quote_asof=now)     # the function's upsert
+        q = {k: row.get(k) for k in self._LIVE_COLS}
+        q.update(quote_source="upstox", quote_asof=now, quote_updated_at=now)
+        if row.get("asset_class") == "COMMODITY":
+            q["unit_label"] = row.get("unit_label")
+        return q
+
+    def _live(self, method: str, q: dict, body, user: dict) -> tuple[int, object]:
+        call = self.live["calls"][-1]
+        # the moment the function answers at: a test that starts the browser clock somewhere else says so in live["now"]
+        now = (self.live.get("now") or NOW).astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+        asked = [t.strip().upper() for t in (q.get("tickers") or "").split(",") if t.strip()]
+        if isinstance(body, dict) and isinstance(body.get("tickers"), list):
+            asked += [str(t).upper() for t in body["tickers"]]
+        named = "tickers" in q or (isinstance(body, dict) and "tickers" in body)
+        asked = list(dict.fromkeys(asked))[:20]
+        if named:
+            call["tickers"] = asked          # recorded whatever the answer, so a test sees what the page asked about
+        if self.live["force"]:
+            return self.live["force"].pop(0), {"error": "forced"}
+        if not self.live["deployed"]:
+            return 404, {"code": "NOT_FOUND", "message": "Requested function was not found"}
+        if self.live["reason"]:
+            return 200, {"ok": False, "reason": self.live["reason"], "quotes": {}}
+        if named:
+            if not asked:
+                return 400, {"error": "no_valid_tickers"}
+            quotes = {t: x for t in asked if (x := self._live_quote(t, now))}
+            return 200, {"ok": True, "mode": "ondemand", "at": now, "cached": False, "quotes": quotes, "missing": [t for t in asked if t not in quotes]}
+        watched = {i["ticker"] for i in self.items if i["list_scope"] == "desk" or i["user_id"] == user["id"]}
+        every = watched | {t for t, s in self.stocks.items() if s.get("exchange") == "BENCH"}
+        call["tickers"] = sorted(every)
+        quotes = {t: x for t in sorted(every) if (x := self._live_quote(t, now))}
+        return 200, {"ok": True, "mode": "batch", "at": now, "count": len(quotes), "quotes": quotes}
 
     # ----- reading ----------------------------------------------------------------------------------------------
     def _rows(self, table: str, user: dict) -> list[dict]:

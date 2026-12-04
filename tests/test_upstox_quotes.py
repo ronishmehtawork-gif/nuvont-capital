@@ -301,12 +301,14 @@ def test_a_weekday_holiday_is_not_called_live():
     assert datetime.fromisoformat(row["quote_asof"]).astimezone(IST) == datetime(2026, 12, 4, 15, 30, tzinfo=IST)
 
 
-def test_what_upstox_leaves_out_is_cleared_but_the_previous_close_is_kept_when_it_is_not_given():
+def test_what_upstox_leaves_out_is_cleared_and_an_older_previous_close_is_never_left_beside_a_new_price():
     q = uq.normalize({"last_price": 100.0})
-    row = uq.to_row({"ticker": "AAA"}, q, NOW)
+    row = uq.to_row({"ticker": "AAA", "prev_close": 346.75, "quote_asof": "2026-12-03T10:00:00+00:00"}, q, NOW)
     assert row["day_open"] is None and row["vwap"] is None and row["upper_circuit"] is None and row["lower_circuit"] is None and row["volume"] is None
-    assert "prev_close" not in row, "a figure Upstox did not give is not written, so yesterday's close that is stored stays"
-    assert "prev_close" in uq.to_row({"ticker": "AAA"}, q_of(), NOW)
+    assert "prev_close" in row and row["prev_close"] is None, "a previous close from an earlier session is cleared, not left beside today's price"
+    same = uq.to_row({"ticker": "AAA", "prev_close": 99.0, "quote_asof": NOW.astimezone(timezone.utc).isoformat()}, q, NOW)
+    assert "prev_close" not in same, "the same session's stored previous close is still right and stays"
+    assert uq.to_row({"ticker": "AAA"}, q_of(), NOW)["prev_close"] is not None
 
 
 def test_an_index_row_never_carries_a_volume_a_vwap_or_a_band():

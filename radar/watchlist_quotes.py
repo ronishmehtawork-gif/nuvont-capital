@@ -55,8 +55,18 @@ def parse_yahoo(text: str) -> dict | None:
         return None
     if meta.get("currency") not in (None, "INR"):
         return None
-    bars = [(t, c, q.get("open", [None] * len(stamps))[i], q.get("high", [None] * len(stamps))[i], q.get("low", [None] * len(stamps))[i])
-            for i, (t, c) in enumerate(zip(stamps, q.get("close") or [])) if _price(c) is not None and _num(t) is not None]
+    raw = [(t, c, q.get("open", [None] * len(stamps))[i], q.get("high", [None] * len(stamps))[i], q.get("low", [None] * len(stamps))[i])
+           for i, (t, c) in enumerate(zip(stamps, q.get("close") or [])) if _price(c) is not None and _num(t) is not None]
+    # One bar per trading day: a later bar of the same day (Yahoo sometimes adds a live one) replaces the earlier, but the day's OPEN is the first
+    # one Yahoo gave, so a day's open is never a later bar's. Yahoo's own multi-day "chartPreviousClose" is never read: it is the close before the
+    # first bar of the whole range, not yesterday's.
+    by_day: dict[date, tuple] = {}
+    first_open: dict[date, object] = {}
+    for b in sorted(raw, key=lambda x: x[0]):
+        d = _ist_date(b[0])
+        first_open.setdefault(d, b[2])
+        by_day[d] = b
+    bars = [(b[0], b[1], first_open[d], b[3], b[4]) for d, b in sorted(by_day.items())]
     live = _price(meta.get("regularMarketPrice"))
     ltp = live or (_price(bars[-1][1]) if bars else None)
     if ltp is None or not bars:
@@ -66,8 +76,9 @@ def parse_yahoo(text: str) -> dict | None:
     session_day, last_day = _ist_date(session_epoch), _ist_date(bars[-1][0])
     today_bar = last_day == session_day
     closes = [round(float(c), 2) for _t, c, *_ in bars]
-    # The last bar is today's while a session is on or just ended, so yesterday's close is the one before it.
-    prev = closes[-2] if today_bar and len(closes) >= 2 else (None if today_bar else closes[-1])
+    # The previous close is the close of the newest trading day BEFORE the session's day, whether or not today's bar is in the list yet.
+    earlier = [round(float(b[1]), 2) for b in bars if _ist_date(b[0]) < session_day]
+    prev = earlier[-1] if earlier else None
     spark = closes[-SPARK_POINTS:]
     if today_bar:
         spark[-1] = ltp

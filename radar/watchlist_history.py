@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import re
 from datetime import date, datetime, timezone
+from urllib.parse import quote
 
 from bs4 import BeautifulSoup
 
@@ -31,6 +32,8 @@ CHART_URL = "https://www.screener.in/api/company/{cid}/chart/?q=Price&days={days
 LONG_DAYS, RECENT_DAYS = 10000, 400
 # the small JSON answer behind each expandable shareholding row on a company page: {holder: {"Sep 2026": "3.12%", ...}}, one request per group
 HOLDERS_URL = "https://www.screener.in/api/3/{cid}/investors/{group}/quarterly/"
+SCHEDULES_URL = "https://www.screener.in/api/company/{cid}/schedules/?parent={parent}&section=balance-sheet&consolidated={cons}"
+SCHEDULE_PARENTS = ("Borrowings", "Other Liabilities", "Fixed Assets", "Other Assets")   # the balance sheet rows that open into a breakdown
 HOLDER_GROUP_WORDS = ("promoters", "foreign_institutions", "domestic_institutions", "government", "public")
 MAX_POINTS = 4000      # the table's own limit
 MAX_PERIODS = 40       # likewise, for each results table
@@ -229,6 +232,31 @@ def fetch_holders(net: Net, company_id: int) -> tuple[dict | None, str]:
         if not isinstance(data, dict):
             return None, "failed"
         out[word] = data
+        answered += 1
+    return (out, "ok") if answered else (None, "missing")
+
+
+def fetch_schedules(net: Net, company_id: int, consolidated: bool) -> tuple[dict | None, str]:
+    """(raw payloads {parent row: {line item: {period label: figure}}} or None, outcome): Screener's expandable balance-sheet breakdowns, one
+    request per parent row (up to four). Outcome is 'ok' (at least one answered with JSON; a 404 or an empty answer is simply empty), 'missing'
+    (every one was a 404: no such endpoint for this company) or 'failed' (refused, unreachable or not JSON: try again later, store nothing)."""
+    headers = {"Accept": "application/json", "X-Requested-With": "XMLHttpRequest", "Referer": "https://www.screener.in/"}
+    out: dict = {}
+    answered = 0
+    for parent in SCHEDULE_PARENTS:
+        r = net.get(SCHEDULES_URL.format(cid=int(company_id), parent=quote(parent, safe=""), cons="true" if consolidated else ""), gap=wf.SCREENER_GAP, headers=headers)
+        if r.status == 404:
+            out[parent] = {}
+            continue
+        if not r.ok:
+            return None, "failed"
+        try:
+            data = json.loads(r.text)
+        except ValueError:
+            return None, "failed"
+        if not isinstance(data, dict):
+            return None, "failed"
+        out[parent] = data
         answered += 1
     return (out, "ok") if answered else (None, "missing")
 

@@ -1,4 +1,4 @@
-"""The Technicals and Pivot Levels, the indicative band, the three change modes and the Market Movers rules, run in Node on the very
+"""The Technicals and Pivot Levels, the indicative band, the change against today's open and the Market Movers rules, run in Node on the very
 file the page carries (radar/watchlist_facts.js). Every figure and ticker here is invented.
 
 The clock is Tuesday 1 December 2026; the market is open from 09:15 to 15:30 India time.
@@ -151,20 +151,30 @@ def test_the_indicative_band_is_five_percent_for_sme_and_twenty_for_the_main_boa
 
 # ----- change modes -----
 
-def test_the_three_change_modes_read_the_same_quote():
-    s = {"ltp": 105, "prev_close": 100, "day_open": 102}
-    assert call("move", s, "pct") == pytest.approx(5.0)
-    assert call("move", s, "abs") == pytest.approx(5.0)
-    assert call("move", s, "open") == pytest.approx(3 / 102 * 100)
+def test_the_change_is_always_the_last_price_against_todays_open_in_rupees_and_percent_together():
+    s = {"ltp": 379.95, "prev_close": 346.75, "day_open": 370.0}
+    got = call("vsOpen", s)
+    assert got["abs"] == pytest.approx(9.95) and got["pct"] == pytest.approx(9.95 / 370 * 100), "both figures come from the one open"
     big = {"ltp": 24300.5, "prev_close": 24200.0, "day_open": 24250.0}
-    assert call("move", big, "abs") == pytest.approx(100.5) and call("move", big, "pct") == pytest.approx(100.5 / 24200 * 100)
+    got = call("vsOpen", big)
+    assert got["abs"] == pytest.approx(50.5) and got["pct"] == pytest.approx(50.5 / 24250 * 100)
+    # numbers that arrive as text from the database are read, not guessed at
+    got = call("vsOpen", {"ltp": "105.50", "day_open": "100.00"})
+    assert got["abs"] == pytest.approx(5.5) and got["pct"] == pytest.approx(5.5)
 
 
-def test_a_change_mode_with_a_missing_base_says_nothing_instead_of_guessing():
-    assert call("move", {"ltp": 105, "prev_close": 100}, "open") is None
-    assert call("move", {"ltp": 105, "day_open": 100}, "pct") is None
-    assert call("move", {"ltp": None, "prev_close": 100}, "pct") is None
-    assert call("move", {"ltp": 105, "prev_close": 0}, "abs") is None and call("move", None, "pct") is None
+def test_a_previous_close_is_never_the_base_of_the_change_and_a_missing_open_says_nothing():
+    # the stale-base bug: a previous close of 346.75 would read +9.59%; the open of 370.00 reads +2.69%
+    stale = {"ltp": 379.95, "prev_close": 346.75, "day_open": 370.0}
+    assert call("vsOpen", stale)["pct"] == pytest.approx(2.689, abs=0.001) and abs(call("vsOpen", stale)["pct"] - 9.59) > 5
+    assert call("vsOpen", {"ltp": 105, "prev_close": 100}) is None, "no open: no change, and the previous close is not a fallback"
+    assert call("vsOpen", {"ltp": 105, "prev_close": 100, "day_open": None}) is None
+    assert call("vsOpen", {"ltp": 105, "day_open": 0}) is None and call("vsOpen", {"ltp": 105, "day_open": -4}) is None
+    assert call("vsOpen", {"ltp": None, "day_open": 100}) is None and call("vsOpen", {"ltp": "", "day_open": 100}) is None
+    assert call("vsOpen", {"ltp": 0, "day_open": 100}) is None or call("vsOpen", {"ltp": 0, "day_open": 100})["pct"] == pytest.approx(-100.0)
+    assert call("vsOpen", None) is None and call("vsOpen", {}) is None
+    out = subprocess.run([NODE, "-e", "console.log(JSON.stringify(Object.keys(require(process.argv[1]))))", str(FACTS)], capture_output=True, text=True, timeout=60)
+    assert "move" not in json.loads(out.stdout) and "vsOpen" in json.loads(out.stdout), "the old three-mode helper is gone"
 
 
 # ----- market movers -----

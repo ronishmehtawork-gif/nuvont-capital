@@ -17,8 +17,10 @@ the one-time sync works before UPSTOX_ANALYTICS_TOKEN exists. What it does, in t
   3. Seed every active BSE-only company, main board and BSE SME, as a lightweight master row (exchange BSE, segment B, ticker = the
      six-digit scrip code), so it is searchable and watchable at once. Nothing is read from Screener here: that happens on demand,
      when somebody watches the stock.
-  4. Store the Upstox key of each index in the benchmark list (the 19 indices). Commodities are left alone: the list prices them in US
-     dollars from Yahoo, while MCX contracts are in rupees and expire, so mapping one to the other would put the wrong unit in the row.
+  4. Store the Upstox key of each index in the benchmark list (the 19 indices), and of the front-month MCX future of each commodity that
+     trades on MCX (Gold, Silver, Crude Oil, Natural Gas, Copper, Aluminium, Cotton): the nearest contract not within two days of its
+     expiry. The key rolls to the next month with the daily sync. Such a commodity is quoted in rupees per the contract's unit (its row
+     carries that unit while the MCX quote is the one stored); Brent and Soybean are not on MCX and stay on Yahoo's US-dollar futures.
 
 A company is identified by its ISIN and by nothing else, so a company listed on both exchanges is one row, never two. If either
 the NSE or the BSE file is missing or looks wrong, nothing is written: with half the picture every dual-listed company would look
@@ -39,6 +41,7 @@ import re
 import sys
 from collections import Counter
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 
 import requests
 
@@ -58,7 +61,7 @@ CODE_RE = re.compile(r"^[0-9]{6}$")
 SERIES_TAIL = re.compile(r"-(?:EQ|BE|BZ|SM|ST|BL|BT|IL|GB|GS|N[0-9])$")
 SME_GROUPS = frozenset({"M", "MT", "MS"})                           # BSE SME platform (MT is the trade-for-trade group)
 MAIN_GROUPS = frozenset({"A", "B", "T", "X", "XT", "Z"})             # BSE main board
-WRITE_COLUMNS = "ticker,name,exchange,segment,isin,bse_code,bse_symbol,upstox_key,board,asset_class"
+WRITE_COLUMNS = "ticker,name,exchange,segment,isin,bse_code,bse_symbol,upstox_key,board,asset_class,unit_label"
 
 
 # ------------------------------------------------------------------------------------------------- the files ----
@@ -210,12 +213,54 @@ def index_keys(*files: list[dict]) -> dict[str, str]:
 
 
 def mcx_counts(rows: list[dict] | None) -> dict[str, int]:
-    """Counts only: how many MCX futures the file lists and how many underlyings they cover. The benchmark commodities are priced in
-    US dollars from Yahoo and are deliberately not mapped to these rupee contracts."""
+    """Counts only: how many MCX futures the file lists and how many underlyings they cover."""
     if not rows:
         return {}
     futures = [r for r in rows if _text(r.get("segment"), 12).upper() == "MCX_FO" and _text(r.get("instrument_type"), 8).upper() == "FUT"]
     return {"mcx_futures": len(futures), "mcx_underlyings": len({_text(r.get("underlying_symbol"), 30).upper() for r in futures} - {""})}
+
+
+ROLL_DAYS = 2        # a contract that expires within this many days is passed over for the next one: liquidity has moved on before the last day
+
+
+def _expiry(r: dict) -> datetime | None:
+    """A contract's expiry as Upstox writes it (epoch milliseconds, as a number or a string; or an ISO date), in UTC; None when unreadable."""
+    v = r.get("expiry")
+    try:
+        n = float(v)
+        return datetime.fromtimestamp(n / 1000 if n > 1e11 else n, tz=timezone.utc) if n > 0 else None
+    except (TypeError, ValueError, OverflowError, OSError):
+        pass
+    try:
+        d = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+        return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def mcx_front(rows: list[dict] | None, now: datetime) -> dict[str, str]:
+    """{benchmark ticker: MCX instrument key} of the front-month future of each commodity that trades on MCX (wassets.MCX): of that underlying's
+    futures that have not expired, the nearest one that is still at least ROLL_DAYS from expiry (else the nearest there is). The underlying must
+    match exactly, so GOLD never picks GOLDM or GOLDPETAL. Run with each daily sync, so the key rolls to the next month by itself."""
+    if not rows:
+        return {}
+    out: dict[str, str] = {}
+    for ticker, (under, _unit) in wassets.MCX.items():
+        want = norm(under)
+        found: list[tuple[datetime, str]] = []
+        for r in rows:
+            if _text(r.get("segment"), 12).upper() != "MCX_FO" or _text(r.get("instrument_type"), 8).upper() != "FUT":
+                continue
+            if norm(_text(r.get("underlying_symbol"), 30)) != want:
+                continue
+            key, exp = _text(r.get("instrument_key"), 60), _expiry(r)
+            if KEY_RE.match(key) and exp is not None and exp > now:
+                found.append((exp, key))
+        found.sort()
+        pick = next((c for c in found if c[0] - now >= timedelta(days=ROLL_DAYS)), found[0] if found else None)
+        if pick:
+            out[ticker] = pick[1]
+    return out
 
 
 # ------------------------------------------------------------------------------------------------- the plan ----
@@ -244,7 +289,7 @@ def bse_seed(e: Equity) -> dict:
             **({"board": e.board} if e.board else {})}
 
 
-def build_plan(stocks: list[dict], nse_rows: list[dict], bse_rows: list[dict]) -> Plan:
+def build_plan(stocks: list[dict], nse_rows: list[dict], bse_rows: list[dict], mcx_rows: list[dict] | None = None, now: datetime | None = None) -> Plan:
     """What to write, from what is stored and what the files say. Pure: no network, no database."""
     plan, n = Plan(), Counter()
     nse_all, bse_all = equities(nse_rows, "NSE_EQ"), equities(bse_rows, "BSE_EQ")
@@ -316,7 +361,12 @@ def build_plan(stocks: list[dict], nse_rows: list[dict], bse_rows: list[dict]) -
         if (have.get(ticker) or {}).get("upstox_key") != key:
             plan.bench.append({**ident[ticker], "upstox_key": key})
     n["index_keys_mapped"] = len(keys)
-    n["commodities_mapped"] = 0
+    mcx = mcx_front(mcx_rows, now or datetime.now(timezone.utc))
+    for ticker, key in sorted(mcx.items()):
+        cur = have.get(ticker) or {}
+        if cur.get("upstox_key") != key:
+            plan.bench.append({**ident[ticker], **({"unit_label": cur["unit_label"]} if cur.get("unit_label") in wassets.allowed_units(ticker) else {}), "upstox_key": key})
+    n["commodities_mapped"] = len(mcx)
     plan.count = n
     return plan
 
@@ -365,7 +415,7 @@ def run(store: Store, session=None, dry_run: bool = False, out=print) -> int:
         out("::error::an Upstox instrument file is far smaller than expected; nothing was written")
         return 1
     stocks = store.select("stocks", {"select": WRITE_COLUMNS, "order": "ticker"})
-    plan = build_plan(stocks, nse, bse)
+    plan = build_plan(stocks, nse, bse, files["MCX"], datetime.now(timezone.utc))
     counts: Counter = Counter(plan.count)
     counts.update(mcx_counts(files["MCX"]))
     if files["MCX"] is None:

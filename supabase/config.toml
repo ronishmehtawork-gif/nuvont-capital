@@ -1,0 +1,10 @@
+# Supabase CLI settings for the functions in this folder (the project's own settings live in the Dashboard).
+#
+# live-quotes checks the member's token itself (it asks Supabase Auth who the caller is and refuses anyone who is not a signed-in member), because
+# the new publishable/secret API keys are not JWTs and the platform's built-in JWT check cannot read them. Deploy with:
+#   supabase secrets set UPSTOX_ANALYTICS_TOKEN=<your token>
+#   supabase functions deploy live-quotes --no-verify-jwt
+project_id = "rudepjszyrvuaoagockx"
+
+[functions.live-quotes]
+verify_jwt = false

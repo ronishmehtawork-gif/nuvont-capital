@@ -86,6 +86,19 @@ CATALOG: tuple[Asset, ...] = (
     Asset("CMD-SOYBEAN",   "SOYBEAN",       "COMMODITY", "USc/bu",   "ZS=F", "Soybean price commodity",       _near("soy(?:a)?beans?", *_MKT)),
 )
 BY_TICKER = {a.ticker: a for a in CATALOG}
+# The seven commodities that trade on MCX: the underlying's name in Upstox's MCX instrument file, and the unit its rupee quote is in. Brent and Soybean
+# are not traded on MCX and stay on Yahoo's US-dollar futures. A commodity quoted from MCX carries the rupee unit; its chart, 52-week range and
+# technicals stay the US-dollar series from Yahoo, and the page says so beside them.
+MCX: dict[str, tuple[str, str]] = {
+    "CMD-GOLD": ("GOLD", "₹/10 g"), "CMD-SILVER": ("SILVER", "₹/kg"), "CMD-CRUDEWTI": ("CRUDEOIL", "₹/bbl"), "CMD-NATGAS": ("NATURALGAS", "₹/mmBtu"),
+    "CMD-COPPER": ("COPPER", "₹/kg"), "CMD-ALUMINIUM": ("ALUMINIUM", "₹/kg"), "CMD-COTTON": ("COTTON", "₹/bale"),
+}
+
+
+def allowed_units(ticker: str) -> set[str]:
+    """The units a benchmark's stored quote may be in: the list's own (index points, or the US-dollar unit) and, for an MCX commodity, its rupee unit."""
+    a = BY_TICKER.get(ticker)
+    return set() if a is None else {a.unit} | ({MCX[ticker][1]} if ticker in MCX else set())
 INDEX_COUNT = sum(1 for a in CATALOG if a.kind == "INDEX")
 COMMODITY_COUNT = sum(1 for a in CATALOG if a.kind == "COMMODITY")
 STRIP = ("IDX-NIFTY50", "IDX-SENSEX", "IDX-NIFTYBANK", "IDX-INDIAVIX")      # what the Desk header shows
@@ -109,13 +122,16 @@ def base_columns(stock: dict) -> dict:
     """The extra columns a benchmark's row must carry on every write: the table checks a row as a whole before it notices the row exists,
     and an INDEX or COMMODITY row without them would be read as an equity and refused."""
     a = BY_TICKER.get(str(stock.get("ticker") or ""))
-    return {"asset_class": a.kind, "unit_label": a.unit} if a else {}
+    if not a:
+        return {}
+    unit = stock.get("unit_label")
+    return {"asset_class": a.kind, "unit_label": unit if unit in allowed_units(a.ticker) else a.unit}   # the stored unit follows the stored quote (rupees from MCX, dollars from Yahoo)
 
 
 def differs(stock: dict) -> bool:
     """Does a stored benchmark row disagree with the list (a new name, another unit)?"""
     a = BY_TICKER.get(str(stock.get("ticker") or ""))
-    return bool(a) and (stock.get("name") != a.name or stock.get("unit_label") != a.unit or stock.get("asset_class") != a.kind
+    return bool(a) and (stock.get("name") != a.name or stock.get("unit_label") not in allowed_units(a.ticker) or stock.get("asset_class") != a.kind
                         or stock.get("exchange") != EXCHANGE or stock.get("segment") != SEGMENT)
 
 

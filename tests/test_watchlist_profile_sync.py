@@ -157,7 +157,9 @@ def test_a_history_run_fills_the_profiles_one_page_a_stock_watched_first_then_ma
     web = Web(prof_routes())
     code, _ = history_run(db, web)
     assert code == 0 and pages(web) == ["RELIANCE", "SMARTEN", "ABC", "XYZ"]
-    assert not [u for u, _ in web.calls if "/api/company/" in u], "no chart is fetched: only the company page"
+    assert not [u for u, _ in web.calls if "/api/company/" in u and "/schedules/" not in u], "no chart is fetched: only the company page and, for a watched stock, its breakdowns"
+    asked = {re.search(r"/api/company/(\d+)/schedules/", u).group(1) for u, _ in web.calls if "/schedules/" in u}
+    assert asked == {"2726", "3001"}, "the balance sheet breakdowns are asked for the two watched stocks only, in the same visit"
     for t in ("RELIANCE", "SMARTEN", "ABC", "XYZ"):
         assert db.t["stock_financials"][t]["book_value"] == 620.0 and db.t["stock_financials"][t]["quarterly"]["r"]["Net Profit"] == [1.0], "results are untouched"
         assert stock(db, t)["profile_checked_at"]

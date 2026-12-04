@@ -61,7 +61,7 @@ def test_laptop_quote_strip_is_one_row_with_name_links_price_change_and_freshnes
     page, be = open_page(viewport=(1440, 900))
     open_company(page, "DEMOFORGE")
     t = " ".join(page.inner_text(".co-h").split())
-    for want in ["Demo Forge Industries Ltd", "DEMOFORGE · NSE", "Screener", "₹ 1,284.55", "+22.45 (+1.78%)", "~15 min delayed · 1 Dec, 11:19 AM"]:
+    for want in ["Demo Forge Industries Ltd", "DEMOFORGE · NSE", "Screener", "₹ 1,284.55", "+₹22.45 (+1.78%) vs open", "~15 min delayed · 1 Dec, 11:19 AM"]:
         assert want in t, want
     assert "Day range" not in t and "₹ 1,246.95" not in t and "₹ 1,299.96" not in t, "today's range is not in the quote strip"
     assert page.locator(".co-day").count() == 0 and page.locator(".co-h .track").count() == 0
@@ -233,7 +233,7 @@ def test_phone_mini_header_appears_with_the_chips_once_the_strip_has_gone(open_p
     assert page.evaluate("getComputedStyle(document.querySelector('#co-mini')).visibility") == "visible"
     assert abs(mini["t"] - bar) < 1.5 and mini["h"] == 44, "the mini header sits right under the app bar"
     assert abs(nav["t"] - mini["b"]) < 1.5, "the chips sit right under the mini header"
-    assert " ".join(page.inner_text("#co-mini").split()) == "Demo Forge Industries Ltd ₹ 1,284.55 +1.78%"
+    assert " ".join(page.inner_text("#co-mini").split()) == "Demo Forge Industries Ltd ₹ 1,284.55 +₹22.45 (+1.78%)"
     assert page.evaluate("document.documentElement.scrollHeight") == h0, "showing it does not move the page"
     assert no_overflow(page)
     shot(page, "company_390_scrolled")
@@ -277,7 +277,9 @@ def test_the_company_view_never_writes_and_opens_no_socket(open_page):
     open_company(page, "DEMOFORGE")
     for key in KEYS:
         page.click(f'.co-nav button[data-s="{key}"]')
-    assert not [r for r in be.log if r["method"] != "GET" and "/auth/" not in r["path"]], "reading and scrolling only"
+    # reading and scrolling only: the one request that is not a GET is the on-demand quote of the opened company, which asks the live-quotes function and writes nothing itself
+    other = [r for r in be.log if r["method"] != "GET" and "/auth/" not in r["path"]]
+    assert all(r["path"] == "/functions/v1/live-quotes" for r in other), other
     assert page.evaluate("typeof WebSocket === 'function'") and not page.problems
 
 

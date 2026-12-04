@@ -19,6 +19,14 @@ from test_watchlist_snapshot import BANNED
 
 # ----- the same arithmetic, written out again ----------------------------------------------------------------------------
 
+def vs_open(s, rupee=True):
+    """The one change the page shows everywhere: the last price against TODAY'S OPEN, as '+₹12.20 (+3.30%)' (an index or commodity has no ₹)."""
+    d = s["ltp"] - s["day_open"]
+    p = d / s["day_open"] * 100
+    sg = lambda x: "+" if x > 0 else "−" if x < 0 else ""  # noqa: E731
+    return f"{sg(d)}{'₹' if rupee else ''}{abs(d):,.2f} ({sg(p)}{abs(p):.2f}%)"
+
+
 def px2(n: float) -> str:
     return f"{n:,.2f}"
 
@@ -76,14 +84,12 @@ def test_the_strip_pins_four_indices_with_points_and_percent_and_the_vix_is_neve
     assert [t.locator(".n").inner_text() for t in tiles] == ["NIFTY 50", "SENSEX", "NIFTY BANK", "INDIA VIX"]
     for tile, t in zip(tiles, ["IDX-NIFTY50", "IDX-SENSEX", "IDX-NIFTYBANK", "IDX-INDIAVIX"]):
         s = be.stocks[t]
-        pts, pct = s["ltp"] - s["prev_close"], (s["ltp"] / s["prev_close"] - 1) * 100
-        sign = lambda x: "+" if x > 0 else "−"  # noqa: E731
         assert tile.locator(".v").inner_text() == px2(s["ltp"])
-        assert tile.locator(".c").inner_text() == f"{sign(pts)}{abs(pts):,.2f} ({sign(pct)}{abs(pct):.2f}%)", t
+        assert tile.locator(".c").inner_text() == vs_open(s, rupee=False), t
     tones = page.eval_on_selector_all("#strip .ms .c", "e => e.map(x => x.className)")
     assert "pos" in tones[0] and "pos" in tones[1] and "neg" in tones[2], "the three broad indices are coloured by their move"
     assert "pos" not in tones[3] and "neg" not in tones[3], "the volatility index is shown without a colour"
-    assert "Index points" in page.inner_text("#strip .ms-note") and page.problems == []
+    assert "Index points" in page.inner_text("#strip .ms-note") and "today's open" in page.inner_text("#strip .ms-note") and page.problems == []
 
 
 def test_the_strip_is_not_there_when_the_database_holds_no_index_rows(open_page):
@@ -289,29 +295,46 @@ def test_benchmark_lists_are_ready_made_and_a_star_adds_an_instrument_to_my_watc
     assert page.locator(".apill:has-text('Indices')").inner_text().replace("\n", "") == "Indices1" and row(page, "NIFTY IT").count() == 1
 
 
-def test_the_change_mode_toggle_shows_percent_then_rupees_then_the_move_from_the_open_and_remembers_it(open_page):
+def test_there_is_no_change_toggle_and_every_row_shows_rupees_and_percent_together_from_todays_open(open_page):
     def open_below(be):
         be.stocks["DEMOFORGE"]["day_open"] = 1270.00
+        be.stocks["DEMOFORGE"]["prev_close"] = 1100.00        # a stale base far below: it must play no part
     page, be = open_page(setup=open_below)
     s = be.stocks["DEMOFORGE"]
-    assert page.eval_on_selector_all(".mode-sw button", "e => e.map(b => b.textContent)") == ["% Chg", "₹ / Pts", "vs Open"]
+    assert page.locator(".mode-sw").count() == 0 and page.locator("button:has-text('vs Open')").count() == 0, "the three-way switch is gone"
+    assert "% Chg" not in page.inner_text("#rail") and page.eval_on_selector_all("[aria-label='Sort stocks by'] option", "e => e.map(o => o.textContent)") == ["% vs Open", "LTP", "A–Z", "Updates"]
     r = row(page, "DEMOFORGE")
-    assert f"+{(s['ltp'] / s['prev_close'] - 1) * 100:.2f}%" in r.inner_text()
-    page.click(".mode-sw button:has-text('₹ / Pts')")
-    assert f"+{s['ltp'] - s['prev_close']:.2f}" in r.inner_text() and "%" not in r.inner_text()
-    page.click(".mode-sw button:has-text('vs Open')")
-    assert f"+{(s['ltp'] / 1270.0 - 1) * 100:.2f}%" in r.inner_text()
-    assert page.locator(".mode-sw button:has-text('vs Open')").get_attribute("aria-pressed") == "true"
+    assert vs_open(s) in r.inner_text(), "rupees and percent together, from the open"
+    assert f"{(s['ltp'] / 1100.0 - 1) * 100:.2f}%" not in r.inner_text() and "+15." not in r.inner_text(), "the previous close of 1,100 is never the base"
     page.reload()
     wait_until(page, "document.querySelector('#rail-list .row-main') !== null")
-    assert page.locator(".mode-sw button:has-text('vs Open')").get_attribute("aria-pressed") == "true", "the choice is kept for next time"
+    assert page.locator(".mode-sw").count() == 0 and vs_open(s) in row(page, "DEMOFORGE").inner_text()
+    assert page.problems == []
 
 
-def test_the_move_in_rupees_never_changes_the_order_of_a_sort_by_change(open_page):
-    page, _ = open_page()
-    before = page.eval_on_selector_all("#rail-list .row-main .lab b", "e => e.map(x => x.textContent)")
-    page.click(".mode-sw button:has-text('₹ / Pts')")
-    assert page.eval_on_selector_all("#rail-list .row-main .lab b", "e => e.map(x => x.textContent)") == before, "a move in rupees cannot be compared across prices"
+def test_a_row_with_no_open_shows_a_dash_and_never_a_change_from_the_previous_close(open_page):
+    page, be = open_page(setup=lambda b: b.stocks["DEMOFORGE"].update(day_open=None, prev_close=1100.0))
+    r = row(page, "DEMOFORGE")
+    assert "—" in r.locator(".chg").inner_text() and "%" not in r.locator(".chg").inner_text()
+    page.click("#rail-list .row-main:has-text('DEMOFORGE')")
+    ready(page)
+    assert "Change vs open —" in page.inner_text(".co-px") and "%" not in page.inner_text(".co-px .mv2")
+    assert page.problems == []
+
+
+def test_the_sort_by_percent_vs_open_orders_each_group_by_the_percent_from_the_open_and_ignores_the_previous_close(open_page):
+    def skew(be):
+        # give the previous closes an order that is the opposite of the opens' order: only the opens may decide the sort
+        for i, t in enumerate(k for k in be.stocks if be.stocks[k]["ltp"] and not k.startswith(("IDX-", "CMD-"))):
+            be.stocks[t]["prev_close"] = round(be.stocks[t]["ltp"] * (0.5 + 0.03 * i), 2)
+    page, be = open_page(setup=skew)
+    assert page.eval_on_selector("[aria-label='Sort stocks by']", "e => e.value") == "chg"
+    groups = page.eval_on_selector_all("#rail-list ul.rows", "u => u.map(ul => [...ul.querySelectorAll('.row-main .lab b')].map(b => b.textContent))")
+    assert groups and sum(len(g) for g in groups) >= 4
+    for g in groups:
+        pct = [(be.stocks[t]["ltp"] / be.stocks[t]["day_open"] - 1) * 100 if be.stocks[t]["ltp"] and be.stocks[t]["day_open"] else float("-inf") for t in g]
+        assert pct == sorted(pct, reverse=True), (g, pct)
+    assert page.problems == []
 
 
 def test_the_arrow_keys_walk_the_rail_and_up_from_the_first_row_returns_to_the_search_box(open_page):
@@ -338,15 +361,16 @@ def test_the_arrow_keys_walk_the_rail_and_up_from_the_first_row_returns_to_the_s
 
 # ----- market movers -------------------------------------------------------------------------------------------------
 
-def test_the_movers_strip_names_the_top_gainer_and_loser_from_the_previous_close(open_page):
+def test_the_movers_strip_names_the_top_gainer_and_loser_from_todays_open(open_page):
     page, be = open_page()
     watched = [i["ticker"] for i in be.items if i["list_scope"] == "personal" and i["user_id"] == wb.ANALYST["id"]]
-    chg = {t: (be.stocks[t]["ltp"] / be.stocks[t]["prev_close"] - 1) * 100 for t in watched if be.stocks[t]["ltp"]}
+    chg = {t: (be.stocks[t]["ltp"] / be.stocks[t]["day_open"] - 1) * 100 for t in watched if be.stocks[t]["ltp"]}
     up, down = max(chg, key=chg.get), min(chg, key=chg.get)
     tiles = {t.locator(".k").inner_text(): t for t in page.locator(".movers .mvt").all()}
     assert list(tiles) == ["Top Gainer", "Top Loser", "Near 52W High", "Volume Spike"]
-    assert tiles["Top Gainer"].locator("b").inner_text() == up and tiles["Top Gainer"].locator(".v").inner_text() == f"+{chg[up]:.2f}%"
-    assert tiles["Top Loser"].locator("b").inner_text() == down and tiles["Top Loser"].locator(".v").inner_text() == f"−{abs(chg[down]):.2f}%"
+    assert tiles["Top Gainer"].locator("b").inner_text() == up and tiles["Top Gainer"].locator(".v").inner_text() == vs_open(be.stocks[up])
+    assert tiles["Top Loser"].locator("b").inner_text() == down and tiles["Top Loser"].locator(".v").inner_text() == vs_open(be.stocks[down])
+    assert "From today's open" in tiles["Top Gainer"].inner_text() and "From today's open" in tiles["Top Loser"].inner_text()
     assert "None right now" in tiles["Near 52W High"].inner_text() and "None right now" in tiles["Volume Spike"].inner_text()
     tiles["Top Gainer"].click()
     ready(page)
