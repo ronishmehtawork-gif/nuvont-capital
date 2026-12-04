@@ -17,18 +17,16 @@
       "A": 854,
       "M": 118,
       "S": 110
-    },
-    "skipped": true
+    }
   },
   "flows": {
     "asof": "2026-12-04",
     "days": 8,
-    "note": "kept previous data: ConnectTimeout",
-    "ok": false
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 6,
+    "detail_fetched": 0,
     "detail_skipped": 0,
     "note": "saved",
     "ok": true,
