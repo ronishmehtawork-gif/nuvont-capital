@@ -246,10 +246,12 @@ def test_the_main_page_links_to_the_watchlist_only_when_the_watchlist_is_configu
     broken, built_broken = index_build(tmp_path)
     assert built_broken.payload["watchlist"] is False, "a broken setting never advertises a page that was not built"
     assert built_broken.mode == "open" and wb.URL not in broken
-    link = re.search(r'<a class="wl-tab" id="wl-link"[^>]*>.*?</a>', off, re.S).group(0)
-    assert 'href="watchlist.html"' in link and " hidden" in link and ">Watchlist</span>" in link, "hidden until the payload says the page exists"
-    tabs = re.search(r'<nav class="seg-nav"[^>]*role="tablist".*?</nav>', off, re.S).group(0)
-    assert "wl-link" not in tabs and "watchlist.html" not in tabs, "the link sits beside the tablist, never inside it (a link is not a tab)"
+    link = re.search(r'<a id="wl-link"[^>]*>.*?</a>', off, re.S).group(0)
+    assert 'href="watchlist.html"' in link and " hidden" in link and link.endswith("</i>Watchlist</a>"), "hidden until the payload says the page exists"
+    assert "<svg" not in link, "no padlock: the link is one more item of the same pill"
+    pill = re.search(r'<nav class="seg-nav" aria-label="Sections">.*?</nav>', off, re.S).group(0)
+    tabs = re.search(r'<div class="seg-tabs" role="tablist">.*?</div>', pill, re.S).group(0)
+    assert 'id="wl-link"' in pill and "wl-link" not in tabs and "watchlist.html" not in tabs, "one pill holds the link, but a link is never one of the tabs"
     assert wb.URL not in off and wb.HOST not in off and wb.PUBLISHABLE not in off, "an open page never learns the project address or key"
     assert csp_of(off)["connect-src"] == "'self'"
     # the gated page is allowed to ask one more place, the team's own project, and nowhere else

@@ -153,11 +153,11 @@ def test_the_gate_card_for_the_watchlist_is_marked_up_hidden_and_the_payload_say
     on = build_index(tmp_path / "on.html", True)
     assert '"watchlist":false' in off and '"watchlist":true' in on
     for html in (off, on):
-        card = re.search(r'<a class="portal wl"[^>]*id="portal-wl"[^>]*>.*?</a>', html, re.S).group(0)
+        card = re.search(r'<a class="portal" id="portal-wl"[^>]*>.*?</a>', html, re.S).group(0)
         assert ' hidden' in card.split(">")[0], "hidden until the payload says the page exists, like the navbar link"
-        assert 'href="watchlist.html"' in card and "Team login" in card and "Watchlist Desk" in card
+        assert 'href="watchlist.html"' in card and "Watchlist Desk" in card and "Team login" not in card
         assert "NSE and BSE equities, indices and commodities" in card
-        assert "<svg" in card and "stroke" in card, "the lock icon"
+        assert "<svg" in card and card.index("<svg") > card.index('class="go"'), "the only icon is the arrow beside the link, none above the heading"
         for advice in ("buy", "sell", "target", "bullish", "bearish", "recommend"):
             assert advice not in re.sub(r"<[^>]+>", " ", card).lower().split(), advice
     # the three public portals keep their order and the fourth card is not one of the section links
@@ -361,11 +361,74 @@ def test_the_gate_shows_four_aligned_cards_when_the_watchlist_exists(open_page, 
         assert all(b["x"] >= 0 and b["x"] + b["width"] <= viewport[0] for b in boxes)
     assert no_overflow(page)
     link = page.locator("#portal-wl")
-    assert link.get_attribute("href") == "watchlist.html" and "Team login" in link.inner_text() and "Watchlist Desk" in link.inner_text()
+    assert link.get_attribute("href") == "watchlist.html" and "Watchlist Desk" in link.inner_text() and "Team login" not in link.inner_text()
     shoot(page, f"gate-4-cards-{viewport[0]}")
     link.click()                                       # an ordinary link: it leaves the page instead of opening a section
     page.wait_for_url("**/watchlist.html")
     assert page.problems == []
+
+
+@pytest.mark.parametrize("viewport", [(1440, 900), (390, 844)])
+def test_the_four_gate_cards_share_one_title_line_and_one_solid_top_bar(open_page, viewport):
+    page = open_page("on", "", viewport)
+    open_gate(page)
+    rows = page.evaluate("""() => [...document.querySelectorAll('#portals a.portal')].map(a => {
+      const cs = getComputedStyle(a), bar = getComputedStyle(a, '::before'), pn = a.querySelector('.pn'), r = a.getBoundingClientRect();
+      return { title: pn.getBoundingClientRect().top - r.top, titleY: pn.getBoundingClientRect().top, first: a.firstElementChild.className,
+               pad: cs.padding, radius: cs.borderRadius, border: cs.borderTopStyle + ' ' + cs.borderTopWidth, bg: cs.backgroundImage,
+               barH: bar.height, barImg: bar.backgroundImage, barRadius: bar.borderRadius, barOpacity: bar.opacity,
+               font: getComputedStyle(pn).font, go: a.querySelector('.go').getBoundingClientRect().bottom - r.top, h: r.height };
+    })""")
+    assert len(rows) == 4
+    assert all(r["first"] == "pn" for r in rows), "the heading is the first thing in every card: no badge row"
+    assert max(r["title"] for r in rows) - min(r["title"] for r in rows) < 0.5, "titles sit the same distance below every card top"
+    if viewport[0] > 820:
+        assert max(r["titleY"] for r in rows) - min(r["titleY"] for r in rows) < 1, "one baseline across the four cards"
+    for key in ("pad", "radius", "border", "bg", "barH", "barImg", "barRadius", "barOpacity", "font"):
+        assert len({r[key] for r in rows}) == 1, (key, [r[key] for r in rows])
+    assert rows[0]["barH"] == "3px" and rows[0]["barImg"] == "none" and rows[0]["barOpacity"] == "1", "a plain solid bar, no dashes, no fade"
+    assert max(r["go"] for r in rows) - min(r["go"] for r in rows) < 1.5 or viewport[0] <= 820, "the link row sits at the same height in each card"
+    colours = page.evaluate("[...document.querySelectorAll('#portals a.portal')].map(a => getComputedStyle(a, '::before').backgroundColor.match(/\\d+/g).slice(0, 3).map(Number))")
+    lum = [sum(c) for c in colours]
+    assert lum[3] >= min(lum[:3]), "the Watchlist bar is at least as visible as the faintest of the other three (a #044f48 bar disappears on the card)"
+    assert "Team login" not in page.inner_text("#portals") and page.locator("#portals svg").count() == 4, "only the four link arrows"
+    shoot(page, f"gate-unified-{viewport[0]}")
+
+
+@pytest.mark.parametrize("viewport", [(1440, 900), (390, 844), (360, 780), (320, 700)])
+def test_watchlist_is_the_fourth_item_of_the_one_nav_pill_with_no_padlock(open_page, viewport):
+    page = open_page("on", "#v=filings", viewport)
+    link, pill = page.locator("#wl-link"), page.locator(".seg-nav")
+    assert link.is_visible() and link.locator("svg").count() == 0 and link.locator("i").count() == 1
+    assert page.locator(".wl-tab").count() == 0 and page.locator("#bar svg").count() <= 1, "no padlock in the bar (the WhatsApp icon is the only one allowed)"
+    names = page.evaluate("[...document.querySelectorAll('.seg-nav > .seg-tabs > button, .seg-nav > a')].map(e => e.textContent.trim())")
+    assert names == ["Filings", "IPO Desk", "Sector Outlook", "Watchlist"]
+    pb, lb, tb = pill.bounding_box(), link.bounding_box(), page.locator("#tab-sectors").bounding_box()
+    assert pb["x"] <= lb["x"] and lb["x"] + lb["width"] <= pb["x"] + pb["width"] + 0.5, "inside the pill, not beside it"
+    assert pb["y"] <= lb["y"] and lb["y"] + lb["height"] <= pb["y"] + pb["height"] + 0.5
+    assert abs(lb["y"] - tb["y"]) < 1 and abs(lb["height"] - tb["height"]) < 1, "same height and line as the three tabs"
+    assert lb["x"] >= tb["x"] + tb["width"] - 0.5 and lb["x"] - (tb["x"] + tb["width"]) < 8, "right after Sector Outlook with the tabs' own 2px gap"
+    same = page.evaluate("""() => { const f = e => { const c = getComputedStyle(e); return [c.fontFamily, c.fontSize, c.fontWeight, c.lineHeight, c.color, c.borderTopWidth, c.borderRadius, c.backgroundColor].join('|'); };
+      return [f(document.querySelector('#tab-desk')), f(document.querySelector('#wl-link'))]; }""")
+    assert same[0] == same[1], "typography, colour, no border of its own, the same rounded shape"
+    page.locator("#wl-link").hover()
+    page.wait_for_timeout(350)                          # the colour eases over .15s
+    link_hover = page.evaluate("getComputedStyle(document.querySelector('#wl-link')).color")
+    page.locator("#tab-desk").hover()
+    page.wait_for_timeout(350)
+    assert link_hover == page.evaluate("getComputedStyle(document.querySelector('#tab-desk')).color"), "the tabs' own hover colour"
+    assert link_hover != same[1].split("|")[4], "and it does change on hover"
+    assert page.evaluate("(() => { const n = document.querySelector('.seg-nav'); return n.scrollWidth <= n.clientWidth })()"), "all four fit whole inside the pill"
+    assert no_overflow(page)
+    assert page.locator("#bar .bar-right #signout").count() == 1 and page.locator("#bar .bar-right #fresh").is_visible()
+    shoot(page, f"filings-nav-{viewport[0]}")
+    assert page.problems == []
+
+
+def test_the_nav_pill_link_stays_hidden_when_there_is_no_watchlist_page(open_page):
+    page = open_page("off", "#v=filings", (1440, 900))
+    assert page.locator("#wl-link").is_hidden() and page.locator(".seg-nav a:visible").count() == 0
+    assert page.locator(".seg-nav button").count() == 3
 
 
 @pytest.mark.parametrize("viewport", [(1440, 900), (390, 844)])

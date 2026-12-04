@@ -97,7 +97,7 @@ def test_three_sections_and_a_landing_gate_with_no_commodities_or_breadth_page(t
     assert 'id="v-breadth"' not in html and 'id="tab-breadth"' not in html  # sector breadth is a line on the tiles, not a page
     # Old bookmarks to the removed pages still land on a real page; nothing else mentions commodities.
     # (the Watchlist Desk card on the gate describes that team page, which does cover commodities; it is the only other mention)
-    rest = re.sub(r'<a class="portal wl".*?</a>', "", re.sub(r"const LEGACY = [^\n]*", "", html), flags=re.S)
+    rest = re.sub(r'<a class="portal" id="portal-wl".*?</a>', "", re.sub(r"const LEGACY = [^\n]*", "", html), flags=re.S)
     assert "commodities" not in rest
     assert '"flows":{"asof":"2026-11-25"' in html
     assert '"commodities"' not in html
@@ -118,15 +118,58 @@ def test_the_gate_gets_a_fourth_watchlist_card_only_when_the_watchlist_page_exis
     assert built.mode == "gated" and built.payload["watchlist"] is True, "the data the workers publish says the Desk exists"
     assert '"watchlist"' not in on_html, "a gated page carries no data, not even this flag"
     for html in (off_html, on_html):  # the card is always inert markup, hidden until the payload says the page exists
-        card = re.search(r'<a class="portal wl"[^>]*id="portal-wl"[^>]*>', html).group(0)
+        card = re.search(r'<a class="portal" id="portal-wl"[^>]*>', html).group(0)
         assert "hidden" in card and 'href="watchlist.html"' in card
-        assert "Team login" in html and "NSE and BSE equities, indices and commodities" in html
+        assert "Team login" not in html and "NSE and BSE equities, indices and commodities" in html
         assert re.findall(r'<a class="portal" href="#v=(\w+)"', html) == ["filings", "desk", "sectors"]
     assert 'if (wp && DATA.watchlist === true) { wp.hidden = false;' in on_html
     # the open page never learns the private project; the gated page knows two public values and nothing else of it
     assert "abcdefghijkl" not in off_html and "sb_publishable_" not in off_html and "supabase" not in off_html.lower()
     assert on_html.count("sb_publishable_") == 1 and on_html.count("abcdefghijkl") == 2   # the key once, the address in the CSP and the config
     assert not re.search(r"sb_secret_|eyJ[A-Za-z0-9_-]{10,}", on_html)
+
+
+def test_the_watchlist_card_and_nav_link_look_like_the_other_sections_not_like_a_private_corner(tmp_path):
+    """The whole site is behind the sign-in now, so nothing on the gate or in the bar needs to say 'private': no lock, no
+    'Team login' badge, no dashed bar, no separate outlined button. The card is the fourth of four equal cards and the
+    Watchlist link is the fourth item of the one navigation pill."""
+    out = tmp_path / "index.html"
+    build_site({"seen": {}}, str(out), datetime(2026, 11, 26, 12, 0, tzinfo=IST), force_open=True)
+    html = out.read_text(encoding="utf-8")
+    css = re.search(r"<style>(.*?)</style>", html, re.S).group(1)
+
+    # --- the four portal cards: same parts in the same order, so the four titles start on one line
+    cards = re.findall(r'<a class="portal"[^>]*>.*?</a>', html, re.S)
+    assert len(cards) == 4 and 'id="portal-wl"' in cards[3] and "Watchlist Desk" in cards[3]
+    shapes = [re.findall(r'<span class="(pn|pd|ps|go)"', c) for c in cards]
+    assert shapes[0] == ["pn", "pd", "ps", "go"] and all(sh == shapes[0] for sh in shapes), "no extra badge row above any title"
+    for c in cards:
+        assert "<svg" not in c.split('class="go"')[0], "no icon above or beside a title; the arrow after the link is the only one"
+    wl = cards[3]
+    assert "Team login" not in html and "Team login" not in wl and not re.search(r"\block\b", wl, re.I)
+    assert 'class="portal wl"' not in html and "portal.wl" not in css and ".portal .tl" not in css, "no special-case rules for the fourth card"
+    # one solid 3px bar for every card, coloured by the card's own --c, taken from the Nuvont accents; nothing dashed or dotted
+    assert re.search(r"\.portal::before\{[^}]*height:3px;background:var\(--c\)", css)
+    colours = [re.search(r'--c:(#[0-9a-f]{6})', c).group(1) for c in cards]
+    assert set(colours) <= {"#f4eee6", "#64908b", "#427872", "#044f48"}, colours
+    assert colours[3] in {"#64908b", "#427872"}, "the deeper #044f48 would vanish on the dark card: the fourth bar takes a muted tone that reads as a bar"
+    portal_rules = " ".join(re.findall(r"\.portal[^{]*\{[^}]*\}", css))
+    assert "repeating-linear-gradient" not in portal_rules and "dashed" not in portal_rules and "dotted" not in portal_rules
+
+    # --- the bar: Filings, IPO Desk, Sector Outlook and Watchlist are four items of one pill; no padlock, no second outlined box
+    pill = re.search(r'<nav class="seg-nav" aria-label="Sections">.*?</nav>', html, re.S).group(0)
+    assert re.findall(r"<(?:button|a)\b[^>]*>(?:<i></i>)?([^<]+)</", pill) == ["Filings", "IPO Desk", "Sector Outlook", "Watchlist"]
+    link = re.search(r'<a id="wl-link"[^>]*>.*?</a>', pill, re.S).group(0)
+    assert 'href="watchlist.html"' in link and " hidden" in link.split(">")[0], "still shown only when the Watchlist page exists"
+    assert "<i></i>" in link and "--dot:" in link and "<svg" not in link
+    tabs = re.search(r'<div class="seg-tabs" role="tablist">.*?</div>', pill, re.S).group(0)
+    assert tabs.count('role="tab"') == 3 and "wl-link" not in tabs, "a link to another page is not one of the page's tabs"
+    assert "wl-tab" not in html, "the separate bordered Watchlist button is gone"
+    assert re.search(r"\.seg-nav button,\.seg-nav a\{", css), "the link takes the tabs' own rule: same dot, spacing, type"
+    assert re.search(r"\.seg-nav button:hover,\.seg-nav a:hover\{", css), "and the same hover"
+    assert re.search(r'<div class="bar-right">.*?id="signout"', html, re.S), "Sign out stays on the right of the bar"
+    # the page keeps its security shape
+    assert not re.search(r"\.innerHTML|\beval\(|new Function|document\.write", html)
 
 
 def test_the_page_builds_without_any_fii_dii_history(tmp_path):

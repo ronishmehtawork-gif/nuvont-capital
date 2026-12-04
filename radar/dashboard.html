@@ -58,9 +58,11 @@ button,select,input{font:inherit;color:inherit}
 .logo-nuvont{height:22px}
 .nav-group{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:0}
 .seg-nav{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
-.seg-nav button{display:flex;align-items:center;gap:8px;border:0;background:none;padding:7px 15px;border-radius:999px;font-weight:500;font-size:var(--t-sm);color:var(--muted);cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s}
-.seg-nav button i{width:8px;height:8px;border-radius:50%;background:var(--dot);flex:none}
-.seg-nav button:hover{color:var(--brand)}
+.seg-tabs{display:flex;gap:2px;min-width:0}
+.seg-nav button,.seg-nav a{display:flex;align-items:center;gap:8px;border:0;background:none;padding:7px 15px;border-radius:999px;font-weight:500;font-size:var(--t-sm);color:var(--muted);cursor:pointer;white-space:nowrap;text-decoration:none;transition:background-color .15s,color .15s}
+.seg-nav button i,.seg-nav a i{width:8px;height:8px;border-radius:50%;background:var(--dot);flex:none}
+.seg-nav button:hover,.seg-nav a:hover{color:var(--brand)}
+.seg-nav a[hidden]{display:none}
 .seg-nav button[aria-selected="true"]{background:var(--brand);color:#fff}
 .seg-nav button[aria-selected="true"] i{box-shadow:0 0 0 2px rgba(255,255,255,.28)}
 .bar-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}
@@ -71,10 +73,6 @@ button,select,input{font:inherit;color:inherit}
 .wa-join{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--brand-2);color:var(--brand-2);background:var(--panel);border-radius:999px;padding:4px 13px;font-size:var(--t-sm);font-weight:500;text-decoration:none;white-space:nowrap}
 .wa-join:hover{background:#e7eeeb}
 .wa-join[hidden]{display:none}
-.wl-tab{display:inline-flex;align-items:center;gap:7px;flex:none;border:1px solid var(--brand-2);color:var(--brand-2);background:var(--panel);border-radius:999px;padding:8px 15px;font-weight:500;font-size:var(--t-sm);text-decoration:none;white-space:nowrap;transition:background-color .15s}
-.wl-tab:hover{background:#e7eeeb}
-.wl-tab[hidden]{display:none}
-.wl-tab svg{width:14px;height:14px;flex:none}
 .wa-join svg{width:15px;height:15px;flex:none}
 
 /* section heading */
@@ -345,10 +343,6 @@ body:not(.home) #gate{display:none}
 .portal[hidden]{display:none}
 /* the fourth card, only when the private Watchlist Desk page exists: four across on wide screens, two by two on mid widths */
 .portals.n4{grid-template-columns:repeat(4,minmax(0,1fr));width:min(1180px,94vw)}
-.portal.wl{background:linear-gradient(160deg,rgba(4,79,72,.62),rgba(4,79,72,.24));border-color:rgba(244,238,230,.26)}
-.portal.wl::before{background:repeating-linear-gradient(90deg,#f4eee6 0 7px,transparent 7px 11px);opacity:.7}
-.portal .tl{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;border:1px solid rgba(244,238,230,.4);border-radius:999px;padding:2px 10px 2px 8px;font-size:11.5px;font-weight:500;line-height:1.5;color:rgba(244,238,230,.95)}
-.portal .tl svg{width:12px;height:12px;flex:none}
 @media (max-width:1120px) and (min-width:821px){.portals.n4{grid-template-columns:repeat(2,minmax(0,1fr));width:min(760px,94vw)}}
 .gate.opened .portal:hover,.gate.opened .portal:focus-visible{transform:translateY(-6px);border-color:var(--c);background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05))}
 .portal:focus-visible{outline:2px solid var(--c);outline-offset:3px}
@@ -474,12 +468,11 @@ body:not(.home) #gate{display:none}
   .logo-nuvont{height:18px}
   .nav-group{order:3;width:100%;margin-left:0}
   .seg-nav{flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
-  .seg-nav button{flex:1;justify-content:center;padding:7px 10px;font-size:var(--t-sm)}
-  .wl-tab{padding:8px 12px}
+  .seg-tabs{flex:3 1 auto}
+  .seg-nav button,.seg-nav a{flex:1 1 auto;justify-content:center;padding:7px 10px;font-size:var(--t-sm)}
 }
 @media (max-width:440px){
-  .seg-nav button{padding:7px 7px;gap:0} .seg-nav button i{display:none}
-  .wl-tab{padding:8px 10px;gap:5px}
+  .seg-nav button,.seg-nav a{padding:7px 6px;gap:0} .seg-nav button i,.seg-nav a i{display:none}
   .bar-right{order:2;margin-left:auto}
   .hero{padding-top:18px}
   .pulse{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -507,6 +500,7 @@ body:not(.home) #gate{display:none}
   .cal{grid-template-columns:minmax(0,1fr)}
   .gmp .gp{font-size:var(--t-lg)}
 }
+@media (max-width:360px){.seg-nav button,.seg-nav a{padding:7px 4px;font-size:12px}}
 @media print{.filters{position:static}.tools,.more,.f-end .btn{display:none}}
 @media (prefers-reduced-motion:no-preference){.slot,.row,.btn,.seg button{transition:background-color .12s}}
 /* ---- Nuvont layout: a quarter-width rail beside a three-quarter main column ---- */
@@ -796,7 +790,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
       <a class="portal" href="#v=filings" data-v="filings" style="--c:#f4eee6"><span class="pn">Filings</span><span class="pd">Every DRHP, RHP, approval and addendum the radar has found, with documents.</span><span class="ps" id="ps-filings"></span><span class="go">Open Filings <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
       <a class="portal" href="#v=desk" data-v="desk" style="--c:#64908b"><span class="pn">IPO Desk</span><span class="pd">Open and upcoming issues, key dates, grey market premium and lead managers.</span><span class="ps" id="ps-desk"></span><span class="go">Open IPO Desk <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
       <a class="portal" href="#v=sectors" data-v="sectors" style="--c:#427872"><span class="pn">Sector Outlook</span><span class="pd">Sector returns, FII and DII activity and money flow in one dashboard.</span><span class="ps" id="ps-sectors"></span><span class="go">Open Sector Outlook <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
-      <a class="portal wl" id="portal-wl" href="watchlist.html" hidden style="--c:#f4eee6"><span class="tl"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Team login</span><span class="pn">Watchlist Desk</span><span class="pd">NSE and BSE equities, indices and commodities, watched together by the research team.</span><span class="ps" id="ps-wl"></span><span class="go">Open Watchlist Desk <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+      <a class="portal" id="portal-wl" href="watchlist.html" hidden style="--c:#427872"><span class="pn">Watchlist Desk</span><span class="pd">NSE and BSE equities, indices and commodities, watched together by the research team.</span><span class="ps" id="ps-wl"></span><span class="go">Open Watchlist Desk <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
     </nav>
   </div>
   <div class="gate-foot">
@@ -810,12 +804,14 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
   <div class="wrap bar-in">
     <a class="home-link" id="home-link" href="./" aria-label="Nuvont Capital. Back to the opening screen"><img class="logo-nuvont" src="assets/nuvont-capital-logo.png" alt="Nuvont Capital"></a>
     <div class="nav-group">
-    <nav class="seg-nav" aria-label="Sections" role="tablist">
-      <button type="button" role="tab" id="tab-filings" data-v="filings" style="--dot:#044f48" aria-controls="v-filings" aria-selected="true"><i></i>Filings</button>
-      <button type="button" role="tab" id="tab-desk" data-v="desk" style="--dot:#427872" aria-controls="v-desk" aria-selected="false"><i></i>IPO Desk</button>
-      <button type="button" role="tab" id="tab-sectors" data-v="sectors" style="--dot:#64908b" aria-controls="v-sectors" aria-selected="false"><i></i>Sector Outlook</button>
+    <nav class="seg-nav" aria-label="Sections">
+      <div class="seg-tabs" role="tablist">
+        <button type="button" role="tab" id="tab-filings" data-v="filings" style="--dot:#044f48" aria-controls="v-filings" aria-selected="true"><i></i>Filings</button>
+        <button type="button" role="tab" id="tab-desk" data-v="desk" style="--dot:#427872" aria-controls="v-desk" aria-selected="false"><i></i>IPO Desk</button>
+        <button type="button" role="tab" id="tab-sectors" data-v="sectors" style="--dot:#64908b" aria-controls="v-sectors" aria-selected="false"><i></i>Sector Outlook</button>
+      </div>
+      <a id="wl-link" href="watchlist.html" hidden style="--dot:#063631" title="Private page for the research team. Sign-in required."><i></i>Watchlist</a>
     </nav>
-    <a class="wl-tab" id="wl-link" href="watchlist.html" hidden title="Private page for the research team. Sign-in required."><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Watchlist</span></a>
     </div>
     <div class="bar-right">
       <a class="wa-join" id="wa-join" href="#" target="_blank" rel="noopener noreferrer" hidden title="Message us on WhatsApp to be added to the alert list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Get WhatsApp alerts</span></a>
@@ -1629,7 +1625,7 @@ function renderChrome() {
   if (wj && safeUrl(wurl)) { wj.href = wurl; wj.hidden = false; }
   const wg = $("#wa-join-gate"); if (wg && safeUrl(wurl)) { wg.href = wurl; wg.hidden = false; }
   const wl = $("#wl-link"); if (wl && DATA.watchlist === true) wl.hidden = false;
-  // the Watchlist Desk portal follows the same flag as the lock link in the bar: no page, no card
+  // the Watchlist Desk portal follows the same flag as the Watchlist link in the bar: no page, no card
   const wp = $("#portal-wl"); if (wp && DATA.watchlist === true) { wp.hidden = false; $("#portals").classList.add("n4"); }
   const src = $("#src"); src.textContent = "";
   for (const h of DATA.health) { const s = el("span", "pill " + (h.ok ? "good" : "warn")); s.appendChild(el("i")); s.appendChild(el("span", null, h.name + (h.ok ? "" : ", having trouble"))); src.appendChild(s); }
