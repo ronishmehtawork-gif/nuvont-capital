@@ -23,8 +23,7 @@
   "flows": {
     "asof": "2026-12-03",
     "days": 7,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "note": "kept previous data: HTTP 500",
