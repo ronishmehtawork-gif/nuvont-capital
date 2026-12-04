@@ -140,7 +140,7 @@ def build_index(path: Path, watchlist: bool, monkeypatch=None, **over) -> str:
         kw = dict(market=market_fixture(), ipos=ipos_fixture(), listings=listings_fixture(), symbols=SYMBOLS,
                   flows={"asof": "2026-11-25", "updated": "x", "days": flow_rows()})
         kw.update(over)
-        build_site(state_fixture(), str(path), NOW, **kw)
+        build_site(state_fixture(), str(path), NOW, force_open=True, **kw)
     finally:
         mp.undo()
     return path.read_text(encoding="utf-8")
@@ -164,25 +164,24 @@ def test_the_gate_card_for_the_watchlist_is_marked_up_hidden_and_the_payload_say
     assert re.findall(r'<a class="portal" href="#v=(\w+)"', on) == ["filings", "desk", "sectors"]
 
 
-def test_the_public_page_never_learns_the_project_address_or_any_sign_in_code(tmp_path):
+def test_an_open_page_never_learns_the_project_address_or_key_and_runs_one_hashed_script(tmp_path):
     for flag in (False, True):
         html = build_index(tmp_path / f"p{flag}.html", flag)
         low = html.lower()
-        for secret in (wb.URL, wb.HOST, wb.PUBLISHABLE, "supabase", "createclient", "signinwithpassword", "apikey", "sb_publishable", "access_token"):
+        for secret in (wb.URL, wb.HOST, wb.PUBLISHABLE, "supabase", "createclient", "signinwithpassword", "sb_publishable", "sb_secret"):
             assert secret.lower() not in low, secret
         code = script_of(html)
         digest = "sha256-" + base64.b64encode(hashlib.sha256(code.encode()).digest()).decode()
         assert csp_script(html) == digest and len(re.findall(r"<script>", html)) == 1
         assert "connect-src 'self'" in html and "default-src 'none'" in html
-        for banned in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "localStorage", "sessionStorage", "XMLHttpRequest",
-                       "sendBeacon", "WebSocket", "import("):
+        for banned in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "XMLHttpRequest", "sendBeacon", "WebSocket", "import("):
             assert banned not in code, banned
         assert not re.search(r"fetch\(\s*[\"']https?:", code)
 
 
 def test_the_page_has_no_new_network_call_and_no_class_called_res():
     code = Path(site.TEMPLATE).read_text(encoding="utf-8")
-    assert sorted(c.strip() for c in re.findall(r"fetch\(([^,)]*)", code)) == ['"bankers_history.json"', "location.pathname"]
+    assert sorted(c.strip() for c in re.findall(r"fetch\(([^,)]*)", code)) == ['"bankers_history.json"', "CFG.url + path", "location.pathname"]
     assert not re.search(r"""class=["'][^"']*\bres\b""", code) and not re.search(r"""el\("[a-z0-9]+",\s*"[^"]*\bres\b""", code)
     for neon in ("#00ff", "#0f0", "#ff00", "neon"):
         assert neon not in code.lower()

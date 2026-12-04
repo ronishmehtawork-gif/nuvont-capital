@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Tw+gAWNTMLWHqG+wTOnEfqAg9v+MvA7/3KbZnr09p1s='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Pzpss+36hNwfe3BfkmC9eiK74BHszhiLxuBIA5ETS4I='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="color-scheme" content="light">
@@ -618,6 +618,9 @@ th[aria-sort="descending"] .gl-h::after{content:" ▼";font-size:9px}
 }
 @media (max-width:440px){
   .seg-nav a{padding:6px 6px} .seg-nav a i{display:none}
+}
+@media (max-width:360px){
+  .seg-nav{padding:2px;gap:0} .seg-nav a{padding:6px 3px;font-size:12px;letter-spacing:-.005em}
 }
 @media (max-width:900px){
   .shell{display:block}
@@ -1490,7 +1493,7 @@ const STRIP = ["IDX-NIFTY50", "IDX-SENSEX", "IDX-NIFTYBANK", "IDX-INDIAVIX"];
 const BROAD = new Set(["IDX-NIFTY50", "IDX-SENSEX", "IDX-NIFTYNXT50", "IDX-NIFTY100", "IDX-NIFTYMID100", "IDX-NIFTYSML100", "IDX-INDIAVIX"]);
 const benchGroup = t => /^CMD-/.test(t) ? (/CRUDE|BRENT|NATGAS/.test(t) ? "Energy" : /COTTON|SOYBEAN/.test(t) ? "Agri" : "Metals") : BROAD.has(t) ? "Broad market" : "Sectors";
 const dispName = (t, s) => s && s.name ? s.name : BENCH_NAME[t] || t;
-const showName = (t, s) => isBench(s) || /^(IDX|CMD)-/.test(t || "") ? dispName(t, s) : t;   // an index or commodity is shown by its name (its ticker is only an internal key); a company by its symbol
+const showName = (t, s) => isBench(s) || /^(IDX|CMD)-/.test(t || "") ? dispName(t, s) : s && s.exchange === "BSE" && /^[A-Z0-9&-]{1,20}$/.test(s.bse_symbol || "") ? s.bse_symbol : t;   // an index or commodity is shown by its name (its ticker is only an internal key); a company by its symbol, a BSE-only one by its BSE symbol when that is known
 const unitNote = s => assetOf(s) === "INDEX" ? "Index points" : "Price in " + unitOf(s);
 const benchLabel = s => assetOf(s) === "INDEX" ? "Index" : "Commodity";
 const IST = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
@@ -1598,23 +1601,36 @@ const friendly = e => {
   return "Something went wrong (" + (e.code || e.status) + "). Try again.";
 };
 
+/* The sign-in is shared with the main page (docs/index.html), which writes and reads the same key the same way: the refresh token sits in this device's
+   storage when "keep me signed in" is ticked and in this tab's storage when it is not. Whichever page last refreshed holds the newest token, so it is read
+   again just before every refresh; signing out on one page empties the key, and the other page notices through the storage event. */
+const store = {
+  get() { try { return localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY) || ""; } catch (e) { return ""; } },
+  kept() { try { return Boolean(localStorage.getItem(SESSION_KEY)); } catch (e) { return false; } },
+  set(v, keep) {
+    try { if (keep) { localStorage.setItem(SESSION_KEY, v); sessionStorage.removeItem(SESSION_KEY); } else { sessionStorage.setItem(SESSION_KEY, v); localStorage.removeItem(SESSION_KEY); } }
+    catch (e) { /* storage unavailable: the sign-in lasts until the page closes */ }
+  },
+  clear() { try { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* storage unavailable */ } }
+};
 let refreshTimer = 0, refreshing = null;
 function setSession(j) {
   S.token = j.access_token; S.refresh = j.refresh_token || S.refresh;
   S.exp = j.expires_at ? j.expires_at * 1000 : Date.now() + (j.expires_in || 3600) * 1000;
   if (j.user && j.user.id) { S.uid = j.user.id; S.email = j.user.email || S.email || ""; }
-  try { if (S.keep && S.refresh) localStorage.setItem(SESSION_KEY, S.refresh); else localStorage.removeItem(SESSION_KEY); } catch (e) { /* storage unavailable */ }
+  if (S.refresh) store.set(S.refresh, S.keep); else store.clear();
   clearTimeout(refreshTimer);
   refreshTimer = setTimeout(refreshSession, Math.max(15e3, S.exp - Date.now() - 9e4));
 }
 function dropSession() {
   clearTimeout(refreshTimer); clearInterval(pollTimer);
   S.token = S.refresh = ""; S.uid = ""; S.items = []; S.stocks = new Map(); S.bench = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); S.briefMax = ""; S.cap = { anns: false, news: false }; S.blocks = new Map(); S.blocksOk = false; S.detail = null; S.sel = ""; S.view = "overview"; S.co = coBlank();
-  try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* storage unavailable */ }
+  store.clear();
 }
 function endSession(msg) { dropSession(); showLogin(msg || ""); }
 function refreshSession() {
   if (!refreshing) refreshing = (async () => {
+    const latest = store.get(); if (latest) { S.refresh = latest; S.keep = store.kept(); }   // the main page or another tab may have rotated it
     try {
       const j = await call("POST", "/auth/v1/token?grant_type=refresh_token", { body: { refresh_token: S.refresh }, anon: true });
       setSession(j); return true;
@@ -1629,10 +1645,18 @@ function refreshSession() {
 /* ---------- loading ---------- */
 const STOCK_COLS = "ticker,exchange,name,segment,sector,industry,bse_code,screener_url,ltp,prev_close,day_open,day_high,day_low,w52_high,w52_low,volume,quote_source,quote_asof,sparkline_json,market_cap_cr,pe,roe_pct,roce_pct,fundamentals_asof";
 const ASSET_COLS = ",asset_class,board,unit_label";
-/* every question about the stocks table asks for the three asset columns too; a database that does not have them yet answers 400, and then the same question is asked without them */
+/* the broker columns (sql/watchlist_broker_and_gate.sql): the ISIN and BSE symbol, and the live quote's VWAP and circuit band */
+const BROKER_COLS = ",isin,bse_symbol,vwap,upper_circuit,lower_circuit";
+/* every question about the stocks table asks for the asset columns and the broker columns too; a database that does not have them yet answers 400, and then the same question is asked
+   without the newer set first (the broker columns), then without the asset columns. `filter` may be a function, so a question that names a newer column can leave it out on the retry. */
 async function askStocks(cols, filter) {
-  try { return await call("GET", "/rest/v1/stocks" + qs(Object.assign({ select: cols + (S.noAsset ? "" : ASSET_COLS) }, filter))); }
-  catch (e) { if (e instanceof ApiError && e.status === 400 && !S.noAsset) { S.noAsset = true; return askStocks(cols, filter); } throw e; }
+  const f = typeof filter === "function" ? filter() : filter;
+  try { return await call("GET", "/rest/v1/stocks" + qs(Object.assign({ select: cols + (S.noAsset ? "" : ASSET_COLS) + (S.noBroker ? "" : BROKER_COLS) }, f))); }
+  catch (e) {
+    if (e instanceof ApiError && e.status === 400 && !S.noBroker) { S.noBroker = true; return askStocks(cols, filter); }
+    if (e instanceof ApiError && e.status === 400 && !S.noAsset) { S.noAsset = true; return askStocks(cols, filter); }
+    throw e;
+  }
 }
 /* the 28 benchmark rows (indices and commodities) are priced by the worker whether or not anyone watches them, so they are read for everyone: the pinned strip, the Benchmark Indices
    and Key Commodities lists and the Instrument View all read them. A database without them simply gives none, and the page carries on without the strip. */
@@ -1836,7 +1860,16 @@ function yahooStamp(s) {
   if (!marketHours() || !day || day !== dayOf(new Date().toISOString())) return "End of day";
   return (Date.now() - tms(s.quote_asof)) / 6e4 <= 45 ? "~15 min delayed" : "Last traded";
 }
-const stamp = s => !s || num(s.ltp) === null ? "" : s.quote_source === "yahoo" ? yahooStamp(s) : s.quote_source === "bhavcopy" ? "End of day" : s.quote_source === "screener" ? "Screener price, may lag" : "";
+/* An Upstox quote is live while the market is open and the quote is from today and under 15 minutes old. One stamped at the close (15:30 IST or later) is that session's final price. */
+const istMinutes = iso => { const d = new Date(iso); if (isNaN(d)) return -1; const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(d); return (+p.find(x => x.type === "hour").value) * 60 + (+p.find(x => x.type === "minute").value); };
+function upstoxStamp(s) {
+  const day = dayOf(s.quote_asof);
+  if (!marketHours() || !day || day !== dayOf(new Date().toISOString()) || istMinutes(s.quote_asof) >= 15 * 60 + 30) return "End of day";
+  const mins = (Date.now() - tms(s.quote_asof)) / 6e4;
+  return mins <= 15 ? "Live \u00b7 updated " + ago(s.quote_asof) : "Last traded \u00b7 updated " + ago(s.quote_asof);
+}
+const isLive = s => !!s && s.quote_source === "upstox" && upstoxStamp(s).startsWith("Live");
+const stamp = s => !s || num(s.ltp) === null ? "" : s.quote_source === "upstox" ? upstoxStamp(s) : s.quote_source === "yahoo" ? yahooStamp(s) : s.quote_source === "bhavcopy" ? "End of day" : s.quote_source === "screener" ? "Screener price, may lag" : "";
 function spark(vals, neutral) {
   const v = (vals || []).map(num).filter(x => x !== null);
   const s = sv("svg", { viewBox: "0 0 120 34", class: "spark", preserveAspectRatio: "none", role: "img", "aria-label": v.length > 1 ? "Price over the last " + v.length + " sessions" : "No chart yet" });
@@ -2082,15 +2115,18 @@ function chosenGroup() {
   return R.grp.value || CORE;
 }
 async function runSearch(v) {
-  const my = R.seq = (R.seq || 0) + 1, isCode = /^\d{6}$/.test(v);
+  const my = R.seq = (R.seq || 0) + 1, isCode = /^\d{6}$/.test(v), isIsin = /^IN[E9][0-9A-Z]{9}$/i.test(v);
   let rows;
   try {
-    const filter = isCode ? "(bse_code.eq." + v + ",ticker.eq." + v + ")" : "(ticker.ilike." + v + "*,name.ilike.*" + v + "*)";
-    rows = await askStocks("ticker,name,exchange,segment,bse_code", { or: filter, order: "ticker.asc", limit: 14 });
+    /* a company is found by its NSE symbol, name, BSE scrip code, BSE symbol or ISIN (the last two only when the database has the broker columns) */
+    const filter = () => isIsin && !S.noBroker ? "(isin.eq." + v.toUpperCase() + ")"
+      : isCode ? "(bse_code.eq." + v + ",ticker.eq." + v + ")"
+      : "(ticker.ilike." + v + "*,name.ilike.*" + v + "*" + (S.noBroker ? "" : ",bse_symbol.ilike." + v + "*") + ")";
+    rows = await askStocks("ticker,name,exchange,segment,bse_code", () => ({ or: filter(), order: "ticker.asc", limit: 14 }));
   } catch (e) { if (my === R.seq) showRes([], v, friendly(e)); return; }
   if (my !== R.seq) return;
   const up = v.toUpperCase();
-  const rank = r => r.ticker === up ? 0 : r.ticker.startsWith(up) ? 1 : (r.name || "").toUpperCase().startsWith(up) ? 2 : 3;
+  const rank = r => r.ticker === up || r.bse_symbol === up || r.isin === up ? 0 : r.ticker.startsWith(up) || (r.bse_symbol || "").startsWith(up) ? 1 : (r.name || "").toUpperCase().startsWith(up) ? 2 : 3;
   showRes((rows || []).sort((a, b) => rank(a) - rank(b) || a.ticker.localeCompare(b.ticker)).slice(0, 8), v, "");
 }
 function showRes(rows, v, err) {
@@ -2247,13 +2283,14 @@ function renderBar() {
   $("#who").textContent = S.name || "";
   const pill = $("#fresh"), lab = $(".l", pill);
   const newest = [...S.stocks.values()].reduce((m, s) => !isBench(s) && s.quote_asof && s.quote_asof > m ? s.quote_asof : m, "");
+  const liveNow = [...S.stocks.values()].some(s => !isBench(s) && isLive(s));
   let cls = "", text;
   if (S.offline) { cls = "bad"; text = "Offline. Showing the last data"; }
   else if (!tickersOf().length) text = "Add stocks to see prices";
   else if (!newest) text = "Prices arrive after the next sync";
   else {
     const mins = (Date.now() - new Date(newest).getTime()) / 6e4;
-    if (marketHours()) { cls = mins <= 45 ? "good" : "warn"; text = (mins <= 45 ? "Prices ~15 min delayed · " : "Prices are stale · ") + "updated " + ago(newest); }
+    if (marketHours()) { cls = mins <= 45 ? "good" : "warn"; text = (liveNow && mins <= 15 ? "Live prices \u00b7 " : mins <= 45 ? "Prices ~15 min delayed \u00b7 " : "Prices are stale \u00b7 ") + "updated " + ago(newest); }
     else text = "End of day prices · " + dayOf(newest);
   }
   pill.className = "pill " + cls; lab.textContent = text;
@@ -3484,6 +3521,7 @@ function xsBlocksTeam(t, d) {
 /* ---------- Snapquote strip: the day's own figures, and for a stock the indicative price band ---------- */
 function snapquoteEl(s, d) {
   const bench = isBench(s), box = el("section", "snapq"), dl = el("dl", "snapq-g");
+  let real = false;
   box.setAttribute("aria-label", "Snapquote");
   const cell = (k, v, sub, wide) => { const x = el("div", wide ? "wide" : ""), dd = el("dd", "", v); if (sub) dd.appendChild(el("span", "sq-sub", sub)); x.append(el("dt", null, k), dd); dl.appendChild(x); };
   const nb = v => v.replace(/ /g, "\u00a0");   // a price never breaks between the rupee sign and its digits
@@ -3495,12 +3533,21 @@ function snapquoteEl(s, d) {
   if (!bench) {
     /* the volume-weighted average price of the latest end-of-day session, when the NSE daily file is stored for this stock */
     const rows = d ? actRows(d.act) : null, last = rows ? rows[rows.length - 1] : null;
-    cell("VWAP", last && last.w !== null ? pxText(s, last.w) : "—", last && last.w !== null ? "End of day · " + dayText(last.date) : !d ? "Loading…" : s.exchange === "BSE" ? BSE_ONLY_NOTE : "Appears once the NSE daily file is stored");
-    const bd = FX.band(num(s.prev_close), isSmall(s));
-    cell("Indicative band", bd ? nb(pxText(s, bd.lo)) + " – " + nb(pxText(s, bd.hi)) : "—", bd ? "±" + bd.pct + "% of the previous close · " + (isSmall(s) ? "SME" : "main board") : "Needs the previous close", true);
+    /* a live Upstox quote brings the session's own VWAP and the exchange's own circuit limits; without one, the end-of-day VWAP and the widest band for the board are shown */
+    const up = s.quote_source === "upstox", vw = up ? num(s.vwap) : null, lo = up ? num(s.lower_circuit) : null, hi = up ? num(s.upper_circuit) : null;
+    real = lo !== null && hi !== null && lo > 0 && hi > lo;
+    if (vw !== null && vw > 0) cell("VWAP", pxText(s, vw), (isLive(s) ? "Live" : "End of day") + " \u00b7 " + day);
+    else cell("VWAP", last && last.w !== null ? pxText(s, last.w) : "—", last && last.w !== null ? "End of day · " + dayText(last.date) : !d ? "Loading…" : s.exchange === "BSE" ? BSE_ONLY_NOTE : "Appears once the NSE daily file is stored");
+    if (real) cell("Circuit band", nb(pxText(s, lo)) + " – " + nb(pxText(s, hi)), "Set by the exchange \u00b7 " + (isLive(s) ? "live" : day), true);
+    else {
+      const bd = FX.band(num(s.prev_close), isSmall(s));
+      cell("Indicative band", bd ? nb(pxText(s, bd.lo)) + " – " + nb(pxText(s, bd.hi)) : "—", bd ? "±" + bd.pct + "% of the previous close · " + (isSmall(s) ? "SME" : "main board") : "Needs the previous close", true);
+    }
   }
   box.appendChild(dl);
-  if (!bench) box.appendChild(el("p", "sq-note", "The indicative band is the widest daily band for the board: 5% for an SME stock, 20% for a main-board stock. The exchange sets each stock's actual limit (it can be lower), so this is a guide, not the circuit limit."));
+  if (!bench) box.appendChild(el("p", "sq-note", real
+    ? "The circuit band is the price limit the exchange has set for this stock today, taken from the live quote."
+    : "The indicative band is the widest daily band for the board: 5% for an SME stock, 20% for a main-board stock. The exchange sets each stock's actual limit (it can be lower), so this is a guide, not the circuit limit."));
   return box;
 }
 const MARK = "Price now";
@@ -3619,7 +3666,7 @@ function renderStock(w) {
   const pxe = el("div", "px", num(s.ltp) !== null ? pxText(s) : "No price yet"); if (bench && num(s.ltp) !== null) pxe.appendChild(el("span", "u", unitOf(s)));
   pr.append(pxe);
   if (ch !== null) pr.appendChild(el("div", "mv2 " + toneFor(s, ch), (absChg > 0 ? "+" : absChg < 0 ? "−" : "") + nf2.format(Math.abs(absChg)) + "  (" + signed(ch) + ")"));
-  if (stamp(s)) pr.appendChild(el("div", "stamp", stamp(s) + (s.quote_asof ? " · " + when(s.quote_asof) : "")));
+  if (stamp(s)) pr.appendChild(el("div", "stamp", stamp(s) + (s.quote_asof && !isLive(s) ? " · " + when(s.quote_asof) : "")));
   hd.append(hl, pr); w.appendChild(hd);
   w.appendChild(snapquoteEl(s, d));
 
@@ -4068,14 +4115,18 @@ $("#signout").addEventListener("click", async () => {
   try { await call("POST", "/auth/v1/logout?scope=local", { retried: true }); } catch (e) { /* signing out locally anyway */ }
   endSession("You are signed out.");
 });
+window.addEventListener("storage", e => {
+  if (e.key !== SESSION_KEY || e.storageArea !== localStorage) return;
+  if (!e.newValue) { if (S.token) endSession("You are signed out."); }   // signed out on the main page or in another tab
+  else if (S.token) S.refresh = e.newValue;                                // another page rotated the token: use the newest
+});
 for (const b of document.querySelectorAll("#msw button")) b.addEventListener("click", () => setMobile(b.dataset.m));
 let resizeTimer = 0, lastW = window.innerWidth;
 window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (window.innerWidth !== lastW && !$("#app").hidden) { lastW = window.innerWidth; stripH(); bannerH(); renderWork(); } }, 150); });
 (async () => {
-  let saved = "";
-  try { saved = localStorage.getItem(SESSION_KEY) || ""; } catch (e) { /* storage unavailable */ }
+  const saved = store.get();
   if (!saved) { showLogin(); return; }
-  S.refresh = saved; S.keep = true;
+  S.refresh = saved; S.keep = store.kept();
   const ok = await refreshSession();
   if (!ok) { if ($("#login").hidden) showLogin("Can't reach the database. Try again."); return; }
   try { await start(); } catch (e) { showLogin(friendly(e)); }

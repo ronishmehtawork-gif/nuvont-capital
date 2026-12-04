@@ -22,6 +22,11 @@ crore, trades, average price and delivery for the last year of sessions, from NS
 stock's row is topped up by the regular run, and the history run loads every stock once. Block deals (sql/watchlist_blocks.sql)
 also wait for their table: the regular and daily runs read NSE's block-deal file and keep each deal with its value in crore.
 
+Live quotes from Upstox (radar/upstox_quotes.py) are optional: with the repository secret UPSTOX_ANALYTICS_TOKEN and the broker columns
+(sql/watchlist_broker_and_gate.sql) the price step asks Upstox first, in batches of up to 500 instrument keys, and everything it does not
+answer for (no token, a refusal, a rate limit, a stock with no Upstox key, a global commodity) is priced from Yahoo and the end-of-day
+file exactly as before. `--live` runs only that price step every five minutes while the market is open (see .github/workflows/watchlist-live.yml).
+
 It does nothing, and exits cleanly, when SUPABASE_URL or SUPABASE_SECRET_KEY is not set. A source that fails is
 reported and skipped; the others carry on. The log holds counts and host names only: no tickers, no people, no keys.
 """
@@ -46,6 +51,7 @@ from . import watchlist_filings as wf
 from . import watchlist_history as wh
 from . import watchlist_news as wnews
 from . import watchlist_profile as wp
+from . import upstox_quotes as uq
 from . import watchlist_quotes as wq
 from .watchlist_net import Net
 from .watchlist_store import Store, StoreConfigError, StoreError
@@ -63,7 +69,14 @@ YAHOO_HOST, SCREENER_HOST, GOOGLE_HOST, GEMINI_HOST = "query1.finance.yahoo.com"
 STOCK_COLUMNS = ("ticker,name,exchange,segment,screener_url,bse_code,sector,quote_source,quote_asof,sparkline_json,"
                  "screener_checked_at,news_checked_at,w52_high,w52_low,series,listed_on")
 HISTORY_COLUMNS = ",screener_company_id,history_checked_at"
+BROKER_COLUMNS = ",upstox_key,bse_symbol"            # sql/watchlist_broker_and_gate.sql: the Upstox key of a stock and its BSE symbol
+BROKER_PROBE = "ticker,upstox_key,bse_symbol,upper_circuit,lower_circuit,vwap"
 MULTI_COLUMNS = ",asset_class,board,unit_label"      # sql/watchlist_multi_asset.sql: what kind of instrument a row is, its board, its price unit
+UPSTOX_FRESH_MIN = 4          # an Upstox quote struck within this many minutes is left alone (the live job asks every five)
+UPSTOX_SKIP_YAHOO_MIN = 10    # and one this recent is better than anything Yahoo, about 15 minutes behind, would add
+LIVE_EVERY_S = 300            # the live job's rhythm while the market is open
+LIVE_MAX_S = 20_700           # a live job stops after five hours and 45 minutes (a job may run six); the radar starts the next one
+LIVE_FROM, LIVE_TO = dtime(9, 14), dtime(15, 40)    # IST: from just before the open to just after the close (the last round brings in the closing price)
 ACTIVE_DAYS = 2               # a regular run revisits only stocks with a filing or headline published this recently
 FIRST_BRIEFS_MAX = 5          # a regular run writes at most this many FIRST briefs (stocks that have none), so adding many stocks never stalls it
 FIRST_LOOK_MAX = 15           # and reads the filings and headlines of at most this many such stocks, the rest wait for a later run
@@ -92,10 +105,12 @@ class Plan:
     blocks: bool = False     # read NSE's block-deal file (the history run does not)
     profile_s: int = 0       # seconds a history run may spend filling company profiles (book value, shareholding, balance sheet, cash flow)
     holders_s: int = 0       # seconds a history run may spend filling named shareholders (promoter entities, named funds, marquee holders)
+    live_s: int = 0          # a live-quotes run: seconds it may keep asking for prices every five minutes; 0 means this is not one
 
 
 REGULAR = Plan(daily=False, nse_days=2, screener_s=150, screener_min_age_h=4, google_max=25, google_min_age_h=3, ai_max=40, activity_files=4, activity_s=120, blocks=True)
 DAILY = Plan(daily=True, nse_days=4, screener_s=900, screener_min_age_h=0, google_max=150, google_min_age_h=0, ai_max=120, activity_files=80, activity_s=900, blocks=True)
+LIVE = Plan(daily=False, nse_days=0, screener_s=0, screener_min_age_h=4, google_max=0, google_min_age_h=0, ai_max=0, live_s=LIVE_MAX_S)
 HISTORY = Plan(daily=False, nse_days=2, screener_s=0, screener_min_age_h=4, google_max=0, google_min_age_h=0, ai_max=0, history_s=19_500,
                activity_files=300, activity_s=3_000, profile_s=1_800, holders_s=1_200)
 
@@ -138,12 +153,35 @@ def last_close(now: datetime) -> datetime:
     return datetime(day.year, day.month, day.day, 15, 30, tzinfo=IST)
 
 
+def is_small(stock: dict) -> bool:
+    """An SME stock: on NSE's SME platform, or on BSE's (its board says so)."""
+    return stock.get("segment") == "S" or (stock.get("exchange") == "BSE" and stock.get("board") == "SME")
+
+
+def session_start(now: datetime) -> datetime:
+    """When the current trading session began (09:15 IST on a weekday), or the latest one's, when the market is shut."""
+    t = now.astimezone(IST)
+    if t.weekday() < 5 and t.time() >= dtime(9, 15):
+        return t.replace(hour=9, minute=15, second=0, microsecond=0)
+    return last_close(now).replace(hour=9, minute=15)
+
+
+def has_session_price(stock: dict, now: datetime) -> bool:
+    """Does the stock already hold an Upstox or Yahoo price from the current (or latest) session? Screener's page figure, which carries
+    no day range, VWAP or volume, never replaces one."""
+    asof = _ts(stock.get("quote_asof"))
+    return stock.get("quote_source") in ("upstox", "yahoo") and asof is not None and asof >= session_start(now)
+
+
 def yahoo_due(stock: dict, now: datetime) -> bool:
     """Does this stock need a fresh Yahoo price? Every few minutes while the market is open; after the close,
     only until the closing price is in. An SME stock is asked about only while it has no price from the latest session:
-    one that already holds that session's official close, or a Yahoo price from it, is left alone."""
+    one that already holds that session's official close, or a Yahoo price from it, is left alone. A live Upstox quote this recent
+    (or, after the close, the session's final one) is better than anything Yahoo has, so Yahoo is not asked."""
+    if uq.fresh(stock, now, UPSTOX_SKIP_YAHOO_MIN):
+        return False
     asof = _ts(stock.get("quote_asof"))
-    if stock.get("segment") == "S":
+    if is_small(stock):
         return _sme_yahoo_due(stock, asof, now)
     if asof is None or stock.get("quote_source") != "yahoo":
         return True
@@ -201,8 +239,9 @@ def base(stock: dict) -> dict:
 
 
 class Sync:
-    def __init__(self, store: Store, net: Net, now: datetime, plan: Plan, env: dict, clock=time.monotonic):
-        self.store, self.net, self.now, self.plan, self.clock = store, net, now, plan, clock
+    def __init__(self, store: Store, net: Net, now: datetime, plan: Plan, env: dict, clock=time.monotonic, sleep=time.sleep):
+        self.store, self.net, self.now, self.plan, self.clock, self.sleep = store, net, now, plan, clock, sleep
+        self.now0, self.t0 = now, clock()
         self.nse_on = (env.get("WATCHLIST_NSE_ANNOUNCEMENTS") or "").strip().lower() != "off"
         self.gemini_key = (env.get("GEMINI_API_KEY") or "").strip()
         model = (env.get("GEMINI_MODEL") or "").strip() or ai.MODEL
@@ -217,6 +256,16 @@ class Sync:
         self.blocks_on = False
         self._bhav_days: dict[date, dict] = {}   # the end-of-day file the price step has already read, for the activity step
         self.columns = STOCK_COLUMNS
+        self.broker_on = False            # the database has upstox_key, bse_symbol and the circuit columns (sql/watchlist_broker_and_gate.sql)
+        self.upstox: uq.Upstox | None = None
+        self._uc: uq.Upstox | None = None  # the client, ready once the secret is set; it is switched on when the database has the columns
+        token = (env.get("UPSTOX_ANALYTICS_TOKEN") or "").strip()
+        if token:
+            try:
+                self._uc = uq.Upstox(token, net, warn=self.warn)
+            except ValueError:
+                self.warn("UPSTOX_ANALYTICS_TOKEN does not look like an access token; Upstox is not used and Yahoo prices everything")
+        self._bench_refused_noted = False
         try:
             self.filings_days = min(400, max(30, int((env.get("WATCHLIST_FILINGS_DAYS") or "").strip() or FILINGS_BACKFILL_DAYS)))
         except ValueError:
@@ -258,6 +307,13 @@ class Sync:
         run never writes back a name or a price an earlier step has just replaced."""
         row = {**base(stock), **changes}
         stock.update(row)
+        return row
+
+    def _plain(self, stock: dict, row: dict) -> dict:
+        """A price from Yahoo, the exchange's file or Screener replaces an Upstox quote: the VWAP and circuit band were struck for the old
+        price, so they are cleared with it (the page shows them only beside an Upstox price in any case)."""
+        if self.broker_on and stock.get("quote_source") == "upstox":
+            row.update(vwap=None, upper_circuit=None, lower_circuit=None)
         return row
 
     @staticmethod
@@ -305,6 +361,23 @@ class Sync:
             raise
         self.assets_on = True
         self.columns = STOCK_COLUMNS + MULTI_COLUMNS
+
+    def probe_broker(self) -> None:
+        """Upstox keys, BSE symbols and the Yahoo .BO fallback for BSE stocks are switched on only when the database has the columns, so a
+        run before sql/watchlist_broker_and_gate.sql has been applied carries on exactly as it always did."""
+        try:
+            self.store.has_rows("stocks", BROKER_PROBE)
+        except StoreError as e:
+            self._escalate(e)
+            if e.status is not None and e.status < 500 and e.status != 429:
+                self.note("broker_off")
+                if self._uc is not None or self.plan.daily:
+                    self.warn("Upstox keys and BSE symbols are off: the database does not have their columns yet (run sql/watchlist_broker_and_gate.sql in Supabase)")
+                return
+            raise
+        self.broker_on = True
+        self.columns += BROKER_COLUMNS
+        self.upstox = self._uc
 
     def probe_history(self) -> None:
         """Turn the history work on only when the database has what it needs, so a sync that runs before the SQL file has
@@ -372,34 +445,67 @@ class Sync:
             return self.store.select_in("stocks", "ticker", tickers, {"select": self.columns})
 
     def _yahoo_quote(self, s: dict) -> dict | None:
-        """Yahoo's price for one stock, or None. An SME stock is tried under each of its Yahoo names (SYMBOL-SM.NS, SYMBOL.NS) and a
-        price counts only when it is from today's session: an older one is no better than the end-of-day file, so that file is used."""
-        sme = s.get("segment") == "S"
-        for name in wq.yahoo_names(s["ticker"], s.get("segment"), s.get("series")):
+        """Yahoo's price for one stock, or None. An NSE stock is tried under each of its Yahoo names (an SME stock as SYMBOL-SM.NS, then
+        SYMBOL.NS); a BSE stock as BSESYMBOL.BO, then SCRIPCODE.BO. An SME price counts only when it is from today's session: an older
+        one is no better than the end-of-day file (NSE) or Screener's figure (BSE), so that is used."""
+        small = is_small(s)
+        if s["exchange"] == "BSE":
+            names, suffix = wq.yahoo_bse_names(s.get("bse_symbol") if self.broker_on else None, s.get("bse_code") or s["ticker"]), ".BO"
+        else:
+            names, suffix = wq.yahoo_names(s["ticker"], s.get("segment"), s.get("series")), ".NS"
+        for name in names:
             if YAHOO_HOST in self.net.refused:
                 break
-            q = wq.fetch_yahoo(self.net, name)
-            if q is not None and (not sme or wq.is_today(q, self.now)):
+            q = wq.fetch_yahoo(self.net, name, suffix)
+            if q is not None and (not small or wq.is_today(q, self.now)):
                 return q
         return None
 
+    def _upstox_round(self, items: list[dict]) -> dict[str, dict]:
+        """{ticker: Upstox quote} for the stocks in `items` that Upstox answered for: one request per 500 keys. Empty when there is no
+        token, the database lacks the columns, Upstox refused the token or is rate-limiting, or none of the stocks has an Upstox key; the
+        callers then price the stocks from Yahoo."""
+        up = self.upstox
+        if up is None or not up.on:
+            return {}
+        keys = {s["upstox_key"]: s for s in items if isinstance(s.get("upstox_key"), str) and s["upstox_key"]}
+        if not keys:
+            return {}
+        got = up.quotes(list(keys))
+        out: dict[str, dict] = {}
+        for key, s in keys.items():
+            for c in uq.candidates(key, s):
+                if c in got:
+                    out[s["ticker"]] = got[c]
+                    break
+        self.note("upstox_quoted", len(out))
+        for k, v in up.count.items():            # the client's own tally, running for the whole run
+            self.count[k] = v
+        return out
+
     def quotes(self, stocks: list[dict]) -> None:
         rows, fallback = [], []
-        listed = [s for s in stocks if s["segment"] in ("M", "S")]
+        listed = [s for s in stocks if s["segment"] in ("M", "S", "B") and not wassets.is_bench(s)]
+        live = self._upstox_round([s for s in listed if not uq.fresh(s, self.now, UPSTOX_FRESH_MIN)])
         for i, s in enumerate(listed):
+            q = live.get(s["ticker"])
+            if q is not None:
+                rows.append(self._apply(s, uq.to_row(s, q, self.now)))
+                self.note("quotes_upstox")
+                continue
             if not yahoo_due(s, self.now):
                 continue
             if YAHOO_HOST in self.net.refused:
-                fallback.extend(x for x in listed[i:] if yahoo_due(x, self.now))
+                fallback.extend(x for x in listed[i:] if x["ticker"] not in live and yahoo_due(x, self.now))
                 break
             q = self._yahoo_quote(s)
             if q is None:
                 fallback.append(s)
-                self.note("quotes_sme_eod" if s["segment"] == "S" else "quotes_yahoo_missing")
+                self.note("quotes_sme_eod" if is_small(s) else "quotes_yahoo_missing")
                 continue
-            rows.append(self._apply(s, wq.to_row(s["ticker"], q)))
-            self.note("quotes_yahoo_sme" if s["segment"] == "S" else "quotes_yahoo")
-        eod = fallback
+            rows.append(self._apply(s, self._plain(s, wq.to_row(s["ticker"], q))))
+            self.note("quotes_yahoo_sme" if is_small(s) else "quotes_yahoo")
+        eod = [s for s in fallback if s["exchange"] == "NSE"]          # the end-of-day file is NSE's; a BSE-only stock falls back to Screener's price
         if eod and wq.bhav_needed(eod, self.now):
             got = wq.fetch_bhav(self.net, self.now)
             if got:
@@ -410,7 +516,7 @@ class Sync:
                     q = wq.quote_from_bhav(row, day, s.get("sparkline_json"), s.get("quote_asof")) if row else None
                     old = _ts(s.get("quote_asof"))
                     if q and (old is None or q["asof"] > old):
-                        rows.append(self._apply(s, wq.to_row(s["ticker"], q)))
+                        rows.append(self._apply(s, self._plain(s, wq.to_row(s["ticker"], q))))
                         self.note("quotes_bhavcopy")
             else:
                 self.note("bhavcopy_missing")
@@ -424,32 +530,52 @@ class Sync:
         Desk's header strip is always current; nothing here touches a watchlist. A refused or unreadable answer leaves the old figure."""
         if not self.assets_on:
             return
-        cols = "ticker,name,exchange,segment,asset_class,unit_label,quote_source,quote_asof,sparkline_json" + (",history_checked_at" if self.history_on else "")
+        cols = ("ticker,name,exchange,segment,asset_class,unit_label,quote_source,quote_asof,sparkline_json"
+                + (",history_checked_at" if self.history_on else "") + (",upstox_key" if self.broker_on else ""))
         have = {r["ticker"]: r for r in self.store.select_in("stocks", "ticker", [a.ticker for a in wassets.CATALOG], {"select": cols})}
         heal = [r for r in wassets.rows() if r["ticker"] not in have or wassets.differs(have[r["ticker"]])]
         if heal:
             self.note("bench_identity", self.put("stocks", heal, "ticker"))
             for r in heal:
                 have[r["ticker"]] = {**have.get(r["ticker"], {}), **r}
+        # An index that has an Upstox key is quoted from Upstox when the token works. A commodity never is: the list prices it in US
+        # dollars from Yahoo's futures, and an Upstox (MCX) contract would be rupees. Yahoo still brings the year of closes about once a day.
+        ups = self._upstox_round([have[a.ticker] for a in wassets.CATALOG if a.kind == "INDEX" and not uq.fresh(have[a.ticker], self.now, UPSTOX_FRESH_MIN)])
         rows, history = [], []
         for a in wassets.CATALOG:
-            if YAHOO_HOST in self.net.refused:
-                self.note("bench_refused")
-                break
             cur = have[a.ticker]
-            if not wassets.quote_due(cur, self.now):
+            u = ups.get(a.ticker)
+            if u is None and not wassets.quote_due(cur, self.now):
                 continue
             long = self.history_on and wassets.history_due({"checked_at": cur.get("history_checked_at")}, self.now)
+            if u is not None and not long:
+                rows.append(self._apply(cur, uq.to_row(cur, u, self.now, bench=True)))
+                self.note("bench_upstox")
+                continue
+            if YAHOO_HOST in self.net.refused:
+                if u is not None:
+                    rows.append(self._apply(cur, uq.to_row(cur, u, self.now, bench=True)))
+                    self.note("bench_upstox")
+                elif not self._bench_refused_noted:
+                    self._bench_refused_noted = True
+                    self.note("bench_refused")
+                continue
             got = wassets.fetch(self.net, a.ticker, long)
             if got is None:
-                self.note("bench_failed")
+                if u is not None:                      # Yahoo did not answer, but the quote did: the history waits for another run
+                    rows.append(self._apply(cur, uq.to_row(cur, u, self.now, bench=True)))
+                    self.note("bench_upstox")
+                else:
+                    self.note("bench_failed")
                 continue
             q = got["quote"]
             old = _ts(cur.get("quote_asof"))
-            if old is not None and q["asof"] < old:
+            if u is None and old is not None and q["asof"] < old:
                 self.note("bench_older")           # the feed answered with something older than what is stored: keep the stored figure
                 continue
-            row = self._apply(cur, wq.to_row(a.ticker, q))
+            row = self._apply(cur, uq.to_row(cur, u, self.now, bench=True) if u is not None else self._plain(cur, wq.to_row(a.ticker, q)))
+            if u is not None:
+                self.note("bench_upstox")
             if long:
                 cols_h = wassets.history_columns(got["bars"], got.get("range"))
                 if cols_h:
@@ -959,9 +1085,9 @@ class Sync:
         if s["segment"] == "B":
             if page.get("name") and s["name"] == s["ticker"]:
                 row["name"] = page["name"]
-            q = wq.quote_from_price(r.get("ltp"), self.now, s.get("sparkline_json"), s.get("quote_asof"))
+            q = None if has_session_price(s, self.now) else wq.quote_from_price(r.get("ltp"), self.now, s.get("sparkline_json"), s.get("quote_asof"))
             if q:
-                row.update(wq.to_row(s["ticker"], q))
+                row.update(self._plain(s, wq.to_row(s["ticker"], q)))
                 self.note("quotes_screener")
         return row
 
@@ -1158,6 +1284,10 @@ class Sync:
     # -- the run ------------------------------------------------------------------------------------------------
     def run(self) -> None:
         self.step("assets_check", self.probe_assets)
+        self.step("broker_check", self.probe_broker)
+        if self.plan.live_s:
+            self.run_live()
+            return
         self.step("seed", self.seed)
         self.step("history_check", self.probe_history)
         self.step("profile_check", self.probe_profile)
@@ -1180,6 +1310,60 @@ class Sync:
         if self.plan.daily:
             self.step("prune", self.prune)
 
+    # -- the live job: prices every five minutes while the market is open ------------------------------------------------------
+    def set_time(self, now: datetime) -> None:
+        self.now, self.iso, self.today = now, now.astimezone(timezone.utc).isoformat(timespec="seconds"), now.astimezone(IST).date()
+
+    @staticmethod
+    def live_window(now: datetime) -> bool:
+        t = now.astimezone(IST)
+        return t.weekday() < 5 and LIVE_FROM <= t.time() < LIVE_TO
+
+    def live_round(self) -> None:
+        self.note("live_rounds")
+        self.step("benchmarks", self.benchmarks)
+        stocks = self.watched()
+        if stocks:
+            self.step("quotes", self.quotes, stocks)
+
+    def run_live(self) -> None:
+        """Ask for prices every five minutes (LIVE_EVERY_S) until the window ends: the end of LIVE_FROM..LIVE_TO on a weekday, or LIVE_MAX_S
+        after the start, whichever comes first. Needs the token and the broker columns: without them there is nothing live to do, and the
+        regular sync keeps pricing every stock from Yahoo. Each round is the same price step the regular run uses, so a stock Upstox does
+        not answer for is priced from Yahoo in it. A refused token ends the job at once; a rate limit ends only that round."""
+        if self.upstox is None:
+            self.warn("live quotes need the UPSTOX_ANALYTICS_TOKEN secret and the broker columns; nothing to do (the regular sync prices from Yahoo)")
+            return
+        start, first, k = self.clock(), None, 0
+        while True:
+            t = self.clock()
+            now = self.now0 + timedelta(seconds=t - start)
+            if not self.live_window(now):
+                local = now.astimezone(IST)
+                opens = datetime.combine(local.date(), LIVE_FROM, tzinfo=IST)
+                if first is None and local.weekday() < 5 and local < opens and opens - local <= timedelta(minutes=20):
+                    self.sleep((opens - local).total_seconds())       # started a little before the open: wait for it
+                    continue
+                break
+            if self.upstox.stopped == "limited":                       # a rate limit is for a moment, not for the day
+                self.upstox.stopped = ""
+                self.net.refused.discard(uq.HOST)
+            first = t if first is None else first
+            self.set_time(now)
+            try:
+                self.live_round()
+            except StoreError as e:
+                self._escalate(e)
+                self.note("steps_failed")
+                self.warn(f"live round: the database did not take it ({e})")
+            if self.upstox.stopped == "denied":
+                break
+            k += 1
+            nxt = first + k * LIVE_EVERY_S
+            if nxt - start >= self.plan.live_s or not self.live_window(self.now0 + timedelta(seconds=nxt - start)):
+                break
+            self.sleep(max(0.0, nxt - self.clock()))
+
     def run_history(self) -> None:
         if not self.history_on:
             self.warn("the history load needs sql/watchlist_history.sql to be applied first; nothing was done")
@@ -1195,12 +1379,12 @@ class Sync:
 
 def summary(sync: Sync) -> str:
     counts = ", ".join(f"{k}={v}" for k, v in sorted(sync.count.items())) or "nothing to do"
-    kind = "history" if sync.plan.history_s else "daily" if sync.plan.daily else "regular"
+    kind = "history" if sync.plan.history_s else "live" if sync.plan.live_s else "daily" if sync.plan.daily else "regular"
     return f"watchlist sync ({kind}): {counts}. {sync.net.summary()}"
 
 
 def main(argv: list[str] | None = None, env: dict | None = None, now: datetime | None = None, store: Store | None = None,
-         net: Net | None = None, clock=time.monotonic) -> int:
+         net: Net | None = None, clock=time.monotonic, sleep=time.sleep) -> int:
     argv = sys.argv[1:] if argv is None else argv
     env = dict(os.environ) if env is None else env
     try:
@@ -1211,8 +1395,8 @@ def main(argv: list[str] | None = None, env: dict | None = None, now: datetime |
     if store is None:
         print("Team Watchlist sync is off: SUPABASE_URL and SUPABASE_SECRET_KEY are not both set.")
         return 0
-    plan = HISTORY if "--history" in argv else DAILY if "--daily" in argv else REGULAR
-    sync = Sync(store, net or Net(), now or datetime.now(timezone.utc), plan, env, clock)
+    plan = HISTORY if "--history" in argv else LIVE if "--live" in argv else DAILY if "--daily" in argv else REGULAR
+    sync = Sync(store, net or Net(), now or datetime.now(timezone.utc), plan, env, clock, sleep)
     try:
         sync.run()
     except Abort as e:

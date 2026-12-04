@@ -7,6 +7,8 @@ name: watchlist-sync
 # Secrets used, all optional until you set them up:
 #   SUPABASE_SECRET_KEY   the Supabase secret key (sb_secret_...). It is read by this one step and never printed.
 #   GEMINI_API_KEY        for the AI summaries. Without it the summaries are simply not made.
+#   UPSTOX_ANALYTICS_TOKEN  optional: live quotes from Upstox (see watchlist-live.yml). Never printed. Without it, or while Upstox
+#                         refuses it, every price comes from Yahoo and the exchange's end-of-day file, exactly as before.
 # Repository variables: SUPABASE_URL, and optionally GEMINI_MODEL and WATCHLIST_NSE_ANNOUNCEMENTS (set to off to stop
 # asking NSE's announcements service). The repository is only read; nothing is committed.
 on:
@@ -42,5 +44,6 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          UPSTOX_ANALYTICS_TOKEN: ${{ secrets.UPSTOX_ANALYTICS_TOKEN }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           WATCHLIST_NSE_ANNOUNCEMENTS: ${{ vars.WATCHLIST_NSE_ANNOUNCEMENTS }}

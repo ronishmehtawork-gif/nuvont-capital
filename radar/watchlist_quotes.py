@@ -12,6 +12,7 @@ Prices are rupees per share. Nothing here guesses: a malformed answer gives no q
 from __future__ import annotations
 
 import json
+import re
 from datetime import date, datetime, time as dtime, timedelta, timezone
 from urllib.parse import quote
 
@@ -19,7 +20,7 @@ from .bhav import BHAV_URL, parse_bhav
 from .watchlist_net import Net
 
 IST = timezone(timedelta(hours=5, minutes=30))
-YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}.NS?range=1mo&interval=1d"
+YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}{sfx}?range=1mo&interval=1d"
 YAHOO_GAP = 0.15
 SPARK_POINTS = 30
 BHAV_BACK_DAYS = 6
@@ -96,13 +97,26 @@ def yahoo_names(ticker: str, segment: str | None = None, series: str | None = No
     return [f"{ticker}-{first}", ticker]
 
 
+def yahoo_bse_names(bse_symbol: str | None, code: str | None) -> list[str]:
+    """The names Yahoo may know a BSE stock by, without the ".BO": its BSE symbol, then its six-digit scrip code. Only what the table
+    allows (capitals, digits, & . -) is ever put in an address."""
+    out: list[str] = []
+    for n in (bse_symbol, code):
+        if isinstance(n, str) and re.fullmatch(r"[A-Z0-9&.-]{1,40}", n.strip().upper()) and n.strip().upper() not in out:
+            out.append(n.strip().upper())
+    return out
+
+
 def is_today(q: dict | None, now: datetime) -> bool:
     """Is this Yahoo quote from today's session (IST)? Only such a quote beats the end-of-day file, which is a day behind."""
     return bool(q) and _ist_date(q["asof"].timestamp()) == now.astimezone(IST).date()
 
 
-def fetch_yahoo(net: Net, symbol: str) -> dict | None:
-    r = net.get(YAHOO.format(sym=quote(symbol, safe="")), gap=YAHOO_GAP, headers={"Accept": "application/json"})
+def fetch_yahoo(net: Net, symbol: str, suffix: str = ".NS") -> dict | None:
+    """One Yahoo chart: NSE names end ".NS" (the default), BSE names ".BO"."""
+    if suffix not in (".NS", ".BO"):
+        raise ValueError("Yahoo knows NSE as .NS and BSE as .BO")
+    r = net.get(YAHOO.format(sym=quote(symbol, safe=""), sfx=suffix), gap=YAHOO_GAP, headers={"Accept": "application/json"})
     return parse_yahoo(r.text) if r.ok else None
 
 

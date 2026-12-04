@@ -6,7 +6,7 @@ import sys
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-from . import bankers_history, cadence, desk, diag, directories, flows, ipowatch
+from . import bankers_history, cadence, desk, diag, directories, flows, ipowatch, snapshots
 from . import market as market_data
 from . import state as st
 from .documents import exchange_doc_label, find_pdf_links
@@ -325,13 +325,14 @@ def main() -> None:
         print(f"manager repair failed: {type(e).__name__}", file=sys.stderr)
     listings_data, bankers_data, _ = desk.refresh_desk(
         fetcher, now, state, ipos, ledger_path, seed_path, os.getenv("RADAR_LISTINGS", "data/listings.json"))
-    build_site(state, os.getenv("RADAR_SITE", "docs/index.html"), now,
+    built = build_site(state, os.getenv("RADAR_SITE", "docs/index.html"), now,
                market=market_data.load(market_path), ipos=ipos,
                flows=flows.load(flows_path), whatsapp_join=join_link(), bankers=bankers_data,
                listings=listings_data, directories=directories.load(dir_path),
                history=bankers_history.load(os.getenv("RADAR_HISTORY", "data/bankers_history.json")),
                history_out=os.getenv("RADAR_HISTORY_PUBLIC", "docs/bankers_history.json"),
                symbols=load_symbols(os.getenv("RADAR_SYMBOLS", "data/nse_symbols.json")))
+    snapshots.publish(built)  # the data behind the sign-in; a no-op until the secret key is set, and never allowed to stop the run
     try:  # the private Team Watchlist page; a no-op until SUPABASE_URL is set, and never allowed to stop the main page
         if build_watchlist_site():
             print("watchlist page built")

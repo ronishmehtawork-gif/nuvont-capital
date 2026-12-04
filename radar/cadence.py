@@ -94,6 +94,20 @@ def watchlist_due(now: datetime, last_started: object, running: bool) -> bool:
     return (now - last).total_seconds() / 60 >= every
 
 
+LIVE_START_FROM, LIVE_START_TO = time(9, 10), time(15, 35)   # the live quotes job (watchlist-live.yml) is started in this window
+
+
+def live_due(now: datetime, running: bool) -> bool:
+    """Should the radar start the live-quotes job now? Only on a weekday between just before the open and just after the close, and never
+    while one is already queued or running. The job asks Upstox for prices every five minutes until the close and then ends; the radar
+    starts the next one. The radar calls this only when the optional UPSTOX_ANALYTICS_TOKEN secret exists; without it the watchlist keeps
+    its usual pace (a full sync about every 15 minutes while the market is open) and prices come from Yahoo."""
+    if running:
+        return False
+    t = _ist(now)
+    return t.weekday() < 5 and LIVE_START_FROM <= t.time() < LIVE_START_TO
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     now = datetime.now(IST)
@@ -102,6 +116,10 @@ def main(argv: list[str] | None = None) -> int:
         last = argv[1] if len(argv) > 1 else ""
         running = len(argv) > 2 and argv[2] == "1"
         print("yes" if watchlist_due(now, last, running) else "no")
+        return 0
+    if argv[:1] == ["live"]:
+        # python -m radar.cadence live <1 if the live job is queued or running, else 0>
+        print("yes" if live_due(now, len(argv) > 1 and argv[1] == "1") else "no")
         return 0
     print(next_delay_minutes(now))
     return 0

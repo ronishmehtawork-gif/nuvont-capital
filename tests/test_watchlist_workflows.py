@@ -72,9 +72,25 @@ def test_the_radars_own_steps_and_schedule_are_untouched():
     assert "python -m radar.run" in steps[3]["run"] and 'cron: "33 * * * *"' in RADAR
     assert "SUPABASE" not in steps[3].get("run", "")
     env = steps[3]["env"]
-    assert sorted(k for k in env if "SUPABASE" in k) == ["SUPABASE_PUBLISHABLE_KEY", "SUPABASE_URL"], "the page build gets the two public values only"
-    assert all(str(env[k]).startswith("${{ vars.") for k in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY")), "both are variables, not secrets"
-    assert "SUPABASE_SECRET_KEY" not in str(steps[3]) and "GEMINI" not in str(steps[3]), "the radar step never sees the secret key"
+    assert sorted(k for k in env if "SUPABASE" in k) == ["SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "SUPABASE_URL"]
+    assert all(str(env[k]).startswith("${{ vars.") for k in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY")), "the two public values are variables, not secrets"
+    assert "GEMINI" not in str(steps[3]), "the radar step never sees the other secrets"
+
+
+@pytest.mark.parametrize("name,job,command", [("radar.yml", "run", "python -m radar.run"), ("market.yml", "market", "python -m radar.market_job")])
+def test_the_page_builds_run_behind_the_gate_and_hand_the_secret_over_by_name_to_that_one_step_only(name, job, command):
+    wf = load(name)
+    holders = [s for s in wf["jobs"][job]["steps"] if "SUPABASE_SECRET_KEY" in str(s.get("env", ""))]
+    assert len(holders) == 1 and holders[0]["run"] == command, "one step holds the secret: the one that builds the page and publishes its data"
+    env = holders[0]["env"]
+    assert env["SUPABASE_SECRET_KEY"] == "${{ secrets.SUPABASE_SECRET_KEY }}" and env["SUPABASE_URL"] == "${{ vars.SUPABASE_URL }}"
+    assert env["SUPABASE_PUBLISHABLE_KEY"] == "${{ vars.SUPABASE_PUBLISHABLE_KEY }}"
+    assert env["RADAR_REQUIRE_GATE"] == "1", "a build that cannot set up the gate makes a page with no data, never one with the data in it"
+    text = (WF / name).read_text(encoding="utf-8")
+    assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}", text) and "echo ${{ secrets" not in text and "set -x" not in text
+    for step in wf["jobs"][job]["steps"]:
+        if step is not holders[0]:
+            assert "secrets.SUPABASE" not in str(step), "no other step sees it"
 
 
 def test_the_history_load_has_its_own_queue_a_budget_that_fits_the_job_and_only_the_secrets_it_needs():
@@ -91,3 +107,140 @@ def test_the_history_load_has_its_own_queue_a_budget_that_fits_the_job_and_only_
     on = wf.get(True) or wf.get("on")
     (cron,) = [c["cron"] for c in on["schedule"]]
     assert cron.split()[1] == "*/6", "every six hours: each run carries on where the last stopped"
+
+
+# ---- Upstox: the optional token, the live job, the universe job, and the radar step that starts the live job -------------------------
+
+TOKEN = "UPSTOX_ANALYTICS_TOKEN"
+TOKEN_REF = "${{ secrets.UPSTOX_ANALYTICS_TOKEN }}"
+
+
+def pinned(job):
+    for step in job["steps"]:
+        if "uses" in step:
+            assert re.fullmatch(r"actions/[a-z-]+@[0-9a-f]{40}", step["uses"]), "an action is pinned to a full commit"
+
+
+def test_the_optional_upstox_token_goes_by_name_to_the_sync_and_the_daily_pass_and_to_no_other_step():
+    for name, command in (("watchlist-sync.yml", "python -m radar.watchlist_sync"), ("watchlist-daily.yml", "python -m radar.watchlist_sync --daily")):
+        (job,) = load(name)["jobs"].values()
+        holders = [s for s in job["steps"] if TOKEN in str(s.get("env", ""))]
+        assert len(holders) == 1 and holders[0]["run"] == command, "one step holds it: the one that asks for prices"
+        assert holders[0]["env"][TOKEN] == TOKEN_REF, "by name only, never a literal"
+    history = load("watchlist-history.yml")
+    assert TOKEN not in str(history), "the history load never asks Upstox"
+
+
+def test_the_live_job_has_its_own_queue_a_budget_that_fits_the_job_and_only_the_secrets_it_needs():
+    from radar import watchlist_sync as sync
+    text = (WF / "watchlist-live.yml").read_text(encoding="utf-8")
+    wf = load("watchlist-live.yml")
+    (job,) = wf["jobs"].values()
+    assert wf["permissions"] == {"contents": "read"} and job["if"] == "vars.SUPABASE_URL != ''"
+    assert wf["concurrency"] == {"group": "watchlist-live", "cancel-in-progress": False}
+    for other in ("watchlist-sync.yml", "watchlist-daily.yml", "watchlist-history.yml"):
+        assert wf["concurrency"]["group"] != load(other)["concurrency"]["group"], "it never holds up another job, and none holds it up"
+    pinned(job)
+    on = wf.get(True) or wf.get("on")
+    assert set(on) == {"workflow_dispatch"}, "no schedule of its own (the radar starts it) and no pull_request or push trigger"
+    assert job["timeout-minutes"] * 60 >= sync.LIVE_MAX_S + 600, "the run stops itself before the job is cut off"
+    assert job["timeout-minutes"] <= 360, "GitHub's own limit for one job"
+    assert sync.LIVE.live_s == sync.LIVE_MAX_S and sync.LIVE_EVERY_S == 300, "five-minute rounds"
+    (holder,) = [s for s in job["steps"] if "env" in s]
+    assert holder["run"] == "python -m radar.watchlist_sync --live"
+    assert holder["env"] == {"SUPABASE_URL": "${{ vars.SUPABASE_URL }}", "SUPABASE_SECRET_KEY": "${{ secrets.SUPABASE_SECRET_KEY }}", TOKEN: TOKEN_REF}, "no AI key, nothing else"
+    assert "pip install -r requirements.txt" in [s.get("run") for s in job["steps"]]
+    assert "git push" not in text and "git commit" not in text and "echo ${{ secrets" not in text and "set -x" not in text
+    assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}", text)
+
+
+def test_the_universe_job_is_started_by_hand_only_reads_the_repository_and_holds_one_secret_by_name():
+    text = (WF / "watchlist-universe.yml").read_text(encoding="utf-8")
+    wf = load("watchlist-universe.yml")
+    (job,) = wf["jobs"].values()
+    on = wf.get(True) or wf.get("on")
+    assert set(on) == {"workflow_dispatch"}, "a person starts it, nothing else can"
+    assert on["workflow_dispatch"]["inputs"]["dry_run"]["type"] == "boolean" and on["workflow_dispatch"]["inputs"]["dry_run"]["default"] is False
+    assert wf["permissions"] == {"contents": "read"} and job["if"] == "vars.SUPABASE_URL != ''"
+    assert wf["concurrency"] == {"group": "watchlist-universe", "cancel-in-progress": False}
+    pinned(job)
+    assert job["timeout-minutes"] <= 60
+    (holder,) = [s for s in job["steps"] if "env" in s]
+    assert holder["run"].startswith("python -m radar.upstox_universe")
+    assert holder["env"] == {"SUPABASE_URL": "${{ vars.SUPABASE_URL }}", "SUPABASE_SECRET_KEY": "${{ secrets.SUPABASE_SECRET_KEY }}"}, "no Upstox token: the instrument files are public"
+    assert "inputs.dry_run" in holder["run"] and "inputs." not in holder["run"].replace("inputs.dry_run", ""), "only the yes/no box reaches the command line"
+    assert "git push" not in text and "echo ${{ secrets" not in text and "set -x" not in text
+    assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}", text)
+
+
+def test_the_token_is_only_ever_written_as_a_secret_reference_and_never_echoed():
+    allowed = (f"{TOKEN}: {TOKEN_REF}", f"UPSTOX_TOKEN_SET: ${{{{ secrets.{TOKEN} != '' }}}}")
+    for path in sorted(WF.glob("*.yml")):
+        text = path.read_text(encoding="utf-8")
+        for line in text.splitlines():
+            if TOKEN not in line or line.lstrip().startswith("#"):
+                continue
+            # the name may appear in a printed sentence ("the secret is not set"); its value only as a secret reference in an env entry
+            assert line.strip() in allowed or (line.lstrip().startswith("echo ") and "$" not in line and "{{" not in line), f"{path.name}: {line.strip()}"
+        assert not re.search(r"\$\{?UPSTOX_ANALYTICS_TOKEN", text), f"{path.name} reads the token's value in a script"
+        assert not re.search(r"echo[^\n]*(\$\{\{\s*secrets\.|\$\{?[A-Z_]*(TOKEN|SECRET)[A-Z_]*)", text), f"{path.name} echoes a secret"
+        assert not re.search(r"Bearer\s+[A-Za-z0-9._-]{20,}", text)
+
+
+def live_step():
+    steps = load("radar.yml")["jobs"]["run"]["steps"]
+    names = [s.get("name") for s in steps]
+    assert names.index("Start the live quotes when due") < names.index("Start the watchlist sync when due"), "the sync stays last"
+    assert names.index("Start the watchlist sync when due") == len(steps) - 1
+    return steps[names.index("Start the live quotes when due")]
+
+
+def test_the_radar_starts_the_live_job_only_when_the_token_exists_and_never_reads_its_value():
+    step = live_step()
+    assert step["continue-on-error"] is True, "never blocks the radar's own chain"
+    assert "vars.SUPABASE_URL != ''" in step["if"] and "vars.WATCHLIST_SYNC != 'off'" in step["if"]
+    assert step["env"]["UPSTOX_TOKEN_SET"] == "${{ secrets.UPSTOX_ANALYTICS_TOKEN != '' }}", "the radar learns true or false, nothing more"
+    assert "$" + TOKEN not in step["run"] and "${" + TOKEN not in step["run"] and "secrets." not in step["run"] and TOKEN not in step["env"], "the script never touches the value"
+    assert "radar.cadence live" in step["run"] and "gh workflow run watchlist-live.yml" in step["run"]
+    assert "gh run list --workflow watchlist-live.yml" in step["run"], "never a second one while one is queued or running"
+    assert load("radar.yml")["permissions"]["actions"] == "write", "needed to start it"
+
+
+def run_live_step(tmp_path, *, token_set, running, answer):
+    """Run the step's shell with a pretend gh and python that record what they were asked, and no network."""
+    import os
+    import subprocess
+    log = tmp_path / "calls.log"
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "gh").write_text(
+        '#!/bin/bash\necho "gh $*" >> "$CALLS"\n'
+        'if [ "$1" = "run" ] && [ "$2" = "list" ]; then echo "$RUNNING"; fi\n', encoding="utf-8")
+    (bin_dir / "python").write_text('#!/bin/bash\necho "python $*" >> "$CALLS"\necho "$ANSWER"\n', encoding="utf-8")
+    for f in bin_dir.iterdir():
+        f.chmod(0o755)
+    script = tmp_path / "step.sh"
+    script.write_text(live_step()["run"], encoding="utf-8")
+    env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "CALLS": str(log), "RUNNING": str(running), "ANSWER": answer,
+           "UPSTOX_TOKEN_SET": "true" if token_set else "false", "GITHUB_REF_NAME": "main"}
+    done = subprocess.run(["bash", "-e", str(script)], env=env, capture_output=True, text=True, timeout=30)
+    calls = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+    return done, calls
+
+
+def test_without_the_token_the_radar_step_ends_quietly_and_calls_nothing(tmp_path):
+    done, calls = run_live_step(tmp_path, token_set=False, running=0, answer="yes")
+    assert done.returncode == 0 and calls == [] and "not set" in done.stdout
+
+
+def test_with_the_token_the_radar_step_starts_the_live_job_only_when_it_is_due_and_not_already_running(tmp_path):
+    (tmp_path / "a").mkdir()
+    done, calls = run_live_step(tmp_path / "a", token_set=True, running=0, answer="yes")
+    assert done.returncode == 0 and "python -m radar.cadence live 0" in calls and "gh workflow run watchlist-live.yml --ref main" in calls
+    (tmp_path / "b").mkdir()
+    done, calls = run_live_step(tmp_path / "b", token_set=True, running=1, answer="no")
+    assert done.returncode == 0 and "python -m radar.cadence live 1" in calls and not any(c.startswith("gh workflow run") for c in calls)
+    assert "not due" in done.stdout
+    (tmp_path / "c").mkdir()
+    done, calls = run_live_step(tmp_path / "c", token_set=True, running=2, answer="no")
+    assert "python -m radar.cadence live 1" in calls, "two queued or running count as running"

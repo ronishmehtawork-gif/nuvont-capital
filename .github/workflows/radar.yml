@@ -36,10 +36,15 @@ jobs:
         env:
           ALERT_SEGMENTS: ${{ vars.ALERT_SEGMENTS || 'sme,unknown,mainboard' }}
           ALERT_MAX_AGE_DAYS: ${{ vars.ALERT_MAX_AGE_DAYS || '45' }}
-          # The Team Watchlist page (docs/watchlist.html) is built only when both are set. They are public by design: the
-          # project address and the publishable key. The secret key is never given to this step.
+          # The Team Watchlist page (docs/watchlist.html) and the sign-in gate on docs/index.html are built only when the first two
+          # are set. They are public by design: the project address and the publishable key. The page itself carries no market, IPO
+          # or filings data; this step publishes that data into public.dashboard_snapshots with the secret key (read by this step
+          # only, sent as one request header, never printed), and a signed-in team member's browser reads it from there.
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          # Fail closed: if the gate cannot be set up, the page is built with no data and says so, never with the data in it.
+          RADAR_REQUIRE_GATE: "1"
           # No site address is set here: radar/run.py works it out from GITHUB_REPOSITORY (set by Actions), so a
           # rename of the repository cannot leave alerts pointing at an old link.
           # WhatsApp is optional. Without the first three it stays off.
@@ -96,6 +101,31 @@ jobs:
             echo "A wait is already running"
           else
             gh workflow run tick.yml --ref "$GITHUB_REF_NAME" -f minutes="$(python -m radar.cadence)"
+          fi
+
+      # Starts the live-quotes job (watchlist-live.yml: Upstox prices every five minutes) on weekdays from just before the open to just
+      # after the close, but only when the optional UPSTOX_ANALYTICS_TOKEN secret exists. The radar learns only whether the secret is set
+      # (true or false) and never reads its value. Without it the watchlist keeps its usual 15-minute pace with Yahoo prices.
+      - name: Start the live quotes when due
+        if: always() && vars.SUPABASE_URL != '' && vars.WATCHLIST_SYNC != 'off'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          UPSTOX_TOKEN_SET: ${{ secrets.UPSTOX_ANALYTICS_TOKEN != '' }}
+        run: |
+          if [ "$UPSTOX_TOKEN_SET" != "true" ]; then
+            echo "Live quotes are off: the UPSTOX_ANALYTICS_TOKEN secret is not set"
+            exit 0
+          fi
+          active=$(gh run list --workflow watchlist-live.yml --status in_progress --json databaseId --jq length)
+          queued=$(gh run list --workflow watchlist-live.yml --status queued --json databaseId --jq length)
+          running=0
+          [ "$((active + queued))" -gt 0 ] && running=1
+          if [ "$(python -m radar.cadence live "$running")" = "yes" ]; then
+            gh workflow run watchlist-live.yml --ref "$GITHUB_REF_NAME"
+          else
+            echo "The live quotes are not due"
           fi
 
       # Starts the Team Watchlist sync when it is due (every 15 minutes while the market is open, every 30 on weekdays,

@@ -37,5 +37,6 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          UPSTOX_ANALYTICS_TOKEN: ${{ secrets.UPSTOX_ANALYTICS_TOKEN }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           WATCHLIST_NSE_ANNOUNCEMENTS: ${{ vars.WATCHLIST_NSE_ANNOUNCEMENTS }}

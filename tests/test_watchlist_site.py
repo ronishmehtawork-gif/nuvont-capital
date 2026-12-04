@@ -141,7 +141,7 @@ def test_each_page_has_no_inline_handlers_embeds_or_outside_links_in_its_markup(
 def test_the_watchlist_script_may_ask_one_place_for_data_and_uses_no_risky_apis(tmp_path):
     code = script_of(built(tmp_path))
     for banned in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "XMLHttpRequest", "WebSocket",
-                   "sendBeacon", "import(", "sessionStorage", "document.cookie", "postMessage", "window.open", "location.assign", "location.href",
+                   "sendBeacon", "import(", "document.cookie", "postMessage", "window.open", "location.assign", "location.href",
                    "EventSource", "importScripts", "createContextualFragment", "DOMParser", "srcdoc", "<iframe"):
         assert banned not in code, banned
     assert not re.search(r"set(Timeout|Interval)\(\s*[\"'`]", code), "timers take functions, never strings"
@@ -150,6 +150,7 @@ def test_the_watchlist_script_may_ask_one_place_for_data_and_uses_no_risky_apis(
     assert "credentials: \"omit\"" in code and "referrerPolicy: \"no-referrer\"" in code and "cache: \"no-store\"" in code
     keys = sorted(set(re.findall(r"localStorage\.\w+\((\w+)", code)))
     assert keys == ["PREFS_KEY", "SESSION_KEY"]
+    assert sorted(set(re.findall(r"sessionStorage\.\w+\((\w+)", code))) == ["SESSION_KEY"], "the tab's own storage holds only the sign-in, shared with the main page"
     assert 'SESSION_KEY = "nuvont.wl.session"' in code and 'PREFS_KEY = "nuvont.wl.prefs"' in code
     assert "textContent" in code and "createTextNode" in code
 
@@ -225,24 +226,35 @@ def test_the_watchlist_page_offers_the_same_four_sections_as_the_website(tmp_pat
     assert "onclick" not in html.lower() and "javascript:" not in html.lower()
 
 
+def index_build(tmp_path):
+    out = tmp_path / "index.html"
+    built = build_site({"seen": {}}, str(out), datetime(2026, 11, 26, 12, 0, tzinfo=IST))
+    return out.read_text(encoding="utf-8"), built
+
+
 def test_the_main_page_links_to_the_watchlist_only_when_the_watchlist_is_configured(tmp_path, monkeypatch):
-    for k in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"):
+    for k in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "RADAR_REQUIRE_GATE"):
         monkeypatch.delenv(k, raising=False)
-    off = index_html(tmp_path)
-    assert '"watchlist":false' in off
+    off, built_off = index_build(tmp_path)
+    assert '"watchlist":false' in off and built_off.mode == "open" and built_off.payload["watchlist"] is False
     monkeypatch.setenv("SUPABASE_URL", wb.URL)
     monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", wb.PUBLISHABLE)
-    on = index_html(tmp_path)
-    assert '"watchlist":true' in on
+    on, built_on = index_build(tmp_path)
+    # configured: the page is the gated one. It carries no data, so the flag travels in what the workers publish behind the sign-in
+    assert built_on.mode == "gated" and built_on.payload["watchlist"] is True and '"watchlist"' not in on
     monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "not-a-key")
-    assert '"watchlist":false' in index_html(tmp_path), "a broken setting never advertises a page that was not built"
+    broken, built_broken = index_build(tmp_path)
+    assert built_broken.payload["watchlist"] is False, "a broken setting never advertises a page that was not built"
+    assert built_broken.mode == "open" and wb.URL not in broken
     link = re.search(r'<a class="wl-tab" id="wl-link"[^>]*>.*?</a>', off, re.S).group(0)
     assert 'href="watchlist.html"' in link and " hidden" in link and ">Watchlist</span>" in link, "hidden until the payload says the page exists"
     tabs = re.search(r'<nav class="seg-nav"[^>]*role="tablist".*?</nav>', off, re.S).group(0)
     assert "wl-link" not in tabs and "watchlist.html" not in tabs, "the link sits beside the tablist, never inside it (a link is not a tab)"
-    for html in (off, on):
-        assert wb.URL not in html and wb.HOST not in html and wb.PUBLISHABLE not in html, "the main page never learns the project address or key"
-        assert csp_of(html)["connect-src"] == "'self'"
+    assert wb.URL not in off and wb.HOST not in off and wb.PUBLISHABLE not in off, "an open page never learns the project address or key"
+    assert csp_of(off)["connect-src"] == "'self'"
+    # the gated page is allowed to ask one more place, the team's own project, and nowhere else
+    assert csp_of(on)["connect-src"] == f"'self' {wb.URL}"
+    assert on.count(wb.PUBLISHABLE) == 1 and on.count(wb.URL) == 2
 
 
 # ================================================================================================ real browser tests ===
@@ -389,12 +401,16 @@ def test_the_session_survives_a_reload_by_trading_the_stored_refresh_token_for_a
     assert page.is_hidden("#login")
 
 
-def test_not_keeping_the_session_stores_nothing_and_a_reload_asks_again(open_page):
+def test_not_keeping_the_session_leaves_nothing_on_the_device_and_a_new_tab_asks_again(open_page, origin):
     page, be = open_page(keep=False)
-    assert page.evaluate("Object.keys(localStorage)") == []
+    assert page.evaluate("Object.keys(localStorage)") == [], "nothing stays on the device"
+    assert page.evaluate("Object.keys(sessionStorage)") == ["nuvont.wl.session"], "the tab alone holds the sign-in, so the main page in this tab shares it"
     page.reload()
-    page.wait_for_selector("#login:not([hidden])")
-    assert page.is_hidden("#app")
+    page.wait_for_selector("#app:not([hidden])")                   # the same tab: still this sign-in (single sign-on between the two pages)
+    fresh = page.context.new_page()
+    fresh.goto(origin + "/watchlist.html")
+    fresh.wait_for_selector("#login:not([hidden])")                # another tab starts with no sign-in, and closing the tab ends this one
+    assert fresh.is_hidden("#app") and fresh.evaluate("Object.keys(sessionStorage)") == []
 
 
 def test_only_two_storage_keys_are_ever_used_and_no_cookies(open_page):
@@ -1105,7 +1121,13 @@ def test_search_text_is_cleaned_so_it_cannot_add_conditions_to_the_query(open_pa
     page.fill("#find", "a),ticker.eq.x;drop table")
     page.wait_for_selector("#find-res")
     q = [r for r in reqs(be, "GET", "/stocks") if "or" in r["query"]][-1]["query"]["or"]
-    assert q.count(",") == 1 and q.count("(") == 1 and q.count(")") == 1 and ";" not in q
+    # Three fixed clauses (ticker, name, BSE symbol) and nothing the typed text added:
+    # the comma, bracket and semicolon in it are stripped, so it stays inside one value.
+    clauses = q[1:-1].split(",")
+    assert q.startswith("(") and q.endswith(")") and q.count("(") == 1 and q.count(")") == 1
+    assert len(clauses) == 3 and ";" not in q
+    assert [c.split(".ilike.")[0] for c in clauses] == ["ticker", "name", "bse_symbol"]
+    assert all(c.count(".ilike.") == 1 for c in clauses)
     assert "No match" in page.inner_text("#find-res")
 
 

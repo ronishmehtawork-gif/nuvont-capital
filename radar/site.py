@@ -1,16 +1,27 @@
 """Build the Nuvont Capital dashboard (Filings, IPO Desk, Sector Outlook) into docs/index.html.
 
-The page is one static file: the data travels inside it as JSON and a small script draws the filters, charts and
-tables in the browser. It asks only its own site for two things: a headers-only check whether newer data is out, and
-docs/bankers_history.json (every banker's deal list), fetched when a banker's tear-sheet is opened."""
+The page is one static file and a small script draws the filters, charts and tables in the browser. Where the data lives depends on
+the mode (gate_mode):
+
+  gated   Supabase is configured (SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY). The page carries NO market, IPO or filings data: only the
+          project address and the publishable key. The data is published by the workers to public.dashboard_snapshots (radar/snapshots.py)
+          and the page reads it after a team member signs in, so a visitor who is not signed in gets the opening screen and nothing else.
+  locked  The gate is required (RADAR_REQUIRE_GATE=1, which the workflows set) but Supabase is not configured or the settings are wrong.
+          The page is built with no data and no way in, rather than falling back to an open page.
+  open    Nothing is configured and the gate is not required (a developer's machine, the tests): the data travels inside the page as
+          JSON, as before, and docs/bankers_history.json is published for the tear-sheet.
+
+In the two protected modes the public history file is removed and nothing about a company is written into docs/."""
 from __future__ import annotations
 
 import base64
 import hashlib
 import json
 import math
+import os
 import re
 import sys
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -298,22 +309,32 @@ def _script_hash(html: str) -> str:
     return "sha256-" + base64.b64encode(digest).decode()
 
 
-def build_site(state: dict, out_path: str, now: datetime, market: dict | None = None, ipos: dict | None = None,
-               flows: dict | None = None, whatsapp_join: str = "", bankers: dict | None = None,
-               listings: dict | None = None, directories: dict | None = None, history: dict | None = None,
-               history_out: str | None = None, symbols: dict | None = None) -> None:
-    """Writes the page. `history` is the saved banker track record (radar/bankers_history.py): it is merged with the IPO Desk
-    record, laid over the league table rows as worked-out figures, and, with history_out, written as the file the tear-sheet
-    fetches. The page builds the same without it."""
+@dataclass
+class SiteBuild:
+    """What one page build produced: the mode, the data the page shows (also what the workers publish to Supabase) and the banker
+    history as an object (None when there is none)."""
+    mode: str
+    payload: dict
+    history: dict | None = None
+
+
+def gate_mode(env=None) -> str:
+    """"gated" when Supabase is configured, "locked" when the gate is required but cannot be configured, otherwise "open"."""
+    env = os.environ if env is None else env
+    if watchlist_site.configured(env):
+        return "gated"
+    return "locked" if (env.get("RADAR_REQUIRE_GATE") or "").strip() == "1" else "open"
+
+
+def build_payload(state: dict, now: datetime, market: dict | None = None, ipos: dict | None = None,
+                  flows: dict | None = None, whatsapp_join: str = "", bankers: dict | None = None,
+                  listings: dict | None = None, directories: dict | None = None, history: dict | None = None,
+                  symbols: dict | None = None, watchlist: bool = False) -> tuple[dict, list[dict]]:
+    """The data the dashboard shows, as one JSON-ready object, and the banker deals behind its history summary."""
     updated = now.strftime("%d %b %Y, %I:%M %p IST").lstrip("0")
     companies = build_companies(state, symbols)
     today = now.astimezone(ZoneInfo("Asia/Kolkata")).date().isoformat() if now.tzinfo else now.date().isoformat()
     deals = bankers_history.merge(history, bankers) if history and history.get("deals") else []
-    if history_out and deals:
-        try:
-            bankers_history.write_public(history_out, history, bankers, deals)
-        except Exception as e:  # noqa: BLE001 - the track record file must never stop the page from building
-            print(f"banker history file failed: {type(e).__name__}", file=sys.stderr)
     payload = {
         "generated": now.isoformat(timespec="seconds"),
         "updated": updated,
@@ -330,11 +351,55 @@ def build_site(state: dict, out_path: str, now: datetime, market: dict | None = 
         "history": bankers_history.summary(history, today),
         "whatsapp": {"join": whatsapp_join} if whatsapp_join.startswith("https://") else None,
         # True only when the private Team Watchlist page is being built too (SUPABASE_URL set and valid); it only shows a link.
-        "watchlist": watchlist_site.configured(),
+        "watchlist": watchlist,
     }
+    return payload, deals
+
+
+def build_site(state: dict, out_path: str, now: datetime, market: dict | None = None, ipos: dict | None = None,
+               flows: dict | None = None, whatsapp_join: str = "", bankers: dict | None = None,
+               listings: dict | None = None, directories: dict | None = None, history: dict | None = None,
+               history_out: str | None = None, symbols: dict | None = None, env=None, force_open: bool = False) -> SiteBuild:
+    """Writes the page and returns what it was built from. `history` is the saved banker track record
+    (radar/bankers_history.py): it is merged with the IPO Desk record and laid over the league table rows as worked-out figures.
+    In "open" mode, with history_out, it is also written as the file the tear-sheet fetches; in the two protected modes that file is
+    removed and the same content is returned as `SiteBuild.history` for the workers to publish behind the sign-in. The page builds
+    the same without any of it. `force_open` builds the open page whatever the environment says; it exists for the tests and for a
+    developer's local preview, and nothing that reads the environment (the workers, the workflows) ever sets it."""
+    env = os.environ if env is None else env
+    mode = "open" if force_open else gate_mode(env)
+    payload, deals = build_payload(state, now, market, ipos, flows, whatsapp_join, bankers, listings, directories, history, symbols,
+                                   watchlist=watchlist_site.configured(env))
+    history_obj = None
+    if history and deals:
+        try:
+            history_obj = json.loads(bankers_history.public(history, bankers, deals))
+        except Exception as e:  # noqa: BLE001 - the track record must never stop the page from building
+            print(f"banker history failed: {type(e).__name__}", file=sys.stderr)
+    if history_out:
+        if mode == "open":
+            if history_obj is not None:
+                try:
+                    bankers_history.write_public(history_out, history, bankers, deals)
+                except Exception as e:  # noqa: BLE001 - the track record file must never stop the page from building
+                    print(f"banker history file failed: {type(e).__name__}", file=sys.stderr)
+        else:
+            try:  # an earlier open build may have left the public file behind: it must not outlive the gate
+                Path(history_out).unlink(missing_ok=True)
+            except OSError as e:
+                print(f"banker history file could not be removed: {type(e).__name__}", file=sys.stderr)
     html = TEMPLATE.read_text(encoding="utf-8")
     html = html.replace("__SCRIPT_HASH__", _script_hash(html))
-    html = html.replace("__DATA__", _safe_json(payload))
+    if mode == "gated":
+        url, key = watchlist_site.settings(env)
+        cfg, connect, block = {"mode": "gated", "url": url, "key": key}, " " + url, ""
+    elif mode == "locked":
+        cfg, connect, block = {"mode": "locked"}, "", ""
+    else:
+        cfg, connect = {"mode": "open"}, ""
+        block = '<script type="application/json" id="data">' + _safe_json(payload) + "</script>\n"
+    html = html.replace("__CONNECT__", connect).replace("__CONFIG__", _safe_json(cfg)).replace("__DATA_BLOCK__", block)
     target = Path(out_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(html, encoding="utf-8")
+    return SiteBuild(mode, payload, history_obj)

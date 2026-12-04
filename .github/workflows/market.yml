@@ -37,6 +37,12 @@ jobs:
           # Only for the website's "Get WhatsApp alerts" button, so rebuilding the page here keeps it.
           WHATSAPP_JOIN_NUMBER: ${{ vars.WHATSAPP_JOIN_NUMBER }}
           WHATSAPP_JOIN_URL: ${{ vars.WHATSAPP_JOIN_URL }}
+          # The page behind the sign-in gate (see radar.yml): it carries no data, so rebuilding it here publishes the fresh market
+          # data into public.dashboard_snapshots with the secret key (one request header, never printed).
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          RADAR_REQUIRE_GATE: "1"
 
       - name: Save data
         if: always()

@@ -241,7 +241,7 @@ def quote_due(stock: dict, now: datetime) -> bool:
     """Does this benchmark need a new quote? Every few minutes while the Indian market is open. After the close, once the day's closing
     figure is in (a quote taken after the close) and then every few hours, because a commodity keeps trading."""
     asof = _ts(stock.get("quote_asof"))
-    if asof is None or stock.get("quote_source") != "yahoo":
+    if asof is None or stock.get("quote_source") not in ("yahoo", "upstox"):      # an Upstox quote (sync.py) is as good a quote as Yahoo's
         return True
     age = now - asof
     if cadence.session_open(now):

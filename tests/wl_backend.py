@@ -42,16 +42,19 @@ def _spark(ticker: str, last: float, up: bool) -> list[float]:
     return pts + [last]
 
 
-def _stock(t, name, ltp, prev, sector, industry, mcap, pe, roe, roce, exchange="NSE", segment="M", source="yahoo", code=None, up=True):
+def _stock(t, name, ltp, prev, sector, industry, mcap, pe, roe, roce, exchange="NSE", segment="M", source="yahoo", code=None, up=True,
+           board=None, isin=None, bse_symbol=None, vwap=None, upper=None, lower=None, asof_min=11):
     return {
         "ticker": t, "name": name, "exchange": exchange, "segment": segment, "sector": sector, "industry": industry, "bse_code": code,
         "screener_url": f"https://www.screener.in/company/{t}/consolidated/" if exchange == "NSE" else None,
         "ltp": ltp, "prev_close": prev, "day_open": prev, "day_high": round(max(ltp, prev) * 1.012, 2) if ltp else None,
         "day_low": round(min(ltp, prev) * 0.988, 2) if ltp else None, "w52_high": round(ltp * 1.27, 2) if ltp else None,
         "w52_low": round(ltp * 0.62, 2) if ltp else None, "volume": 1834220 if ltp else None, "quote_source": source if ltp else None,
-        "quote_asof": _iso(11) if ltp else None, "sparkline_json": _spark(t, ltp, up) if ltp else [], "market_cap_cr": mcap, "pe": pe,
+        "quote_asof": _iso(asof_min) if ltp else None, "sparkline_json": _spark(t, ltp, up) if ltp else [], "market_cap_cr": mcap, "pe": pe,
         "roe_pct": roe, "roce_pct": roce, "fundamentals_asof": _iso(60 * 20) if mcap else None,
-        "asset_class": "EQUITY", "board": "SME" if segment == "S" else "MAIN" if exchange == "NSE" else None, "unit_label": "INR",
+        "asset_class": "EQUITY", "board": board or ("SME" if segment == "S" else "MAIN" if exchange == "NSE" else None), "unit_label": "INR",
+        # the broker columns (sql/watchlist_broker_and_gate.sql): the ISIN and BSE symbol, and a live quote's VWAP and circuit band
+        "isin": isin, "bse_symbol": bse_symbol, "vwap": vwap, "upper_circuit": upper, "lower_circuit": lower,
     }
 
 
@@ -321,6 +324,28 @@ def demo_older_filings() -> list[dict]:
     return out
 
 
+def broker_stocks() -> list[dict]:
+    """Three companies the full-universe sync and the live quotes bring in, invented: an NSE stock quoted live, a BSE-only SME stock quoted live (the sort
+    the BSE SME scrip 544877 is), and a BSE-only main-board stock whose price is Yahoo's, so it has no real circuit band."""
+    return [
+        _stock("DEMOLIVE", "Demo Live Quote Ltd", 250.00, 244.00, "Services", "Software", 1800.0, 21.0, 15.0, 19.0, source="upstox", asof_min=2,
+               isin="INE0LIV01010", vwap=248.35, upper=292.80, lower=195.20),
+        _stock("544877", "Demo Sme Only Ltd", 142.10, 140.60, "Packaging", "Paper and Packaging", 96.2, 15.1, 14.0, 17.2, exchange="BSE", segment="B", source="upstox",
+               code="544877", board="SME", isin="INE0SME01017", bse_symbol="DEMOSME", asof_min=3, vwap=141.55, upper=147.63, lower=133.57),
+        _stock("500325", "Demo Main Only Ltd", 2950.00, 2921.40, "Capital Goods", "Industrial Machinery", 21400.0, 26.0, 16.0, 20.0, exchange="BSE", segment="B",
+               source="yahoo", code="500325", board="MAIN", isin="INE0BSE01013", bse_symbol="DEMOMAIN", asof_min=11),
+    ]
+
+
+def add_broker_stocks(be: "Backend", personal: bool = True) -> None:
+    """Puts those three in the database, and on the analyst's list when `personal`."""
+    for s in broker_stocks():
+        be.stocks[s["ticker"]] = s
+        if personal:
+            be.items.append({"id": 200 + len(be.items), "user_id": ANALYST["id"], "ticker": s["ticker"], "list_scope": "personal", "group_name": "Core", "notes": "",
+                             "added_at": _iso(60 * 24)})
+
+
 def demo_items() -> list[dict]:
     mk = lambda i, uid, t, scope, grp, note="": {"id": i, "user_id": uid, "ticker": t, "list_scope": scope, "group_name": grp, "notes": note, "added_at": _iso(60 * 24)}
     a, d = ANALYST["id"], ADMIN["id"]
@@ -370,6 +395,17 @@ class Backend:
         self.fail: dict[str, int] = {}
         self.missing_columns: dict[str, set] = {}      # table -> columns the database does not have (a select naming one is refused, as PostgREST does)
         self.signups = 0
+        # public.dashboard_snapshots as a signed-in member sees it: id -> payload. Empty until a test publishes one (the workers do that in production).
+        self.snapshots: dict[str, dict] = {}
+        self.snapshot_at = "2026-12-01T05:50:00+00:00"
+
+    def publish(self, payload: dict, history: dict | None = None, at: str | None = None) -> None:
+        """What radar/snapshots.py does with the service role: the 'latest' row, and the banker record beside it."""
+        self.snapshots = {"latest": payload}
+        if history is not None:
+            self.snapshots["bankers_history"] = history
+        if at:
+            self.snapshot_at = at
 
     # ----- auth -------------------------------------------------------------------------------------------------
     def _session(self, user: dict) -> dict:
@@ -423,6 +459,8 @@ class Backend:
             return self.callouts
         if table == "watchlist_items":
             return [i for i in self.items if i["list_scope"] == "desk" or i["user_id"] == user["id"]]
+        if table == "dashboard_snapshots":    # any signed-in member reads it; nobody here writes it (the database refuses a member's insert or update)
+            return [{"id": k, "payload": v, "updated_at": self.snapshot_at} for k, v in self.snapshots.items()]
         return {"stocks": list(self.stocks.values()), "announcements": self.anns, "news_items": self.news, "stock_briefs": self.briefs,
                 "stock_history": list(self.history.values()), "stock_financials": list(self.financials.values()),
                 "stock_activity": list(self.activity.values()), "block_deals": self.blocks, "watchlist_signals": self.signals}.get(table, [])
@@ -475,7 +513,7 @@ class Backend:
         if table == "team_callouts":
             return self._post_callout(body, user)
         if table != "watchlist_items":
-            return 403, {"code": "42501"}
+            return 403, {"code": "42501", "message": "permission denied for table " + table}
         scope = body.get("list_scope", "personal")
         # column-level grant: a member may set only these four columns; user_id is filled in by the database
         if set(body) - {"ticker", "list_scope", "group_name", "notes"}:
@@ -505,6 +543,8 @@ class Backend:
             return self._patch_callout(q, body, user)
         if table == "profiles":
             return self._patch_profile(q, body, user)
+        if table == "dashboard_snapshots":
+            return 403, {"code": "42501", "message": "permission denied for table dashboard_snapshots"}
         if set(body) - {"group_name", "notes"}:
             return 403, {"code": "42501", "message": "permission denied for table watchlist_items"}
         hit = [r for r in self._filter(self._rows(table, user), q) if self._may(r, user)]
@@ -517,6 +557,8 @@ class Backend:
         return 204, None
 
     def _delete(self, table, q, body, user):
+        if table == "dashboard_snapshots":
+            return 403, {"code": "42501", "message": "permission denied for table dashboard_snapshots"}
         if table == "team_callouts":
             gone = [r for r in self._filter(self.callouts, q) if r["user_id"] == user["id"] or user["admin"]]
             self.callouts = [r for r in self.callouts if r not in gone]
