@@ -14,11 +14,10 @@
   "directories": {
     "ok": true,
     "rows": {
-      "A": 849,
+      "A": 854,
       "M": 118,
       "S": 110
-    },
-    "skipped": true
+    }
   },
   "flows": {
     "asof": "2026-12-03",
@@ -26,8 +25,20 @@
     "ok": true
   },
   "ipo_pipeline": {
-    "note": "kept previous data: HTTP 500",
-    "ok": false
+    "date_conflicts": 0,
+    "detail_fetched": 1,
+    "detail_skipped": 0,
+    "note": "saved",
+    "ok": true,
+    "rows": 20,
+    "shown": 20,
+    "with_allotment": 20,
+    "with_bankers": 20,
+    "with_gmp": 20,
+    "with_listing": 20,
+    "with_lot": 19,
+    "with_sector": 20,
+    "with_size": 20
   },
   "listings": {
     "awaiting_price": [],
@@ -68,8 +79,8 @@
     ],
     "live": true,
     "missing_prev_examples": [
-      "AIAENG: no bar on 2026-12-03, last bars 2026-12-01, 2026-12-02, 2026-12-04",
       "360ONE: no bar on 2026-12-03, last bars 2026-12-01, 2026-12-02, 2026-12-04",
+      "AIAENG: no bar on 2026-12-03, last bars 2026-12-01, 2026-12-02, 2026-12-04",
       "AADHARHFC: no bar on 2026-12-03, last bars 2026-12-01, 2026-12-02, 2026-12-04",
       "AAVAS: no bar on 2026-12-03, last bars 2026-12-01, 2026-12-02, 2026-12-04"
     ],
