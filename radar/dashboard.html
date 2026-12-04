@@ -191,7 +191,28 @@ table.t{border-collapse:collapse;width:100%;min-width:980px}
 .b::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none}
 .b.ok::before{background:var(--pos)}
 .b.chg::before{background:#f2a600}
-.new{font-size:var(--t-xs);font-weight:500;background:var(--brand);color:#fff;border-radius:4px;padding:1px 6px;margin-left:8px;vertical-align:1px}   /* kept filled: the one marker on a filing row that says something changed */
+.new{font-size:var(--t-xs);font-weight:500;background:var(--acc-wash);color:var(--brand-2);border:1px solid #cfe0dc;border-radius:4px;padding:0 6px;margin-left:8px;vertical-align:1px}   /* the one marker on a filing row that says it arrived in the last 72 hours */
+.wl-go{margin-left:8px;font-size:var(--t-xs);font-weight:400;color:var(--muted);text-decoration:none;white-space:nowrap}
+.wl-go:hover{color:var(--brand-2);text-decoration:underline}
+.triage{display:flex;flex-wrap:wrap;gap:8px;padding:14px var(--pad) 2px}
+.tg{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:var(--t-sm);font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tg:hover{background:var(--line-2);color:var(--brand)}
+.tg[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.tg em{font-style:normal;font-weight:400;font-size:var(--t-xs);opacity:.8}
+.vel{display:flex;align-items:flex-end;gap:5px;height:84px}
+.vel .vc{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;cursor:default}
+.vel .vc i{display:block;width:100%;border-radius:2px 2px 0 0;min-height:0}
+.vel .vc.z{border-bottom:1px solid var(--line)}
+.vel-x{display:flex;justify-content:space-between;margin-top:6px;font-size:var(--t-xs);color:var(--muted)}
+.vel-s{margin:10px 0 0;font-size:var(--t-sm);color:var(--muted)}
+.vel-s b{color:var(--ink)}
+.cap-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line-2);gap:2px}
+.cap-bar i{display:block;height:100%}
+.cap-rows{display:grid;gap:8px;margin-top:12px}
+.cap-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:8px;font-size:var(--t-sm)}
+.cap-r .sw{align-self:center}
+.cap-r b{font-variant-numeric:tabular-nums}
+.cap-r span.m{color:var(--muted);font-size:var(--t-xs)}
 .lst{display:flex;gap:7px;align-items:flex-start}
 .lst .sw{margin-top:5px}
 .lk{display:flex;flex-wrap:wrap;gap:4px 16px}
@@ -320,6 +341,15 @@ body:not(.home) #gate{display:none}
 .gate.opened .portal{opacity:1;transform:none}
 .gate.opened .portal:nth-child(2){transition-delay:.08s,.08s,0s,0s}
 .gate.opened .portal:nth-child(3){transition-delay:.16s,.16s,0s,0s}
+.gate.opened .portal:nth-child(4){transition-delay:.24s,.24s,0s,0s}
+.portal[hidden]{display:none}
+/* the fourth card, only when the private Watchlist Desk page exists: four across on wide screens, two by two on mid widths */
+.portals.n4{grid-template-columns:repeat(4,minmax(0,1fr));width:min(1180px,94vw)}
+.portal.wl{background:linear-gradient(160deg,rgba(4,79,72,.62),rgba(4,79,72,.24));border-color:rgba(244,238,230,.26)}
+.portal.wl::before{background:repeating-linear-gradient(90deg,#f4eee6 0 7px,transparent 7px 11px);opacity:.7}
+.portal .tl{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;border:1px solid rgba(244,238,230,.4);border-radius:999px;padding:2px 10px 2px 8px;font-size:11.5px;font-weight:500;line-height:1.5;color:rgba(244,238,230,.95)}
+.portal .tl svg{width:12px;height:12px;flex:none}
+@media (max-width:1120px) and (min-width:821px){.portals.n4{grid-template-columns:repeat(2,minmax(0,1fr));width:min(760px,94vw)}}
 .gate.opened .portal:hover,.gate.opened .portal:focus-visible{transform:translateY(-6px);border-color:var(--c);background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05))}
 .portal:focus-visible{outline:2px solid var(--c);outline-offset:3px}
 .portal .pn{font:400 34px/1.05 var(--serif)}
@@ -332,7 +362,7 @@ body:not(.home) #gate{display:none}
 .gate-foot a{color:#f4eee6}
 .gate-note{display:flex;align-items:center;gap:0}
 @media (max-width:820px){
-  .portals{grid-template-columns:minmax(0,1fr);gap:12px;width:min(520px,92vw)}
+  .portals,.portals.n4{grid-template-columns:minmax(0,1fr);gap:12px;width:min(520px,92vw)}
   .gate.opened .stage{transform:translateY(-1vh) scale(.78)}
   .gate-top,.gate-foot{padding-left:16px;padding-right:16px}
   .portal{padding:16px 18px 14px}.portal .pn{font-size:28px}
@@ -352,11 +382,13 @@ body:not(.home) #gate{display:none}
 .pt .v.up{color:#044f48}.pt .v.dn{color:#b3382c}
 .pt .d{font-size:var(--t-xs);color:var(--muted);margin-top:2px}
 .dash{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--gap);margin-bottom:var(--gap);align-items:start}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;padding:16px var(--pad) 16px}
-.tile{border:0;border-radius:10px;padding:10px 12px 9px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:88px;background:var(--bg);font:inherit;transition:transform .15s,box-shadow .15s}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;padding:16px var(--pad) 16px}
+.tile{position:relative;border:0;border-radius:10px;padding:10px 12px 9px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:122px;background:var(--bg);font:inherit;transition:transform .15s,box-shadow .15s}
+.tile .rw{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 6px;margin-top:auto;min-width:0}
+.tile .dr{flex:none;background:#fff;color:var(--brand);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:500;line-height:1.5;box-shadow:0 0 0 1px rgba(6,54,49,.18);white-space:nowrap}
 .tile:hover,.tile:focus-visible{transform:translateY(-2px);box-shadow:inset 0 0 0 2px var(--acc)}
 .tile .n{font-size:var(--t-sm);font-weight:500;line-height:1.25}
-.tile .r{font:400 var(--t-lg)/1.15 var(--serif);margin-top:auto;font-variant-numeric:tabular-nums}
+.tile .r{font:400 var(--t-lg)/1.15 var(--serif);font-variant-numeric:tabular-nums}
 .tile .m{font-size:var(--t-xs);opacity:.85}
 .bs{display:grid;gap:16px;padding:20px var(--pad) 8px}
 .bs-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:var(--t-sm)}
@@ -368,6 +400,28 @@ body:not(.home) #gate{display:none}
 .bs-r em{font-style:normal;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:500}
 .chart{padding:4px var(--pad) 0}
 .chart svg{display:block;width:100%;height:auto}
+.win{padding:2px var(--pad) 12px}
+.win-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.win-c{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0;background:var(--bg)}
+.win-c.ab{border-color:var(--brand-2);background:var(--acc-wash)}
+.win-c .k{font-size:var(--t-xs);color:var(--muted)}
+.win-c .l{display:flex;justify-content:space-between;gap:8px;font-size:var(--t-sm);margin-top:4px}
+.win-c .l span{white-space:nowrap}
+.win-c .l b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.win-c .l b.up{color:var(--pos)}.win-c .l b.dn{color:var(--neg)}
+.win-c .o{margin-top:7px;font-size:var(--t-xs);color:var(--muted)}
+.win-h.first{margin-top:2px}
+.win-h{margin:12px 0 6px;font-size:var(--t-sm);font-weight:500;color:var(--brand)}
+.win-s{display:flex;gap:3px}
+.win-s i{display:block;flex:1 1 0;min-width:0;height:18px;border-radius:3px;border:1px solid var(--line);background:var(--panel)}
+.win-s i.x{border-style:dashed;background:transparent}
+.win-s i.f{background:var(--brand-2);border-color:var(--brand-2)}
+.win-s i.p{background:#cfe0dc;border-color:var(--g4)}
+.win-k{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:7px;font-size:var(--t-xs);color:var(--muted)}
+.win-k span{display:inline-flex;align-items:center;gap:6px}
+.win-k i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);background:var(--panel)}
+.win-k i.f{background:var(--brand-2);border-color:var(--brand-2)}.win-k i.p{background:#cfe0dc;border-color:var(--g4)}
+@media (max-width:720px){.win-g{grid-template-columns:minmax(0,1fr)}}
 .in-sum{display:flex;flex-wrap:wrap;gap:6px 16px;padding:4px var(--pad) 12px;font-size:var(--t-sm);color:var(--muted)}
 .in-sum b{font-variant-numeric:tabular-nums}
 .mf{padding:8px var(--pad) 16px;display:grid;gap:1px}
@@ -542,6 +596,33 @@ body:not(.home) #gate{display:none}
 .cal-key{display:flex;flex-wrap:wrap;gap:4px 12px;margin:10px 0 2px;font-size:var(--t-xs);color:var(--muted)}
 .cal-key span{display:inline-flex;align-items:center;gap:5px}
 .cal-key i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.sub{border-radius:7px;padding:10px 12px;background:var(--bg);min-width:0}
+.sub .gk{font-size:var(--t-xs);color:var(--muted);margin-bottom:6px}
+.sub-r{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:7px;font-size:var(--t-xs);margin-top:5px}
+.sub-r .tr{position:relative;height:8px;border-radius:4px;background:#e4dccd;overflow:hidden}
+.sub-r .tr i{display:block;height:100%;border-radius:4px}
+.sub-r .one{position:absolute;top:0;bottom:0;width:1px;background:var(--ink);opacity:.45}
+.sub-r b{font-variant-numeric:tabular-nums;min-width:3.4em;text-align:right}
+.sub .gt{margin-top:6px;font-size:var(--t-xs);color:var(--muted)}
+.dm{border-top:1px solid var(--line-2);padding-top:10px}
+.dm-h{font-size:var(--t-xs);color:var(--muted);margin-bottom:6px}
+.dm-r{display:grid;grid-template-columns:minmax(0,118px) minmax(0,1fr) auto;align-items:center;gap:8px;font-size:var(--t-xs);margin-top:5px}
+.dm-r .lb{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-t{position:relative;height:14px}
+.dm-t::before{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:#e4dccd;border-radius:1px}
+.dm-t .ref{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--brand);opacity:.6}
+.dm-t .dot{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--brand-2);border:2px solid #fff;box-shadow:0 0 0 1px var(--brand-2)}
+.dm-t .dot.h{background:#fff;box-shadow:0 0 0 1.5px var(--g4)}
+.dm-t .dot.iss{background:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.dm-t .dot.dn{background:var(--neg);box-shadow:0 0 0 1px var(--neg)}
+.dm-r b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.dm-r b.na{font-weight:400;color:var(--muted)}
+.dm-r small{font-weight:400;margin-left:4px;color:var(--muted)}
+.dm-r small.up{color:var(--pos)}.dm-r small.dn{color:var(--neg)}
+.links button.ics,.cal-ics{border:0;background:none;padding:0;font:inherit;font-size:var(--t-sm);font-weight:500;color:var(--brand-2);cursor:pointer}
+.links button.ics:hover,.cal-ics:hover{text-decoration:underline}
+.cal-ics{display:inline-block;margin:2px 0 6px}
 .cal-ag{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 .cal-ag h3{margin:0 0 4px;font:500 var(--t-md)/1.3 var(--sans);color:var(--brand);display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .cal-ag h3 small{font:400 var(--t-xs) var(--sans);color:var(--muted)}
@@ -664,6 +745,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
       <a class="portal" href="#v=filings" data-v="filings" style="--c:#f4eee6"><span class="pn">Filings</span><span class="pd">Every DRHP, RHP, approval and addendum the radar has found, with documents.</span><span class="ps" id="ps-filings"></span><span class="go">Open Filings <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
       <a class="portal" href="#v=desk" data-v="desk" style="--c:#64908b"><span class="pn">IPO Desk</span><span class="pd">Open and upcoming issues, key dates, grey market premium and lead managers.</span><span class="ps" id="ps-desk"></span><span class="go">Open IPO Desk <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
       <a class="portal" href="#v=sectors" data-v="sectors" style="--c:#427872"><span class="pn">Sector Outlook</span><span class="pd">Sector returns, FII and DII activity and money flow in one dashboard.</span><span class="ps" id="ps-sectors"></span><span class="go">Open Sector Outlook <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+      <a class="portal wl" id="portal-wl" href="watchlist.html" hidden style="--c:#f4eee6"><span class="tl"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Team login</span><span class="pn">Watchlist Desk</span><span class="pd">NSE and BSE equities, indices and commodities, watched together by the research team.</span><span class="ps" id="ps-wl"></span><span class="go">Open Watchlist Desk <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
     </nav>
   </div>
   <div class="gate-foot">
@@ -707,6 +789,14 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
             <div class="seg sm" id="t-view" role="group" aria-label="View"><button data-v="chart" aria-pressed="true">Chart</button><button data-v="table" aria-pressed="false">Table</button></div></div></div>
         <div class="pb" id="t-body"></div>
       </section>
+      <section class="panel" aria-labelledby="h-vel">
+        <div class="ph"><div><h2 id="h-vel">DRHP filing pace</h2><p id="vel-sub">Companies with a draft prospectus on file, by week of latest filing</p></div><div class="legend" id="vel-leg"></div></div>
+        <div class="pb" id="vel-body"></div>
+      </section>
+      <section class="panel" aria-labelledby="h-cap">
+        <div class="ph"><div><h2 id="h-cap">Capital in the IPO pipeline</h2><p id="cap-sub">Issue size, ₹ crore, Mainboard and SME</p></div></div>
+        <div class="pb" id="cap-body"></div>
+      </section>
       <section class="panel" aria-labelledby="h-x">
         <div class="ph"><div><h2 id="h-x">Where they are listed</h2><p>Companies by exchange</p></div></div>
         <div class="pb rk" id="x-body"></div>
@@ -720,6 +810,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
       <section class="panel" aria-labelledby="h-tb">
         <div class="ph"><div><h2 id="h-tb">Filings</h2><p id="tb-sub"></p></div>
           <div class="tools"><button class="btn" id="reset" type="button">Reset filters</button><button class="btn" id="csv" type="button">Download CSV</button></div></div>
+        <div class="triage" id="triage" role="group" aria-label="Quick filters"></div>
         <div class="tw"><table class="t" id="tbl"><thead>
           <tr class="hd"><th><button data-k="n" type="button">Company</button></th><th>Status</th><th>Listing</th>
             <th><button data-k="d" type="button">Latest filing</button></th><th>Lead managers</th><th>Documents</th></tr>
@@ -855,6 +946,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
       <div class="ph"><div><h2 id="h-in">FII and DII activity</h2><p id="in-sub">Cash market, all exchanges, in ₹ crore.</p></div>
         <div class="tools"><div class="seg sm" id="in-w" role="group" aria-label="Period"><button type="button" data-v="20">Last 20 sessions</button><button type="button" data-v="all">All time</button></div></div></div>
       <div class="bs" id="in-break"></div>
+      <div class="win" id="in-win"></div>
       <div class="chart" id="in-chart"></div>
       <div class="in-sum" id="in-sum"></div>
       <div class="tw" id="in-table"></div>
@@ -916,14 +1008,14 @@ const today = new Date(); today.setHours(0, 0, 0, 0);
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const ago = iso => { const n = Math.round((today - parse(iso)) / 864e5); return n <= 0 ? "today" : n === 1 ? "yesterday" : n < 60 ? n + " days ago" : n < 700 ? Math.round(n / 30.4) + " months ago" : (n / 365).toFixed(1) + " years ago"; };
 const safeUrl = u => typeof u === "string" && /^https?:\/\//i.test(u);
-const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+const plural = (n, w, many) => n + " " + (n === 1 ? w : many || w + "s");
 const cos = n => n + (n === 1 ? " company" : " companies");
 const minus = s => s.replace("-", "−");
 
 for (const c of C) c._h = [c.n, c.sec, c.c, c.b.join(" "), c.x].join(" ").toLowerCase();
 
 /* ---------- state ---------- */
-const DEF = { r: "90", g: "all", x: "all", k: "all", s: "all", q: "", b: "", dc: "all", m: "filings", bn: "", bg: "all", bw: "all", bq: "", bz: "i", ag: "all", aq: "", az: "v" };
+const DEF = { r: "90", g: "all", x: "all", k: "all", s: "all", q: "", b: "", dc: "all", ch: "all", m: "filings", bn: "", bg: "all", bw: "all", bq: "", bz: "i", ag: "all", aq: "", az: "v" };
 const S = Object.assign({}, DEF);
 const RANGES = ["7", "30", "90", "365", "all"];
 (function readHash() {
@@ -931,6 +1023,7 @@ const RANGES = ["7", "30", "90", "365", "all"];
   for (const k in DEF) if (p.has(k)) S[k] = p.get(k);
   if (!RANGES.includes(S.r)) S.r = DEF.r;
   if (!["all", "M", "S"].includes(S.g)) S.g = "all";
+  if (!["all", "fresh", "rhp"].includes(S.ch)) S.ch = "all";
 })();
 let sort = { k: "d", dir: -1 }, shown = 25, view = "chart";
 function writeHash() {
@@ -948,8 +1041,15 @@ function window_() {
   const n = +S.r;
   return { from: isoOf(addDays(today, -(n - 1))), to: isoOf(today), n };
 }
-function match(c) {
-  if (S.g !== "all" && c.g !== S.g) return false;
+/* A filing is fresh when it was filed, or first seen by the radar, today or in the two days before: 72 hours at most. */
+const FRESH_DAYS = 2;
+const isFresh = c => [c.new, c.d].some(d => d && ageDays(d) <= FRESH_DAYS);
+const atRhp = c => c.st.includes("rhp") || c.st.includes("issue");
+/* skipTriage leaves out the segment and the quick-filter chip, so the chip counts and the filing-pace chart can show what each would give. */
+function match(c, skipTriage) {
+  if (!skipTriage && S.g !== "all" && c.g !== S.g) return false;
+  if (!skipTriage && S.ch === "fresh" && !isFresh(c)) return false;
+  if (!skipTriage && S.ch === "rhp" && !atRhp(c)) return false;
   if (S.x !== "all" && (c.x || "Not stated") !== S.x) return false;
   if (S.k !== "all" && !c.st.includes(S.k)) return false;
   if (S.s !== "all" && (c.sec || "Unspecified") !== S.s) return false;
@@ -1017,7 +1117,11 @@ function buildFilters() {
   $("#c-l").addEventListener("change", e => { const v = e.target.value; S.g = "all"; S.x = "all"; if (v.startsWith("g:")) S.g = v.slice(2); else if (v.startsWith("x:")) S.x = v.slice(2); shown = 25; render(); });
   for (const [id, key] of [["#c-k", "k"], ["#c-s", "s"], ["#c-r", "r"], ["#c-d", "dc"]]) $(id).addEventListener("change", e => { S[key] = e.target.value; shown = 25; render(); });
   for (const [id, key] of [["#c-q", "q"], ["#c-b", "b"]]) { let timer; $(id).addEventListener("input", e => { clearTimeout(timer); timer = setTimeout(() => { S[key] = e.target.value; shown = 25; render(); }, 120); }); }
-  $("#reset").addEventListener("click", () => { for (const k of ["r", "g", "x", "k", "s", "q", "b", "dc"]) S[k] = DEF[k]; shown = 25; render(); });
+  $("#reset").addEventListener("click", () => { for (const k of ["r", "g", "x", "k", "s", "q", "b", "dc", "ch"]) S[k] = DEF[k]; shown = 25; render(); });
+  $("#triage").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const v = b.dataset.v; S.ch = v === "fresh" || v === "rhp" ? v : "all"; S.g = v === "sme" ? "S" : v === "main" ? "M" : "all"; S.x = "all"; shown = 25; render();
+  });
   $("#f-mode").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.m = b.dataset.v; if (S.m !== "bankers") S.bn = ""; render(); window.scrollTo(0, 0); });
 }
 function syncFilters() {
@@ -1027,6 +1131,66 @@ function syncFilters() {
   for (const b of $("#f-mode").children) b.setAttribute("aria-pressed", String(b.dataset.v === S.m));
 }
 
+
+/* ---------- quick filters, filing pace and pipeline capital ---------- */
+const TRIAGE = [["all", "All Filings"], ["fresh", "Fresh 72h"], ["rhp", "RHP / Price Band"], ["sme", "SME Only"], ["main", "Mainboard Only"]];
+const TRIAGE_TIP = { fresh: "Filed, or first seen by the radar, today or in the two days before", rhp: "Companies that have filed a red herring prospectus or opened their issue (price band announced)" };
+function triageOn() { return S.ch !== "all" ? S.ch : S.g === "S" ? "sme" : S.g === "M" ? "main" : "all"; }
+function renderTriage(w) {
+  const box = $("#triage"), on = triageOn(), pool = C.filter(c => match(c, true) && inWin(c, w)), at = v => ({ all: pool.length, fresh: pool.filter(isFresh).length, rhp: pool.filter(atRhp).length, sme: pool.filter(c => c.g === "S").length, main: pool.filter(c => c.g === "M").length })[v];
+  box.textContent = "";
+  for (const [v, label] of TRIAGE) {
+    const b = el("button", "tg"); b.type = "button"; b.dataset.v = v; b.setAttribute("aria-pressed", String(v === on));
+    b.appendChild(document.createTextNode(label)); b.appendChild(el("em", null, String(at(v)))); if (TRIAGE_TIP[v]) b.title = TRIAGE_TIP[v];
+    box.appendChild(b);
+  }
+}
+/* The last 12 weeks, Monday to Sunday, of companies whose draft prospectus is on file, by week of their latest filing.
+   Fixed at 12 weeks whatever the period filter says; the other filters still apply. */
+const VEL_WEEKS = 12;
+function renderVelocity() {
+  const body = $("#vel-body"), leg = $("#vel-leg"); body.textContent = ""; leg.textContent = "";
+  const first = addDays(monday(today), -7 * (VEL_WEEKS - 1)), weeks = [], idx = new Map();
+  for (let k = 0; k < VEL_WEEKS; k++) { const d = addDays(first, 7 * k); idx.set(isoOf(d), k); weeks.push({ d: isoOf(d), M: 0, S: 0, U: 0 }); }
+  const drafts = C.filter(c => match(c, true) && (c.st.includes("filed") || c.st.includes("refiled")));
+  for (const c of drafts) { if (!c.d) continue; const k = idx.get(isoOf(monday(parse(c.d)))); if (k != null) weeks[k][c.g]++; }
+  const tot = b => b.M + b.S + b.U, sum = weeks.reduce((x, b) => x + tot(b), 0);
+  if (!sum) { body.appendChild(el("div", "empty", "No draft prospectuses were filed in the last 12 weeks with these filters.")); return; }
+  for (const k of ["M", "S"]) { const sp = el("span"); sp.appendChild(el("i", "sw " + SEG[k].cls)); sp.appendChild(document.createTextNode(SEG[k].name)); leg.appendChild(sp); }
+  const max = Math.max(1, ...weeks.map(tot)), H = 76, row = el("div", "vel"); row.setAttribute("role", "img");
+  row.setAttribute("aria-label", "DRHP filings per week, last 12 weeks: " + weeks.map(tot).join(", "));
+  weeks.forEach((b, k) => {
+    const col = el("div", "vc" + (tot(b) ? "" : " z"));
+    for (const g of ["S", "M", "U"]) if (b[g]) { const seg = el("i", SEG[g].cls); seg.style.height = Math.max(2, b[g] / max * H) + "px"; col.appendChild(seg); }
+    hover(col, "Week of " + fmt(b.d), [{ k: "Mainboard", v: b.M, cls: SEG.M.cls }, { k: "SME", v: b.S, cls: SEG.S.cls }].concat(b.U ? [{ k: "Unclassified", v: b.U, cls: SEG.U.cls }] : []).concat([{ k: "Total", v: tot(b) }]));
+    row.appendChild(col);
+  });
+  body.appendChild(row);
+  const x = el("div", "vel-x"); x.appendChild(el("span", null, shortDate(weeks[0].d))); x.appendChild(el("span", null, "Week of " + shortDate(weeks[weeks.length - 1].d))); body.appendChild(x);
+  const last = tot(weeks[weeks.length - 1]), p = el("p", "vel-s");
+  p.appendChild(el("b", null, String(last))); p.appendChild(document.createTextNode(" this week, " + (sum / VEL_WEEKS).toFixed(1) + " a week on average over " + VEL_WEEKS + " weeks (" + sum + " in all)."));
+  body.appendChild(p);
+}
+/* Mainboard against SME, in ₹ crore, over the issues on the IPO Desk (open, upcoming and recently closed). Draft prospectuses in the
+   filings list carry no issue size, so this is the capital of the live pipeline, and an issue with no stated size is left out. */
+function renderCapital() {
+  const body = $("#cap-body"); body.textContent = "";
+  if (!IPOS) { body.appendChild(el("div", "empty", "IPO Desk data is not available yet.")); return; }
+  const sized = IPOS.filter(i => i.sz != null && i.sz > 0), by = g => sized.filter(i => i.sg === g), cr = a => a.reduce((x, i) => x + i.sz, 0);
+  const rows = [["M", by("M")], ["S", by("S")]], total = cr(sized), skipped = IPOS.length - sized.length;
+  if (!total) { body.appendChild(el("div", "empty", "No issue on the IPO Desk has a stated size yet.")); return; }
+  const bar = el("div", "cap-bar"); bar.setAttribute("role", "img"); bar.setAttribute("aria-label", "Capital on offer: " + rows.map(([g, a]) => SEG[g].name + " ₹" + crp(cr(a), 1) + " Cr").join(", "));
+  for (const [g, a] of rows) if (cr(a)) { const seg = el("i", SEG[g].cls); seg.style.width = (cr(a) / total * 100) + "%"; bar.appendChild(seg); }
+  body.appendChild(bar);
+  const list = el("div", "cap-rows");
+  for (const [g, a] of rows) {
+    const r = el("div", "cap-r"); r.appendChild(el("i", "sw " + SEG[g].cls));
+    const nm = el("span"); nm.appendChild(document.createTextNode(SEG[g].name + " ")); nm.appendChild(el("span", "m", plural(a.length, "issue") + (cr(a) ? ", " + Math.round(cr(a) / total * 100) + "%" : ""))); r.appendChild(nm);
+    r.appendChild(el("b", null, "₹" + crp(cr(a), 1) + " Cr")); list.appendChild(r);
+  }
+  body.appendChild(list);
+  body.appendChild(el("p", "vel-s", "Total ₹" + crp(total, 1) + " Cr across " + plural(sized.length, "issue") + (skipped ? "; " + skipped + " with no stated size left out" : "") + "."));
+}
 
 /* ---------- KPI strip ---------- */
 function kpiTile(label, value, delta, small) {
@@ -1184,6 +1348,11 @@ function waShare(c) {
   return [rhp ? "*New RHP Filed!*" : "*New DRHP Filed!*", "Company: " + c.n, "Date: " + (c.d ? fmt(c.d) : NOT_YET), "Sector: " + (c.sec || NOT_YET),
     "Merchant banker: " + (c.b.join(", ") || NOT_YET), (rhp ? "RHP: " : "DRHP: ") + doc, "Nuvont website: " + link].join("\n");
 }
+/* A quiet hand-off to the private Watchlist Desk, only for a company whose NSE ticker is known and only when that page exists. */
+function wlLink(c) {
+  if (DATA.watchlist !== true || !c.t || !/^[A-Z0-9&-]{1,20}$/.test(c.t)) return null;
+  const a = el("a", "wl-go", "Watchlist ↗"); a.href = "watchlist.html#t=" + encodeURIComponent(c.t); a.title = "Open " + c.t + " on the Watchlist Desk (team sign-in)"; return a;
+}
 function renderTable(items) {
   const k = sort.k, dir = sort.dir;
   const rows = items.slice().sort((a, b) => { const x = k === "n" ? a.n.toLowerCase() : (a.d || ""), y = k === "n" ? b.n.toLowerCase() : (b.d || ""); return (x < y ? -1 : x > y ? 1 : a.n.localeCompare(b.n)) * dir; });
@@ -1195,7 +1364,8 @@ function renderTable(items) {
   for (const c of rows.slice(0, shown)) {
     const tr = el("tr");
     const co = el("td", "co"); const n = el("div", "co-n", c.n);
-    if (c.new && (today - parse(c.new)) / 864e5 <= 7) n.appendChild(el("span", "new", "New"));
+    if (isFresh(c)) { const nb = el("span", "new", "New"); nb.title = "Filed or first seen in the last 72 hours"; n.appendChild(nb); }
+    const wg = wlLink(c); if (wg) n.appendChild(wg);
     co.appendChild(n); co.appendChild(el("div", "co-s", [c.sec, c.c].filter(Boolean).join(" · ") || " ")); tr.appendChild(co);
     const st = el("td"); st.dataset.l = "Status"; const bs = el("div", "badges"); for (const s of c.st) bs.appendChild(badge(s)); st.appendChild(bs); tr.appendChild(st);
     const ls = el("td"); ls.dataset.l = "Listing"; const l = el("div", "lst"); l.appendChild(el("i", "sw " + SEG[c.g].cls)); const lt = el("div"); lt.appendChild(el("div", null, SEG[c.g].name)); if (c.x) lt.appendChild(el("div", "muted", c.x)); l.appendChild(lt); ls.appendChild(l); tr.appendChild(ls);
@@ -1235,6 +1405,8 @@ function renderChrome() {
   if (wj && safeUrl(wurl)) { wj.href = wurl; wj.hidden = false; }
   const wg = $("#wa-join-gate"); if (wg && safeUrl(wurl)) { wg.href = wurl; wg.hidden = false; }
   const wl = $("#wl-link"); if (wl && DATA.watchlist === true) wl.hidden = false;
+  // the Watchlist Desk portal follows the same flag as the lock link in the bar: no page, no card
+  const wp = $("#portal-wl"); if (wp && DATA.watchlist === true) { wp.hidden = false; $("#portals").classList.add("n4"); }
   const src = $("#src"); src.textContent = "";
   for (const h of DATA.health) { const s = el("span", "pill " + (h.ok ? "good" : "warn")); s.appendChild(el("i")); s.appendChild(el("span", null, h.name + (h.ok ? "" : ", having trouble"))); src.appendChild(s); }
 }
@@ -1246,11 +1418,11 @@ function render() {
   $("#f-split").hidden = bank || anch; $("#b-split").hidden = !bank; $("#a-split").hidden = !anch;
   if (bank) { renderBankers(); return; }
   if (anch) { renderAnchors(); return; }
-  const w = window_(), base = C.filter(match);
+  const w = window_(), base = C.filter(c => match(c));
   const items = base.filter(c => inWin(c, w));
   let prev = [];
   if (w.n) { const from = isoOf(addDays(parse(w.from), -w.n)), to = isoOf(addDays(parse(w.from), -1)); prev = base.filter(c => inWin(c, { from, to })); }
-  renderKpis(items, prev, w); renderTime(items, w);
+  renderKpis(items, prev, w); renderTime(items, w); renderTriage(w); renderVelocity(); renderCapital();
   const byEx = tally(items, c => [c.x || "Not stated"]); renderRank("#x-body", byEx, 6);
   renderRank("#sec-body", tally(items, c => [c.sec]), 8);
   renderRank("#bk-body", tally(items, c => c.b), 8, openBanker);
@@ -1345,18 +1517,38 @@ function renderPulse() {
   }
 }
 
+/* Draft prospectuses still in play: a draft, refiled, approved or addendum status, no red herring prospectus or issue yet, and a
+   filing in the last 12 months. Each is counted on the NSE industry its sector maps to (site.py); the rest are counted as unmatched. */
+const DRHP_STAGES = ["filed", "refiled", "approved", "addendum"], DRHP_ACTIVE_DAYS = 365;
+function activeDrhps() {
+  const by = new Map(); let n = 0, unmatched = 0;
+  for (const c of C) {
+    if (!c.st.some(x => DRHP_STAGES.includes(x)) || atRhp(c) || !c.d || ageDays(c.d) > DRHP_ACTIVE_DAYS) continue;
+    n++; if (typeof c.ind === "string" && c.ind) by.set(c.ind, (by.get(c.ind) || 0) + 1); else unmatched++;
+  }
+  return { by, n, unmatched };
+}
 function renderTiles() {
   const host = $("#sx-tiles"); host.textContent = "";
   if (!MK) { emptyBox(host, "Stock-level sector data is not available yet. It is built from the latest stock prices and fills in with the next check."); $("#tl-sub").textContent = ""; return; }
   const h = SX.h, list = MK.clusters.filter(c => c.med[h] != null).sort((a, b) => b.med[h] - a.med[h]);
   const scale = p90(MK.clusters.map(c => c.med[h]));
-  $("#tl-sub").textContent = "Median " + h + " return of the stocks in each sector, strongest first. " + MK.priced + " of the Nifty 500, grouped by NSE industry.";
+  const okPct = v => typeof v === "number" && isFinite(v) && v >= 0 && v <= 100;
+  const BR = MK.breadth && okPct(MK.breadth.b50) && MK.breadth.k50 > 0 ? MK.breadth : null, dr = activeDrhps();
+  $("#tl-sub").textContent = "Median " + h + " return of the stocks in each sector, strongest first. " + MK.priced + " of the Nifty 500, grouped by NSE industry. "
+    + (BR ? BR.b50 + "% of the " + BR.k50 + " stocks with a full 50-session history closed above their 50-day average. " : "Breadth against the 50-day average appears after the next market update. ")
+    + (dr.n ? plural(dr.n, "draft prospectus", "draft prospectuses") + " still active (filed in the last 12 months, no RHP yet); " + (dr.n - dr.unmatched) + " sit on a tile by sector" + (dr.unmatched ? ", " + dr.unmatched + (dr.unmatched === 1 ? " has" : " have") + " a sector with no matching NSE industry." : ".") : "");
   for (const c of list) {
     const x = c.med[h], t = heat(x, scale), b = el("button", "tile"); b.type = "button";
     b.style.background = t.bg; b.style.color = t.fg;
-    b.appendChild(el("span", "n", c.n)); b.appendChild(el("span", "r", signed(x) + "%"));
+    const rw = el("span", "rw"), nd = dr.by.get(c.n) || 0;
+    b.appendChild(el("span", "n", c.n)); rw.appendChild(el("span", "r", signed(x) + "%")); if (nd) rw.appendChild(el("span", "dr", plural(nd, "active DRHP"))); b.appendChild(rw);
     b.appendChild(el("span", "m", stk(c.k) + (c.adv != null ? ", " + Math.round(c.adv * 100) + "% up today" : "")));
-    b.title = c.n + ", " + h + " median: " + signed(x) + "%. Select to see its stocks.";
+    const w1 = c.med["1W"], m1 = c.med["1M"], tip = [c.n + ", " + h + " median: " + signed(x) + "%."];
+    if (okPct(c.b50) && c.k50 > 0) { b.appendChild(el("span", "m", c.b50 + "% above 50-DMA")); tip.push(c.b50 + "% of " + stk(c.k50) + " closed above their 50-day average."); }
+    if (w1 != null && m1 != null) { b.appendChild(el("span", "m", "1W " + signed(w1, 1) + "% vs 1M " + signed(m1, 1) + "% (" + signed(w1 - m1, 1) + " pp)")); tip.push("Median 1W return " + signed(w1) + "% against median 1M return " + signed(m1) + "%."); }
+    if (nd) { tip.push(plural(nd, "draft prospectus", "draft prospectuses") + " still active in this industry (approximate sector match)."); }
+    b.title = tip.join(" ") + " Select to see its stocks.";
     b.addEventListener("click", () => {
       const i = MK.clusters.indexOf(c); SX.open.add(i); SX.focus = i; SX.q = ""; $("#sc-q").value = ""; renderScore();
       const row = $("#sc-body").querySelector('tr.sec[data-i="' + i + '"]'); if (row) row.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1426,9 +1618,47 @@ function renderInstAll(A, chart, sum, tbl, note) {
   note.textContent = "Totals cover every session saved from " + fmt(A.since) + " (" + plural(A.sessions, "session") + "); nothing earlier is included or estimated. " + (months.length < 2 ? "The monthly chart appears once a second month has been saved. " : months.length > 36 ? "The chart shows the latest 36 months. " : "") + "Each row shows its session count, so a part-covered month is not read as a full one. Provisional figures from the exchanges; net is buy minus sell, and a plus means net buying.";
   note.style.paddingTop = "0";
 }
+/* Net FII / FPI and DII over the last 1, 5 and 20 saved sessions. A window is added up only when all its sessions are saved,
+   so a short history never passes for a longer one. A session counts as "covered" when FII were net sellers and DII net
+   buying was at least as large; "part" when DII were net buyers of less than that. */
+const WINS = [[1, "Last session"], [5, "Last 5 sessions"], [20, "Last 20 sessions"]];
+const coverOf = (fn, dn) => fn < 0 && dn > 0 ? (dn >= -fn ? "f" : "p") : "";
+function renderWindows() {
+  const host = $("#in-win"); host.textContent = "";
+  const days = FLX && FLX.days ? FLX.days : []; if (!days.length) return;
+  host.appendChild(el("div", "win-h first", "Net buying less selling, ₹ crore, over the last 1, 5 and 20 saved sessions"));
+  const grid = el("div", "win-g");
+  for (const [w, label] of WINS) {
+    const sl = days.slice(-w), ok = sl.length === w, c = el("div", "win-c"), fn = sl.reduce((x, d) => x + d.fn, 0), dn = sl.reduce((x, d) => x + d.dn, 0);
+    c.appendChild(el("div", "k", label + (ok && w > 1 ? ", " + shortDate(sl[0].d) + " to " + shortDate(sl[sl.length - 1].d) : ok ? ", " + shortDate(sl[0].d) : "")));
+    for (const [t, v] of [["FII / FPI", fn], ["DII", dn]]) { const r = el("div", "l"); r.appendChild(el("span", null, t)); r.appendChild(el("b", ok ? dirOf(v) : "", ok ? crs(v, 0) + " Cr" : "–")); c.appendChild(r); }
+    if (!ok) c.appendChild(el("div", "o", sl.length + " of " + w + " sessions saved so far. This window is added up once " + w + " are saved."));
+    else if (coverOf(fn, dn)) {
+      c.className += coverOf(fn, dn) === "f" ? " ab" : "";
+      c.appendChild(el("div", "o", "DII net buying of ₹" + crp(dn, 0) + " Cr was " + Math.round(dn / -fn * 100) + "% of FII net selling of ₹" + crp(-fn, 0) + " Cr."));
+    } else c.appendChild(el("div", "o", fn < 0 ? "FII net selling; DII were not net buyers." : "FII were not net sellers."));
+    grid.appendChild(c);
+  }
+  host.appendChild(grid);
+  const last = days.slice(-20), nf = last.filter(d => coverOf(d.fn, d.dn) === "f").length, np = last.filter(d => coverOf(d.fn, d.dn) === "p").length;
+  host.appendChild(el("div", "win-h", "Sessions where DII net buying met FII net selling"));
+  const strip = el("div", "win-s"); strip.setAttribute("role", "img");
+  strip.setAttribute("aria-label", last.length + " of 20 sessions saved: DII net buying covered FII net selling in " + nf + ", part of it in " + np);
+  for (let k = last.length; k < 20; k++) { const gap = el("i", "x"); gap.title = "Not saved yet"; strip.appendChild(gap); }
+  for (const d of last) {
+    const k = coverOf(d.fn, d.dn), cell = el("i", k);
+    hover(cell, fmt(d.d), [{ k: "FII / FPI net", v: crs(d.fn, 0) + " Cr" }, { k: "DII net", v: crs(d.dn, 0) + " Cr" }, { k: "DII vs FII selling", v: k === "f" ? "Covered it" : k === "p" ? "Covered part" : "Not applicable" }]);
+    strip.appendChild(cell);
+  }
+  host.appendChild(strip);
+  const key = el("div", "win-k");
+  for (const [c, t] of [["f", "DII net buying covered FII net selling"], ["p", "Covered part of it"], ["", "FII not net sellers, or DII not net buyers"]]) { const sp = el("span"); sp.appendChild(el("i", c)); sp.appendChild(document.createTextNode(t)); key.appendChild(sp); }
+  host.appendChild(key);
+  host.appendChild(el("p", "vel-s", "In the last " + plural(last.length, "saved session") + ": covered in " + nf + ", partly in " + np + "."));
+}
 function renderInst() {
   const brk = $("#in-break"), chart = $("#in-chart"), sum = $("#in-sum"), tbl = $("#in-table"), note = $("#in-note");
-  brk.textContent = ""; chart.textContent = ""; sum.textContent = ""; tbl.textContent = ""; note.textContent = "";
+  brk.textContent = ""; chart.textContent = ""; sum.textContent = ""; tbl.textContent = ""; note.textContent = ""; $("#in-win").textContent = "";
   for (const b of $("#in-w").children) b.setAttribute("aria-pressed", String(b.dataset.v === (instAll ? "all" : "20")));
   const L = lastDay();
   if (!L) { brk.appendChild(el("div", "empty", "FII and DII figures appear after the radar saves the first exchange report. The report covers one day at a time, so a history builds up from there.")); return; }
@@ -1443,6 +1673,7 @@ function renderInst() {
     }
     brk.appendChild(box);
   }
+  renderWindows();
   if (instAll && FLX.all && FLX.all.months.length) { renderInstAll(FLX.all, chart, sum, tbl, note); return; }
   const days = FLX.days.slice(-20);
   if (days.length >= 2) {
@@ -1649,6 +1880,12 @@ function renderCal(list) {
   const next = [];
   for (const d of [...byDay.keys()].sort()) if (d > CAL.sel) for (const e of byDay.get(d)) next.push(Object.assign({ showDate: true }, e));
   if (next.length) { ag.appendChild(el("h3", null, "Coming up")); ag.appendChild(agendaList(next.slice(0, 6))); }
+  const shownEv = todays.concat(next.slice(0, 6)).filter(e => ICS_KINDS.some(([k]) => k === e.k) && isoOk(e.d));
+  if (shownEv.length) {
+    const ib = el("button", "cal-ics", "Add these dates (.ics)"); ib.type = "button"; ib.title = "Download the open, close, allotment and listing dates listed above as a calendar file. Nothing is sent anywhere.";
+    ib.addEventListener("click", () => downloadIcs("agenda", shownEv.map(e => ({ d: e.d, k: e.k, verb: ICS_KINDS.find(([k]) => k === e.k)[1], name: e.i.n, seg: e.i.sg === "S" ? "SME" : "Mainboard", venue: venueOf(e.i) }))));
+    ag.appendChild(ib);
+  }
   host.appendChild(ag);
 }
 function renderDeskKpis(list) {
@@ -1688,7 +1925,8 @@ function ipoCard(i) {
     g.appendChild(el("div", "gp", signed(i.pct) + "%"));
     g.appendChild(el("div", "gt", signed(i.gmp, Number.isInteger(i.gmp) ? 0 : 2).replace(/(\d)/, "₹$1") + " on the upper band of " + inr(i.hi) + ". Estimated listing " + inr(i.est)));
   }
-  c.appendChild(g);
+  const sb = i.st === "upcoming" ? null : demandBar(i);
+  if (sb) { const duo = el("div", "duo"); duo.appendChild(g); duo.appendChild(sb); c.appendChild(duo); } else c.appendChild(g);
   const f = el("dl", "facts");
   const add = (k, v) => { if (v == null || v === "") return; const d = el("div"); d.appendChild(el("dt", null, k)); d.appendChild(el("dd", null, v)); f.appendChild(d); };
   add("Price band", i.lo && i.hi ? (i.lo === i.hi ? inr(i.hi) : inr(i.lo) + " to " + inr(i.hi)) : "");
@@ -1703,8 +1941,62 @@ function ipoCard(i) {
   const links = el("div", "links");
   const link = (t, u) => { if (!safeUrl(u)) return; const a = el("a", null, t); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; links.appendChild(a); };
   link("Full details", i.u); if (i.dl) link(i.dl[0], i.dl[1]);
+  if (i.st !== "closed" && icsEvents([i]).length) { const b = el("button", "ics", "Add dates (.ics)"); b.type = "button"; b.title = "Download the open, close, allotment and listing dates as a calendar file. Nothing is sent anywhere."; b.addEventListener("click", () => downloadIcs(i.n, icsEvents([i]))); links.appendChild(b); }
   if (links.children.length) c.appendChild(links);
   return c;
+}
+/* ---------- subscription demand bar ---------- */
+/* QIB, NII and Retail subscription in times, only when the issue's source gave them. A missing figure is left out, never filled in. */
+const SUBS = [["q", "QIB", "#063631"], ["n", "NII", "#427872"], ["r", "Retail", "#64908b"]];
+const subFigure = v => typeof v === "number" && isFinite(v) && v >= 0 && v <= 100000;
+function demandBar(i) {
+  const s = i && i.sub; if (!s || typeof s !== "object") return null;
+  const rows = SUBS.filter(([k]) => subFigure(s[k]));
+  if (!rows.length) return null;
+  const top = Math.max(1, ...rows.map(([k]) => s[k])), box = el("div", "sub");
+  box.setAttribute("role", "group"); box.setAttribute("aria-label", "Subscription by investor category: " + rows.map(([k, l]) => l + " " + s[k].toFixed(2) + " times").join(", "));
+  box.appendChild(el("div", "gk", "Subscription, times"));
+  for (const [k, label, col] of rows) {
+    const r = el("div", "sub-r"), tr = el("div", "tr"), bar = el("i");
+    bar.style.width = Math.min(100, s[k] / top * 100) + "%"; bar.style.background = col; tr.appendChild(bar);
+    if (top > 1) { const one = el("span", "one"); one.style.left = (1 / top * 100) + "%"; tr.appendChild(one); }
+    r.appendChild(el("span", null, label)); r.appendChild(tr); r.appendChild(el("b", null, s[k].toFixed(2) + "x")); box.appendChild(r);
+  }
+  if (rows.length < SUBS.length) box.appendChild(el("div", "gt", "Only " + rows.map(r => r[1]).join(" and ") + " reported so far."));
+  return box;
+}
+/* ---------- add dates to a calendar (.ics), built in the page ---------- */
+const ICS_KINDS = [["o", "opens"], ["c", "closes"], ["al", "allotment"], ["ls", "listing"]];
+const isoOk = d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && isoOf(parse(d)) === d;
+function icsEvents(list) {
+  const out = [];
+  for (const i of list) for (const [k, verb] of ICS_KINDS) if (isoOk(i[k])) out.push({ d: i[k], k, verb, name: String(i.n == null ? "" : i.n), seg: i.sg === "S" ? "SME" : "Mainboard", venue: venueOf(i) });
+  return out;
+}
+const icsText = t => String(t == null ? "" : t).replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").trim();
+function icsFold(line) {   // lines are at most 75 bytes; a longer one continues on the next line after one space
+  const enc = new TextEncoder(); let out = "", n = 0, limit = 75;
+  for (const ch of line) { const b = enc.encode(ch).length; if (n + b > limit) { out += "\r\n "; n = 1; limit = 75; } out += ch; n += b; }
+  return out;
+}
+function buildIcs(events, stamp) {
+  const ymd = d => d.replace(/-/g, ""), next = d => ymd(isoOf(addDays(parse(d), 1)));
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nuvont Capital//IPO Desk//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+  for (const e of events) {
+    const slug = e.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "ipo";
+    L.push("BEGIN:VEVENT", "UID:" + slug + "-" + e.k + "-" + ymd(e.d) + "@nuvont-capital", "DTSTAMP:" + stamp,
+      "DTSTART;VALUE=DATE:" + ymd(e.d), "DTEND;VALUE=DATE:" + next(e.d), "SUMMARY:" + icsText(e.name + " IPO " + e.verb), "TRANSP:TRANSPARENT",
+      "DESCRIPTION:" + icsText(e.seg + ", " + e.venue + ". Dates are as published by ipowatch.in and can change; confirm with the exchange notice. Information only."), "END:VEVENT");
+  }
+  L.push("END:VCALENDAR");
+  return L.map(icsFold).join("\r\n") + "\r\n";
+}
+function downloadIcs(label, events) {
+  if (!events.length) return;
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const url = URL.createObjectURL(new Blob([buildIcs(events, stamp)], { type: "text/calendar;charset=utf-8" }));
+  const a = document.createElement("a"); a.href = url; a.download = "nuvont-ipo-dates-" + (String(label).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "ipo") + ".ics";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function deskTable(list) {
   const wrap = el("div", "tw"), t = el("table", "dt"), head = el("tr");
@@ -1836,6 +2128,37 @@ function debutTrajectory(i) {
   });
   return g;
 }
+/* Issue price, then the last grey market quote, then the first-day open (or, until that is captured, the latest price), on one
+   price scale. A point the sources did not give is shown as not recorded, never worked out from something else. */
+function debutMarker(i) {
+  const num = v => typeof v === "number" && isFinite(v) && v > 0 ? v : null, ip = num(i.ip);
+  if (!ip) return null;
+  const gmpRs = typeof i.gmp === "number" && isFinite(i.gmp) ? i.gmp : null, gmpPc = typeof i.gmp_pct === "number" && isFinite(i.gmp_pct) ? i.gmp_pct : null;
+  const est = gmpRs != null ? ip + gmpRs : gmpPc != null ? ip * (1 + gmpPc / 100) : null;
+  const open = i.d1 ? num(i.lo) : null, last = num(i.ltp);
+  const pts = [["Issue price", ip, "iss"], ["Last GMP estimate", est == null ? null : Math.round(est * 100) / 100, "h"],
+    open != null ? ["Day-1 open", open, ""] : ["Latest " + (i.off ? "close" : "price"), last, ""]];
+  const have = pts.filter(p => p[1] != null);
+  if (have.length < 2) return null;
+  const lo = Math.min(...have.map(p => p[1])), hi = Math.max(...have.map(p => p[1])), at = v => hi === lo ? 50 : 8 + 84 * (v - lo) / (hi - lo);
+  const box = el("div", "dm"); box.setAttribute("role", "group");
+  box.setAttribute("aria-label", "Issue price, last GMP estimate and " + pts[2][0].toLowerCase() + ": " + pts.map(p => p[0] + " " + (p[1] == null ? "not recorded" : inr(p[1]))).join(", "));
+  box.appendChild(el("div", "dm-h", "Issue price → last GMP estimate → " + pts[2][0].toLowerCase()));
+  for (const [label, v, cls] of pts) {
+    const r = el("div", "dm-r"); r.appendChild(el("span", "lb", label));
+    const t = el("div", "dm-t");
+    if (v != null) {
+      const ref = el("span", "ref"); ref.style.left = at(ip) + "%"; t.appendChild(ref);
+      const d = el("span", "dot " + (cls || (v < ip ? "dn" : ""))); d.style.left = at(v) + "%"; t.appendChild(d);
+    }
+    r.appendChild(t);
+    const val = el("b", v == null ? "na" : "", v == null ? "Not recorded" : inr(v));
+    if (v != null && cls !== "iss") { const pc = (v / ip - 1) * 100; val.appendChild(el("small", dirOf(pc), signed(pc, 1) + "%")); }
+    r.appendChild(val); box.appendChild(r);
+  }
+  return box;
+}
+const NSE_SYM = /^[A-Z0-9&-]{1,20}$/;
 function listingCard(i) {
   const c = el("article", "card");
   const top = el("div", "l-head");
@@ -1894,6 +2217,7 @@ function listingCard(i) {
     }
     const dot = el("span", "l-dot" + (i.tg_pct < 0 ? " dn" : "")); dot.style.left = pctOf(i.ltp) + "%"; dot.title = "Latest price " + inr(i.ltp); tr.appendChild(dot);
     rng.appendChild(tr); c.appendChild(rng);
+    const dmk = debutMarker(i); if (dmk) c.appendChild(dmk);
 
     const f = el("dl", "l-facts");
     const add = (k, v, tip) => { const d = el("div"); d.appendChild(el("dt", null, k)); const dd = el("dd", null, v); if (tip) dd.title = tip; d.appendChild(dd); f.appendChild(d); };
@@ -1921,6 +2245,11 @@ function listingCard(i) {
     const b = el("button", "lm", n); b.type = "button"; b.addEventListener("click", () => openBanker(n)); bm.appendChild(b);
   });
   c.appendChild(bm);
+  if (DATA.watchlist === true && i.status === "completed" && typeof i.nsym === "string" && NSE_SYM.test(i.nsym)) {
+    const wl = el("p", "meta"), a = el("a", "wl-go", "Watchlist ↗"); a.style.marginLeft = "0";
+    a.href = "watchlist.html#t=" + encodeURIComponent(i.nsym); a.title = "Open " + i.nsym + " on the Watchlist Desk (team sign-in). Shown once the 5 post-listing sessions are complete.";
+    wl.appendChild(a); c.appendChild(wl);
+  }
   return c;
 }
 function renderListings() {
@@ -2395,7 +2724,7 @@ function bankFilings(r) {
   const body = el("tbody");
   for (const c of rows.slice(0, bankShown)) {
     const tr = el("tr"), td = (lab) => { const x = el("td"); if (lab) x.dataset.l = lab; tr.appendChild(x); return x; };
-    const nm = td(); nm.className = "nm"; nm.appendChild(el("b", null, c.n)); nm.appendChild(el("small", null, [c.sec, c.c].filter(Boolean).join(" · ") || " "));
+    const nm = td(); nm.className = "nm"; nm.appendChild(el("b", null, c.n)); { const wg = wlLink(c); if (wg) nm.appendChild(wg); } nm.appendChild(el("small", null, [c.sec, c.c].filter(Boolean).join(" · ") || " "));
     const ls = td("Listing"); ls.textContent = SEG[c.g].name + (c.x ? ", " + c.x : "");
     const st = td("Status"); const bs = el("div", "badges"); for (const s of c.st) bs.appendChild(badge(s)); st.appendChild(bs);
     td("Latest filing").textContent = c.d ? fmt(c.d) : "Not stated";
@@ -2600,10 +2929,10 @@ function setPage(v, push) {
 const pageFromHash = () => { const v = new URLSearchParams(location.hash.slice(1)).get("v"), m = LEGACY[v] || v; return PAGES.includes(m) ? m : "home"; };
 
 buildLogo(); buildFilters(); buildBankerControls(); buildSectorControls(); buildDeskControls();
-for (const b of document.querySelectorAll("th button")) b.addEventListener("click", () => { const k = b.dataset.k; sort = { k, dir: sort.k === k ? -sort.dir : (k === "n" ? 1 : -1) }; renderTable(C.filter(match).filter(c => inWin(c, window_()))); });
+for (const b of document.querySelectorAll("th button")) b.addEventListener("click", () => { const k = b.dataset.k; sort = { k, dir: sort.k === k ? -sort.dir : (k === "n" ? 1 : -1) }; renderTable(C.filter(c => match(c)).filter(c => inWin(c, window_()))); });
 $("#t-view").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; view = b.dataset.v; for (const x of $("#t-view").children) x.setAttribute("aria-pressed", String(x === b)); render(); });
 for (const b of document.querySelectorAll(".seg-nav button")) b.addEventListener("click", () => { setPage(b.dataset.v, true); window.scrollTo(0, 0); });
-for (const a of document.querySelectorAll("#portals a, #gate-skip")) a.addEventListener("click", e => { e.preventDefault(); setPage(a.dataset.v, true); window.scrollTo(0, 0); });
+for (const a of document.querySelectorAll("#portals a[data-v], #gate-skip")) a.addEventListener("click", e => { e.preventDefault(); setPage(a.dataset.v, true); window.scrollTo(0, 0); });
 $("#home-link").addEventListener("click", e => { e.preventDefault(); setPage("home", true); window.scrollTo(0, 0); });
 addEventListener("popstate", () => { setPage(pageFromHash(), false); window.scrollTo(0, 0); });
 renderChrome(); portalStats(); setPage(page, false);

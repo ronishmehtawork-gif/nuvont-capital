@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import math
 import re
 import sys
 from datetime import datetime
@@ -25,6 +26,67 @@ STATUS_OF = {
     "drhp_filed": "filed", "drhp_refiled": "refiled", "approval": "approved", "addendum": "addendum", "issue": "issue",
     "rhp_filed": "rhp", "rhp_addendum": "rhp",
 }
+
+
+# IPO Platform names a company's sector in its own words ("Engineering - EPC"). The Sector Outlook tiles use NSE's industry
+# names, so a DRHP is counted on a tile only when its sector maps to one of them here. The match is by the full sector text
+# first, then by the part before " - ". It is an approximate, hand-kept table: a sector with no clear NSE industry is left out
+# (the page says how many DRHPs went unmatched) rather than forced into the nearest tile.
+INDUSTRY_OF = {
+    "engineering": "Capital Goods", "engineering - epc": "Construction", "electric equipments": "Capital Goods",
+    "cables and wires": "Capital Goods", "defence": "Capital Goods", "aerospace": "Capital Goods", "drone": "Capital Goods",
+    "infrastructure": "Construction",
+    "steel": "Metals & Mining", "metal": "Metals & Mining", "aluminium": "Metals & Mining", "minerals": "Metals & Mining",
+    "pharmaceutical": "Healthcare", "healthcare": "Healthcare",
+    "solar": "Power", "power and energy": "Power",
+    "textiles": "Textiles", "clothing and apparels": "Textiles",
+    "logistics": "Services", "human resources and manpower": "Services", "outsourcing": "Services", "consultancy": "Services",
+    "banking and finance": "Financial Services", "financial services": "Financial Services",
+    "jewellery": "Consumer Durables", "home appliances": "Consumer Durables", "furniture": "Consumer Durables",
+    "home decor": "Consumer Durables",
+    "chemical": "Chemicals",
+    "advertising and media": "Media & Entertainment", "film and animation": "Media & Entertainment",
+    "real estate": "Realty",
+    "retail": "Consumer Services", "e-commerce": "Consumer Services", "quick commerce": "Consumer Services",
+    "hotels and resorts": "Consumer Services", "hospitality": "Consumer Services", "horeca": "Consumer Services",
+    "travel and tourism": "Consumer Services", "education": "Consumer Services", "sports and gaming": "Consumer Services",
+    "information technology": "Information Technology",
+    "oil and gas": "Oil, Gas & Fuels",
+    "fmcg": "FMCG", "consumer goods": "FMCG", "liquor and distilleries": "FMCG", "agro - food products": "FMCG",
+    "automobile": "Automobiles & Components",
+    "cement": "Construction Materials", "ceramic and stone": "Construction Materials",
+}
+
+
+def industry_of(sector: str) -> str:
+    """The NSE industry a DRHP's sector text maps to, or "" when there is no clear match."""
+    text = re.sub(r"\s+", " ", (sector or "").strip().lower())
+    if text in INDUSTRY_OF:
+        return INDUSTRY_OF[text]
+    return INDUSTRY_OF.get(re.split(r"\s+-\s+", text)[0], "")
+
+
+def symbol_index(symbols: dict | None) -> dict[str, tuple[str, str]]:
+    """{normalised company name: (NSE symbol, listing date)} from the NSE symbol file. A name that two listed companies
+    share is left out, so a ticker is only ever attached to a company when the match is unambiguous."""
+    found: dict[str, tuple[str, str] | None] = {}
+    for seg in ((symbols or {}).get("seg") or {}).values():
+        for row in (seg or {}).get("rows") or []:
+            if not isinstance(row, dict) or not row.get("s") or not row.get("n"):
+                continue
+            key = _norm(row["n"])
+            if not key:
+                continue
+            found[key] = None if key in found else (str(row["s"]), str(row.get("ls") or ""))
+    return {k: v for k, v in found.items() if v}
+
+
+def load_symbols(path: str) -> dict | None:
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def _safe_url(url: str) -> str:
@@ -93,8 +155,10 @@ def _segment(entries: list[dict]) -> str:
     return "U"
 
 
-def build_companies(state: dict) -> list[dict]:
-    """One row per company: its filings, approval status, documents and listing details, merged across sources."""
+def build_companies(state: dict, symbols: dict | None = None) -> list[dict]:
+    """One row per company: its filings, approval status, documents and listing details, merged across sources.
+    With the NSE symbol file, a company that has since listed carries its ticker (`t`)."""
+    tickers = symbol_index(symbols)
     groups: dict[str, list[dict]] = {}
     for key, entry in state.get("seen", {}).items():
         groups.setdefault(key.split("|")[0], []).append(entry)
@@ -127,8 +191,9 @@ def build_companies(state: dict) -> list[dict]:
                  if not e.get("backfill") and (not e.get("baseline") or e.get("alerted"))]
         seg = _segment(entries)
         managers, hidden = _managers(entries)
-        rows.append({
-            "n": _best_name([e.get("company", "") for e in entries if e.get("company")] or ["Unknown"]),
+        name = _best_name([e.get("company", "") for e in entries if e.get("company")] or ["Unknown"])
+        row = {
+            "n": name,
             "g": seg,
             "x": exchange,
             "d": max(dates) if dates else (max(seen_on) if seen_on else ""),
@@ -140,13 +205,50 @@ def build_companies(state: dict) -> list[dict]:
             "docs": docs[:4],
             "p": [page_label, page_url] if page_url else [],
             "new": max(fresh) if fresh else "",
-        })
+        }
+        industry = industry_of(info.get("sector", ""))
+        if industry:
+            row["ind"] = industry
+        # a ticker only when the exact company name is on the NSE list and it listed after its first filing; an older company
+        # that merely shares a name with the filer is not it
+        hit = tickers.get(_norm(name))
+        earliest = min(dates + seen_on) if (dates or seen_on) else ""
+        if hit and hit[1] and earliest and hit[1] >= earliest:
+            row["t"] = hit[0]
+        rows.append(row)
     rows.sort(key=lambda r: (r["d"], r["n"]), reverse=True)
     return rows
 
 
 def _norm(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", re.sub(r"\b(limited|ltd|pvt|private)\b", "", (name or "").lower()))
+
+
+def _subscription(value: object) -> dict | None:
+    """QIB, NII and Retail subscription in times (`q`, `n`, `r`), exactly as a source gave them. Anything that is not a plain
+    finite number between 0 and 100,000 is dropped; if nothing is left there is no figure at all (never an estimate)."""
+    if not isinstance(value, dict):
+        return None
+    out = {}
+    for key in ("q", "n", "r"):
+        v = value.get(key)
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and 0 <= v <= 100000:
+            out[key] = round(float(v), 2)
+    return out or None
+
+
+IPO_DATE_KEYS = ("o", "c", "al", "rf", "dc", "ls", "up", "dchecked")
+
+
+def _real_date(value: object) -> bool:
+    """A calendar date written YYYY-MM-DD that exists. Anything else is left off the page rather than crash a card."""
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return False
+    try:
+        datetime.strptime(value, "%Y-%m-%d")
+    except ValueError:
+        return False
+    return True
 
 
 def enrich_ipos(items: list[dict], companies: list[dict]) -> list[dict]:
@@ -164,6 +266,12 @@ def enrich_ipos(items: list[dict], companies: list[dict]) -> list[dict]:
             if company.get("docs"):
                 item["dl"] = company["docs"][0]
         item["bk"] = bk.canon_list(item.get("bk"))
+        for key in IPO_DATE_KEYS:
+            if key in item and not _real_date(item[key]):
+                del item[key]
+        sub = _subscription(item.pop("sub", None))
+        if sub:
+            item["sub"] = sub
         out.append(item)
     return out
 
@@ -193,12 +301,12 @@ def _script_hash(html: str) -> str:
 def build_site(state: dict, out_path: str, now: datetime, market: dict | None = None, ipos: dict | None = None,
                flows: dict | None = None, whatsapp_join: str = "", bankers: dict | None = None,
                listings: dict | None = None, directories: dict | None = None, history: dict | None = None,
-               history_out: str | None = None) -> None:
+               history_out: str | None = None, symbols: dict | None = None) -> None:
     """Writes the page. `history` is the saved banker track record (radar/bankers_history.py): it is merged with the IPO Desk
     record, laid over the league table rows as worked-out figures, and, with history_out, written as the file the tear-sheet
     fetches. The page builds the same without it."""
     updated = now.strftime("%d %b %Y, %I:%M %p IST").lstrip("0")
-    companies = build_companies(state)
+    companies = build_companies(state, symbols)
     today = now.astimezone(ZoneInfo("Asia/Kolkata")).date().isoformat() if now.tzinfo else now.date().isoformat()
     deals = bankers_history.merge(history, bankers) if history and history.get("deals") else []
     if history_out and deals:

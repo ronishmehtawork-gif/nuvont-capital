@@ -48,6 +48,8 @@ MIN_SESSION_SHARE = 0.6    # a date counts as a trading session when this share 
 JUMP_WINDOW = 505          # sessions checked for unadjusted splits: the whole 2Y horizon plus one
 MAX_STALE_DAYS = 7           # the latest session may not be older than this
 FLOW_SESSIONS = 20           # sessions of daily flow kept for each sector
+MA_SESSIONS = 50             # the moving average behind sector breadth (a simple average of the last 50 closes)
+MA_MIN_BARS = 45             # a stock needs at least this many of those 50 closes, or it is left out of breadth rather than guessed
 MIN_FNO, MAX_FNO = 120, 400  # NSE lists about 220 stocks with derivatives; far outside this means a broken file
 MAX_STOCK_DAY_TURNOVER = 50_000.0  # crore. No single stock trades more than this in a day, so more means bad volume
 WORKERS = 6
@@ -248,6 +250,22 @@ def _median(values: list[float]) -> float | None:
     return round(statistics.median(values), 2) if values else None
 
 
+def above_average(arr: list[float | None], sessions: int = MA_SESSIONS, need: int = MA_MIN_BARS) -> int | None:
+    """1 when the latest close is above the simple average of the last `sessions` closes, 0 when it is at or below it,
+    None when the stock has too few closes in that window (or no latest close) to say. Never filled in or estimated."""
+    window = arr[-sessions:]
+    bars = [v for v in window if v is not None]
+    if len(bars) < need or window[-1] is None:
+        return None
+    return 1 if window[-1] > sum(bars) / len(bars) else 0
+
+
+def _breadth(flags: list[int | None]) -> tuple[float | None, int]:
+    """Share of the stocks with a flag that are above their average, in percent (whole number), and how many had one."""
+    known = [f for f in flags if f is not None]
+    return (round(100 * sum(known) / len(known)) if known else None), len(known)
+
+
 RECENT_DAYS = 45  # completeness is demanded of recent dates only; older history has fewer stocks (later listings)
 
 
@@ -367,7 +385,7 @@ def build_market(universe: list[dict], series: dict[str, dict], now: datetime,
             dropped["outlier"].append(symbol)  # almost certainly an unadjusted corporate action
             del grid[symbol]
             continue
-        stocks.append([symbol, meta[symbol]["n"], index_of[meta[symbol]["i"]], rets])
+        stocks.append([symbol, meta[symbol]["n"], index_of[meta[symbol]["i"]], rets, above_average(arr)])
     stocks.sort(key=lambda s: (s[2], s[0]))
 
     clusters = []
@@ -377,8 +395,11 @@ def build_market(universe: list[dict], series: dict[str, dict], now: datetime,
         for hi, key in enumerate(HORIZON_KEYS):
             med[key] = _median([s[3][hi] for s in members if s[3][hi] is not None])
         day = [s[3][0] for s in members if s[3][0] is not None]
+        b50, k50 = _breadth([s[4] for s in members])
         clusters.append({"n": name, "k": len(members), "med": med,
-                         "adv": round(sum(1 for v in day if v > 0) / len(day), 3) if day else None})
+                         "adv": round(sum(1 for v in day if v > 0) / len(day), 3) if day else None,
+                         "b50": b50, "k50": k50})
+    all_b50, all_k50 = _breadth([s[4] for s in stocks])
 
     flow = build_flow(grid, volumes or {}, calendar, meta, fno or [], asof)
 
@@ -397,6 +418,7 @@ def build_market(universe: list[dict], series: dict[str, dict], now: datetime,
         "industries": industries,
         "clusters": clusters,
         "stocks": stocks,
+        "breadth": {"b50": all_b50, "k50": all_k50, "ma": MA_SESSIONS},
         "flow": flow,
         "dropped": {"no_data": dropped["no_data"], "stale": dropped["stale"], "short": dropped["short"],
                     "outlier": sorted(dropped["outlier"])[:25]},

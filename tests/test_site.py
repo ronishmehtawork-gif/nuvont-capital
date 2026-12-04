@@ -82,7 +82,7 @@ def test_ipos_get_sector_and_lead_managers_from_the_same_companys_filings_when_t
     assert "sc" not in items[0]  # the input is not changed
 
 
-def test_three_sections_and_a_landing_gate_with_no_commodities_or_breadth(tmp_path):
+def test_three_sections_and_a_landing_gate_with_no_commodities_or_breadth_page(tmp_path):
     out = tmp_path / "index.html"
     flows = {"asof": "2026-11-25", "updated": "x", "days": [{"d": "2026-11-25", "fb": 1.0, "fs": 1.0, "fn": 0.0, "db": 1.0, "ds": 1.0, "dn": 0.0}]}
     build_site({"seen": {}}, str(out), datetime(2026, 11, 26, 12, 0, tzinfo=IST), flows=flows)
@@ -94,11 +94,35 @@ def test_three_sections_and_a_landing_gate_with_no_commodities_or_breadth(tmp_pa
         assert f'id="{pid}"' in html
     for gone in ("v-flow", "v-commodities", "v-ipos"):
         assert f'id="{gone}"' not in html
-    assert "breadth" not in html.lower()
+    assert 'id="v-breadth"' not in html and 'id="tab-breadth"' not in html  # sector breadth is a line on the tiles, not a page
     # Old bookmarks to the removed pages still land on a real page; nothing else mentions commodities.
-    assert "commodities" not in re.sub(r"const LEGACY = [^\n]*", "", html)
+    # (the Watchlist Desk card on the gate describes that team page, which does cover commodities; it is the only other mention)
+    rest = re.sub(r'<a class="portal wl".*?</a>', "", re.sub(r"const LEGACY = [^\n]*", "", html), flags=re.S)
+    assert "commodities" not in rest
     assert '"flows":{"asof":"2026-11-25"' in html
     assert '"commodities"' not in html
+
+
+def test_the_gate_gets_a_fourth_watchlist_card_only_when_the_watchlist_page_exists(tmp_path, monkeypatch):
+    from radar import watchlist_site as ws
+    off, on = tmp_path / "off.html", tmp_path / "on.html"
+    for var in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"):
+        monkeypatch.delenv(var, raising=False)
+    build_site({"seen": {}}, str(off), datetime(2026, 11, 26, 12, 0, tzinfo=IST))
+    monkeypatch.setenv("SUPABASE_URL", "https://abcdefghijkl.supabase.co")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_" + "A" * 24)
+    assert ws.configured()
+    build_site({"seen": {}}, str(on), datetime(2026, 11, 26, 12, 0, tzinfo=IST))
+    off_html, on_html = off.read_text(), on.read_text()
+    assert '"watchlist":false' in off_html and '"watchlist":true' in on_html
+    for html in (off_html, on_html):  # the card is always inert markup, hidden until the payload says the page exists
+        card = re.search(r'<a class="portal wl"[^>]*id="portal-wl"[^>]*>', html).group(0)
+        assert "hidden" in card and 'href="watchlist.html"' in card
+        assert "Team login" in html and "NSE and BSE equities, indices and commodities" in html
+        assert re.findall(r'<a class="portal" href="#v=(\w+)"', html) == ["filings", "desk", "sectors"]
+    assert 'if (wp && DATA.watchlist === true) { wp.hidden = false;' in on_html
+    for html in (off_html, on_html):  # the public page never learns the private project
+        assert "abcdefghijkl" not in html and "sb_publishable_" not in html and "supabase" not in html.lower()
 
 
 def test_the_page_builds_without_any_fii_dii_history(tmp_path):

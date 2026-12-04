@@ -13,7 +13,7 @@ from .documents import exchange_doc_label, find_pdf_links
 from .http import Fetcher
 from .models import ALERT_EVENTS, RHP_EVENTS, SEGMENT_RANK, SourceResult, label
 from .sectors import fetch_sector_heatmap
-from .site import build_site
+from .site import build_site, load_symbols
 from .watchlist_site import WatchlistSiteError, build_watchlist_site
 from .sources import all_sources, ipoplatform
 from .whatsapp import WhatsApp, join_link
@@ -330,7 +330,8 @@ def main() -> None:
                flows=flows.load(flows_path), whatsapp_join=join_link(), bankers=bankers_data,
                listings=listings_data, directories=directories.load(dir_path),
                history=bankers_history.load(os.getenv("RADAR_HISTORY", "data/bankers_history.json")),
-               history_out=os.getenv("RADAR_HISTORY_PUBLIC", "docs/bankers_history.json"))
+               history_out=os.getenv("RADAR_HISTORY_PUBLIC", "docs/bankers_history.json"),
+               symbols=load_symbols(os.getenv("RADAR_SYMBOLS", "data/nse_symbols.json")))
     try:  # the private Team Watchlist page; a no-op until SUPABASE_URL is set, and never allowed to stop the main page
         if build_watchlist_site():
             print("watchlist page built")

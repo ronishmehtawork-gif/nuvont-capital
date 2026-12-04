@@ -9,7 +9,7 @@ from . import bankers_history, desk, diag, directories, flows, ipowatch, market
 from . import state as st
 from .http import Fetcher
 from .run import IST
-from .site import build_site
+from .site import build_site, load_symbols
 from .whatsapp import join_link
 
 
@@ -39,7 +39,8 @@ def main() -> None:
                flows=flows.load(flows_path), whatsapp_join=join_link(), bankers=bankers_data,
                listings=listings_data, directories=directories.load(os.getenv("RADAR_DIRECTORIES", "data/directories.json")),
                history=bankers_history.load(os.getenv("RADAR_HISTORY", "data/bankers_history.json")),
-               history_out=os.getenv("RADAR_HISTORY_PUBLIC", "docs/bankers_history.json"))
+               history_out=os.getenv("RADAR_HISTORY_PUBLIC", "docs/bankers_history.json"),
+               symbols=load_symbols(os.getenv("RADAR_SYMBOLS", "data/nse_symbols.json")))
     if not info["ok"] and not payload:
         sys.exit(1)  # nothing to show at all: fail the run so it is noticed
 
