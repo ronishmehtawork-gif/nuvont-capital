@@ -26,8 +26,20 @@
     "ok": true
   },
   "ipo_pipeline": {
-    "note": "kept previous data: no table with IPO name, GMP and status columns was found",
-    "ok": false
+    "date_conflicts": 0,
+    "detail_fetched": 0,
+    "detail_skipped": 0,
+    "note": "saved",
+    "ok": true,
+    "rows": 20,
+    "shown": 20,
+    "with_allotment": 20,
+    "with_bankers": 20,
+    "with_gmp": 20,
+    "with_listing": 20,
+    "with_lot": 19,
+    "with_sector": 20,
+    "with_size": 20
   },
   "listings": {
     "awaiting_price": [],
