@@ -27,8 +27,8 @@
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
-    "detail_skipped": 0,
+    "detail_fetched": 14,
+    "detail_skipped": 6,
     "note": "saved",
     "ok": true,
     "rows": 20,
@@ -51,13 +51,22 @@
     "tracked": 5
   },
   "market": {
-    "asof_kept": "2026-12-04",
+    "asof": "2026-12-04",
     "bars_per_date": {
-      "2026-11-27": 495,
       "2026-11-30": 495,
       "2026-12-01": 495,
       "2026-12-02": 495,
-      "2026-12-03": 495
+      "2026-12-03": 495,
+      "2026-12-04": 495
+    },
+    "dropped": {
+      "no_data": 0,
+      "outlier": [
+        "HEGAM",
+        "VEDL"
+      ],
+      "short": 0,
+      "stale": 0
     },
     "fetch_failures": {},
     "fetched": 495,
@@ -66,14 +75,18 @@
       "stocks": 216
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
-    "note": "kept previous data: new data (2026-12-03) is older than the saved data (2026-12-04)",
-    "ok": false,
+    "gaps": [],
+    "live": false,
+    "note": "saved",
+    "ok": true,
+    "priced": 493,
     "stock_last_sessions": [
-      "2026-12-01",
       "2026-12-02",
-      "2026-12-03"
+      "2026-12-03",
+      "2026-12-04"
     ],
     "stocks_with_prices": 495,
+    "universe": 495,
     "universe_note": "universe fetched from nsearchives.nseindia.com"
   },
   "whatsapp": {
