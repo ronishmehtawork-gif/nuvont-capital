@@ -21,10 +21,9 @@
     "skipped": true
   },
   "flows": {
-    "asof": "2026-12-04",
-    "days": 8,
-    "note": "kept previous data: the FII or DII row was not found on the report",
-    "ok": false
+    "asof": "2026-12-07",
+    "days": 9,
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
