@@ -52,7 +52,7 @@
     "tracked": 5
   },
   "market": {
-    "asof": "2026-12-04",
+    "asof": "2026-12-07",
     "bars_per_date": {
       "2026-12-01": 495,
       "2026-12-02": 495,
@@ -77,7 +77,7 @@
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "gaps": [],
-    "live": false,
+    "live": true,
     "note": "saved",
     "ok": true,
     "priced": 493,
