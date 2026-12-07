@@ -18,17 +18,17 @@
   },
   "ipoplatform": {
    "down_alerted": true,
-   "empty_streak": 158,
+   "empty_streak": 159,
    "ever_parsed": true,
-   "failures": 143,
+   "failures": 144,
    "last_note": "sme: answered, nothing parsed; mainboard: answered, nothing parsed",
    "last_ok": "2026-12-04"
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 678,
+   "empty_streak": 679,
    "ever_parsed": true,
-   "failures": 666,
+   "failures": 667,
    "last_note": "0 items matched",
    "last_ok": "2026-11-26"
   },
@@ -57,13 +57,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": 0.44,
-      "1M": 5.93,
-      "1W": -2.31,
-      "1Y": 2.55,
-      "3M": 0.34,
-      "3Y": 76.04,
-      "6M": 7.39
+      "1D": 0.41,
+      "1M": 5.9,
+      "1W": -2.34,
+      "1Y": 2.52,
+      "3M": 0.31,
+      "3Y": 75.99,
+      "6M": 7.36
      },
      "symbol": "^CNXAUTO"
     }
@@ -72,39 +72,39 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -0.48,
-      "1M": 14.13,
-      "1W": -1.51,
-      "1Y": 7.2,
-      "3M": 11.61,
-      "3Y": 46.16,
-      "6M": 17.5
+      "1D": -0.44,
+      "1M": 14.16,
+      "1W": -1.47,
+      "1Y": 7.23,
+      "3M": 11.65,
+      "3Y": 46.21,
+      "6M": 17.54
      },
      "symbol": "^NSEBANK"
     },
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": 0.35,
-      "1M": 15.99,
-      "1W": -1.21,
-      "1Y": 13.47,
-      "3M": 13.14,
-      "3Y": 91.67,
-      "6M": 17.16
+      "1D": 0.41,
+      "1M": 16.06,
+      "1W": -1.15,
+      "1Y": 13.54,
+      "3M": 13.2,
+      "3Y": 91.78,
+      "6M": 17.23
      },
      "symbol": "^CNXPSUBANK"
     },
     {
      "name": "Financial Services",
      "returns": {
-      "1D": -0.43,
-      "1M": 11.85,
-      "1W": -1.48,
-      "1Y": 4.38,
-      "3M": 10.84,
-      "3Y": 48.46,
-      "6M": 14.3
+      "1D": -0.41,
+      "1M": 11.86,
+      "1W": -1.47,
+      "1Y": 4.4,
+      "3M": 10.85,
+      "3Y": 48.48,
+      "6M": 14.32
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -113,13 +113,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": 0.27,
-      "1M": 6.66,
-      "1W": -0.58,
-      "1Y": -10.37,
-      "3M": 6.71,
-      "3Y": -4.35,
-      "6M": 2.34
+      "1D": 0.24,
+      "1M": 6.62,
+      "1W": -0.62,
+      "1Y": -10.4,
+      "3M": 6.67,
+      "3Y": -4.39,
+      "6M": 2.3
      },
      "symbol": "^CNXFMCG"
     }
@@ -128,13 +128,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": 1.32,
+      "1D": 1.33,
       "1M": 10.62,
-      "1W": 1.75,
-      "1Y": 33.84,
-      "3M": 12.9,
-      "3Y": 97.98,
-      "6M": 25.05
+      "1W": 1.76,
+      "1Y": 33.85,
+      "3M": 12.91,
+      "3Y": 97.99,
+      "6M": 25.06
      },
      "symbol": "^CNXPHARMA"
     }
@@ -143,13 +143,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": 0.92,
-      "1M": -4.61,
-      "1W": -0.67,
-      "1Y": 18.23,
-      "3M": -9.48,
-      "3Y": 84.68,
-      "6M": -11.36
+      "1D": 0.98,
+      "1M": -4.56,
+      "1W": -0.62,
+      "1Y": 18.29,
+      "3M": -9.43,
+      "3Y": 84.78,
+      "6M": -11.31
      },
      "symbol": "^CNXMETAL"
     }
@@ -158,13 +158,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": 0.03,
-      "1M": -0.1,
-      "1W": -1.26,
-      "1Y": 4.78,
-      "3M": -2.6,
-      "3Y": 37.39,
-      "6M": -8.42
+      "1D": 0.02,
+      "1M": -0.12,
+      "1W": -1.28,
+      "1Y": 4.76,
+      "3M": -2.62,
+      "3Y": 37.36,
+      "6M": -8.44
      },
      "symbol": "^CNXENERGY"
     }
@@ -173,26 +173,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": -2.46,
-      "1M": 7.62,
-      "1W": -5.46,
-      "1Y": 3.33,
-      "3M": 4.28,
-      "3Y": 48.35,
-      "6M": 21.81
+      "1D": -2.61,
+      "1M": 7.45,
+      "1W": -5.6,
+      "1Y": 3.17,
+      "3M": 4.11,
+      "3Y": 48.12,
+      "6M": 21.62
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": -0.33,
-      "1M": 0.81,
-      "1W": -3.0,
-      "1Y": -2.05,
-      "3M": 1.96,
-      "3Y": 52.96,
-      "6M": 1.99
+      "1D": -0.32,
+      "1M": 0.83,
+      "1W": -2.98,
+      "1Y": -2.04,
+      "3M": 1.98,
+      "3Y": 52.98,
+      "6M": 2.01
      },
      "symbol": "^CNXINFRA"
     }
@@ -201,13 +201,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": 4.38,
-      "1M": 7.19,
-      "1W": 2.76,
-      "1Y": -8.02,
-      "3M": 10.49,
-      "3Y": 11.16,
-      "6M": 17.29
+      "1D": 4.46,
+      "1M": 7.27,
+      "1W": 2.84,
+      "1Y": -7.95,
+      "3M": 10.58,
+      "3Y": 11.24,
+      "6M": 17.38
      },
      "symbol": "^CNXIT"
     },
@@ -226,7 +226,7 @@
     }
    ]
   },
-  "updated": "07 Dec 2026, 12:48 PM IST"
+  "updated": "07 Dec 2026, 12:57 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -13875,6 +13875,31 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/oravel-stays-ipo/4581"
+   }
+  },
+  "oravel stays|rhp_filed": {
+   "alerted": false,
+   "baseline": false,
+   "company": "Oravel Stays Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796628228140.PDF"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Oravel%20Stays%20Limited%20-%20Abridged%20Prospectus_p.pdf"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-12-06",
+   "first_seen": "2026-12-07T12:57:30+05:30",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/oravel-stays-limited-rhp_106105.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/dec-2026/oravel-stays-limited-rhp_106105.html"
    }
   },
   "oremet alloys and castings|drhp_filed": {
