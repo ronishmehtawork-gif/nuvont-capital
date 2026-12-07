@@ -146,7 +146,7 @@
     "Avendus Capital",
     "JM Financial"
    ],
-   "sz": 799.88,
+   "sz": 631.69,
    "ls": "2026-12-09",
    "o": "2026-12-02",
    "seen": "2026-12-08",
@@ -370,7 +370,7 @@
    "o": "2026-12-09",
    "gmp": 0.0,
    "gmp_pct": 0.0,
-   "seen": "2026-12-04"
+   "seen": "2026-12-08"
   },
   {
    "n": "InCred Holdings",
@@ -419,6 +419,23 @@
    "o": "2026-12-09",
    "gmp": 5.0,
    "gmp_pct": 1.42,
+   "seen": "2026-12-08"
+  },
+  {
+   "n": "Social Worth Technologies",
+   "sg": "M",
+   "bk": [
+    "Axis Capital",
+    "DAM Capital Advisors",
+    "JM Financial",
+    "Kotak Mahindra Capital"
+   ],
+   "sz": 1418.81,
+   "ip": 179.0,
+   "ls": "2026-12-17",
+   "o": "2026-12-10",
+   "gmp": 4.0,
+   "gmp_pct": 2.23,
    "seen": "2026-12-08"
   }
  ]
