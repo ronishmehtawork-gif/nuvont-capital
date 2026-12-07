@@ -311,6 +311,18 @@ def test_what_upstox_leaves_out_is_cleared_and_an_older_previous_close_is_never_
     assert uq.to_row({"ticker": "AAA"}, q_of(), NOW)["prev_close"] is not None
 
 
+def test_an_mcx_rupee_quote_never_keeps_a_stored_previous_close_that_could_be_the_dollar_series():
+    q = uq.normalize({"last_price": 76210.0})                         # Upstox gave no previous close
+    same_day = NOW.astimezone(timezone.utc).isoformat()
+    row = uq.to_row({"ticker": "CMD-GOLD", "prev_close": 2631.9, "quote_asof": same_day}, q, NOW, bench=True, unit="₹/10 g")
+    assert "prev_close" in row and row["prev_close"] is None, "a figure stored beside the dollar series is cleared even within the same session"
+    assert row["unit_label"] == "₹/10 g" and "sparkline_json" not in row, "the unit is written and the dollar chart is left alone"
+    stated = uq.to_row({"ticker": "CMD-GOLD", "prev_close": 2631.9, "quote_asof": same_day}, uq.normalize({"last_price": 76210.0, "prev_close_price": 75900.0}), NOW, bench=True, unit="₹/10 g")
+    assert stated["prev_close"] == 75900.0, "the rupee previous close Upstox states is what gets stored"
+    equity = uq.to_row({"ticker": "AAA", "prev_close": 99.0, "quote_asof": same_day}, q, NOW)
+    assert "prev_close" not in equity, "an equity or index keeps its same-session previous close, as before"
+
+
 def test_an_index_row_never_carries_a_volume_a_vwap_or_a_band():
     row = uq.to_row({"ticker": "IDX-NIFTY50"}, q_of(24260.55), NOW, bench=True)
     assert row["volume"] is None and row["vwap"] is None and row["upper_circuit"] is None and row["lower_circuit"] is None and row["ltp"] == 24260.55

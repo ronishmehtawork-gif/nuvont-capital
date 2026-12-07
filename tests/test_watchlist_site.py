@@ -1346,7 +1346,7 @@ def test_the_export_is_a_csv_of_the_members_own_list_and_defuses_formulas(open_p
     data = Path(dl.value.path()).read_bytes().decode("utf-8")
     assert data.startswith("﻿")
     rows = list(csv.reader(io.StringIO(data.lstrip("﻿"))))
-    assert rows[0] == ["Ticker", "Company", "Exchange", "Group", "LTP (INR)", "Change vs today's open %", "Market cap (INR Cr)", "P/E", "ROCE %", "Price as of", "Note"]
+    assert rows[0] == ["Ticker", "Company", "Exchange", "Group", "LTP (INR)", "Change vs previous close %", "Market cap (INR Cr)", "P/E", "ROCE %", "Price as of", "Note"]
     by = {r[0]: r for r in rows[1:]}
     assert len(by) == 10 and "DEMOMETAL" not in by, "only the member's own list, not the shared one"
     assert by["DEMOFORGE"][10] == '\'=HYPERLINK("http://evil.example","x")', "a spreadsheet will show this as text"

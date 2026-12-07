@@ -61,7 +61,7 @@ def test_laptop_quote_strip_is_one_row_with_name_links_price_change_and_freshnes
     page, be = open_page(viewport=(1440, 900))
     open_company(page, "DEMOFORGE")
     t = " ".join(page.inner_text(".co-h").split())
-    for want in ["Demo Forge Industries Ltd", "DEMOFORGE · NSE", "Screener", "₹ 1,284.55", "+₹22.45 (+1.78%) vs open", "~15 min delayed · 1 Dec, 11:19 AM"]:
+    for want in ["Demo Forge Industries Ltd", "DEMOFORGE · NSE", "Screener", "₹ 1,284.55", "+₹22.45 (+1.78%) vs prev close", "~15 min delayed · 1 Dec, 11:19 AM"]:
         assert want in t, want
     assert "Day range" not in t and "₹ 1,246.95" not in t and "₹ 1,299.96" not in t, "today's range is not in the quote strip"
     assert page.locator(".co-day").count() == 0 and page.locator(".co-h .track").count() == 0

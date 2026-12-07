@@ -6,7 +6,7 @@
 const WLFacts = (() => {
   "use strict";
   const K = {
-    MOVE_PCT: 5,        // a day move of at least this many percent from today's open
+    MOVE_PCT: 5,        // a day move of at least this many percent from the previous close
     NEAR_PCT: 1,        // within this many percent of the stock's own 52-week high or low
     VOL_TIMES: 2,       // end-of-day volume at least this many times the previous sessions' average
     DELIV_POINTS: 15,   // delivery % at least this many percentage points above its own average
@@ -260,13 +260,13 @@ const WLFacts = (() => {
   /* ----- price ----- */
   function quoteOk(q, now) { return q && isNum(q.ltp) && q.ltp > 0 && freshAt(now, q.asof); }
   const quoteSrc = q => ({ text: "Quote · " + (clean(q.label, 30) || "Latest") + " · " + instantDay(q.asof) });
-  /* the day's move is always the last price against TODAY'S OPEN (never the previous close, and never a multi-day figure): one rule for every card and cue */
+  /* the day's move is always the last price against the PREVIOUS CLOSE, the figure NSE, BSE and every broker show (never a multi-day figure): one rule for every card and cue */
   function moveFact(q, now) {
-    if (!quoteOk(q, now) || !isNum(q.open) || q.open <= 0) return null;
-    const chg = (q.ltp - q.open) / q.open * 100;
+    if (!quoteOk(q, now) || !isNum(q.prev) || q.prev <= 0) return null;
+    const chg = (q.ltp - q.prev) / q.prev * 100;
     if (Math.abs(chg) + EPS < K.MOVE_PCT) return null;
-    const head = "Day move: " + N1.format(Math.abs(chg)) + "% " + (chg > 0 ? "higher" : "lower") + " than today's open";
-    const line = "Latest price " + rs(q.ltp) + " against today's open of " + rs(q.open) + ".";
+    const head = "Day move: " + N1.format(Math.abs(chg)) + "% " + (chg > 0 ? "higher" : "lower") + " than the previous close";
+    const line = "Latest price " + rs(q.ltp) + " against a previous close of " + rs(q.prev) + ".";
     return { id: "move", head, short: head, lines: [line], src: quoteSrc(q), hero: { v: heroPct(chg), k: "Day move", tone: toneOf(chg) }, ctx: line };
   }
   function w52Fact(q, now) {
@@ -453,13 +453,14 @@ const WLFacts = (() => {
     const pct = small ? K.BAND_SME : K.BAND_MAIN;
     return { pct, lo: prev * (1 - pct / 100), hi: prev * (1 + pct / 100) };
   }
-  /* a day's move from TODAY'S OPEN: { abs, pct } where abs is rupees for a stock, points for an index and the unit's own figure for a commodity, and pct is percent of the open.
-     Null (shown as a dash) when the last price or the open is missing or not above zero: an end-of-day-only row has no open, and nothing else is ever put in its place. */
-  function vsOpen(s) {
+  /* a day's move from the PREVIOUS CLOSE, the way NSE, BSE and every broker show it: { abs, pct } where abs is rupees for a stock, points for an index and the unit's own figure for a commodity,
+     and pct is percent of the previous close. Null (shown as a dash) when the last price or the previous close is missing or not above zero. Today's open is never put in its place,
+     and the workers clear a previous close that is not from the last session, so a stale figure cannot reach this sum. */
+  function dayChange(s) {
     const f = v => v === null || v === undefined || v === "" ? NaN : Number(v);
-    const l = s ? f(s.ltp) : NaN, o = s ? f(s.day_open) : NaN;
-    if (!isNum(l) || l <= 0 || !isNum(o) || o <= 0) return null;
-    return { abs: l - o, pct: (l - o) / o * 100 };
+    const l = s ? f(s.ltp) : NaN, p = s ? f(s.prev_close) : NaN;
+    if (!isNum(l) || l <= 0 || !isNum(p) || p <= 0) return null;
+    return { abs: l - p, pct: (l - p) / p * 100 };
   }
   /* the four Market Movers from a list of { t, chg, ltp, hi, lo, vol, avg }: the top gainer and top loser (only a stock that actually rose, or fell), the one nearest
      its 52-week high (within NEAR_HIGH_PCT), and the biggest volume against its 20-session average (at least VOL_TIMES). Ties go to the smaller symbol. */
@@ -741,6 +742,6 @@ const WLFacts = (() => {
   }
 
   return { K, ORDER, CO, build, pick, summary, summaryFromView, parsePeriod, shiftPeriod, dayText, glance, reference, newestResult, glanceRows, sortGlance, glanceText, glanceNumbers, SORTS, labelOf,
-    dma, dailyStart, rsi, pivots, lastSession, band, vsOpen, balanceSheet, movers, latestResults, fromHigh, avgVolume, delivery, funding, cashTrail, ownership, namedHolders, nameKey, blockWindow, shareDelta, HOLD_PARTS, HOLDERS, NAMED_MAX };
+    dma, dailyStart, rsi, pivots, lastSession, band, dayChange, balanceSheet, movers, latestResults, fromHigh, avgVolume, delivery, funding, cashTrail, ownership, namedHolders, nameKey, blockWindow, shareDelta, HOLD_PARTS, HOLDERS, NAMED_MAX };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = WLFacts;

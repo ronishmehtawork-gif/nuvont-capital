@@ -68,11 +68,11 @@ const ASSETS = [["all", "All"], ["eq", "Equities"], ["nsesme", "NSE SME"], ["bse
 const assetKey = (s, t) => { const a = s ? assetOf(s) : /^IDX-/.test(t || "") ? "INDEX" : /^CMD-/.test(t || "") ? "COMMODITY" : "EQUITY";
   return a === "INDEX" ? "idx" : a === "COMMODITY" ? "cmd" : s && s.exchange === "NSE" && s.segment === "S" ? "nsesme" : s && s.exchange === "BSE" && s.board === "SME" ? "bsesme" : "eq"; };
 const passAsset = (s, t) => S.asset === "all" || assetKey(s, t) === S.asset;
-/* the move of the day is ONE figure everywhere: the last price against TODAY'S OPEN, in rupees (points for an index, the unit's own figure for a commodity) and in percent together,
-   "+₹12.20 (+3.30%)" for a stock, "+50.40 (+0.20%)" for an index. A row with no open (an end-of-day-only quote) shows a dash. The previous close is never used for a change: it feeds only the Snapquote, the pivots and the indicative band. */
-const openOf = s => FX.vsOpen(s);
+/* the move of the day is ONE figure everywhere: the last price against the PREVIOUS CLOSE (the figure NSE, BSE and every broker show), in rupees (points for an index, the unit's own figure for a commodity) and in percent together,
+   "+₹12.20 (+3.30%)" for a stock, "+50.40 (+0.20%)" for an index. A row with no previous close shows a dash. Today's open is shown as a price in the snapshot, but it is never the base of a change. */
+const moveOf = s => FX.dayChange(s);
 const signedPx = (s, v) => (v > 0 ? "+" : v < 0 ? "−" : "") + (assetOf(s) === "EQUITY" ? "₹" : "") + nf2.format(Math.abs(v));
-const openText = (s, o) => { const m = o === undefined ? openOf(s) : o; return m ? signedPx(s, m.abs) + " (" + signed(m.pct) + ")" : "—"; };
+const moveText = (s, o) => { const m = o === undefined ? moveOf(s) : o; return m ? signedPx(s, m.abs) + " (" + signed(m.pct) + ")" : "—"; };
 const toneFor = (s, v) => s && s.ticker === "IDX-INDIAVIX" ? "" : tone(v);   // a volatility index going up is not good or bad news: it is never coloured
 const BENCH_NAME = { "IDX-NIFTY50": "NIFTY 50", "IDX-SENSEX": "SENSEX", "IDX-NIFTYBANK": "NIFTY BANK", "IDX-INDIAVIX": "INDIA VIX" };
 const STRIP = ["IDX-NIFTY50", "IDX-SENSEX", "IDX-NIFTYBANK", "IDX-INDIAVIX"];
@@ -454,7 +454,7 @@ function sessionOpen(mcx, now) { const c = istClock(now); return c.wd !== "Sat" 
 const mcxWanted = () => S.asset === "cmd" || S.scope === "cmd" || (S.view === "stock" && /^CMD-/.test(S.sel || "")) || tickersOf().some(t => /^CMD-/.test(t));
 const liveWanted = () => sessionOpen(false) || (mcxWanted() && sessionOpen(true));
 /* the quote of a stock, index or commodity is worth asking for at once when it is blank, or has no opening price (the change is measured from it), or, in a session, is over 90 seconds old */
-const needsLive = s => !s || num(s.ltp) === null || num(s.day_open) === null || (sessionOpen(isBench(s) && assetOf(s) === "COMMODITY" && /^₹/.test(s.unit_label || ""), new Date()) && Date.now() - tms(s.quote_asof) > 90e3);
+const needsLive = s => !s || num(s.ltp) === null || num(s.prev_close) === null || (sessionOpen(isBench(s) && assetOf(s) === "COMMODITY" && /^₹/.test(s.unit_label || ""), new Date()) && Date.now() - tms(s.quote_asof) > 90e3);
 async function liveCall(body) {   // the same door as every other request, so it carries the same headers, the same one retry after a refreshed sign-in and no other way out
   try { return { status: 200, j: await call(body ? "POST" : "GET", LIVE_PATH, { body, quiet: true }) }; }
   catch (e) { return { status: e instanceof ApiError ? e.status : 0 }; }   // not reachable, not deployed or refused: the stored quotes stay
@@ -575,16 +575,16 @@ const personalItem = t => S.items.find(i => i.list_scope === "personal" && i.use
 const desc = (x, y) => x === null && y === null ? 0 : x === null ? 1 : y === null ? -1 : y - x;
 function sortRows(rows) {
   const by = {
-    chg: (a, b) => desc(a.chg, b.chg),   // percent from today's open: points, rupees and dollars cannot be compared across instruments, percent can
+    chg: (a, b) => desc(a.chg, b.chg),   // percent from the previous close: points, rupees and dollars cannot be compared across instruments, percent can
     ltp: (a, b) => desc(a.stock ? num(a.stock.ltp) : null, b.stock ? num(b.stock.ltp) : null),
     az: (a, b) => a.item.ticker.localeCompare(b.item.ticker),
     upd: (a, b) => b.fresh.total - a.fresh.total
   }[S.sort] || (() => 0);
   return rows.sort((a, b) => by(a, b) || a.item.ticker.localeCompare(b.item.ticker));
 }
-/* one row per list entry: its stock, the move from today's open (ov: { abs, pct } or null; chg and pct are its percent), and its fresh items.
+/* one row per list entry: its stock, the move from the previous close (dc: { abs, pct } or null; chg and pct are its percent), and its fresh items.
    The asset filter of the rail applies here, so the rail, the overview and the movers always show the same stocks; `all` asks for the list as it is. */
-const rowsOf = (scope, all) => myItems(scope).map(item => { const stock = S.stocks.get(item.ticker) || null; const ov = stock ? openOf(stock) : null; return { item, stock, ov, chg: ov ? ov.pct : null, pct: ov ? ov.pct : null, fresh: freshOf(item.ticker) }; })
+const rowsOf = (scope, all) => myItems(scope).map(item => { const stock = S.stocks.get(item.ticker) || null; const dc = stock ? moveOf(stock) : null; return { item, stock, dc, chg: dc ? dc.pct : null, pct: dc ? dc.pct : null, fresh: freshOf(item.ticker) }; })
   .filter(r => all || passAsset(r.stock, r.item.ticker));
 const briefHead = (t, filingFallback = true) => {
   const b = S.briefs.get(t), f = b && b.catalyst_tag !== "No Update" && Array.isArray(b.bullets) ? b.bullets[0] : null;
@@ -678,7 +678,7 @@ function saveCsv(lines, prefix) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 function exportCsv() {
-  const head = ["Ticker", "Company", "Exchange", "Group", "LTP (INR)", "Change vs today's open %", "Market cap (INR Cr)", "P/E", "ROCE %", "Price as of", "Note"];
+  const head = ["Ticker", "Company", "Exchange", "Group", "LTP (INR)", "Change vs previous close %", "Market cap (INR Cr)", "P/E", "ROCE %", "Price as of", "Note"];
   const lines = [head.map(csvText).join(",")];
   for (const r of sortRows(rowsOf("personal", true).filter(x => !isBench(x.stock) && !/^(IDX|CMD)-/.test(x.item.ticker)).sort((a, b) => a.item.ticker.localeCompare(b.item.ticker)))) {
     const s = r.stock || {};
@@ -737,7 +737,7 @@ function buildRail() {
   }
   const tools = el("div", "tools");
   const sl = el("label", null, "Sort"); const sel = el("select", "in"); sel.setAttribute("aria-label", "Sort stocks by");
-  for (const [v, t] of [["chg", "% vs Open"], ["ltp", "LTP"], ["az", "A–Z"], ["upd", "Updates"]]) { const o = el("option", null, t); o.value = v; sel.appendChild(o); }
+  for (const [v, t] of [["chg", "% Change"], ["ltp", "LTP"], ["az", "A–Z"], ["upd", "Updates"]]) { const o = el("option", null, t); o.value = v; sel.appendChild(o); }
   sel.addEventListener("change", () => { S.sort = sel.value; savePrefs(); render(); });
   sl.appendChild(sel);
   const ex = el("button", "btn sm", "Export my list (CSV)"); ex.type = "button"; ex.addEventListener("click", exportCsv);
@@ -886,10 +886,10 @@ function rowEl(r) {
   const li = el("li", "row" + (S.sel === t ? " sel" : "") + (S.armed === item.id || S.openMove === item.id ? " open" : "") + (virt ? " virt" : ""));
   const main = el("button", "row-main"); main.type = "button";
   main.title = stock && stock.name ? stock.name : t;
-  main.setAttribute("aria-label", (stock && stock.name ? stock.name : t) + ", " + (stock ? "last price " + price(stock.ltp) + (isBench(stock) ? " " + unitOf(stock) : "") + ", change from today's open " + (r.ov ? openText(stock, r.ov) : "not available") : "no price yet") + (r.fresh.total ? (S.imp ? ", important new filings or news" : ", new filings or news") : ""));
+  main.setAttribute("aria-label", (stock && stock.name ? stock.name : t) + ", " + (stock ? "last price " + price(stock.ltp) + (isBench(stock) ? " " + unitOf(stock) : "") + ", change from previous close " + (r.dc ? moveText(stock, r.dc) : "not available") : "no price yet") + (r.fresh.total ? (S.imp ? ", important new filings or news" : ", new filings or news") : ""));
   const dot = el("span", "dot" + (r.fresh.total ? " on" : "")); if (r.fresh.total) dot.title = (S.imp ? "Important filings or news" : "Filings or news") + " in the last 24 hours";
   const lab = el("span", "lab"); lab.append(el("b", null, showName(t, stock)), el("span", null, stock ? exch(stock) : ""));
-  main.append(dot, lab, el("span", "ltp" + (S.pulse.has(t) ? " pulse" : ""), stock ? price(stock.ltp) : "—"), el("span", "chg " + toneFor(stock, r.chg), openText(stock, r.ov)));
+  main.append(dot, lab, el("span", "ltp" + (S.pulse.has(t) ? " pulse" : ""), stock ? price(stock.ltp) : "—"), el("span", "chg " + toneFor(stock, r.chg), moveText(stock, r.dc)));
   main.addEventListener("click", () => openStock(t));
   li.appendChild(main);
   if (virt) {
@@ -996,18 +996,18 @@ function renderStrip() {
   const box = $("#strip"); if (!box) return;
   const items = STRIP.map(t => S.bench.get(t)).filter(Boolean);
   if (!items.length) { box.hidden = true; stripSig = ""; stripH(); return; }
-  const sig = items.map(x => [x.ticker, x.ltp, x.day_open, x.quote_asof].join(":")).join("|");
+  const sig = items.map(x => [x.ticker, x.ltp, x.prev_close, x.quote_asof].join(":")).join("|");
   if (sig === stripSig && !box.hidden) return;
   stripSig = sig; box.hidden = false; clear(box);
   for (const x of items) {
-    const ov = openOf(x), nm = BENCH_NAME[x.ticker] || x.name;
+    const dc = moveOf(x), nm = BENCH_NAME[x.ticker] || x.name;
     const b = el("button", "ms"); b.type = "button";
-    b.setAttribute("aria-label", "Open " + nm + ", " + (num(x.ltp) === null ? "no price yet" : price(x.ltp) + " points, change from today's open " + (ov ? signedPx(x, ov.abs) + " points, " + signed(ov.pct) : "not available")));
-    b.append(el("span", "n", nm), el("span", "v", num(x.ltp) === null ? "—" : price(x.ltp)), el("span", "c " + toneFor(x, ov ? ov.pct : null), openText(x, ov)));
+    b.setAttribute("aria-label", "Open " + nm + ", " + (num(x.ltp) === null ? "no price yet" : price(x.ltp) + " points, change from previous close " + (dc ? signedPx(x, dc.abs) + " points, " + signed(dc.pct) : "not available")));
+    b.append(el("span", "n", nm), el("span", "v", num(x.ltp) === null ? "—" : price(x.ltp)), el("span", "c " + toneFor(x, dc ? dc.pct : null), moveText(x, dc)));
     b.addEventListener("click", () => openStock(x.ticker));
     box.appendChild(b);
   }
-  const st = stamp(items[0]); if (st) box.appendChild(el("span", "ms-note", "Index points · change from today's open · " + st));
+  const st = stamp(items[0]); if (st) box.appendChild(el("span", "ms-note", "Index points · change from previous close · " + st));
   stripH();
 }
 function renderWork() {
@@ -1061,13 +1061,13 @@ function renderOverview(w) {
   wrap.appendChild(grid); w.appendChild(wrap);
 }
 /* ---------- Market Movers: four plain readings of the stocks on the list being shown ---------- */
-/* Top Gainer and Top Loser by percent change from today's open, Near 52W High within FX.K.NEAR_HIGH_PCT percent of the 52-week high,
+/* Top Gainer and Top Loser by percent change from the previous close, Near 52W High within FX.K.NEAR_HIGH_PCT percent of the 52-week high,
    and Volume Spike: the biggest end-of-day volume against the 20-session average, at least FX.K.VOL_TIMES times. A tile with nothing to show says so; nothing is ever filled in. */
 function moversEl(rows) {
   const fresh = x => x && Date.now() - dayInt(x.day).getTime() <= (FX.K.FRESH_DAYS + 1) * DAY;
   const list = rows.filter(r => r.stock && num(r.stock.ltp) !== null).map(r => {
     const t = r.item.ticker, x = S.sig.get(t), st = r.stock;
-    return { t, chg: r.pct, ov: r.ov, ltp: num(st.ltp), hi: num(st.w52_high), lo: num(st.w52_low), vol: fresh(x) ? x.v : null, avg: fresh(x) ? x.avgV : null };
+    return { t, chg: r.pct, dc: r.dc, ltp: num(st.ltp), hi: num(st.w52_high), lo: num(st.w52_low), vol: fresh(x) ? x.v : null, avg: fresh(x) ? x.avgV : null };
   });
   if (!list.length) return null;
   const m = FX.movers(list), box = el("section", "movers"); box.setAttribute("aria-label", "Market movers");
@@ -1082,8 +1082,8 @@ function moversEl(rows) {
     return b;
   };
   grid.append(
-    tile("Top Gainer", m.gainer, m.gainer ? openText(S.stocks.get(m.gainer.t), m.gainer.ov) : "", "pos", "From today's open"),
-    tile("Top Loser", m.loser, m.loser ? openText(S.stocks.get(m.loser.t), m.loser.ov) : "", "neg", "From today's open"),
+    tile("Top Gainer", m.gainer, m.gainer ? moveText(S.stocks.get(m.gainer.t), m.gainer.dc) : "", "pos", "From previous close"),
+    tile("Top Loser", m.loser, m.loser ? moveText(S.stocks.get(m.loser.t), m.loser.dc) : "", "neg", "From previous close"),
     tile("Near 52W High", m.near, m.near ? (m.near.pct === 0 ? "At the high" : pctOf(m.near.pct) + " below") : "", "", m.near ? "52-week high " + pxText(S.stocks.get(m.near.t), list.find(x => x.t === m.near.t).hi) : ""),
     tile("Volume Spike", m.spike, m.spike ? nf1.format(m.spike.times) + "× average" : "", "", m.spike ? shares(m.spike.vol) + " shares at the last close" : ""));
   box.append(head, grid);
@@ -1118,7 +1118,7 @@ function cardEl(r) {
   const p = el("div", "c-p"), pl = el("div");
   if (s && num(s.ltp) !== null) {
     const px = el("div", "px", pxText(s)); if (bench) px.appendChild(el("span", "u", unitOf(s)));
-    pl.append(px, el("div", "mv2 " + toneFor(s, r.chg), openText(s, r.ov)));
+    pl.append(px, el("div", "mv2 " + toneFor(s, r.chg), moveText(s, r.dc)));
   } else if (S.pulse.has(t)) pl.append(el("div", "px none pulse", "Loading price"), el("div", "fx", "Asking for the latest quote"));
   else pl.append(el("div", "px none", "No price yet"), el("div", "fx", "Prices arrive after the next sync"));
   p.append(pl, spark(s ? s.sparkline_json : [], s && s.ticker === "IDX-INDIAVIX"));
@@ -2007,7 +2007,7 @@ function setSignals(rows) {
 }
 function quoteOf(s) {
   const ltp = s ? nn(s.ltp) : null;
-  return ltp === null ? null : { ltp, open: nn(s.day_open), hi: nn(s.w52_high), lo: nn(s.w52_low), asof: typeof s.quote_asof === "string" ? s.quote_asof : "", label: stamp(s) };
+  return ltp === null ? null : { ltp, open: nn(s.day_open), prev: nn(s.prev_close), hi: nn(s.w52_high), lo: nn(s.w52_low), asof: typeof s.quote_asof === "string" ? s.quote_asof : "", label: stamp(s) };
 }
 function finInput(fin) {
   const q = fin && typeof fin === "object" ? fin.quarterly : null;
@@ -2379,12 +2379,12 @@ function renderStock(w) {
   const bk = el("button", "back"); bk.type = "button"; bk.append(icon("back"), document.createTextNode("Watchlist")); bk.addEventListener("click", () => { S.view = "overview"; document.body.dataset.m = "rail"; render(); window.scrollTo(0, 0); });
   w.appendChild(bk);
   const bench = isBench(s) || /^(IDX|CMD)-/.test(t);   // an index or a commodity: no results, ownership, money trail or NSE delivery, and prices in points or the commodity's own unit
-  const ov = openOf(s), nm = bench ? showName(t, s) : s.name || t;
+  const dc = moveOf(s), nm = bench ? showName(t, s) : s.name || t;
 
   /* phone: a mini header (name, price, change) that stays under the app bar once the quote strip has scrolled away; it takes no room in the flow, so showing it never moves the page */
   const mini = el("div", "co-mini"); mini.id = "co-mini"; mini.setAttribute("aria-hidden", "true");
   mini.append(el("span", "n", nm), el("span", "p", num(s.ltp) !== null ? pxText(s) + (bench ? " " + unitOf(s) : "") : "No price"));
-  if (ov) mini.appendChild(el("span", "c " + toneFor(s, ov.pct), openText(s, ov)));
+  if (dc) mini.appendChild(el("span", "c " + toneFor(s, dc.pct), moveText(s, dc)));
   w.appendChild(mini);
 
   /* quote strip: name and links, price and change with its freshness. Today's and the 52-week range sit in the Range panel and the snapshot. */
@@ -2400,7 +2400,7 @@ function renderStock(w) {
   const pr = el("div", "co-px");
   const pxe = el("div", "px" + (S.pulse.has(t) ? " pulse" : ""), num(s.ltp) !== null ? pxText(s) : S.pulse.has(t) ? "Loading price" : "No price yet"); if (bench && num(s.ltp) !== null) pxe.appendChild(el("span", "u", unitOf(s)));
   pr.append(pxe);
-  pr.appendChild(el("div", "mv2 " + toneFor(s, ov ? ov.pct : null), ov ? openText(s, ov) + " vs open" : "Change vs open —"));
+  pr.appendChild(el("div", "mv2 " + toneFor(s, dc ? dc.pct : null), dc ? moveText(s, dc) + " vs prev close" : "Change vs prev close —"));
   if (stamp(s)) pr.appendChild(el("div", "stamp", stamp(s) + (s.quote_asof && !isLive(s) ? " · " + when(s.quote_asof) : "")));
   hd.append(hl, pr); w.appendChild(hd);
   w.appendChild(snapquoteEl(s, d));

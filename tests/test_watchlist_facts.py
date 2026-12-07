@@ -163,8 +163,8 @@ def test_large_amounts_use_indian_digit_grouping_in_crores_never_lakhs():
 
 # ---------- price ----------
 def quote(ltp, prev=100.0, hi=None, lo=None, asof="2026-12-01T05:50:00Z", label="End of day", open="same"):
-    """`prev` is the day's base here unless `open` says otherwise: the day move is measured from TODAY'S OPEN, and the previous close is never used for it."""
-    return {"ltp": ltp, "open": prev if open == "same" else open, "hi": hi, "lo": lo, "asof": asof, "label": label}
+    """`prev` is the day's base: the day move is measured from the PREVIOUS CLOSE, and today's open (`open`, a plain price) is never used for it."""
+    return {"ltp": ltp, "prev": prev, "open": 100.0 if open == "same" else open, "hi": hi, "lo": lo, "asof": asof, "label": label}
 
 
 def only(facts, fid):
@@ -175,28 +175,28 @@ def only(facts, fid):
 def test_a_day_move_of_five_percent_or_more_is_a_fact_in_either_direction():
     assert only(build(ctx(quote=quote(104.99))), "move") is None
     up = only(build(ctx(quote=quote(105))), "move")
-    assert up["head"] == "Day move: 5.0% higher than today's open" and up["lines"] == ["Latest price ₹ 105.00 against today's open of ₹ 100.00."]
+    assert up["head"] == "Day move: 5.0% higher than the previous close" and up["lines"] == ["Latest price ₹ 105.00 against a previous close of ₹ 100.00."]
     assert up["src"]["text"] == "Quote · End of day · 1 Dec 2026"
     assert only(build(ctx(quote=quote(95.01))), "move") is None
-    assert only(build(ctx(quote=quote(95))), "move")["head"] == "Day move: 5.0% lower than today's open"
-    assert only(build(ctx(quote=quote(318.75, 300))), "move")["head"] == "Day move: 6.3% higher than today's open"
+    assert only(build(ctx(quote=quote(95))), "move")["head"] == "Day move: 5.0% lower than the previous close"
+    assert only(build(ctx(quote=quote(318.75, 300))), "move")["head"] == "Day move: 6.3% higher than the previous close"
     # thresholds hold even where binary arithmetic would round the wrong way
     assert only(build(ctx(quote=quote(1050.0, 1000.0))), "move") is not None
     assert only(build(ctx(quote=quote(1262.10 * 1.05, 1262.10))), "move") is not None
 
 
-def test_a_day_move_is_measured_from_todays_open_and_never_from_a_previous_close():
-    # the stale-base bug: a quote whose open is 100 but whose old previous close was far lower must read +5%, not +50%
-    q = {"ltp": 105, "open": 100.0, "prev": 70.0, "hi": None, "lo": None, "asof": "2026-12-01T05:50:00Z", "label": "End of day"}
+def test_a_day_move_is_measured_from_the_previous_close_and_never_from_todays_open():
+    # the open sits far from the previous close: a quote with an open of 70 and a previous close of 100 must read +5%, not +50%
+    q = {"ltp": 105, "open": 70.0, "prev": 100.0, "hi": None, "lo": None, "asof": "2026-12-01T05:50:00Z", "label": "End of day"}
     m = only(build(ctx(quote=q)), "move")
-    assert m["head"] == "Day move: 5.0% higher than today's open"
-    # an open that is not there (or is zero) gives no move at all: the previous close is never the fallback
-    assert only(build(ctx(quote=quote(120, prev=70.0, open=None))), "move") is None
-    assert only(build(ctx(quote=quote(120, prev=70.0, open=0))), "move") is None
-    assert only(build(ctx(quote={"ltp": 120, "prev": 70.0, "hi": None, "lo": None, "asof": "2026-12-01T05:50:00Z", "label": "x"})), "move") is None
+    assert m["head"] == "Day move: 5.0% higher than the previous close"
+    # a previous close that is not there (or is zero) gives no move at all: the open is never the fallback
+    assert only(build(ctx(quote=quote(120, prev=None, open=70.0))), "move") is None
+    assert only(build(ctx(quote=quote(120, prev=0, open=70.0))), "move") is None
+    assert only(build(ctx(quote={"ltp": 120, "open": 70.0, "hi": None, "lo": None, "asof": "2026-12-01T05:50:00Z", "label": "x"})), "move") is None
 
 
-def test_a_day_move_needs_a_real_open_and_a_fresh_quote():
+def test_a_day_move_needs_a_real_previous_close_and_a_fresh_quote():
     for q in (quote(120, prev=None), quote(120, prev=0), quote(120, prev=-5), quote(0, prev=100), quote(-3, prev=100), quote("120"), None,
               quote(120, asof="2026-11-23T05:50:00Z"),            # eight days old
               quote(120, asof="2026-12-05T05:50:00Z"),            # from the future
@@ -525,7 +525,7 @@ def test_the_results_card_leads_with_year_on_year_sales_then_profit_then_the_qua
 def test_a_day_move_card_leads_with_the_signed_move_and_a_52_week_card_with_the_distance_or_the_price():
     up, down = only(build(ctx(quote=quote(105))), "move"), only(build(ctx(quote=quote(95))), "move")
     assert hero(up) == ("+5.0%", "Day move", "up") and hero(down) == ("−5.0%", "Day move", "down")
-    assert up["ctx"] == "Latest price ₹ 105.00 against today's open of ₹ 100.00."
+    assert up["ctx"] == "Latest price ₹ 105.00 against a previous close of ₹ 100.00."
     near_hi = only(build(ctx(quote=quote(198, 198, 200.0, 100.0))), "w52")
     assert hero(near_hi) == ("1.0%", "off its 52W high", "flat") and near_hi["ctx"] == "Latest price ₹ 198.00; 52-week high ₹ 200.00; 1.0% below the high."
     near_lo = only(build(ctx(quote=quote(101, 101, 200.0, 100.0))), "w52")

@@ -161,19 +161,19 @@ def test_a_profile_refresh_keeps_the_breakdowns_inside_the_sheet_it_writes():
     assert "sd" not in wp.with_schedules(fresh(), block, None)["balance"], "no day, no day stored"
 
 
-# ----- a missing open is a dash wherever the day's change is shown ----------------------------------------------------------------------------------
+# ----- a missing previous close is a dash wherever the day's change is shown ----------------------------------------------------------------------------------
 
-def test_a_stock_or_index_with_no_opening_price_shows_a_dash_and_never_a_change_from_the_previous_close(open_page):
+def test_a_stock_or_index_with_no_previous_close_shows_a_dash_and_never_a_change_from_the_open(open_page):
     def nulls(be):
         for t in ("DEMOFORGE", "IDX-NIFTY50"):
-            be.stocks[t]["day_open"] = None
+            be.stocks[t]["prev_close"] = None
     page, be = open_page(setup=nulls)
     strip = [" ".join(x.split()) for x in page.locator("#strip > *").all_inner_texts()]
     nifty = next(x for x in strip if x.startswith("NIFTY 50 "))
     assert nifty.endswith("—") and "%" not in nifty, "the Nifty 50 on the pinned strip"
-    assert any("+143.74 (+0.18%)" in x for x in strip), "an index with an open still shows both"
+    assert any("+307.55 (+0.38%)" in x for x in strip), "an index with a previous close still shows both"
     movers = page.inner_text(".movers")
-    assert "DEMOFORGE" not in movers, "a stock with no open cannot be a mover from the open"
+    assert "DEMOFORGE" not in movers, "a stock with no previous close cannot be a mover from the previous close"
     text = page.inner_text("#work").split("\n")
     i = next(k for k, line in enumerate(text) if line.startswith("DEMOFORGE ·"))
     head = [x.strip() for x in text[i:i + 6]]
@@ -196,7 +196,7 @@ def test_an_mcx_gold_says_its_chart_and_averages_are_the_dollar_series_and_never
     page, be = open_page(setup=mcx_gold)
     open_instrument(page, "Gold", "Key Commodities")
     head = " ".join(page.inner_text(".co-px").split())
-    assert head.startswith("76,210.00₹/10 g") and "+₹" not in head and "+210.00 (+0.28%)" in head, "the day's move is the rupee price against today's rupee open, in the unit's own figure"
+    assert head.startswith("76,210.00₹/10 g") and "+₹" not in head and "+310.00 (+0.41%)" in head, "the day's move is the rupee price against the previous rupee close, in the unit's own figure"
     note = "The live price is MCX's rupee quote (₹/10 g)"
     work = page.inner_text("#work")
     assert work.count(note) >= 2 and "US-dollar futures series (USD/oz)" in work, "said on the chart and again on the technicals"

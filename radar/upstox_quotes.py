@@ -291,11 +291,12 @@ def to_row(stock: dict, q: dict, now: datetime, bench: bool = False, unit: str |
         else:
             spark = (spark + [q["ltp"]])[-wq.SPARK_POINTS:]
         row["sparkline_json"] = spark
-    # The previous close is written whenever Upstox states it. When it does not, a stored one is kept only if it was struck in this same session
-    # (it is then still the right figure); an older one is cleared, so a figure from an earlier day is never left beside today's price.
+    # The previous close is the base of every change the page shows, so it is written whenever Upstox states it. When it does not, a stored one is
+    # kept only if it was struck in this same session (it is then still the right figure); an older one is cleared, so a figure from an earlier day
+    # is never left beside today's price. An MCX rupee quote never keeps one: a stored figure could be the US-dollar series' close.
     if q["prev_close"] is not None:
         row["prev_close"] = q["prev_close"]
-    elif old != _day(asof):
+    elif old != _day(asof) or unit is not None:
         row["prev_close"] = None
     return row
 
