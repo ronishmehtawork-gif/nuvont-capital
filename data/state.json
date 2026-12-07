@@ -18,17 +18,17 @@
   },
   "ipoplatform": {
    "down_alerted": true,
-   "empty_streak": 190,
+   "empty_streak": 191,
    "ever_parsed": true,
-   "failures": 175,
+   "failures": 176,
    "last_note": "sme: answered, nothing parsed; mainboard: answered, nothing parsed",
    "last_ok": "2026-12-04"
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 710,
+   "empty_streak": 711,
    "ever_parsed": true,
-   "failures": 698,
+   "failures": 699,
    "last_note": "0 items matched",
    "last_ok": "2026-11-26"
   },
@@ -226,7 +226,7 @@
     }
    ]
   },
-  "updated": "07 Dec 2026, 07:54 PM IST"
+  "updated": "07 Dec 2026, 08:25 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -4872,6 +4872,20 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/dnv-food-products-ipo/4325"
+   }
+  },
+  "doit industries|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Doit Industries Ltd.",
+   "event": "drhp_filed",
+   "exchange": "NSE Emerge",
+   "filed_on": "",
+   "first_seen": "2026-12-07T20:25:00+05:30",
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "chittorgarh": "https://www.chittorgarh.com/news-detail/ipo/upcoming-ipo/doit-industries-ipo/30034/"
    }
   },
   "dorf ketal chemicals india|approval": {
