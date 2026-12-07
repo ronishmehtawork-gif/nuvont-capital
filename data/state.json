@@ -18,17 +18,17 @@
   },
   "ipoplatform": {
    "down_alerted": true,
-   "empty_streak": 183,
+   "empty_streak": 184,
    "ever_parsed": true,
-   "failures": 168,
+   "failures": 169,
    "last_note": "sme: answered, nothing parsed; mainboard: answered, nothing parsed",
    "last_ok": "2026-12-04"
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 703,
+   "empty_streak": 704,
    "ever_parsed": true,
-   "failures": 691,
+   "failures": 692,
    "last_note": "0 items matched",
    "last_ok": "2026-11-26"
   },
@@ -226,7 +226,7 @@
     }
    ]
   },
-  "updated": "07 Dec 2026, 04:19 PM IST"
+  "updated": "07 Dec 2026, 04:50 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
