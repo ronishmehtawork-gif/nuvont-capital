@@ -66,7 +66,7 @@
       "listed": 218,
       "stocks": 216
     },
-    "fno_note": "F&O list from cache dated 2026-12-08 (nsearchives.nseindia.com: HTTP 403; archives.nseindia.com: HTTP 403)",
+    "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "note": "kept previous data: new data (2026-12-04) is older than the saved data (2026-12-07)",
     "ok": false,
     "stock_last_sessions": [
@@ -75,7 +75,7 @@
       "2026-12-04"
     ],
     "stocks_with_prices": 496,
-    "universe_note": "universe from cache dated 2026-12-08 (nsearchives.nseindia.com: HTTP 403; archives.nseindia.com: HTTP 403; niftyindices.com: HTTP 403)"
+    "universe_note": "universe fetched from nsearchives.nseindia.com"
   },
   "whatsapp": {
     "configured": false,
