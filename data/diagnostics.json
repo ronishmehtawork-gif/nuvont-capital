@@ -17,13 +17,13 @@
       "A": 855,
       "M": 118,
       "S": 110
-    }
+    },
+    "skipped": true
   },
   "flows": {
     "asof": "2026-12-08",
     "days": 10,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
