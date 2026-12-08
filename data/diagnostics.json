@@ -57,7 +57,7 @@
       "2026-12-02": 496,
       "2026-12-03": 496,
       "2026-12-04": 496,
-      "2026-12-07": 308,
+      "2026-12-07": 496,
       "2026-12-08": 496
     },
     "dropped": {
@@ -76,22 +76,14 @@
       "stocks": 216
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
-    "gaps": [
-      "2026-12-07"
-    ],
+    "gaps": [],
     "live": true,
-    "missing_prev_examples": [
-      "ACC: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08",
-      "360ONE: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08",
-      "AUBANK: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08",
-      "AADHARHFC: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08"
-    ],
     "note": "saved",
     "ok": true,
     "priced": 494,
     "stock_last_sessions": [
-      "2026-12-03",
       "2026-12-04",
+      "2026-12-07",
       "2026-12-08"
     ],
     "stocks_with_prices": 496,
