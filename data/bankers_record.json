@@ -432,6 +432,22 @@
    "seen": "2026-12-09"
   },
   {
+   "n": "Lalbaba Engineering",
+   "sg": "M",
+   "bk": [
+    "IIFL Capital Services",
+    "Motilal Oswal Investment Advisors",
+    "Nuvama Wealth Management"
+   ],
+   "sz": 967.0,
+   "ip": 422.0,
+   "ls": "2026-12-17",
+   "o": "2026-12-10",
+   "gmp": 30.0,
+   "gmp_pct": 7.11,
+   "seen": "2026-12-09"
+  },
+  {
    "n": "Social Worth Technologies",
    "sg": "M",
    "bk": [
@@ -446,6 +462,22 @@
    "o": "2026-12-10",
    "gmp": 8.0,
    "gmp_pct": 4.47,
+   "seen": "2026-12-09"
+  },
+  {
+   "n": "Atomberg Technologies",
+   "sg": "M",
+   "bk": [
+    "Avendus Capital",
+    "ICICI Securities",
+    "IIFL Capital Services"
+   ],
+   "sz": 1329.57,
+   "ip": 127.0,
+   "ls": "2026-12-18",
+   "o": "2026-12-11",
+   "gmp": 0.0,
+   "gmp_pct": 0.0,
    "seen": "2026-12-09"
   }
  ]
