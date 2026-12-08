@@ -18,17 +18,17 @@
   },
   "ipoplatform": {
    "down_alerted": true,
-   "empty_streak": 222,
+   "empty_streak": 223,
    "ever_parsed": true,
-   "failures": 207,
+   "failures": 208,
    "last_note": "sme: answered, nothing parsed; mainboard: answered, nothing parsed",
    "last_ok": "2026-12-04"
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 742,
+   "empty_streak": 743,
    "ever_parsed": true,
-   "failures": 730,
+   "failures": 731,
    "last_note": "0 items matched",
    "last_ok": "2026-11-26"
   },
@@ -57,13 +57,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": 1.31,
-      "1M": 3.21,
-      "1W": 1.1,
-      "1Y": 2.86,
-      "3M": 2.34,
-      "3Y": 77.55,
-      "6M": 8.87
+      "1D": 1.53,
+      "1M": 3.43,
+      "1W": 1.31,
+      "1Y": 3.08,
+      "3M": 2.55,
+      "3Y": 77.92,
+      "6M": 9.11
      },
      "symbol": "^CNXAUTO"
     }
@@ -76,22 +76,22 @@
       "1M": 11.66,
       "1W": 0.53,
       "1Y": 7.99,
-      "3M": 12.42,
-      "3Y": 47.67,
-      "6M": 18.37
+      "3M": 12.43,
+      "3Y": 47.68,
+      "6M": 18.38
      },
      "symbol": "^NSEBANK"
     },
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": 0.44,
-      "1M": 13.8,
-      "1W": 1.24,
-      "1Y": 13.93,
-      "3M": 13.92,
-      "3Y": 92.74,
-      "6M": 17.97
+      "1D": 0.51,
+      "1M": 13.88,
+      "1W": 1.31,
+      "1Y": 14.01,
+      "3M": 14.0,
+      "3Y": 92.87,
+      "6M": 18.05
      },
      "symbol": "^CNXPSUBANK"
     },
@@ -99,12 +99,12 @@
      "name": "Financial Services",
      "returns": {
       "1D": 0.56,
-      "1M": 8.89,
+      "1M": 8.9,
       "1W": 0.5,
       "1Y": 4.2,
       "3M": 11.74,
-      "3Y": 49.56,
-      "6M": 15.6
+      "3Y": 49.57,
+      "6M": 15.61
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -113,13 +113,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": 0.73,
-      "1M": 7.56,
-      "1W": 0.72,
-      "1Y": -9.85,
-      "3M": 8.76,
-      "3Y": -3.7,
-      "6M": 3.48
+      "1D": 0.74,
+      "1M": 7.57,
+      "1W": 0.73,
+      "1Y": -9.83,
+      "3M": 8.78,
+      "3Y": -3.68,
+      "6M": 3.49
      },
      "symbol": "^CNXFMCG"
     }
@@ -128,13 +128,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": 0.12,
-      "1M": 10.02,
-      "1W": 2.6,
-      "1Y": 32.85,
-      "3M": 13.94,
-      "3Y": 95.99,
-      "6M": 25.26
+      "1D": 0.32,
+      "1M": 10.24,
+      "1W": 2.81,
+      "1Y": 33.12,
+      "3M": 14.17,
+      "3Y": 96.39,
+      "6M": 25.52
      },
      "symbol": "^CNXPHARMA"
     }
@@ -143,13 +143,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": 0.19,
-      "1M": -4.72,
-      "1W": 0.71,
-      "1Y": 16.73,
-      "3M": -8.92,
-      "3Y": 85.21,
-      "6M": -9.24
+      "1D": 0.13,
+      "1M": -4.78,
+      "1W": 0.66,
+      "1Y": 16.66,
+      "3M": -8.97,
+      "3Y": 85.11,
+      "6M": -9.29
      },
      "symbol": "^CNXMETAL"
     }
@@ -160,10 +160,10 @@
      "returns": {
       "1D": -0.32,
       "1M": 0.34,
-      "1W": -1.2,
+      "1W": -1.19,
       "1Y": 2.9,
       "3M": -2.97,
-      "3Y": 36.63,
+      "3Y": 36.64,
       "6M": -8.27
      },
      "symbol": "^CNXENERGY"
@@ -173,26 +173,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": 1.4,
-      "1M": 5.83,
-      "1W": -2.12,
-      "1Y": 4.02,
-      "3M": 3.49,
-      "3Y": 47.28,
-      "6M": 23.31
+      "1D": 1.63,
+      "1M": 6.07,
+      "1W": -1.89,
+      "1Y": 4.26,
+      "3M": 3.72,
+      "3Y": 47.61,
+      "6M": 23.59
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": -0.19,
-      "1M": 0.89,
-      "1W": -1.1,
-      "1Y": -2.48,
-      "3M": 2.76,
-      "3Y": 53.16,
-      "6M": 3.0
+      "1D": -0.16,
+      "1M": 0.92,
+      "1W": -1.07,
+      "1Y": -2.45,
+      "3M": 2.79,
+      "3Y": 53.2,
+      "6M": 3.03
      },
      "symbol": "^CNXINFRA"
     }
@@ -201,13 +201,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": -0.48,
-      "1M": 4.39,
-      "1W": 2.96,
-      "1Y": -8.46,
-      "3M": 11.15,
-      "3Y": 11.59,
-      "6M": 18.16
+      "1D": -0.38,
+      "1M": 4.49,
+      "1W": 3.06,
+      "1Y": -8.37,
+      "3M": 11.26,
+      "3Y": 11.7,
+      "6M": 18.28
      },
      "symbol": "^CNXIT"
     },
@@ -226,7 +226,7 @@
     }
    ]
   },
-  "updated": "08 Dec 2026, 10:02 AM IST"
+  "updated": "08 Dec 2026, 10:11 AM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -19591,6 +19591,31 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/social-worth-technologies-ipo/4727"
+   }
+  },
+  "social worth technologies|rhp_filed": {
+   "alerted": false,
+   "baseline": false,
+   "company": "Social Worth Technologies Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796704805689.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/SOCIAL%20WORTH%20TECHNOLOGIES%20LIMITED-p_p.pdf"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-12-08",
+   "first_seen": "2026-12-08T10:11:42+05:30",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/social-worth-technologies-limited-rhp_106126.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/dec-2026/social-worth-technologies-limited-rhp_106126.html"
    }
   },
   "sohan lal commodity management|approval": {
