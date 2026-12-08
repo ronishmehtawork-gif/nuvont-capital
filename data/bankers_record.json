@@ -123,7 +123,9 @@
    "o": "2026-12-01",
    "seen": "2026-12-08",
    "gmp": 12.0,
-   "gmp_pct": 6.98
+   "gmp_pct": 6.98,
+   "lp": 172.0,
+   "lps": "feed"
   },
   {
    "n": "Monomark Engineering",

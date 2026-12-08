@@ -46,19 +46,28 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 3,
+    "official": 2,
     "ok": true,
-    "priced": 5,
+    "priced": 6,
     "tracked": 7
   },
   "market": {
-    "asof_kept": "2026-12-07",
+    "asof": "2026-12-08",
     "bars_per_date": {
       "2026-12-02": 496,
       "2026-12-03": 496,
       "2026-12-04": 496,
       "2026-12-07": 308,
       "2026-12-08": 496
+    },
+    "dropped": {
+      "no_data": 0,
+      "outlier": [
+        "HEGAM",
+        "VEDL"
+      ],
+      "short": 0,
+      "stale": 0
     },
     "fetch_failures": {},
     "fetched": 496,
@@ -67,20 +76,26 @@
       "stocks": 216
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
-    "missing_prev_examples": [
-      "ACC: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08",
-      "360ONE: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08",
-      "AUBANK: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08",
-      "AADHARHFC: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08"
+    "gaps": [
+      "2026-12-07"
     ],
-    "note": "kept previous data: new data (2026-12-04) is older than the saved data (2026-12-07)",
-    "ok": false,
+    "live": true,
+    "missing_prev_examples": [
+      "360ONE: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08",
+      "ACC: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08",
+      "AADHARHFC: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08",
+      "AUBANK: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08"
+    ],
+    "note": "saved",
+    "ok": true,
+    "priced": 494,
     "stock_last_sessions": [
       "2026-12-03",
       "2026-12-04",
       "2026-12-08"
     ],
     "stocks_with_prices": 496,
+    "universe": 496,
     "universe_note": "universe fetched from nsearchives.nseindia.com"
   },
   "whatsapp": {
