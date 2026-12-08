@@ -23,8 +23,7 @@
   "flows": {
     "asof": "2026-12-07",
     "days": 9,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -83,8 +82,8 @@
     "missing_prev_examples": [
       "ACC: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08",
       "360ONE: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08",
-      "AUBANK: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08",
-      "AADHARHFC: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08"
+      "AADHARHFC: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08",
+      "AUBANK: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08"
     ],
     "note": "saved",
     "ok": true,
