@@ -23,12 +23,13 @@
   "flows": {
     "asof": "2026-12-08",
     "days": 10,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
-    "detail_skipped": 0,
+    "detail_fetched": 14,
+    "detail_skipped": 6,
     "note": "saved",
     "ok": true,
     "rows": 20,
@@ -45,10 +46,10 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 6,
+    "official": 7,
     "ok": true,
-    "priced": 6,
-    "tracked": 7
+    "priced": 7,
+    "tracked": 9
   },
   "market": {
     "asof": "2026-12-08",
