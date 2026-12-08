@@ -68,8 +68,8 @@
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "missing_prev_examples": [
-      "360ONE: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08",
       "ACC: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08",
+      "360ONE: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08",
       "AUBANK: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08",
       "AADHARHFC: no bar on 2026-12-07, last bars 2026-12-03, 2026-12-04, 2026-12-08"
     ],
