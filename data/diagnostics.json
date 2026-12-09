@@ -23,8 +23,7 @@
   "flows": {
     "asof": "2026-12-08",
     "days": 10,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -82,9 +81,9 @@
     "live": true,
     "missing_prev_examples": [
       "360ONE: no bar on 2026-12-08, last bars 2026-12-04, 2026-12-07, 2026-12-09",
-      "AIAENG: no bar on 2026-12-08, last bars 2026-12-04, 2026-12-07, 2026-12-09",
+      "ABB: no bar on 2026-12-08, last bars 2026-12-04, 2026-12-07, 2026-12-09",
       "ACC: no bar on 2026-12-08, last bars 2026-12-04, 2026-12-07, 2026-12-09",
-      "ABB: no bar on 2026-12-08, last bars 2026-12-04, 2026-12-07, 2026-12-09"
+      "AIAENG: no bar on 2026-12-08, last bars 2026-12-04, 2026-12-07, 2026-12-09"
     ],
     "note": "saved",
     "ok": true,
