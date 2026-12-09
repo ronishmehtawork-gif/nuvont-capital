@@ -17,7 +17,8 @@
       "A": 857,
       "M": 118,
       "S": 110
-    }
+    },
+    "skipped": true
   },
   "filings_quality": {
     "all_caps_names": 0,
@@ -40,8 +41,8 @@
     "ok": true,
     "rows": 20,
     "shown": 20,
-    "subscription_read": 11,
-    "subscription_unreadable": 1,
+    "subscription_read": 12,
+    "subscription_unreadable": 0,
     "with_allotment": 20,
     "with_bankers": 20,
     "with_gmp": 20,
@@ -49,7 +50,7 @@
     "with_lot": 20,
     "with_sector": 20,
     "with_size": 20,
-    "with_subscription": 11
+    "with_subscription": 12
   },
   "listings": {
     "awaiting_price": [],
@@ -86,7 +87,7 @@
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "gaps": [],
-    "live": true,
+    "live": false,
     "note": "saved",
     "ok": true,
     "priced": 494,
@@ -131,7 +132,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 851,
+      "failures": 852,
       "last_ok": "2026-11-26",
       "note": "0 of 9 feed items are about a DRHP or an approval",
       "ok": false
