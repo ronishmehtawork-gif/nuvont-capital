@@ -1,13 +1,13 @@
 /* ---------- Research Desk ----------
    Reads company dossiers from the database through the signed-in session, draws them with DOM calls only (no markup is ever parsed from data),
    and builds a Listed Coverage view on demand for any listed company from tables that already exist. Nothing here is embedded in the page. */
-const RS = { idx: null, have: new Map(), admin: null, cur: null, tab: "r", sub: "s", q: "", c: "", t: "", live: {}, err: "", found: null, token: 0 };
+const RS = { idx: null, fil: null, have: new Map(), admin: null, cur: null, tab: "r", sub: "s", q: "", c: "", t: "", live: {}, err: "", found: null, token: 0, shown: 48 };
 const TIER = { COMPLETE_DOSSIER: ["Complete Dossier", "t-complete"], DRHP_DISSECTION: ["DRHP Dissection", "t-dissect"], LISTED_COVERAGE: ["Listed Coverage", "t-listed"] };
 const RSUBS = [["s", "Summary & Ratios"], ["pl", "P&L Statement"], ["bs", "Balance Sheet"], ["cf", "Cash Flow"], ["pc", "Peer Comps & Valuation"]];
 const rdOn = () => MODE !== "open" && Boolean(CFG.url);
 const rdSlug = s => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s || "") && s.length <= 80;
 const rdTick = s => /^[A-Z0-9&.-]{1,30}$/.test(s || "");
-const rdKey = n => String(n || "").toLowerCase().replace(/&/g, " and ").replace(/\b(limited|ltd|private|pvt|the)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+const rdKey = RV.key;   // one normalised company name for the Filings record, the IPO Desk and the dossiers (see research_shapes.js)
 const rdLink = slug => "#v=research&c=" + encodeURIComponent(slug);
 /* opening a company or going back to the list is a step in the browser history, so Back does what people expect */
 function rdPush() { const p = new URLSearchParams(); p.set("v", "research"); rdHashParams(p); history.pushState(null, "", location.pathname + location.search + "#" + p); }
@@ -41,7 +41,7 @@ function rdTable(head, rows, o = {}) {
 }
 
 /* ---- Research Side: one renderer per block kind ---- */
-function rdBlock(b) {
+function rdBlock(b, blocks) {
   const sec = el("section", "rd-block"); sec.id = "rb-" + b.id;
   const h = el("div", "rd-bh");
   if (b.no != null) h.appendChild(el("span", "rd-no", String(b.no)));
@@ -53,7 +53,7 @@ function rdBlock(b) {
   const K = {
     text: () => (b.paras || []).forEach(p => sec.appendChild(el("p", "rd-p", p))),
     list: () => { const ul = el("ul", "rd-ul"); (b.items || []).forEach(x => ul.appendChild(el("li", null, x))); sec.appendChild(ul); },
-    table: () => sec.appendChild(rdTable(b.cols || [], (b.rows || []).map((r, i, a) => ({ cells: r, cls: /^total/i.test(String(r[0])) && i === a.length - 1 ? "rd-sumrow" : "" })), { num: b.num, cap: b.title })),
+    table: (into) => (into || sec).appendChild(rdTable(b.cols || [], (b.rows || []).map((r, i, a) => ({ cells: r, cls: /^total/i.test(String(r[0])) && i === a.length - 1 ? "rd-sumrow" : "" })), { num: b.num, cap: b.title })),
     steps: () => { const ol = el("ol", "rd-steps"); (b.steps || []).forEach(s => { const li = el("li"); li.appendChild(el("b", null, s.t)); li.appendChild(el("span", null, s.d)); ol.appendChild(li); }); sec.appendChild(ol); },
     milestones: () => { const ol = el("ol", "rd-mile"); (b.items || []).forEach(m => { const li = el("li"); li.appendChild(el("span", "rd-yr", m.y)); const d = el("div"); d.appendChild(el("b", null, m.t)); d.appendChild(el("span", null, m.d)); li.appendChild(d); ol.appendChild(li); }); sec.appendChild(ol); },
     chain: () => { const ol = el("ol", "rd-chain"); (b.stages || []).forEach(s => { const li = el("li", s.you ? "rd-you" : ""); li.appendChild(el("b", null, s.t)); li.appendChild(el("span", null, s.d)); ol.appendChild(li); }); sec.appendChild(ol); },
@@ -65,7 +65,12 @@ function rdBlock(b) {
       sec.appendChild(ol);
     }),
   };
-  (K[b.kind] || (() => {}))();
+  const vis = rvVisual(b, blocks || []);
+  if (vis) {
+    sec.appendChild(vis.node);
+    if (b.kind === "table" && !vis.keepTable) { const d = el("details", "rv-raw"); d.appendChild(el("summary", null, "Show the table")); K.table(d); sec.appendChild(d); }
+    else if (b.kind === "table") K.table();
+  } else (K[b.kind] || (() => {}))();
   if (b.foot) sec.appendChild(el("p", "rd-foot", b.foot));
   return sec;
 }
@@ -80,7 +85,7 @@ function rdResearch(c) {
     if (b.group && b.group !== grp) { grp = b.group; body.appendChild(el("h2", "rd-group", grp)); }
     const a = el("a", null, (b.no != null ? b.no + ". " : "") + b.title); a.href = "#rb-" + b.id;
     a.addEventListener("click", e => { e.preventDefault(); const t = $("#rb-" + b.id); if (t) t.scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); });
-    nav.appendChild(a); body.appendChild(rdBlock(b));
+    nav.appendChild(a); body.appendChild(rdBlock(b, blocks));
   }
   wrap.appendChild(nav); wrap.appendChild(body); return wrap;
 }
@@ -284,6 +289,7 @@ function rdFinancials(c, host) {
   if (!M.n || !(fin.pl || []).length) { host.appendChild(el("p", "rd-empty", "No financial statements are stored for this company yet.")); return; }
   host.appendChild(el("p", "rd-unit", "Amounts in ₹ Cr unless stated. " + (fin.entity && fin.entity !== "corporate" ? "Bank or NBFC: EBITDA, ROCE and working-capital days do not apply and show n.a." : "")));
   host.appendChild(rdKpis(M));
+  const chart = rvFinChart(M); if (chart) host.appendChild(chart);
   const tabs = el("div", "rd-subtabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Financial statements");
   const panel = el("div", "rd-panel"); panel.setAttribute("role", "tabpanel");
   let seq = 0;
@@ -297,7 +303,7 @@ function rdFinancials(c, host) {
     panel.textContent = "";
     const stats = RM.peerStats(peers);
     if (RS.sub === "s") panel.appendChild(rdSummary(c, M, stats));
-    else { const pt = rdPeerTable(c, M, peers); panel.appendChild(pt.node); panel.appendChild(rdValuation(c, M, pt.stats)); }
+    else { const pt = rdPeerTable(c, M, peers), bars = rvPeerBars(c, rdSubjectFigures(c, M), peers); if (bars) panel.appendChild(bars); panel.appendChild(pt.node); panel.appendChild(rdValuation(c, M, pt.stats)); }
   };
   for (const [k, label] of RSUBS) {
     const b = el("button", null, label); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.k = k;
@@ -309,40 +315,39 @@ function rdFinancials(c, host) {
 }
 
 /* ---- the company page ---- */
-function rdHeader(c) {
-  const h = el("header", "rd-head"), l = el("div", "rd-head-l");
-  const [tl, tc] = TIER[c.dossier_tier] || TIER.DRHP_DISSECTION;
-  const badges = el("div", "rd-badges"); badges.appendChild(el("span", "rd-tier " + tc, tl)); badges.appendChild(el("span", "rd-chip", c.stage === "LISTED" ? "Listed" : c.stage));
-  if (c.ticker) badges.appendChild(el("span", "rd-chip", c.ticker + (c.listed && c.listed.exchange ? " · " + c.listed.exchange : ""))); l.appendChild(badges);
-  const h2 = el("h2", null, c.name); h2.id = "rd-title"; h2.tabIndex = -1; l.appendChild(h2);
-  const bits = [c.sector, c.industry].filter(Boolean); if (bits.length) l.appendChild(el("p", "rd-sec", bits.join(" · ")));
-  const s = c.source || {};
-  if (c.dossier_tier === "LISTED_COVERAGE") l.appendChild(el("p", "rd-srcline", "Built on demand from stored exchange, quarterly and annual data. Nothing about this company is stored in the Research Desk."));
-  else if (s.label) l.appendChild(el("p", "rd-srcline", "Source: " + s.label + (c.updated_at ? " · updated " + fmt(String(c.updated_at).slice(0, 10)) : "")));
-  h.appendChild(l);
-  const r = el("div", "rd-head-r");
+function rdActions(c) {
+  const r = el("div", "rh-actions");
   const back = el("a", "btn", "All dossiers"); back.href = "#v=research"; back.addEventListener("click", e => { e.preventDefault(); RS.c = RS.t = ""; RS.cur = null; rdPush(); renderResearch(); }); r.appendChild(back);
   if (c.model_path) { const d = el("button", "btn", "Download model (.xlsx)"); d.type = "button"; d.addEventListener("click", () => rdDownload(c)); r.appendChild(d); }
-  if (RS.admin && c.dossier_tier !== "LISTED_COVERAGE") { const e2 = el("button", "btn", "Edit dossier"); e2.type = "button"; e2.addEventListener("click", () => rdOpenDrawer(c)); r.appendChild(e2); }
-  h.appendChild(r); return h;
+  if (RS.admin && c.dossier_tier !== "LISTED_COVERAGE" && !c.preview) { const e2 = el("button", "btn", "Edit dossier"); e2.type = "button"; e2.addEventListener("click", () => rdOpenDrawer(c)); r.appendChild(e2); }
+  return r;
+}
+function rdHeader(c, fil) {
+  const fin = c.financials || {}, M = (fin.periods || []).length && (fin.pl || []).length ? RM.metrics(fin) : null;
+  return rvHero(c, fil, M && M.n ? M : null, rdActions(c));
 }
 
 function rdCompany(c) {
   const host = $("#rd-co"); host.textContent = ""; host.hidden = false; $("#rd-home").hidden = true;
-  host.appendChild(rdHeader(c));
-  const tabs = el("div", "rd-tabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Dossier sections");
-  const body = el("div", "rd-body"); body.setAttribute("role", "tabpanel");
-  const paint = () => {
-    for (const b of tabs.children) { const on = b.dataset.k === RS.tab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
-    body.textContent = "";
-    if (RS.tab === "r") body.appendChild(rdResearch(c)); else rdFinancials(c, body);
-  };
-  for (const [k, label] of [["r", "Research"], ["f", "Financials"]]) {
-    const b = el("button", null, label); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.k = k;
-    b.addEventListener("click", () => { RS.tab = k; writeHash(); paint(); });
-    tabs.appendChild(b);
+  const fil = c.stage === "LISTED" ? null : rvFiling(c);
+  host.appendChild(rdHeader(c, fil));
+  const body = el("div", "rd-body");
+  if (c.preview) { body.appendChild(rvPreview(fil)); host.appendChild(body); }
+  else {
+    const tabs = el("div", "rd-tabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Dossier sections");
+    body.setAttribute("role", "tabpanel");
+    const paint = () => {
+      for (const b of tabs.children) { const on = b.dataset.k === RS.tab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
+      body.textContent = "";
+      if (RS.tab === "r") body.appendChild(rdResearch(c)); else rdFinancials(c, body);
+    };
+    for (const [k, label] of [["r", "Research"], ["f", "Financials"]]) {
+      const b = el("button", null, label); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.k = k;
+      b.addEventListener("click", () => { RS.tab = k; writeHash(); paint(); });
+      tabs.appendChild(b);
+    }
+    host.appendChild(tabs); host.appendChild(body); paint();
   }
-  host.appendChild(tabs); host.appendChild(body); paint();
   document.title = c.name + " | Research Desk | Nuvont Capital";
   const t = $("#rd-title"); if (t) t.focus({ preventScroll: true });
 }
@@ -393,23 +398,41 @@ async function rdListed(ticker, token) {
   return c;
 }
 
-/* ---- search ---- */
+/* ---- search: every DRHP and RHP on the Filings record and the IPO Desk, matched to its stored dossier ---- */
 const rdClean = s => String(s || "").replace(/[*,()%\\"]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
 let rdTimer = 0;
-function rdResult(c, listed) {
+const rdIndex = () => (RS.fil || (RS.fil = RV.build(C, IPOS, RS.idx || [])));
+function rdResult(c, listed, fil) {
   const a = el("a", "rd-row"); a.href = listed ? "#v=research&t=" + encodeURIComponent(c.ticker) : rdLink(c.slug);
   a.addEventListener("click", e => { e.preventDefault(); if (listed) { RS.t = c.ticker; RS.c = ""; } else { RS.c = c.slug; RS.t = ""; } RS.tab = "r"; RS.sub = "s"; RS.q = ""; rdPush(); renderResearch(); window.scrollTo(0, 0); });
   const top = el("div", "rd-row-top"); top.appendChild(el("b", null, c.name));
-  const [tl, tc] = listed ? TIER.LISTED_COVERAGE : (TIER[c.dossier_tier] || TIER.DRHP_DISSECTION); top.appendChild(el("span", "rd-tier " + tc, tl)); a.appendChild(top);
-  a.appendChild(el("span", "rd-row-s", [listed ? c.ticker : c.stage, c.sector || c.industry].filter(Boolean).join(" · ")));
+  if (c.preview) top.appendChild(el("span", "rd-tier t-preview", "Filing-linked preview"));
+  else { const [tl, tc] = listed ? TIER.LISTED_COVERAGE : (TIER[c.dossier_tier] || TIER.DRHP_DISSECTION); top.appendChild(el("span", "rd-tier " + tc, tl)); }
+  a.appendChild(top);
+  if (listed) a.appendChild(el("span", "rd-row-s", [c.ticker, c.sector || c.industry].filter(Boolean).join(" · ")));
+  else if (fil) {
+    a.appendChild(el("span", "rd-row-s", [fil.stage, [fil.seg, fil.exchange].filter(Boolean).join(" "), fil.primary, fil.date ? fmt(fil.date) : ""].filter(Boolean).join(" · ")));
+    if (fil.dossier == null && c.preview) a.appendChild(el("span", "rd-row-q", fil.queued ? "Queued for automated dissection" : "Awaiting a direct PDF"));
+    else a.appendChild(el("span", "rd-row-v", fil.stage + " filing verified"));
+  } else a.appendChild(el("span", "rd-row-s", [c.stage, c.sector || c.industry].filter(Boolean).join(" · ") + " · filing record not matched"));
   return a;
 }
 function rdPaintHome() {
-  const list = $("#rd-list"), q = RS.q.trim().toLowerCase(); list.textContent = "";
-  const hits = (RS.idx || []).filter(c => !q || (c.name + " " + (c.ticker || "") + " " + (c.sector || "")).toLowerCase().includes(q));
+  const list = $("#rd-list"), prev = $("#rd-prev"), toks = RS.q.trim().toLowerCase().split(/\s+/).filter(Boolean); list.textContent = ""; prev.textContent = "";
+  const idx = rdIndex(), has = (hay) => toks.every(t => hay.includes(t));
+  const dossiers = (RS.idx || []).map(d => ({ d, f: RV.find(idx, d) })).filter(x => !toks.length || has((x.d.name + " " + (x.d.ticker || "") + " " + (x.d.sector || "") + " " + (x.f ? x.f.hay : "")).toLowerCase()));
+  const previews = idx.list.filter(e => !e.dossier && (!toks.length || has(e.hay)));
+  if (toks.length) previews.sort((a, b) => Number(b.name.toLowerCase().includes(toks[0])) - Number(a.name.toLowerCase().includes(toks[0])));
   const h = $("#rd-count");
-  h.textContent = RS.err === "setup" ? "" : (hits.length ? plural(hits.length, "dossier") + (q ? " match" : "") : (q ? "No stored dossier matches" : "No dossiers are published yet"));
-  for (const c of hits) list.appendChild(rdResult(c, false));
+  const parts = [dossiers.length ? plural(dossiers.length, "dossier") + (toks.length ? " match" : " published") : (toks.length ? "" : "No dossiers are published yet"), previews.length ? plural(previews.length, "filing-linked preview") + (toks.length ? " match" : " from the live Filings record") : ""].filter(Boolean);
+  h.textContent = RS.err === "setup" ? "" : (parts.length ? parts.join(" · ") : (toks.length ? "No stored dossier or filing matches" : "No dossiers are published yet"));
+  for (const x of dossiers) list.appendChild(rdResult(x.d, false, x.f));
+  if (previews.length) {
+    prev.appendChild(el("h3", "rd-sh", "Filings without a dossier yet"));
+    prev.appendChild(el("p", "rd-intro", "Every DRHP and RHP on the Filings record opens as a live, filing-linked preview with its lead managers, status and official document. A full dossier replaces it once the offer document has been read."));
+    const g = el("div", "rd-list"); for (const e of previews.slice(0, RS.shown)) g.appendChild(rdResult(rvPreviewEntry(e), false, e)); prev.appendChild(g);
+    if (previews.length > RS.shown) { const m = el("button", "btn rd-more", "Show " + Math.min(48, previews.length - RS.shown) + " more of " + rdN(previews.length - RS.shown, 0) + " remaining"); m.type = "button"; m.addEventListener("click", () => { RS.shown += 48; rdPaintHome(); }); prev.appendChild(m); }
+  }
   const lw = $("#rd-listed"); lw.textContent = "";
   if (RS.found && RS.found.length) {
     lw.appendChild(el("h3", "rd-sh", "Listed companies"));
@@ -457,8 +480,9 @@ async function renderResearch() {
   if (RS.c) {
     let row = (RS.cur && RS.cur.slug === RS.c) ? RS.cur : null;
     if (!row) { try { const r = await api("GET", "/rest/v1/research_dossiers?select=*&slug=eq." + encodeURIComponent(RS.c) + "&limit=1"); row = (r || [])[0] || null; } catch (e) { row = null; } if (my !== RS.token) return; }
+    if (!row) { const f = rdIndex().bySlug.get(RS.c); if (f && !f.dossier) row = rvPreviewEntry(f); }
     if (row) { RS.cur = row; rdCompany(row); return; }
-    rdMessage("No dossier is stored for “" + RS.c.replace(/-/g, " ") + "” yet. Search below, or ask a desk admin to publish one.");
+    rdMessage("No dossier or filing is stored for “" + RS.c.replace(/-/g, " ") + "” yet. Search below, or ask a desk admin to publish one.");
     RS.c = "";
   } else if (RS.t) {
     let c = null; try { c = await rdListed(RS.t, my); } catch (e) { c = null; }
@@ -472,7 +496,7 @@ async function renderResearch() {
 }
 async function rdLoadIndex() {
   const rows = await api("GET", "/rest/v1/research_dossiers?select=slug,name,stage,dossier_tier,sector,ticker,model_path,updated_at&order=name.asc&limit=500");
-  RS.idx = Array.isArray(rows) ? rows : []; RS.have = new Map(RS.idx.map(r => [r.slug, r])); RS.err = "";
+  RS.idx = Array.isArray(rows) ? rows : []; RS.fil = null; RS.have = new Map(RS.idx.map(r => [r.slug, r])); RS.err = "";
   return RS.idx;
 }
 async function rdAdmin() {
@@ -534,11 +558,11 @@ async function rdPublish() {
     const there = await api("GET", "/rest/v1/research_dossiers?select=slug&slug=eq." + encodeURIComponent(pack.slug) + "&limit=1");
     if (Array.isArray(there) && there.length) { const { slug, ...rest } = row; await api("PATCH", "/rest/v1/research_dossiers?slug=eq." + encodeURIComponent(pack.slug), { body: rest, headers: { Prefer: "return=minimal" } }); }
     else await api("POST", "/rest/v1/research_dossiers", { body: row, headers: { Prefer: "return=minimal" } });
-    RS.idx = null; RS.cur = null; RS.live = {}; RS.c = pack.slug; RS.t = ""; RS.tab = "r"; $("#rd-drawer").hidden = true; rdPush(); renderResearch();
+    RS.idx = null; RS.fil = null; RS.cur = null; RS.live = {}; RS.c = pack.slug; RS.t = ""; RS.tab = "r"; $("#rd-drawer").hidden = true; rdPush(); renderResearch();
   } catch (e) { msg.className = "rd-dmsg bad"; msg.textContent = e instanceof ApiError ? (e.status === 403 || e.status === 401 ? "Only a desk admin can publish." : e.status === 400 || e.status === 409 ? "The database refused this pack. Check the slug, tier and sizes." : "Could not reach the database.") : e.message; $("#rd-go").disabled = false; }
 }
 (function rdWire() {
-  $("#rd-q").addEventListener("input", e => { RS.q = e.target.value; clearTimeout(rdTimer); rdTimer = setTimeout(() => { writeHash(); rdPaintHome(); rdSearch(); }, 220); });
+  $("#rd-q").addEventListener("input", e => { RS.q = e.target.value; clearTimeout(rdTimer); rdTimer = setTimeout(() => { RS.shown = 48; writeHash(); rdPaintHome(); rdSearch(); }, 220); });
   $("#rd-admin").addEventListener("click", () => rdOpenDrawer(null));
   $("#rd-check").addEventListener("click", rdCheck);
   $("#rd-go").addEventListener("click", rdPublish);

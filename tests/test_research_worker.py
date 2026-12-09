@@ -191,6 +191,16 @@ def test_one_document_per_company_rhp_beats_a_newer_drhp_and_only_exchange_pdfs_
     assert all(rp.SLUG.match(c.slug) for c in got)
 
 
+def test_a_detailed_review_title_prefix_is_the_same_company_and_gets_one_slug():
+    """The exchange page title 'Detailed Review <Company>' sometimes leads a stored name. It is one company, one slug, one dossier."""
+    seen = {"a|x": {"event": "drhp_filed", "company": "Detailed Review VINIR Engineering Limited", "filed_on": "2026-10-04", "documents": [{"url": "https://nsearchives.nseindia.com/v.pdf"}]},
+            "b|x": {"event": "drhp_filed", "company": "VINIR Engineering Limited", "filed_on": "2026-10-02", "documents": [{"url": "https://nsearchives.nseindia.com/v2.pdf"}]}}
+    got = w.candidates({"seen": seen})
+    assert [(c.slug, c.name) for c in got] == [("vinir-engineering-limited", "VINIR Engineering Limited")]
+    assert w.slugify("Detailed Review VINIR Engineering Limited") == "vinir-engineering-limited" == w.slugify("VINIR Engineering Limited")
+    assert w.slugify("Reviewed Detailed Review Co") == "reviewed-detailed-review-co", "only a leading prefix is noise"
+
+
 def test_newest_filings_are_read_first():
     seen = {f"{i}|x": {"event": "drhp_filed", "company": f"Co {i} Limited", "filed_on": f"2026-11-{i + 10}", "documents": [{"url": f"https://nsearchives.nseindia.com/{i}.pdf"}]} for i in range(4)}
     assert [c.name for c in w.candidates({"seen": seen})] == [f"Co {i} Limited" for i in (3, 2, 1, 0)]

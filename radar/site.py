@@ -139,7 +139,17 @@ def tidy_name(name: str) -> str:
     return " ".join(out)
 
 
+_NOISE = re.compile(r"^\s*detailed\s+review\s+", re.I)   # the exchange's own page title sometimes leads a company name; it is not part of the name
+
+
+def strip_noise(name: str) -> str:
+    """'Detailed Review Vinir Engineering Limited' is the same company as 'Vinir Engineering Limited'. Page-build only: the saved
+    filings keep the names they were stored under."""
+    return _NOISE.sub("", name or "").strip()
+
+
 def _best_name(names: list[str]) -> str:
+    names = [strip_noise(n) or n for n in names]
     best = max(names, key=lambda n: (not n.isupper(), n.lower().endswith("limited"), len(n)))
     return tidy_name(best)
 
@@ -148,7 +158,7 @@ def group_key(name: str) -> str:
     """What makes two spellings one company on the page: the radar's own key, with 'Company' and 'Co.' counted as the same word, so
     'Alpha Power Distribution Co.Ltd.' and 'Alpha Power Distribution Company Limited' are one row, not two. Used only to build the
     page; the saved filings keep the keys they were stored under."""
-    return re.sub(r"\bcompany\b", "co", normalize_company(name)).strip()
+    return re.sub(r"\bcompany\b", "co", normalize_company(strip_noise(name) or name)).strip()
 
 
 _OFFICIAL_HOSTS = ("sebi.gov.in", "nseindia.com", "bseindia.com", "bsesme.com")
@@ -428,12 +438,14 @@ def _safe_json(obj: object) -> str:
 
 
 RESEARCH_MATH = Path(__file__).with_name("research_math.js")   # the Research Desk's ratio and valuation maths (pure functions)
-RESEARCH_VIEW = Path(__file__).with_name("research_view.js")   # the Research Desk screens; both are placed inside the one hashed <script>
+RESEARCH_SHAPES = Path(__file__).with_name("research_shapes.js")   # filing linkage and the shapes the visual blocks draw (pure functions)
+RESEARCH_VISUALS = Path(__file__).with_name("research_visuals.js")   # the hero, the filing strip and the charts, drawn with DOM and SVG calls
+RESEARCH_VIEW = Path(__file__).with_name("research_view.js")   # the Research Desk screens; all four are placed inside the one hashed <script>
 
 
 def _with_research(html: str) -> str:
-    """Puts the two Research Desk script files into the page's single script, ahead of hashing. Neither may close the script block."""
-    for marker, path in (("/*__RESEARCH_MATH__*/", RESEARCH_MATH), ("/*__RESEARCH_VIEW__*/", RESEARCH_VIEW)):
+    """Puts the Research Desk script files into the page's single script, ahead of hashing. None may close the script block."""
+    for marker, path in (("/*__RESEARCH_MATH__*/", RESEARCH_MATH), ("/*__RESEARCH_SHAPES__*/", RESEARCH_SHAPES), ("/*__RESEARCH_VISUALS__*/", RESEARCH_VISUALS), ("/*__RESEARCH_VIEW__*/", RESEARCH_VIEW)):
         code = path.read_text(encoding="utf-8")
         if "</script" in code.lower() or marker not in html:
             raise ValueError(f"{path.name} cannot be placed in the page")

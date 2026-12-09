@@ -32,6 +32,20 @@ def test_company_and_co_count_as_one_word_when_two_spellings_are_joined():
     assert group_key("Alpha Power Limited") != group_key("Alpha Power India Limited"), "a different name is not joined"
 
 
+def test_a_detailed_review_title_prefix_joins_the_company_and_never_names_it():
+    from radar.site import strip_noise
+    assert strip_noise("Detailed Review VINIR Engineering Limited") == "VINIR Engineering Limited" and strip_noise("Vinir Detailed Review Ltd") == "Vinir Detailed Review Ltd"
+    assert group_key("Detailed Review VINIR Engineering Limited") == group_key("VINIR Engineering Limited")
+    state = {"seen": {
+        "detailed review vinir engineering|drhp_filed": entry("Detailed Review VINIR Engineering Limited", "drhp_filed", exchange=""),
+        "vinir engineering|drhp_filed": entry("VINIR ENGINEERING LIMITED", "drhp_filed", exchange=""),
+    }}
+    rows = build_companies(state)
+    assert len(rows) == 1 and rows[0]["n"] == "VINIR Engineering Limited", rows
+    only_noisy = build_companies({"seen": {"x|drhp_filed": entry("Detailed Review Solo Works Limited", "drhp_filed", exchange="")}})
+    assert [r["n"] for r in only_noisy] == ["Solo Works Limited"], "a lone prefixed name is shown without the prefix"
+
+
 def test_two_spellings_of_one_company_are_one_row_with_every_filing_kept():
     state = {"seen": {
         "alpha state power distribution co|drhp_filed": entry("Alpha State Power Distribution Co.Ltd.", "drhp_filed", exchange="SEBI"),

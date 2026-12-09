@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DrPLdAomVUilY8bzaOc3y1vGFP2j6jG7D8SIyrWMMUM='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zpqwl49UWhTNREdHdAqGBVKPYOF8M8/kcU6XcjKPVQM='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Indian IPO filings, DRHP radar, grey market premiums, FII/DII flows, and Nifty 500 sector outlook.">
@@ -920,6 +920,227 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
   .rd-tv{font-size:var(--t-lg)}
   .rd-tile{padding:12px}
 }
+/* Research Desk: executive hero, filing strip and visual modules (Nuvont greens and cream only; every cue also carries text) */
+.rh-hero{display:block;background:var(--brand);color:var(--cream);border:1px solid #0b4b44;border-radius:var(--r);padding:22px clamp(16px,2.4vw,30px) 0;margin:4px 0 6px;overflow:hidden}
+.rh-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px 16px;flex-wrap:wrap}
+.rh-hero h2{margin:16px 0 0;font:400 clamp(30px,4.4vw,48px)/1.04 var(--serif);color:var(--cream);overflow-wrap:anywhere}
+.rh-hero .rd-sec,.rh-hero .rd-srcline{color:#b9cfcc}
+.rh-hero .rd-tier.t-complete{background:var(--cream);color:var(--brand);border-color:var(--cream)}
+.rh-hero .rd-tier.t-dissect{background:var(--g3);border-color:var(--g3);color:#fff}
+.rh-hero .rd-tier.t-listed{background:transparent;border-color:rgba(244,238,230,.5);color:var(--cream)}
+.rh-hero .rd-chip{background:transparent;border-color:rgba(244,238,230,.35);color:var(--cream)}
+.rh-actions{display:flex;gap:8px;flex-wrap:wrap}
+.rh-actions .btn{background:transparent;color:var(--cream);border-color:rgba(244,238,230,.4)}
+.rh-actions .btn:hover{background:rgba(244,238,230,.12)}
+.rh-verify{margin:18px 0 0;border:1px solid rgba(244,238,230,.24);border-radius:var(--r-sm);background:rgba(244,238,230,.07);padding:14px 16px}
+.rh-verify.is-none{border-style:dashed}
+.rh-v-head{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.rh-v-head b{font:400 var(--t-lg)/1.1 var(--serif);color:var(--cream)}
+.rh-ic{color:#8fb0ac;flex:none}
+.rh-v-sub,.rh-v-note{color:#b9cfcc;font-size:var(--t-xs)}
+.rh-v-note{margin:8px 0 0;line-height:1.5}
+.rh-v-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 18px;margin:14px 0 0}
+.rh-v-i dt{font-size:var(--t-xs);color:#b9cfcc;font-weight:500}
+.rh-v-i dd{margin:2px 0 0;color:var(--cream);font-size:var(--t-sm);line-height:1.4;overflow-wrap:anywhere}
+.rh-chips{display:inline-flex;gap:5px;flex-wrap:wrap}
+.rh-chip{display:inline-block;padding:1px 9px;border-radius:999px;border:1px solid rgba(244,238,230,.4);font-size:var(--t-xs);line-height:1.6}
+.rh-chip.is-main{background:var(--cream);color:var(--brand);border-color:var(--cream);font-weight:500}
+.rh-v-cta{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-top:14px}
+.rh-v-cta .rh-v-note{margin:0}
+.rh-go{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border-radius:var(--r-sm);background:var(--cream);color:var(--brand);font-weight:500;font-size:var(--t-sm);text-decoration:none;border:1px solid var(--cream)}
+.rh-go:hover{background:#fff}
+.rh-go:focus-visible,.rh-actions .btn:focus-visible{outline:2px solid var(--cream);outline-offset:2px}
+.rh-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:22px calc(-1 * clamp(16px,2.4vw,30px)) 0;border-top:1px solid rgba(244,238,230,.2)}
+.rh-tile{display:flex;flex-direction:column;gap:2px;padding:16px clamp(14px,2vw,24px) 18px;border-right:1px solid rgba(244,238,230,.2);min-width:0}
+.rh-tile:last-child{border-right:0}
+.rh-tl{font-size:var(--t-xs);color:#b9cfcc;font-weight:500}
+.rh-tv{font:400 clamp(26px,3vw,36px)/1.08 var(--serif);color:var(--cream);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.rh-tv.rd-nm{color:#8fb0ac}
+.rh-ts{font-size:var(--t-xs);color:#b9cfcc;line-height:1.4}
+.rh-spark{display:block;margin-top:8px;max-width:100%;height:auto}
+.rh-sp-line{stroke:#b9cfcc;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.rh-sp-dot{fill:var(--cream)}
+.rd-tier.t-preview{background:transparent;border:1px dashed var(--g3);color:var(--g3)}
+.rh-hero .rd-tier.t-preview{border-color:rgba(244,238,230,.65);color:var(--cream)}
+.rd-row-q{font-size:var(--t-xs);color:var(--g3);font-weight:500}
+.rd-row-v{font-size:var(--t-xs);color:var(--faint)}
+.rd-more{margin:14px 0 0}
+#rd-prev .rd-intro{margin-top:2px}
+/* filing-linked preview */
+.rv-preview{padding-top:4px}
+.rv-queue{margin:0 0 6px;padding:14px 16px;border:1px solid var(--line);border-left:3px solid var(--g3);border-radius:var(--r-sm);background:var(--panel);max-width:860px}
+.rv-queue.is-wait{border-left-color:var(--faint)}
+.rv-queue b{font:400 var(--t-lg)/1.2 var(--serif);color:var(--brand)}
+.rv-queue p{margin:6px 0 0;color:var(--muted);line-height:1.6}
+.rv-steps3{display:flex;list-style:none;margin:8px 0;padding:0;max-width:640px}
+.rv-steps3 li{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;text-align:center;color:var(--muted);font-size:var(--t-sm)}
+.rv-steps3 li+li::before{content:"";position:absolute;top:13px;right:50%;width:100%;height:1px;background:var(--line)}
+.rv-steps3 li.is-on+li.is-on::before{background:var(--brand-2);height:2px;top:12px}
+.rv-steps3 i{position:relative;z-index:1;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-style:normal;font-size:var(--t-xs);color:var(--faint)}
+.rv-steps3 li.is-on i{background:var(--brand-2);border-color:var(--brand-2);color:#fff}
+.rv-steps3 li.is-on{color:var(--brand);font-weight:500}
+.rv-glance{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.rv-g-card{padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);min-width:0}
+.rv-g-k{display:block;font-size:var(--t-xs);color:var(--muted);font-weight:500}
+.rv-g-v{margin-top:3px;font-size:var(--t-md);color:var(--ink);overflow-wrap:anywhere;line-height:1.4}
+.rv-doclist{display:flex;flex-direction:column;gap:4px;font-size:var(--t-sm)}
+/* blocks */
+.rv-tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin:10px 0 12px}
+.rv-tabs::-webkit-scrollbar{display:none}
+.rv-tabs button{flex:none;border:0;background:none;padding:8px 14px;font-size:var(--t-sm);font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.rv-tabs button:hover{color:var(--brand)}
+.rv-tabs button[aria-selected="true"]{color:var(--brand);border-bottom-color:var(--brand)}
+.rv-sum{margin:8px 0;color:var(--muted);font-size:var(--t-sm);max-width:780px}
+.rv-stack{display:flex;gap:2px;height:36px;border-radius:7px;overflow:hidden;background:var(--line-2)}
+.rv-stack-s{height:22px;flex:1;min-width:0}
+.rv-seg{display:block;height:100%;min-width:2px}
+.rv-rank,.rv-bars{list-style:none;margin:12px 0 0;padding:0}
+.rv-rk{display:grid;grid-template-columns:14px minmax(120px,1.1fr) minmax(0,2fr) 132px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line-2)}
+.rv-sw{display:block;width:12px;height:12px;border-radius:3px}
+.rv-rk-n,.rv-b-n b{color:var(--ink)}
+.rv-rk-v,.rv-m-v,.rv-b-v,.rv-geo-v,.rv-ov-v,.rv-pb-v{font-variant-numeric:tabular-nums;color:var(--ink);text-align:right;white-space:nowrap}
+.rv-track{display:block;height:10px;background:var(--line-2);border-radius:5px;overflow:hidden;min-width:0}
+.rv-track i{display:block;height:100%;border-radius:5px;background:var(--brand-2)}
+.rv-track i.rv-neg{background:var(--neg)}
+.rv-track.rv-wide{height:14px}
+.rv-legend{display:flex;gap:6px 16px;flex-wrap:wrap;margin:6px 0 10px;font-size:var(--t-sm);color:var(--muted)}
+.rv-lg{display:inline-flex;align-items:center;gap:7px}
+.rv-lg i{display:block;width:12px;height:12px;border-radius:3px}
+.rv-geo-row{display:grid;grid-template-columns:48px minmax(0,1fr) 96px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line-2)}
+.rv-geo-p{color:var(--faint);font-size:var(--t-sm)}
+.rv-count{display:flex;gap:6px 28px;align-items:flex-end;flex-wrap:wrap;margin:6px 0 14px}
+.rv-count-k{font-size:var(--t-xs);color:var(--muted);font-weight:500;align-self:center}
+.rv-count-i{display:flex;flex-direction:column}
+.rv-count-i b{font:400 var(--t-xl)/1 var(--serif);color:var(--brand)}
+.rv-count-i small{color:var(--faint);font-size:var(--t-xs)}
+.rv-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}
+.rv-meters h4,.rv-overlap h4,.rv-pb h4{margin:0 0 6px;font-size:var(--t-md);font-weight:500;color:var(--brand)}
+.rv-meter{display:grid;grid-template-columns:68px minmax(0,1fr) 96px;gap:10px;align-items:center;padding:5px 0;font-size:var(--t-sm)}
+.rv-m-l{color:var(--muted);font-size:var(--t-sm)}
+.rv-hint{margin:8px 0 12px;color:var(--muted);font-size:var(--t-sm);max-width:780px}
+.rv-gauges{display:flex;gap:6px 28px;flex-wrap:wrap}
+.rv-gauge{width:220px;max-width:100%;height:auto}
+.rv-g-bg{stroke:var(--line);stroke-width:10;stroke-linecap:round}
+.rv-g-fg{stroke:var(--brand-2);stroke-width:10;stroke-linecap:round}
+.rv-g-n{font:400 21px var(--serif);fill:var(--brand)}
+.rv-g-l{font:500 7px var(--sans);fill:var(--muted)}
+.rv-cap-list{display:flex;flex-direction:column}
+.rv-cap-row{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr) 270px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line-2)}
+.rv-cap-w{display:block;min-width:0}
+.rv-units{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}
+.rv-unit{padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);min-width:0}
+.rv-unit>b{display:block;font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand)}
+.rv-u-loc{display:block;color:var(--muted);font-size:var(--t-sm);margin:2px 0 8px}
+.rv-pills{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+.rv-pills-l{margin:10px 0}
+.rv-pill{display:inline-block;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--acc-wash);color:var(--brand);font-size:var(--t-xs);line-height:1.5}
+.rv-pill.is-soft{background:transparent;color:var(--muted)}
+.rv-bar-i{display:grid;grid-template-columns:minmax(170px,1.3fr) minmax(0,2fr) 120px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line-2)}
+.rv-b-n small{display:block;color:var(--faint);font-size:var(--t-xs)}
+.rv-b-n .rv-pill{margin-top:4px}
+.rv-axcap{font:500 11px var(--sans);fill:var(--muted)}
+.rv-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
+.rv-cards-4,.rv-cards-stat,.rv-cards-cert{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.rv-card{padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);min-width:0}
+.rv-card-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.rv-card-h h4{margin:0;font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand)}
+.rv-field{display:flex;flex-direction:column;gap:1px;margin-top:8px}
+.rv-f-k{font-size:var(--t-xs);color:var(--faint);font-weight:500}
+.rv-f-v{color:var(--ink);line-height:1.5;font-size:var(--t-sm)}
+.rv-cards-stat .rv-field:first-of-type .rv-f-v{font:400 var(--t-lg)/1.2 var(--serif);color:var(--brand)}
+.rv-fold,.rv-raw{margin-top:10px;color:var(--muted);font-size:var(--t-sm)}
+.rv-fold summary,.rv-raw summary{cursor:pointer;color:var(--brand-2);width:max-content;max-width:100%}
+.rv-fold p{margin:6px 0 0;line-height:1.6}
+.rv-lead{margin:8px 0;max-width:760px;font:400 var(--t-lg)/1.5 var(--serif);color:var(--ink)}
+.rv-pipe{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:0;list-style:none;margin:14px 0;padding:0}
+.rv-pipe li{position:relative;display:flex;flex-direction:column;gap:4px;padding:14px 22px 14px 16px;border:1px solid var(--line);background:var(--panel)}
+.rv-pipe li+li{margin-left:-1px}
+.rv-pipe li:not(:last-child)::after{content:"";position:absolute;right:-9px;top:50%;width:16px;height:16px;transform:translateY(-50%) rotate(45deg);background:inherit;border-top:1px solid var(--line);border-right:1px solid var(--line);z-index:2}
+.rv-pipe li.is-you{background:var(--brand);border-color:var(--brand);color:var(--cream)}
+.rv-pipe li.is-you::after{border-color:var(--brand)}
+.rv-pipe li.is-you b{color:var(--cream)}
+.rv-pipe li.is-you span:not(.rv-pipe-i){color:#d9e6e4}
+.rv-pipe li b{font-weight:500;color:var(--brand)}
+.rv-pipe li span{color:var(--muted);font-size:var(--t-sm);line-height:1.5}
+.rv-pipe-i{font:400 var(--t-lg)/1 var(--serif);color:var(--g3)!important}
+.rv-pipe li.is-you .rv-pipe-i{color:#8fb0ac!important}
+.rv-journey{margin:10px 0}
+.rv-j-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rv-j-range{font:400 var(--t-lg)/1 var(--serif);color:var(--brand)}
+.rv-j-nav{display:flex;gap:6px}
+.rv-j-nav button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--brand);font-size:20px;line-height:1;cursor:pointer}
+.rv-j-nav button:hover{background:var(--acc-wash)}
+.rv-time{display:flex;list-style:none;margin:6px 0 0;padding:8px 0 12px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin}
+.rv-time li{position:relative;flex:0 0 236px;display:flex;flex-direction:column;gap:3px;padding:0 18px 0 0;scroll-snap-align:start}
+.rv-time li::before{content:"";position:absolute;left:0;right:0;top:41px;height:1px;background:var(--line)}
+.rv-yr2{font:400 var(--t-lg)/1.1 var(--serif);color:var(--g3)}
+.rv-dot{position:relative;display:block;width:12px;height:12px;margin:9px 0 8px;border-radius:50%;background:var(--brand-2);box-shadow:0 0 0 3px var(--bg)}
+.rv-time li b{font-weight:500;color:var(--brand)}
+.rv-t-d{color:var(--muted);font-size:var(--t-sm);line-height:1.5}
+.rv-qtabs .rd-qs{margin-top:6px}
+.rv-stepgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;list-style:none;margin:10px 0;padding:0;counter-reset:st}
+.rv-stepgrid li{counter-increment:st;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);display:flex;flex-direction:column;gap:3px}
+.rv-stepgrid li::before{content:counter(st);font:400 var(--t-lg)/1 var(--serif);color:var(--g3)}
+.rv-stepgrid b{font-weight:500;color:var(--brand)}
+.rv-stepgrid span{color:var(--muted);font-size:var(--t-sm);line-height:1.5}
+.rv-kvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px;margin:10px 0}
+.rv-kvgrid>div{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel)}
+.rv-kvgrid dt{font-size:var(--t-xs);color:var(--muted);font-weight:500}
+.rv-kvgrid dd{margin:2px 0 0;color:var(--ink);overflow-wrap:anywhere}
+.rv-ov{display:grid;grid-template-columns:minmax(130px,1.2fr) auto auto;gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line-2)}
+.rv-pips{display:inline-flex;gap:3px}
+.rv-pips i{display:block;width:14px;height:14px;border:1.5px solid var(--g4);border-radius:3px}
+.rv-pips i.on{background:var(--brand-2);border-color:var(--brand-2)}
+/* Financials chart and peer bars */
+.rv-fin{margin:20px 0 4px;padding:16px 18px 10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.rv-fin-top{display:flex;justify-content:space-between;align-items:flex-end;gap:8px 16px;flex-wrap:wrap}
+.rv-fin-top h3{margin:0}
+.rv-legend-btn{margin:0}
+.rv-lgb{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 11px;font-size:var(--t-xs);color:var(--ink);cursor:pointer}
+.rv-lgb i{display:block;width:12px;height:12px;border-radius:3px}
+.rv-lgb i.is-dash{height:3px;border-radius:0}
+.rv-lgb[aria-pressed="false"]{opacity:.5;text-decoration:line-through}
+.rv-read{margin:10px 0 4px;min-height:1.6em;font-size:var(--t-sm);color:var(--ink)}
+.rv-fin-svg{width:100%;min-height:200px}
+.rv-fin-chart{display:block;width:100%;height:auto}
+.rv-grid{stroke:var(--line-2);stroke-width:1}
+.rv-axis{stroke:var(--line);stroke-width:1}
+.rv-tick{font:11px var(--sans);fill:var(--muted)}
+.rv-xt{fill:var(--ink)}
+.rv-band{fill:transparent;cursor:pointer;outline:none}
+.rv-band.is-on{fill:rgba(4,79,72,.08)}
+.rv-band:focus-visible{stroke:var(--brand-2);stroke-width:2}
+.rv-peerbars{margin:6px 0 10px}
+.rv-grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px}
+.rv-pb-r{display:grid;grid-template-columns:minmax(90px,1.2fr) minmax(0,2fr) 58px;gap:8px;align-items:center;font-size:var(--t-xs);padding:4px 0}
+.rv-pb-r .rv-track i{background:var(--g4)}
+.rv-pb-r.is-me .rv-track i{background:var(--brand)}
+.rv-pb-r.is-me .rv-pb-n{font-weight:500;color:var(--brand)}
+@media (max-width:900px){
+  .rh-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rh-tile:nth-child(2){border-right:0}
+  .rh-tile:nth-child(-n+2){border-bottom:1px solid rgba(244,238,230,.2)}
+  .rv-cards{grid-template-columns:minmax(0,1fr)}
+  .rv-pipe{grid-template-columns:minmax(0,1fr)}
+  .rv-pipe li{padding:14px 16px 20px}
+  .rv-pipe li+li{margin-left:0;margin-top:-1px}
+  .rv-pipe li:not(:last-child)::after{right:auto;left:50%;top:auto;bottom:-9px;transform:translateX(-50%) rotate(135deg)}
+  .rv-rk{grid-template-columns:14px minmax(0,1fr) auto}
+  .rv-rk .rv-track{grid-column:2 / -1}
+  .rv-cap-row,.rv-bar-i{grid-template-columns:minmax(0,1fr) auto}
+  .rv-cap-row .rv-cap-w,.rv-bar-i .rv-track{grid-column:1 / -1;grid-row:2}
+}
+@media (max-width:560px){
+  .rv-geo-row{grid-template-columns:44px minmax(0,1fr)}
+  .rv-geo-v{grid-column:2}
+  .rv-ov{grid-template-columns:minmax(0,1fr) auto}
+  .rv-ov-v{grid-column:2;grid-row:1}
+  .rv-pips{grid-column:1 / -1}
+  .rv-fin{padding:14px 12px 8px}
+  .rv-time li{flex-basis:200px}
+  .rv-meter{grid-template-columns:52px minmax(0,1fr) auto}
+}
+@media (prefers-reduced-motion:reduce){.rv-j-nav button{transition:none}}
 @media (pointer:coarse){.rd-tabs button,.rd-subtabs button,.rd-index a,.rd-row,.rd-go{min-height:40px;display:inline-flex;align-items:center}.rd-row{display:flex}}
 @media (prefers-reduced-motion:reduce){.rd-row{transition:none}}
 /* five-card gate: the Research Desk is always one of the cards, the Watchlist Desk the fifth when its page exists */
@@ -1165,6 +1386,7 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
     <div class="rd-search" id="rd-find"><label class="sr" for="rd-q">Search companies</label><input id="rd-q" type="search" maxlength="40" autocomplete="off" placeholder="Search a company, ticker or sector" aria-describedby="rd-count"></div>
     <p class="rd-count" id="rd-count" role="status"></p>
     <div class="rd-list" id="rd-list"></div>
+    <div id="rd-prev"></div>
     <div id="rd-listed"></div>
   </div>
   <div id="rd-co" hidden></div>
@@ -1490,6 +1712,222 @@ const RM = (() => {
   }
 
   return { isN, pos, div, pc, days, idx, metrics, dupontGap, cagr, patCagr, valuationAt, bandRows, priceRows, median, mean, peerStats, PEER_KEYS, fromScreener, livePeer, mergePeer, fy, validate, classify };
+})();
+
+/* Research Desk shapes. Pure functions, no page access: the browser runs them, and the tests run the same file in Node.
+   Two jobs:
+   1. Live filing linkage. Every DRHP or RHP company on the Filings record (and every IPO Desk issue) becomes one entry, matched to a stored dossier by
+      normalised company name or by slug, so a search for any applicant finds it and a dossier can show the filing it was written from. Nothing here is stored:
+      the link is worked out from the same snapshot the Filings page reads, so it is never out of date.
+   2. Shapes for the visual blocks. A dossier block is a plain table, list or text; these functions read a block that has a known id and a table that parses
+      (industry mix, domestic and export, customer concentration, capacity and utilisation, capex) and return numbers to draw. A block that does not parse
+      returns null, and the page falls back to the plain table, so nothing is ever drawn from a guess.
+   Amounts are Rs crore. Nothing here forecasts, rates or recommends. */
+const RV = (() => {
+  const isN = x => typeof x === "number" && Number.isFinite(x);
+  const HOSTS = ["nseindia.com", "nseindia.in", "sebi.gov.in", "bseindia.com", "bsesme.com"];   // the hosts the DRHP/RHP worker will open (radar/research_worker.py HOSTS)
+  const NOISE = /^\s*detailed\s+review\s+/i;                                                   // a scraped page title that the radar sometimes leaves in front of a name
+
+  const clean = name => String(name || "").replace(NOISE, "").replace(/\s+/g, " ").trim();
+  const slugify = name => clean(name).toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80).replace(/-+$/g, "");
+  const key = name => clean(name).toLowerCase().replace(/&/g, " and ").replace(/\b(limited|ltd|private|pvt|the)\b/g, " ").replace(/\bcompany\b/g, "co").replace(/[^a-z0-9]+/g, " ").trim();
+
+  const httpsUrl = u => (typeof u === "string" && /^https:\/\/[^\s/]+/i.test(u) ? u : "");
+  const hostOf = u => { const m = /^https:\/\/([^/:?#]+)/i.exec(u || ""); return m ? m[1].toLowerCase() : ""; };
+  const isPdf = u => { const m = /^https:\/\/[^?#]*/i.exec(u || ""); return Boolean(m) && /\.pdf$/i.test(m[0]); };
+  const workerHost = u => { const h = hostOf(u); return HOSTS.some(x => h === x || h.endsWith("." + x)); };
+
+  /* the first usable official link: documents in the order the radar lists them (RHP first), then its filing page; https only */
+  function docOf(docs, page) {
+    const all = [].concat(Array.isArray(docs) ? docs : [], Array.isArray(page) && page.length ? [page] : []);
+    let first = null;
+    for (const d of all) {
+      const url = httpsUrl(d && d[1]); if (!url) continue;
+      const hit = { label: String(d[0] || "Document"), url, pdf: isPdf(url), host: hostOf(url) };
+      if (hit.pdf) return hit;
+      if (!first) first = hit;
+    }
+    return first;
+  }
+
+  const STAGE_WORDS = { rhp: "RHP filed", issue: "Issue", approved: "SEBI approved", refiled: "DRHP refiled", addendum: "Addendum filed", filed: "DRHP filed" };
+  const primaryOf = st => (st.includes("rhp") || st.includes("issue") ? "RHP filed" : st.includes("approved") ? "SEBI approved" : "DRHP filed");
+
+  function fromCompany(c) {
+    const st = Array.isArray(c.st) ? c.st.slice() : [];
+    const nm = clean(c.n), segs = { M: "Mainboard", S: "SME" };
+    return { key: key(nm), slug: slugify(nm), name: nm, noisy: NOISE.test(String(c.n || "")), stage: st.includes("rhp") || st.includes("issue") ? "RHP" : "DRHP", flags: st, primary: primaryOf(st),
+      seg: segs[c.g] || "Unclassified", exchange: c.x || "", date: c.d || "", city: c.c || "", sector: c.sec || "", industry: c.ind || "", lms: Array.isArray(c.b) ? c.b.slice() : [], moreLms: Number(c.bm) || 0,
+      docs: Array.isArray(c.docs) ? c.docs.map(d => d.slice()) : [], page: Array.isArray(c.p) ? c.p.slice() : [], ticker: c.t || "", fresh: c.new || "", ipo: null, dossier: null };
+  }
+  function absorb(a, b) {   /* two Filings rows for one company: the richer one leads, nothing is lost */
+    const lead = a.noisy && !b.noisy ? b : a, other = lead === a ? b : a;
+    const out = Object.assign({}, lead);
+    out.noisy = a.noisy && b.noisy;
+    const rank = n => [n === n.toUpperCase() ? 0 : 1, /limited$/i.test(n) ? 1 : 0, n.length];   // the better-cased spelling names the entry, as the Filings page does
+    out.name = [a.name, b.name].sort((x, y) => { const r = rank(x), q = rank(y); return q[0] - r[0] || q[1] - r[1] || q[2] - r[2]; })[0];
+    out.slug = slugify(out.name);
+    out.flags = [...new Set([...a.flags, ...b.flags])];
+    out.stage = out.flags.includes("rhp") || out.flags.includes("issue") ? "RHP" : "DRHP";
+    out.primary = primaryOf(out.flags);
+    for (const f of ["exchange", "city", "sector", "industry", "ticker", "fresh"]) if (!out[f]) out[f] = other[f];
+    if (out.seg === "Unclassified") out.seg = other.seg;
+    if (other.date && other.date > (out.date || "")) out.date = other.date;
+    out.lms = [...new Set([...out.lms, ...other.lms])];
+    const seen = new Set(out.docs.map(d => d[1]));
+    for (const d of other.docs) if (!seen.has(d[1])) out.docs.push(d);
+    if (!out.page.length) out.page = other.page;
+    return out;
+  }
+  function fromIpo(i) {
+    const nm = clean(i.n), sme = /sme|emerge/i.test(String(i.x || ""));
+    return { key: key(nm), slug: slugify(nm), name: nm, noisy: false, stage: "RHP", flags: ["rhp"], primary: "RHP filed", seg: sme ? "SME" : "Mainboard", exchange: i.x || i.ex || "", date: "", city: "", sector: "", industry: "",
+      lms: Array.isArray(i.bk) ? i.bk.slice() : [], moreLms: 0, docs: Array.isArray(i.dl) && i.dl.length ? [i.dl.slice(0, 2)] : [], page: [], ticker: "", fresh: "", ipo: null, dossier: null };
+  }
+
+  /* companies = the Filings rows, ipos = the IPO Desk rows, dossiers = the stored research rows (any may be empty). One entry per company. */
+  function build(companies, ipos, dossiers) {
+    const byKey = new Map();
+    for (const c of companies || []) {
+      if (!c || !c.n || !Array.isArray(c.st) || !c.st.length) continue;
+      const e = fromCompany(c); if (!e.key) continue;
+      byKey.set(e.key, byKey.has(e.key) ? absorb(byKey.get(e.key), e) : e);
+    }
+    for (const i of ipos || []) {
+      if (!i || !i.n) continue;
+      const k = key(i.n); if (!k) continue;
+      let e = byKey.get(k);
+      if (!e) { e = fromIpo(i); byKey.set(k, e); }
+      e.ipo = i;
+      if (!e.lms.length && Array.isArray(i.bk)) e.lms = i.bk.slice();
+      if (!e.exchange && (i.x || i.ex)) e.exchange = i.x || i.ex;
+    }
+    const list = [...byKey.values()], bySlug = new Map(list.map(e => [e.slug, e]));
+    const orphans = [];
+    for (const d of dossiers || []) {
+      if (!d) continue;
+      const e = bySlug.get(d.slug) || byKey.get(key(d.name));
+      if (e && !e.dossier) e.dossier = d; else if (!e && d.stage !== "LISTED") orphans.push(d);
+    }
+    for (const e of list) { const doc = docOf(e.docs, e.page); e.doc = doc; e.queued = Boolean(doc && doc.pdf && workerHost(doc.url)); e.hay = [e.name, e.sector, e.industry, e.city, e.ticker, e.exchange, e.seg, e.stage, e.primary, e.lms.join(" ")].join(" ").toLowerCase(); }
+    list.sort((a, b) => (b.date || "").localeCompare(a.date || "") || a.name.localeCompare(b.name));
+    return { list, byKey, bySlug, orphans };
+  }
+  function find(idx, c) { return !idx || !c ? null : idx.bySlug.get(c.slug) || idx.byKey.get(key(c.name)) || null; }
+
+  /* ---- numbers in table cells: "94.009", "45.90%", "1,23,456"; anything else is not a number ---- */
+  function num(s) {
+    if (isN(s)) return s;
+    const m = /^(?:rs\.?|inr|₹)?\s*(-?\d+(?:\.\d+)?)\s*%?$/i.exec(String(s == null ? "" : s).replace(/[,\s]/g, "").replace(/^[−–]/, "-"));
+    return m ? Number(m[1]) : null;
+  }
+  const PER = /^(FY|H[12] FY|Q[1-4] FY)\d{2}$/;
+  const tbl = b => (b && b.kind === "table" && Array.isArray(b.cols) && Array.isArray(b.rows) && b.rows.every(Array.isArray) ? b : null);
+  const isTotal = r => /^total/i.test(String(r[0] || ""));
+  const find1 = (cols, re) => cols.findIndex(c => re.test(String(c)));
+  const unitOf = h => (/rs\.?\s*cr|crore|₹/i.test(String(h || "")) ? "₹ Cr" : "");
+
+  /* industry mix: rows are segments, columns are periods; the share is recomputed from the amounts, so it always adds to 100 */
+  function mix(b) {
+    if (!tbl(b)) return null;
+    const periods = b.cols.map((c, i) => [c, i]).filter(([c, i]) => i > 0 && PER.test(String(c).trim())).map(([label, i]) => ({ label: String(label).trim(), i }));
+    if (!periods.length) return null;
+    const rows = b.rows.filter(r => !isTotal(r)).map(r => ({ name: String(r[0]), v: periods.map(p => num(r[p.i])) }));
+    if (rows.length < 2 || rows.some(r => r.v.every(x => x == null))) return null;
+    const totals = periods.map((_, j) => rows.reduce((s, r) => s + (isN(r.v[j]) ? r.v[j] : 0), 0));
+    const tr = b.rows.find(isTotal), printed = tr ? periods.map(p => num(tr[p.i])) : periods.map(() => null);
+    return { unit: unitOf(b.cols[0]), periods, rows, totals, printed };
+  }
+  /* domestic and export: two amount rows and, optionally, a share row */
+  function geo(b) {
+    const m = mix(b && Object.assign({}, b, { rows: (b.rows || []).filter(r => !/contribution|share|%/i.test(String(r[0]))) }));
+    if (!m) return null;
+    const dom = m.rows.find(r => /india|domestic/i.test(r.name)), exp = m.rows.find(r => /export|overseas|international/i.test(r.name));
+    if (!dom || !exp || dom.v.some(x => x == null) || exp.v.some(x => x == null)) return null;
+    return { unit: m.unit, periods: m.periods, domestic: dom.v, export: exp.v, domName: dom.name, expName: exp.name };
+  }
+  /* customer concentration: count, top-N share, largest share, per period */
+  function concentration(b) {
+    if (!tbl(b)) return null;
+    const periods = b.cols.map((c, i) => [c, i]).filter(([c, i]) => i > 0 && PER.test(String(c).trim())).map(([label, i]) => ({ label: String(label).trim(), i }));
+    if (!periods.length) return null;
+    const get = re => { const r = b.rows.find(x => re.test(String(x[0]))); return r ? periods.map(p => num(r[p.i])) : null; };
+    const count = get(/total customers|number of customers|customers\b/i), top = get(/top\s*\d+|top ten/i), largest = get(/largest|single customer|biggest/i);
+    const n = (b.rows.map(r => /top\s*(\d+)/i.exec(String(r[0]))).find(Boolean) || [])[1];
+    if (!top && !largest) return null;
+    return { periods, count, top, topN: n ? Number(n) : null, largest };
+  }
+  /* capacity: installed tonnes per unit from the facilities table, utilisation per unit from the capacity table */
+  function capacity(blocks) {
+    const by = id => (blocks || []).find(b => b && b.id === id), fac = tbl(by("facilities")), cap = tbl(by("capacity"));
+    if (!fac && !cap) return null;
+    const rowsOf = t => (t ? t.rows : []);
+    const col = (t, re) => (t ? find1(t.cols, re) : -1);
+    const fi = { loc: col(fac, /location/i), fc: col(fac, /forging.*capacity/i), mc: col(fac, /machining.*capacity/i), pr: col(fac, /process/i) };
+    const ci = { fu: col(cap, /forging.*utili/i), mu: col(cap, /machining.*utili/i), fo: col(cap, /forging.*output/i), mo: col(cap, /machining.*output/i) };
+    const units = [];
+    const mk = name => { let u = units.find(x => x.name === name); if (!u) { u = { name, location: "", processes: "", fInst: null, mInst: null, fUtil: null, mUtil: null, fOut: null, mOut: null }; units.push(u); } return u; };
+    for (const r of rowsOf(fac)) {
+      if (isTotal(r)) continue;
+      const u = mk(String(r[0]));
+      if (fi.loc >= 0) u.location = String(r[fi.loc] || ""); if (fi.pr >= 0) u.processes = String(r[fi.pr] || "");
+      if (fi.fc >= 0) u.fInst = num(r[fi.fc]); if (fi.mc >= 0) u.mInst = num(r[fi.mc]);
+    }
+    let total = null;
+    for (const r of rowsOf(cap)) {
+      const isT = isTotal(r), u = isT ? { name: "Total", fInst: null, mInst: null } : mk(String(r[0]));
+      if (ci.fu >= 0) u.fUtil = num(r[ci.fu]); if (ci.mu >= 0) u.mUtil = num(r[ci.mu]);
+      if (ci.fo >= 0) u.fOut = num(r[ci.fo]); if (ci.mo >= 0) u.mOut = num(r[ci.mo]);
+      if (isT) total = u;
+    }
+    for (const u of units) {   // installed tonnes missing from the facilities table: implied output divided by utilisation, labelled as derived by the caller
+      u.fDerived = u.fInst == null && isN(u.fOut) && isN(u.fUtil) && u.fUtil > 0; if (u.fDerived) u.fInst = Math.round(u.fOut / (u.fUtil / 100));
+      u.mDerived = u.mInst == null && isN(u.mOut) && isN(u.mUtil) && u.mUtil > 0; if (u.mDerived) u.mInst = Math.round(u.mOut / (u.mUtil / 100));
+    }
+    const facTotal = rowsOf(fac).find(isTotal);
+    if (total) { total.fInst = facTotal && fi.fc >= 0 ? num(facTotal[fi.fc]) : units.reduce((s, u) => s + (isN(u.fInst) ? u.fInst : 0), 0) || null; total.mInst = facTotal && fi.mc >= 0 ? num(facTotal[fi.mc]) : units.reduce((s, u) => s + (isN(u.mInst) ? u.mInst : 0), 0) || null; }
+    const usable = units.filter(u => isN(u.fInst) || isN(u.mInst));
+    if (usable.length < 1) return null;
+    return { units: usable, total, hasUtil: usable.some(u => isN(u.fUtil) || isN(u.mUtil)), hasForging: usable.some(u => isN(u.fInst)), hasMachining: usable.some(u => isN(u.mInst)) };
+  }
+  /* capex / objects of the issue: item, vendor, amount, condition */
+  function capex(b) {
+    if (!tbl(b)) return null;
+    const ai = b.cols.findIndex((c, i) => i > 0 && /rs\.?\s*cr|crore|amount|₹/i.test(String(c)));
+    if (ai < 0) return null;
+    const vi = find1(b.cols, /vendor|supplier/i), ci = find1(b.cols, /condition|status|type/i);
+    const items = b.rows.filter(r => !isTotal(r)).map(r => ({ name: String(r[0]), vendor: vi >= 0 ? String(r[vi] || "") : "", v: num(r[ai]), cond: ci >= 0 ? String(r[ci] || "") : "" }));
+    if (items.length < 2 || items.some(x => x.v == null || x.v < 0)) return null;
+    const tr = b.rows.find(isTotal), printed = tr ? num(tr[ai]) : null, sum = items.reduce((s, x) => s + x.v, 0);
+    const cond = ci >= 0 && items.every(x => x.cond) ? items.map(x => (/^\s*new\b/i.test(x.cond) ? "New" : "Second-hand or refurbished")) : null;
+    return { items, sum, printed, condGroups: cond };
+  }
+  /* "6 of 7": how many of the company's end-markets a peer also serves */
+  function overlap(b) {
+    if (!tbl(b)) return null;
+    const oi = find1(b.cols, /shared|overlap/i); if (oi < 0) return null;
+    const ti = find1(b.cols, /ticker/i);
+    const rows = b.rows.map(r => { const m = /(\d+)\s*(?:of|\/)\s*(\d+)/i.exec(String(r[oi] || "")); return m ? { name: String(r[0]), ticker: ti >= 0 ? String(r[ti] || "") : "", n: Number(m[1]), of: Number(m[2]) } : null; });
+    return rows.every(Boolean) && rows.length >= 2 ? rows : null;
+  }
+  /* a descriptive table becomes cards: the first column is the title, the rest are labelled fields */
+  function cards(b, max) {
+    if (!tbl(b) || b.cols.length < 2 || !b.rows.length || b.rows.length > (max || 12)) return null;
+    return b.rows.map(r => ({ title: String(r[0] || ""), fields: b.cols.slice(1).map((c, i) => ({ label: String(c), text: String(r[i + 1] == null ? "" : r[i + 1]) })).filter(f => f.text) }));
+  }
+  /* "Valve bodies and internals; gate, stem and seat-ring parts; …" -> short phrases for pills */
+  function phrases(text, max) {
+    const parts = String(text || "").split(/\s*;\s*/).map(s => s.trim()).filter(Boolean);
+    return { shown: parts.slice(0, max || 8), more: Math.max(0, parts.length - (max || 8)) };
+  }
+  /* axis ticks: a round step that gives 3 to 5 lines and always includes zero when the data spans it */
+  function ticks(lo, hi, want) {
+    let a = Math.min(0, lo), b = Math.max(0, hi); if (a === b) b = a + 1;
+    const raw = (b - a) / (want || 4), mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) || raw;
+    const out = []; for (let t = Math.floor(a / step) * step; ; t += step) { out.push(Math.round(t / step) * step); if (t >= b - step * 0.001) break; }   // the top tick is the first at or above the largest value, so no bar leaves the chart
+    return { min: out[0], max: out[out.length - 1], step, ticks: out };
+  }
+  return { HOSTS, clean, slugify, key, httpsUrl, isPdf, workerHost, docOf, primaryOf, STAGE_WORDS, build, find, num, mix, geo, concentration, capacity, capex, overlap, cards, phrases, ticks };
 })();
 
 
@@ -3614,16 +4052,512 @@ function setPage(v, push) {
 }
 const pageFromHash = () => { const v = new URLSearchParams(location.hash.slice(1)).get("v"), m = LEGACY[v] || v; return PAGES.includes(m) ? m : "home"; };
 
+/* ---------- Research Desk visuals ----------
+   Everything here is drawn with DOM and SVG calls, never parsed from markup, in the Nuvont greens and cream. Every figure comes from the dossier, the Filings record or the
+   IPO Desk; a block whose table does not parse falls back to the plain table. Colour is never the only cue: each segment, bar and meter carries its name and value. */
+const rvSv = (tag, attrs, text) => { const e = svg(tag, attrs || {}); if (text != null) e.textContent = text; return e; };   // svg() is the page's own element maker
+const RAMP = ["#063631", "#044f48", "#427872", "#64908b", "#8fb0ac", "#b9cfcc", "#d9e6e4"];   // dark to light; a segment keeps its colour when the period changes
+const rvCr = x => (RM.isN(x) ? rdN(x, 2) : "n.m.");
+const rvPc = (x, d) => (RM.isN(x) ? rdN(x, d == null ? 1 : d) + "%" : "n.m.");
+const rvInt = x => (RM.isN(x) ? rdN(Math.round(x), 0) : "–");
+const rvSet = (node, props) => { for (const k in props) node.style.setProperty(k, props[k]); return node; };
+const rvKids = (parent, kids) => { for (const k of kids) if (k) parent.appendChild(k); return parent; };
+
+/* ---- the filing: what the Filings record and the IPO Desk say about this company ---- */
+function rvFiling(c) {
+  if (!c) return null;
+  if (!RS.fil) RS.fil = RV.build(typeof C !== "undefined" ? C : [], typeof IPOS !== "undefined" ? IPOS : [], RS.idx || []);
+  return RV.find(RS.fil, c);
+}
+function rvIssue(c, fil) {
+  if (fil && fil.ipo && RM.isN(fil.ipo.sz) && fil.ipo.sz > 0) return { cr: fil.ipo.sz, basis: "Issue size on the IPO Desk" };
+  const v = (c && c.valuation) || {};
+  if (RM.pos(v.fresh_issue_cr)) return { cr: v.fresh_issue_cr, basis: "Fresh issue, from the stored workbook inputs" };
+  return null;
+}
+function rvGmp(fil) {
+  if (!fil || !fil.ipo) return "Not on the IPO Desk";
+  const g = fil.ipo.gmp;
+  if (!RM.isN(g)) return "Not quoted";
+  return "₹ " + rdN(g, 0) + " per share" + (RM.isN(fil.ipo.pct) ? " (" + rdN(fil.ipo.pct, 1) + "% of the upper price band)" : "");
+}
+function rvDocLabel(fil) {
+  const d = fil && fil.doc; if (!d) return "";
+  const at = /sebi\.gov\.in$/.test(d.host) ? " on SEBI" : /nseindia\.(com|in)$/.test(d.host) ? " on NSE" : /bse/.test(d.host) ? " on BSE" : "";
+  return d.pdf ? "Open official " + fil.stage + " PDF ↗" : "Open the " + fil.stage + " filing" + at + " ↗";
+}
+const rvIcon = () => { const s = rvSv("svg", { viewBox: "0 0 20 20", width: "18", height: "18", "aria-hidden": "true", focusable: "false", class: "rh-ic" }); s.appendChild(rvSv("circle", { cx: "10", cy: "10", r: "8.5", fill: "none", stroke: "currentColor", "stroke-width": "1.4" })); s.appendChild(rvSv("path", { d: "M6 10.4 8.8 13 14 7.4", fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round" })); return s; };
+
+/* The strip at the top of every DRHP or RHP dossier. Verified means: matched, by name, to a live row on the Filings record. */
+function rvVerify(fil, c) {
+  const box = el("section", "rh-verify" + (fil ? "" : " is-none")); box.setAttribute("aria-label", "Filing verification");
+  const head = el("div", "rh-v-head");
+  if (!fil) {
+    head.appendChild(el("b", null, "Filing record not matched"));
+    box.appendChild(head);
+    box.appendChild(el("p", "rh-v-note", "No DRHP or RHP under this name is on the Filings record, so no filing details are shown. This dossier was published from its own source" + ((c.source || {}).label ? ": " + c.source.label + "." : ".")));
+    return box;
+  }
+  head.appendChild(rvIcon()); head.appendChild(el("b", null, fil.stage + " Filing Verified"));
+  head.appendChild(el("span", "rh-v-sub", "Matched live to the Filings record" + (DATA.updated ? " · data updated " + DATA.updated : "")));
+  box.appendChild(head);
+  const grid = el("dl", "rh-v-grid");
+  const item = (k, v, cls) => { const d = el("div", "rh-v-i" + (cls ? " " + cls : "")); d.appendChild(el("dt", null, k)); const dd = el("dd"); if (v instanceof Node) dd.appendChild(v); else dd.textContent = v; d.appendChild(dd); grid.appendChild(d); return d; };
+  item("Exchange / board", [fil.seg, fil.exchange || "exchange not yet stated"].join(" · "));
+  item("Official filing date", fil.date ? fmt(fil.date) + " (" + ago(fil.date) + ")" : "Not on the Filings record");
+  const chips = el("span", "rh-chips");
+  const order = ["filed", "refiled", "approved", "addendum", "rhp", "issue"];
+  for (const f of order.filter(x => fil.flags.includes(x))) chips.appendChild(el("span", "rh-chip" + (RV.STAGE_WORDS[f] === fil.primary ? " is-main" : ""), RV.STAGE_WORDS[f]));
+  item("Status", chips);
+  item("Lead managers", fil.lms.length ? fil.lms.join(", ") + (fil.moreLms ? " +" + fil.moreLms + " more" : "") : "Not stated");
+  const iss = rvIssue(c, fil);
+  const issueCell = item("Issue size (₹ Cr)", iss ? rdN(iss.cr, 2) : "Not yet stated"); if (iss) issueCell.title = iss.basis;
+  const g = item("GMP quoted on IPO Desk", rvGmp(fil)); g.title = "Grey-market premium as quoted on the IPO Desk. Unofficial, shown for information only.";
+  box.appendChild(grid);
+  const cta = el("div", "rh-v-cta");
+  if (fil.doc) { const a = el("a", "rh-go", rvDocLabel(fil)); a.href = fil.doc.url; a.target = "_blank"; a.rel = "noopener noreferrer"; cta.appendChild(a); if (!fil.doc.pdf) cta.appendChild(el("span", "rh-v-note", "The Filings record holds the filing page, not a direct PDF.")); }
+  else cta.appendChild(el("span", "rh-v-note", "No official link is stored on the Filings record yet."));
+  box.appendChild(cta);
+  return box;
+}
+
+/* ---- trend sparkline: one line, last point marked, nothing else ---- */
+function rvSpark(vals, label) {
+  const pts = vals.map((v, i) => [i, v]).filter(p => RM.isN(p[1]));
+  if (pts.length < 2) return null;
+  const W = 96, H = 30, lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1])), n = Math.max(1, vals.length - 1);
+  const X = i => 3 + (W - 6) * i / n, Y = v => (hi === lo ? H / 2 : H - 4 - (H - 8) * (v - lo) / (hi - lo));
+  const s = rvSv("svg", { viewBox: "0 0 " + W + " " + H, width: String(W), height: String(H), class: "rh-spark", role: "img", "aria-label": label });
+  s.appendChild(rvSv("path", { d: "M" + pts.map(p => X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join(" L"), class: "rh-sp-line", fill: "none" }));
+  const last = pts[pts.length - 1]; s.appendChild(rvSv("circle", { cx: X(last[0]).toFixed(1), cy: Y(last[1]).toFixed(1), r: "3", class: "rh-sp-dot" }));
+  return s;
+}
+function rvTile(label, big, sub, spark) {
+  const t = el("div", "rh-tile"); t.appendChild(el("span", "rh-tl", label));
+  t.appendChild(el("span", "rh-tv" + (big === "n.m." || big === "n.a." || big === "–" ? " rd-nm" : ""), big));
+  t.appendChild(el("span", "rh-ts", sub || " ")); if (spark) t.appendChild(spark);
+  return t;
+}
+function rvHeroTiles(c, fil, M) {
+  const strip = el("div", "rh-kpis"); strip.setAttribute("role", "group"); strip.setAttribute("aria-label", "Key figures");
+  const iss = rvIssue(c, fil);
+  const mcap = c.stage === "LISTED" && c.listed && RM.pos(Number(c.listed.market_cap_cr)) ? Number(c.listed.market_cap_cr) : null;
+  if (M && M.n) {
+    const L = M.n - 1, p = M.periods[L] || "";
+    strip.appendChild(mcap != null ? rvTile("Market cap (₹ Cr)", rdN(mcap, 2), c.listed.ltp ? "Last price ₹ " + FMT.r(Number(c.listed.ltp)) : "From the stored quote")
+      : rvTile("Issue size (₹ Cr)", iss ? rdN(iss.cr, 2) : "–", iss ? iss.basis : "Not yet stated"));
+    strip.appendChild(rvTile("Revenue (₹ Cr)", rdCell("cr", M.rev[L]), p + (RM.isN(M.revYoy[L]) ? " · " + (M.revYoy[L] > 0 ? "+" : "") + FMT.pct(M.revYoy[L]) + " y/y" : ""), rvSpark(M.rev, "Revenue, " + M.periods.join(" to "))));
+    strip.appendChild(rvTile("EBITDA margin", M.na.ebitdaM ? "n.a." : rdCell("pct", M.ebitdaM[L]), M.na.ebitda ? "Not applicable" : "EBITDA ₹ " + rdCell("cr", M.ebitda[L]) + " Cr · " + p, M.na.ebitdaM ? null : rvSpark(M.ebitdaM, "EBITDA margin, " + M.periods.join(" to "))));
+    strip.appendChild(rvTile("PAT (₹ Cr)", rdCell("cr", M.pat[L]), "ROE " + rdCell("pct", M.roe[L]) + " · margin " + rdCell("pct", M.patM[L]), rvSpark(M.pat, "Profit after tax, " + M.periods.join(" to "))));
+  } else if (fil) {
+    strip.appendChild(rvTile("Issue size (₹ Cr)", iss ? rdN(iss.cr, 2) : "–", iss ? iss.basis : "Not yet stated"));
+    strip.appendChild(rvTile("Filed on", fil.date ? fmt(fil.date) : "–", fil.date ? ago(fil.date) : "Not on the Filings record"));
+    strip.appendChild(rvTile("Status", fil.primary, fil.flags.length > 1 ? fil.flags.filter(f => RV.STAGE_WORDS[f] !== fil.primary).map(f => RV.STAGE_WORDS[f]).join(", ") : "Latest stage on the record"));
+    strip.appendChild(rvTile("Lead managers", fil.lms.length ? String(fil.lms.length + (fil.moreLms || 0)) : "–", fil.lms.length ? fil.lms[0] + (fil.lms.length > 1 ? " and others" : "") : "Not stated"));
+  } else return null;
+  return strip;
+}
+
+/* ---- the Executive Hero: deep green, cream serif title, the filing strip, the actions and four figures ---- */
+function rvHero(c, fil, M, actions) {
+  const h = el("header", "rd-head rh-hero");
+  const top = el("div", "rh-top"), [tl, tc] = c.preview ? ["Filing-linked preview", "t-preview"] : (TIER[c.dossier_tier] || TIER.DRHP_DISSECTION);
+  const badges = el("div", "rd-badges");
+  badges.appendChild(el("span", "rd-tier " + tc, tl)); badges.appendChild(el("span", "rd-chip", c.stage === "LISTED" ? "Listed" : c.stage));
+  const board = fil ? [fil.seg, fil.exchange].filter(Boolean).join(" · ") : "";
+  if (board) badges.appendChild(el("span", "rd-chip", board));
+  if (c.ticker) badges.appendChild(el("span", "rd-chip", c.ticker + (c.listed && c.listed.exchange ? " · " + c.listed.exchange : "")));
+  top.appendChild(badges); top.appendChild(actions); h.appendChild(top);
+  const h2 = el("h2", null, c.name); h2.id = "rd-title"; h2.tabIndex = -1; h.appendChild(h2);
+  const bits = [c.sector, c.industry].filter(Boolean); if (bits.length) h.appendChild(el("p", "rd-sec", bits.join(" · ")));
+  const s = c.source || {};
+  if (c.dossier_tier === "LISTED_COVERAGE") h.appendChild(el("p", "rd-srcline", "Built on demand from stored exchange, quarterly and annual data. Nothing about this company is stored in the Research Desk."));
+  else if (c.preview) h.appendChild(el("p", "rd-srcline", "Filing-linked preview built from the live Filings record. The research dossier has not been written yet."));
+  else if (s.label) h.appendChild(el("p", "rd-srcline", "Source: " + s.label + (c.updated_at ? " · updated " + fmt(String(c.updated_at).slice(0, 10)) : "")));
+  if (c.stage !== "LISTED") h.appendChild(rvVerify(fil, c));
+  const tiles = rvHeroTiles(c, fil, M); if (tiles) h.appendChild(tiles);
+  return h;
+}
+
+/* ---- a company with a filing but no dossier yet: the live preview ---- */
+function rvPreviewEntry(fil) {
+  return { slug: fil.slug, name: fil.name, stage: fil.stage, dossier_tier: "DRHP_DISSECTION", sector: [fil.sector, fil.industry].filter((x, i, a) => x && a.indexOf(x) === i).join(" · ") || null, ticker: fil.ticker || null, preview: true, source: {}, financials: {}, research: { blocks: [] }, peers: [], valuation: {} };
+}
+function rvStepper(fil) {
+  const f = fil.flags, steps = [["DRHP filed", f.includes("filed") || f.includes("refiled") || f.includes("approved") || f.includes("rhp")], ["SEBI approved", f.includes("approved")], ["RHP filed", f.includes("rhp") || f.includes("issue")]];
+  const ol = el("ol", "rv-steps3"); ol.setAttribute("aria-label", "Stages reached on the Filings record");
+  steps.forEach(([t, on], i) => { const li = el("li", on ? "is-on" : ""); li.appendChild(el("i", null, on ? "✓" : String(i + 1))); li.appendChild(el("span", null, t)); ol.appendChild(li); });
+  return ol;
+}
+function rvPreview(fil) {
+  const wrap = el("div", "rv-preview");
+  const q = el("section", "rv-queue " + (fil.queued ? "is-queued" : "is-wait"));
+  q.appendChild(el("b", null, fil.queued ? "Queued for automated dissection" : "Awaiting a direct PDF"));
+  q.appendChild(el("p", null, fil.queued
+    ? "The desk reads the offer document PDF, drafts the business, industry, capacity, objects and financial sections, and publishes a dossier (a few filings per daily run, newest first). Until then this page shows what the Filings record already holds."
+    : "The Filings record holds only a filing page for this company, so there is no PDF for the desk to read yet. It joins the queue once a direct SEBI, NSE or BSE PDF link is stored."));
+  wrap.appendChild(q);
+  wrap.appendChild(el("h3", "rd-sh", "Where the filing stands")); wrap.appendChild(rvStepper(fil));
+  wrap.appendChild(el("h3", "rd-sh", "Filing at a glance"));
+  const g = el("div", "rv-glance");
+  const card = (k, v) => { const d = el("div", "rv-g-card"); d.appendChild(el("span", "rv-g-k", k)); const x = el("div", "rv-g-v"); if (v instanceof Node) x.appendChild(v); else x.textContent = v; d.appendChild(x); g.appendChild(d); };
+  card("Sector", [fil.sector, fil.industry].filter((x, i, a) => x && a.indexOf(x) === i).join(" · ") || "Not stated");
+  card("City", fil.city || "Not stated");
+  card("Segment", fil.seg);
+  card("Exchange", fil.exchange || "Not yet stated");
+  card("Lead managers", fil.lms.length ? fil.lms.join(", ") + (fil.moreLms ? " +" + fil.moreLms + " more" : "") : "Not stated");
+  const docs = el("div", "rv-doclist"); const seen = new Set();
+  for (const d of fil.docs.concat(fil.page.length ? [fil.page] : [])) { const u = RV.httpsUrl(d[1]); if (!u || seen.has(u)) continue; seen.add(u); const a = el("a", null, String(d[0] || "Document") + " ↗"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; docs.appendChild(a); }
+  card("Documents", docs.childNodes.length ? docs : "None stored yet");
+  wrap.appendChild(g);
+  if (fil.ipo) {
+    const i = fil.ipo; wrap.appendChild(el("h3", "rd-sh", "On the IPO Desk"));
+    const ig = el("div", "rv-glance");
+    const ic = (k, v) => { const d = el("div", "rv-g-card"); d.appendChild(el("span", "rv-g-k", k)); d.appendChild(el("div", "rv-g-v", v)); ig.appendChild(d); };
+    if (RM.isN(i.lo) && RM.isN(i.hi)) ic("Price band (₹)", rdN(i.lo, 0) + " to " + rdN(i.hi, 0));
+    if (RM.isN(i.sz)) ic("Issue size (₹ Cr)", rdN(i.sz, 2));
+    if (RM.isN(i.lot)) ic("Lot size (shares)", rdN(i.lot, 0));
+    if (i.o && i.c) ic("Opens to closes", fmt(i.o) + " to " + fmt(i.c));
+    if (i.ls) ic("Listing date", fmt(i.ls));
+    if (i.sub && RM.isN(i.sub.t)) ic("Total subscription", rdN(i.sub.t, 2) + "x" + (i.sub.asof ? " (as of " + fmt(i.sub.asof) + ")" : ""));
+    ic("GMP quoted", rvGmp(fil));
+    wrap.appendChild(ig);
+  }
+  wrap.appendChild(el("p", "rd-foot", "Every line above is read from the radar's Filings record and the IPO Desk. Nothing is estimated, and no financial figures are shown until the offer document has been read."));
+  return wrap;
+}
+
+/* ================================= Research Side blocks ================================= */
+const rvTabs = (labels, onPick, aria) => {
+  const bar = el("div", "rv-tabs"); bar.setAttribute("role", "tablist"); bar.setAttribute("aria-label", aria);
+  labels.forEach((l, i) => {
+    const b = el("button", null, l); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.i = String(i);
+    b.addEventListener("click", () => onPick(i));
+    b.addEventListener("keydown", e => { if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; const cur = [...bar.children].findIndex(x => x.getAttribute("aria-selected") === "true"), n = (cur + (e.key === "ArrowRight" ? 1 : -1) + labels.length) % labels.length; onPick(n); bar.children[n].focus(); });
+    bar.appendChild(b);
+  });
+  bar.mark = i => [...bar.children].forEach((b, j) => { b.setAttribute("aria-selected", String(j === i)); b.tabIndex = j === i ? 0 : -1; });
+  return bar;
+};
+const rvPill = (t, cls) => el("span", "rv-pill" + (cls ? " " + cls : ""), t);
+const rvTrack = (pct, cls) => { const t = el("span", "rv-track"), f = el("i", cls || ""); f.style.width = Math.max(0, Math.min(100, pct)).toFixed(2) + "%"; t.appendChild(f); return t; };
+
+/* industry mix: one stacked bar and ranked rows, for the period picked */
+function rvMix(b) {
+  const m = RV.mix(b); if (!m) return null;
+  const root = el("div", "rv-mix"), unit = m.unit || "₹ Cr";
+  const L = m.periods.length - 1; let cur = L;
+  const stack = el("div", "rv-stack"), rows = el("ol", "rv-rank"), sum = el("p", "rv-sum");
+  const tabs = m.periods.length > 1 ? rvTabs(m.periods.map(p => p.label), i => { cur = i; paint(); }, "Period") : null;
+  const paint = () => {
+    if (tabs) tabs.mark(cur);
+    stack.textContent = ""; rows.textContent = "";
+    const tot = m.totals[cur] || 0;
+    const live = m.rows.map((r, i) => ({ r, i, v: r.v[cur] })).filter(x => RM.isN(x.v) && x.v > 0);
+    live.forEach(x => { const share = tot ? x.v / tot * 100 : 0, seg = el("span", "rv-seg"); seg.style.width = share.toFixed(3) + "%"; seg.style.background = RAMP[x.i % RAMP.length]; seg.title = x.r.name + ": " + unit + " " + rvCr(x.v) + " (" + rvPc(share) + ")"; stack.appendChild(seg); });
+    live.slice().sort((a, b2) => b2.v - a.v).forEach(x => {
+      const share = tot ? x.v / tot * 100 : 0, li = el("li", "rv-rk");
+      const sw = el("i", "rv-sw"); sw.style.background = RAMP[x.i % RAMP.length]; li.appendChild(sw);
+      li.appendChild(el("span", "rv-rk-n", x.r.name));
+      const tr = rvTrack(share, "rv-f"); tr.firstChild.style.background = RAMP[x.i % RAMP.length]; li.appendChild(tr);
+      li.appendChild(el("span", "rv-rk-v", rvCr(x.v) + " · " + rvPc(share)));
+      rows.appendChild(li);
+    });
+    const top = live.slice().sort((a, b2) => b2.v - a.v)[0];
+    sum.textContent = m.periods[cur].label + ": " + unit + " " + rvCr(tot) + " in total" + (top && tot ? "; the largest segment is " + top.r.name + " at " + rvPc(top.v / tot * 100) + "." : ".");
+    stack.setAttribute("role", "img"); stack.setAttribute("aria-label", sum.textContent);
+  };
+  rvKids(root, [tabs, sum, stack, rows]); paint(); return { node: root };
+}
+/* domestic against export: a 100% bar per period */
+function rvGeo(b) {
+  const g = RV.geo(b); if (!g) return null;
+  const root = el("div", "rv-geo");
+  const lg = el("div", "rv-legend"); [[g.domName, RAMP[0]], [g.expName, RAMP[3]]].forEach(([t, col]) => { const s = el("span", "rv-lg"); const i = el("i"); i.style.background = col; s.appendChild(i); s.appendChild(document.createTextNode(t)); lg.appendChild(s); });
+  root.appendChild(lg);
+  g.periods.forEach((p, k) => {
+    const d = g.domestic[k], x = g.export[k], tot = d + x, row = el("div", "rv-geo-row");
+    row.appendChild(el("span", "rv-geo-p", p.label));
+    const bar = el("span", "rv-stack rv-stack-s"); bar.setAttribute("role", "img");
+    const a = el("span", "rv-seg"), c2 = el("span", "rv-seg"); a.style.width = (tot ? d / tot * 100 : 0).toFixed(3) + "%"; a.style.background = RAMP[0]; c2.style.width = (tot ? x / tot * 100 : 0).toFixed(3) + "%"; c2.style.background = RAMP[3];
+    bar.appendChild(a); bar.appendChild(c2);
+    const lab = (g.domName + " ₹ " + rvCr(d) + " Cr (" + rvPc(tot ? d / tot * 100 : null) + "), " + g.expName + " ₹ " + rvCr(x) + " Cr (" + rvPc(tot ? x / tot * 100 : null) + ")");
+    bar.setAttribute("aria-label", p.label + ": " + lab); a.title = c2.title = lab;
+    row.appendChild(bar); row.appendChild(el("span", "rv-geo-v", rvPc(tot ? x / tot * 100 : null) + " export"));
+    root.appendChild(row);
+  });
+  return { node: root };
+}
+/* customer concentration: count and two shares, per period */
+function rvConc(b) {
+  const k = RV.concentration(b); if (!k) return null;
+  const root = el("div", "rv-conc");
+  if (k.count && k.count.some(RM.isN)) {
+    const t = el("div", "rv-count"); t.appendChild(el("span", "rv-count-k", "Customers"));
+    k.periods.forEach((p, i) => { const c2 = el("span", "rv-count-i"); c2.appendChild(el("b", null, rvInt(k.count[i]))); c2.appendChild(el("small", null, p.label)); t.appendChild(c2); });
+    root.appendChild(t);
+  }
+  const grp = (title, vals) => {
+    if (!vals || !vals.some(RM.isN)) return null;
+    const g = el("div", "rv-meters"); g.appendChild(el("h4", null, title));
+    k.periods.forEach((p, i) => { const r = el("div", "rv-meter"); r.appendChild(el("span", "rv-m-l", p.label)); r.appendChild(rvTrack(RM.isN(vals[i]) ? vals[i] : 0, "rv-f")); r.appendChild(el("span", "rv-m-v", rvPc(vals[i]))); g.appendChild(r); });
+    return g;
+  };
+  const grid = el("div", "rv-grid2");
+  rvKids(grid, [grp(k.topN ? "Share of revenue from the top " + k.topN + " customers" : "Share of revenue from the top customers", k.top), grp("Share of revenue from the largest customer", k.largest)]);
+  root.appendChild(grid);
+  return { node: root };
+}
+/* capacity: installed tonnes per unit and how much of it is used */
+function rvGauge(pct, label) {
+  const s = rvSv("svg", { viewBox: "0 0 120 90", class: "rv-gauge", role: "img", "aria-label": label + ": " + rvPc(pct, 1) + " utilised" });
+  s.appendChild(rvSv("path", { d: "M8 62 A52 52 0 0 1 112 62", class: "rv-g-bg", fill: "none" }));
+  const t = Math.PI * (1 - Math.max(0, Math.min(100, pct)) / 100), x = 60 + 52 * Math.cos(t), y = 62 - 52 * Math.sin(t);
+  if (pct > 0.2) s.appendChild(rvSv("path", { d: "M8 62 A52 52 0 0 1 " + x.toFixed(2) + " " + y.toFixed(2), class: "rv-g-fg", fill: "none" }));
+  s.appendChild(rvSv("text", { x: "60", y: "58", "text-anchor": "middle", class: "rv-g-n" }, rdN(pct, 1) + "%"));
+  s.appendChild(rvSv("text", { x: "60", y: "85", "text-anchor": "middle", class: "rv-g-l" }, label));
+  return s;
+}
+function rvCapacity(b, blocks) {
+  const cp = RV.capacity(blocks); if (!cp) return null;
+  const root = el("div", "rv-cap");
+  const maxF = Math.max(0, ...cp.units.map(u => u.fInst || 0)), maxM = Math.max(0, ...cp.units.map(u => u.mInst || 0));
+  if (b.id === "facilities") {
+    const grid = el("div", "rv-units");
+    cp.units.forEach(u => {
+      const card = el("div", "rv-unit"); card.appendChild(el("b", null, u.name)); if (u.location) card.appendChild(el("span", "rv-u-loc", u.location));
+      const mini = (label, v, max) => { if (!RM.isN(v)) return; const r = el("div", "rv-meter"); r.appendChild(el("span", "rv-m-l", label)); r.appendChild(rvTrack(max ? v / max * 100 : 0, "rv-f")); r.appendChild(el("span", "rv-m-v", rvInt(v) + " MTPA")); card.appendChild(r); };
+      mini("Forging", u.fInst, maxF); mini("Machining", u.mInst, maxM);
+      if (u.processes) { const p = el("div", "rv-pills"); u.processes.split(/\s*,\s*/).filter(Boolean).forEach(x => p.appendChild(rvPill(x))); card.appendChild(p); }
+      grid.appendChild(card);
+    });
+    root.appendChild(grid); return { node: root };
+  }
+  if (!cp.hasUtil) return null;
+  const gs = el("div", "rv-gauges");
+  if (cp.total && RM.isN(cp.total.fUtil)) gs.appendChild(rvGauge(cp.total.fUtil, cp.total.fUtil === cp.total.mUtil ? "Forging and machining, blended" : "Forging"));
+  if (cp.total && RM.isN(cp.total.mUtil) && cp.total.mUtil !== cp.total.fUtil) gs.appendChild(rvGauge(cp.total.mUtil, "Machining"));
+  if (gs.childNodes.length) root.appendChild(gs);
+  const lg = el("p", "rv-hint", "Each bar is as long as the unit's installed capacity (tonnes per year, MTPA); the filled part is the share used. Installed capacity is potential, production is actual.");
+  root.appendChild(lg);
+  const meter = (u, label, inst, util, out, max, derived) => {
+    if (!RM.isN(inst) || !RM.isN(util)) return null;
+    const r = el("div", "rv-cap-row"); r.appendChild(el("span", "rv-m-l", u.name + " · " + label));
+    const wrap = el("span", "rv-cap-w"), tr = el("span", "rv-track rv-wide"); tr.style.width = (max ? inst / max * 100 : 100).toFixed(2) + "%";
+    const f = el("i", "rv-f"); f.style.width = Math.min(100, util).toFixed(2) + "%"; tr.appendChild(f); wrap.appendChild(tr); r.appendChild(wrap);
+    r.appendChild(el("span", "rv-m-v", rvPc(util, 1) + " of " + rvInt(inst) + " MTPA" + (derived ? " (derived)" : "") + (RM.isN(out) ? " · about " + rvInt(out) + " t" : "")));
+    return r;
+  };
+  const list = el("div", "rv-cap-list");
+  cp.units.forEach(u => { rvKids(list, [meter(u, "Forging", u.fInst, u.fUtil, u.fOut, maxF, u.fDerived), meter(u, "Machining", u.mInst, u.mUtil, u.mOut, maxM, u.mDerived)]); });
+  root.appendChild(list); return { node: root };
+}
+/* capex: one bar per item, longest first, with the condition and the vendor */
+function rvCapex(b) {
+  const k = RV.capex(b); if (!k) return null;
+  const root = el("div", "rv-capex"), max = Math.max(...k.items.map(x => x.v));
+  const head = el("p", "rv-sum", "₹ " + rvCr(k.printed != null ? k.printed : k.sum) + " Cr" + (k.printed != null ? " as printed" : "") + (k.printed != null && Math.abs(k.sum - k.printed) > 0.005 ? "; the rows add to ₹ " + rvCr(k.sum) + " Cr, a rounding difference in the document" : "") + ".");
+  root.appendChild(head);
+  if (k.condGroups) {
+    const tot = {}; k.items.forEach((x, i) => { tot[k.condGroups[i]] = (tot[k.condGroups[i]] || 0) + x.v; });
+    const names = Object.keys(tot), stack = el("div", "rv-stack rv-stack-s"); stack.setAttribute("role", "img");
+    const lg = el("div", "rv-legend");
+    names.forEach((n, i) => { const seg = el("span", "rv-seg"); seg.style.width = (tot[n] / k.sum * 100).toFixed(3) + "%"; seg.style.background = i ? RAMP[3] : RAMP[0]; seg.title = n + ": ₹ " + rvCr(tot[n]) + " Cr (" + rvPc(tot[n] / k.sum * 100) + ")"; stack.appendChild(seg);
+      const s = el("span", "rv-lg"), sw = el("i"); sw.style.background = i ? RAMP[3] : RAMP[0]; s.appendChild(sw); s.appendChild(document.createTextNode(n + " · ₹ " + rvCr(tot[n]) + " Cr · " + rvPc(tot[n] / k.sum * 100))); lg.appendChild(s); });
+    stack.setAttribute("aria-label", names.map(n => n + " " + rvPc(tot[n] / k.sum * 100)).join(", "));
+    root.appendChild(lg); root.appendChild(stack);
+  }
+  const ol = el("ol", "rv-bars");
+  k.items.map((x, i) => ({ x, i })).sort((a, b2) => b2.x.v - a.x.v || a.i - b2.i).forEach(({ x }) => {
+    const li = el("li", "rv-bar-i"), nm = el("span", "rv-b-n"); nm.appendChild(el("b", null, x.name)); if (x.vendor) nm.appendChild(el("small", null, x.vendor)); if (x.cond) nm.appendChild(rvPill(x.cond, "is-soft")); li.appendChild(nm);
+    li.appendChild(rvTrack(x.v / max * 100, "rv-f")); li.appendChild(el("span", "rv-b-v", rvCr(x.v) + " · " + rvPc(x.v / k.sum * 100)));
+    ol.appendChild(li);
+  });
+  root.appendChild(ol); return { node: root };
+}
+/* peer end-market overlap: a pip per end-market, filled where the peer also serves it */
+function rvOverlap(b) {
+  const rows = RV.overlap(b); if (!rows) return null;
+  const root = el("div", "rv-overlap"); root.appendChild(el("h4", null, "End-markets each peer shares with the company"));
+  rows.forEach(r => { const li = el("div", "rv-ov"); li.appendChild(el("span", "rv-ov-n", r.name + (r.ticker ? " (" + r.ticker + ")" : "")));
+    const pips = el("span", "rv-pips"); pips.setAttribute("role", "img"); pips.setAttribute("aria-label", r.n + " of " + r.of);
+    for (let i = 0; i < r.of; i++) pips.appendChild(el("i", i < r.n ? "on" : "")); li.appendChild(pips); li.appendChild(el("span", "rv-ov-v", r.n + " of " + r.of)); root.appendChild(li); });
+  return { node: root, keepTable: true };
+}
+/* cards for descriptive tables */
+function rvCardsFrom(b, o) {
+  const cs = RV.cards(b, 12); if (!cs) return null;
+  const grid = el("div", "rv-cards" + (o && o.cls ? " " + o.cls : ""));
+  cs.forEach(c => {
+    const card = el("article", "rv-card"); const h = el("div", "rv-card-h"); h.appendChild(el("h4", null, c.title)); if (b.tag && o && o.tag) h.appendChild(rdTag(b.tag)); card.appendChild(h);
+    c.fields.forEach((f, i) => {
+      if (o && o.pills && i === 0) { const p = RV.phrases(f.text, 7), box = el("div", "rv-pills"); p.shown.forEach(t => box.appendChild(rvPill(t))); if (p.more) box.appendChild(rvPill("+" + p.more + " more", "is-soft")); card.appendChild(box); }
+      else if (o && o.fold && i === o.fold) { const d = el("details", "rv-fold"); d.appendChild(el("summary", null, f.label === "What they do" ? "What these parts do" : f.label)); d.appendChild(el("p", null, f.text)); card.appendChild(d); }
+      else { const r = el("div", "rv-field"); r.appendChild(el("span", "rv-f-k", f.label)); r.appendChild(el("span", "rv-f-v", f.text)); card.appendChild(r); }
+    });
+    grid.appendChild(card);
+  });
+  return { node: grid };
+}
+/* value chain: a pipeline, the company's stage filled */
+function rvChain(b) {
+  const st = (b.stages || []).filter(s => s && s.t); if (st.length < 2 || st.length > 6) return null;
+  const ol = el("ol", "rv-pipe"); ol.style.setProperty("--n", String(st.length));
+  st.forEach((s, i) => { const li = el("li", s.you ? "is-you" : ""); li.appendChild(el("span", "rv-pipe-i", String(i + 1))); li.appendChild(el("b", null, s.t)); li.appendChild(el("span", null, s.d)); ol.appendChild(li); });
+  return { node: ol };
+}
+/* journey: a horizontal timeline that scrolls inside its own box */
+function rvJourney(b) {
+  const it = (b.items || []).filter(m => m && m.y && m.t); if (it.length < 2) return null;
+  const root = el("div", "rv-journey");
+  const head = el("div", "rv-j-head"); head.appendChild(el("span", "rv-j-range", it[0].y + " to " + it[it.length - 1].y));
+  const nav = el("span", "rv-j-nav"); const mk = (t, d, lab) => { const x = el("button", null, t); x.type = "button"; x.setAttribute("aria-label", lab); x.addEventListener("click", () => track.scrollBy({ left: d * 260, behavior: REDUCED ? "auto" : "smooth" })); return x; };
+  const track = el("ol", "rv-time"); track.tabIndex = 0; track.setAttribute("aria-label", "Company milestones, scrolls sideways");
+  nav.appendChild(mk("‹", -1, "Earlier milestones")); nav.appendChild(mk("›", 1, "Later milestones")); head.appendChild(nav); root.appendChild(head);
+  it.forEach(m => { const li = el("li"); li.appendChild(el("span", "rv-yr2", m.y)); li.appendChild(el("i", "rv-dot")); li.appendChild(el("b", null, m.t)); li.appendChild(el("span", "rv-t-d", m.d)); track.appendChild(li); });
+  root.appendChild(track); return { node: root };
+}
+/* diligence questions: one tab per theme */
+function rvQuestions(b) {
+  const gs = (b.groups || []).filter(g => g && g.theme && Array.isArray(g.items) && g.items.length); if (gs.length < 2) return null;
+  const root = el("div", "rv-qtabs"); let cur = 0;
+  const panel = el("div", "rv-qpanel"); panel.setAttribute("role", "tabpanel");
+  const tabs = rvTabs(gs.map(g => g.theme + " (" + g.items.length + ")"), i => { cur = i; paint(); }, "Question themes");
+  const paint = () => { tabs.mark(cur); panel.textContent = ""; const ol = el("ol", "rd-qs"); ol.start = (gs[cur].items[0] || {}).n || 1; gs[cur].items.forEach(q => ol.appendChild(el("li", null, q.q))); panel.appendChild(ol); };
+  root.appendChild(tabs); root.appendChild(panel); paint(); return { node: root };
+}
+function rvSteps(b) {
+  const st = (b.steps || []).filter(s => s && s.t); if (st.length < 3 || st.length > 12) return null;
+  const grid = el("ol", "rv-stepgrid");
+  st.forEach(s => { const li = el("li"); li.appendChild(el("b", null, s.t)); li.appendChild(el("span", null, s.d)); grid.appendChild(li); });
+  return { node: grid };
+}
+function rvList(b) {
+  const it = (b.items || []).map(String).filter(Boolean); if (it.length < 2 || it.length > 16) return null;
+  const lead = it.map(x => /^([^:]{2,42}):\s+(.+)$/.exec(x));
+  if (lead.every(Boolean) && it.length <= 8) {   /* "Label: detail" lines become small cards, the label as the title */
+    const grid = el("div", "rv-cards rv-cards-4");
+    lead.forEach(m => { const card = el("article", "rv-card"); const h = el("div", "rv-card-h"); h.appendChild(el("h4", null, m[1])); card.appendChild(h); card.appendChild(el("p", "rv-f-v", m[2])); grid.appendChild(card); });
+    return { node: grid };
+  }
+  if (it.some(x => x.length > 90)) return null;
+  const box = el("div", "rv-pills rv-pills-l"); it.forEach(x => box.appendChild(rvPill(x))); return { node: box };
+}
+function rvText(b) {
+  const ps = (b.paras || []).filter(Boolean); if (ps.length < 2) return null;
+  const box = el("div", "rv-text"); box.appendChild(el("p", "rv-lead", ps[0]));
+  const d = el("details", "rv-fold"); d.appendChild(el("summary", null, "Read the rest (" + plural(ps.length - 1, "more paragraph") + ")")); ps.slice(1).forEach(p => d.appendChild(el("p", "rd-p", p))); box.appendChild(d);
+  return { node: box };
+}
+function rvKv(b) {
+  const pr = (b.pairs || []).filter(p => Array.isArray(p) && p[0] && p[1] != null && p[1] !== ""); if (pr.length < 3) return null;
+  const grid = el("dl", "rv-kvgrid"); pr.forEach(([k, v]) => { const d = el("div"); d.appendChild(el("dt", null, k)); d.appendChild(el("dd", null, String(v))); grid.appendChild(d); }); return { node: grid };
+}
+/* which visual belongs to which block: by id and kind, and only when the block's data parses */
+function rvVisual(b, blocks) {
+  const t = b.kind === "table";
+  const by = {
+    segments: () => t && rvMix(b), geography: () => t && rvGeo(b), customers: () => t && rvConc(b), capacity: () => t && rvCapacity(b, blocks), facilities: () => t && rvCapacity(b, blocks),
+    objects: () => t && rvCapex(b), peer_matrix: () => t && rvOverlap(b), products: () => t && rvCardsFrom(b, { pills: true, fold: 2, tag: true }), technologies: () => t && rvCardsFrom(b, { cls: "rv-cards-4" }),
+    industry: () => t && rvCardsFrom(b, { cls: "rv-cards-stat" }), certifications: () => t && rvCardsFrom(b, { cls: "rv-cards-cert", tag: false }),
+  };
+  const byKind = { chain: () => rvChain(b), milestones: () => rvJourney(b), questions: () => rvQuestions(b), steps: () => rvSteps(b), list: () => rvList(b), text: () => rvText(b), kv: () => rvKv(b) };
+  try { return (by[b.id] && by[b.id]()) || (byKind[b.kind] && byKind[b.kind]()) || null; } catch (e) { return null; }
+}
+
+/* ================================= Financials Side: revenue, EBITDA and PAT with margins ================================= */
+function rvFinChart(M) {
+  const root = el("section", "rv-fin"); root.setAttribute("aria-label", "Revenue, EBITDA and PAT by year, with margins");
+  const P = M.periods, n = P.length;
+  const series = [
+    { id: "rev", label: "Revenue", v: M.rev, color: RAMP[0] },
+    { id: "ebitda", label: "EBITDA", v: M.ebitda, color: RAMP[2], na: M.na.ebitda },
+    { id: "pat", label: "PAT", v: M.pat, color: RAMP[4] },
+  ].filter(s => !s.na && s.v.some(RM.isN));
+  const lines = [
+    { id: "em", label: "EBITDA margin", v: M.ebitdaM, color: RAMP[1], dash: "" , na: M.na.ebitdaM },
+    { id: "pm", label: "PAT margin", v: M.patM, color: RAMP[3], dash: "5 4" },
+  ].filter(s => !s.na && s.v.some(RM.isN));
+  if (!series.length || n < 2) return null;
+  const hidden = new Set(); let active = n - 1;
+  const top = el("div", "rv-fin-top"); top.appendChild(el("h3", "rd-sh", "Revenue, EBITDA and PAT"));
+  const lg = el("div", "rv-legend rv-legend-btn"); lg.setAttribute("role", "group"); lg.setAttribute("aria-label", "Show or hide a series");
+  const read = el("p", "rv-read"); read.setAttribute("aria-live", "polite");
+  const host = el("div", "rv-fin-svg");
+  top.appendChild(lg); root.appendChild(top); root.appendChild(read); root.appendChild(host);
+  root.appendChild(el("p", "rd-foot", "Bars are in ₹ Cr, lines are per cent of revenue from operations, on separate scales. Pick a year or tab to it to read its values; use the buttons above to hide a series."));
+  const text = i => P[i] + ": " + series.filter(s => !hidden.has(s.id)).map(s => s.label + " ₹ " + rdCell("cr", s.v[i]) + " Cr").concat(lines.filter(s => !hidden.has(s.id)).map(s => s.label + " " + rdCell("pct", s.v[i]))).join(" · ");
+  const setRead = () => { read.textContent = text(active); };
+  [...series, ...lines].forEach(s => { const b = el("button", "rv-lgb"); b.type = "button"; b.setAttribute("aria-pressed", "true"); const sw = el("i"); sw.style.background = s.color; if (s.dash) sw.className = "is-dash"; b.appendChild(sw); b.appendChild(document.createTextNode(s.label));
+    b.addEventListener("click", () => { if (hidden.has(s.id)) hidden.delete(s.id); else hidden.add(s.id); b.setAttribute("aria-pressed", String(!hidden.has(s.id))); draw(lastW); setRead(); }); lg.appendChild(b); });
+  let lastW = 0;
+  function draw(W) {
+    lastW = W; host.textContent = "";
+    const compact = W < 520, padL = compact ? 40 : 52, padR = 10, padT = 24, hA = compact ? 170 : 210, gap = 44, hB = lines.length ? (compact ? 96 : 120) : 0, padB = 26, H = padT + hA + (hB ? gap + hB : 0) + padB;
+    const svg = rvSv("svg", { viewBox: "0 0 " + W + " " + H, width: String(W), height: String(H), class: "rv-fin-chart", role: "group", "aria-label": "Revenue, EBITDA and PAT, with EBITDA and PAT margins, " + P.join(", ") });
+    const vis = series.filter(s => !hidden.has(s.id)), all = vis.flatMap(s => s.v).filter(RM.isN);
+    const tk = RV.ticks(all.length ? Math.min(...all) : 0, all.length ? Math.max(...all) : 1, 4);
+    const x0 = padL, x1 = W - padR, bw = (x1 - x0) / n;
+    const yA = v => padT + hA * (1 - (v - tk.min) / (tk.max - tk.min));
+    tk.ticks.forEach(t => { svg.appendChild(rvSv("line", { x1: x0, x2: x1, y1: yA(t).toFixed(1), y2: yA(t).toFixed(1), class: t === 0 ? "rv-axis" : "rv-grid" })); svg.appendChild(rvSv("text", { x: x0 - 6, y: (yA(t) + 3.5).toFixed(1), "text-anchor": "end", class: "rv-tick" }, rdN(t, t % 1 ? 1 : 0))); });
+    const groupW = Math.min(bw * 0.72, 30 * vis.length + 6 * (vis.length - 1)), barW = vis.length ? Math.max(6, (groupW - 4 * (vis.length - 1)) / vis.length) : 0;
+    const bands = [];
+    P.forEach((p, i) => {
+      const cx = x0 + bw * (i + 0.5), left = cx - (barW * vis.length + 4 * (vis.length - 1)) / 2;
+      const band = rvSv("rect", { x: (x0 + bw * i).toFixed(1), y: padT - 4, width: bw.toFixed(1), height: H - padT - padB + 8, class: "rv-band" + (i === active ? " is-on" : ""), tabindex: "0", role: "img", "aria-label": text(i) });
+      bands.push(band); svg.appendChild(band);
+      vis.forEach((s, j) => { const v = s.v[i]; if (!RM.isN(v)) return; const y0 = yA(0), y = yA(v), r = rvSv("rect", { x: (left + j * (barW + 4)).toFixed(1), y: Math.min(y, y0).toFixed(1), width: barW.toFixed(1), height: Math.max(1, Math.abs(y0 - y)).toFixed(1), rx: "2", fill: s.color, class: "rv-bar" }); r.appendChild(rvSv("title", {}, P[i] + " " + s.label + ": ₹ " + rdCell("cr", v) + " Cr")); svg.appendChild(r); });
+      svg.appendChild(rvSv("text", { x: cx.toFixed(1), y: H - 6, "text-anchor": "middle", class: "rv-tick rv-xt" }, p));
+    });
+    const lv = lines.filter(s => !hidden.has(s.id));
+    if (lv.length) {
+      const y0 = padT + hA + gap, mv = lv.flatMap(s => s.v).filter(RM.isN), tm = RV.ticks(mv.length ? Math.min(...mv) : 0, mv.length ? Math.max(...mv) : 1, 3);
+      const yB = v => y0 + hB * (1 - (v - tm.min) / (tm.max - tm.min));
+      tm.ticks.forEach(t => { svg.appendChild(rvSv("line", { x1: x0, x2: x1, y1: yB(t).toFixed(1), y2: yB(t).toFixed(1), class: t === 0 ? "rv-axis" : "rv-grid" })); svg.appendChild(rvSv("text", { x: x0 - 6, y: (yB(t) + 3.5).toFixed(1), "text-anchor": "end", class: "rv-tick" }, rdN(t, t % 1 ? 1 : 0) + "%")); });
+      lv.forEach(s => { const pts = P.map((_, i) => [x0 + bw * (i + 0.5), s.v[i]]).filter(p => RM.isN(p[1]));
+        if (pts.length > 1) svg.appendChild(rvSv("path", { d: "M" + pts.map(p => p[0].toFixed(1) + " " + yB(p[1]).toFixed(1)).join(" L"), fill: "none", stroke: s.color, "stroke-width": "2", "stroke-dasharray": s.dash || "none", "stroke-linejoin": "round", class: "rv-line" }));
+        pts.forEach(p => { svg.appendChild(rvSv("circle", { cx: p[0].toFixed(1), cy: yB(p[1]).toFixed(1), r: "4", fill: s.color, stroke: "#fff", "stroke-width": "2" })); }); });
+    }
+    svg.appendChild(rvSv("text", { x: x0, y: padT - 10, class: "rv-axcap" }, "₹ Cr"));
+    if (lv.length) svg.appendChild(rvSv("text", { x: x0, y: padT + hA + gap - 10, class: "rv-axcap" }, "% of revenue from operations"));
+    const on = i => { active = i; bands.forEach((b2, j) => b2.classList.toggle("is-on", j === i)); setRead(); };
+    bands.forEach((b2, i) => { b2.addEventListener("mouseenter", () => on(i)); b2.addEventListener("focus", () => on(i)); b2.addEventListener("click", () => on(i)); });
+    host.appendChild(svg);
+  }
+  setRead();
+  const ro = new ResizeObserver(es => { if (!root.isConnected) { ro.disconnect(); return; } const w = Math.round(es[0].contentRect.width); if (w > 120 && Math.abs(w - lastW) >= 6) draw(w); });
+  ro.observe(host);
+  return root;
+}
+
+/* peers drawn as bars: the company first, then the stored and live peers, for the figures that exist */
+function rvPeerBars(c, subj, peers) {
+  const metrics = [["ebitda_pct", "EBITDA margin", "pct"], ["roce_pct", "ROCE", "pct"], ["revenue", "Revenue (₹ Cr)", "cr"]];
+  const root = el("div", "rv-peerbars"); let any = false;
+  const wrap = el("div", "rv-grid3");
+  for (const [k, title, kind] of metrics) {
+    const rows = [{ name: c.name, v: subj.fig[k], me: true }].concat(peers.map(p => ({ name: p.name, v: p[k], me: false }))).filter(r => RM.isN(r.v));
+    if (rows.length < 2) continue; any = true;
+    const max = Math.max(1e-9, ...rows.map(r => Math.abs(r.v))), box = el("div", "rv-pb"); box.appendChild(el("h4", null, title));
+    rows.sort((a, b2) => b2.v - a.v).forEach(r => { const row = el("div", "rv-pb-r" + (r.me ? " is-me" : "")); row.appendChild(el("span", "rv-pb-n", r.name)); const tr = rvTrack(Math.abs(r.v) / max * 100, r.v < 0 ? "rv-neg" : "rv-f"); row.appendChild(tr); row.appendChild(el("span", "rv-pb-v", kind === "pct" ? rvPc(r.v) : rvCr(r.v))); box.appendChild(row); });
+    wrap.appendChild(box);
+  }
+  if (!any) return null;
+  root.appendChild(el("h3", "rd-sh", "Peers at a glance")); root.appendChild(wrap);
+  root.appendChild(el("p", "rd-foot", "Bars show the figures stored or live for the company and each listed peer; a peer without a figure is left out of that bar chart. The company is shaded."));
+  return root;
+}
+
 /* ---------- Research Desk ----------
    Reads company dossiers from the database through the signed-in session, draws them with DOM calls only (no markup is ever parsed from data),
    and builds a Listed Coverage view on demand for any listed company from tables that already exist. Nothing here is embedded in the page. */
-const RS = { idx: null, have: new Map(), admin: null, cur: null, tab: "r", sub: "s", q: "", c: "", t: "", live: {}, err: "", found: null, token: 0 };
+const RS = { idx: null, fil: null, have: new Map(), admin: null, cur: null, tab: "r", sub: "s", q: "", c: "", t: "", live: {}, err: "", found: null, token: 0, shown: 48 };
 const TIER = { COMPLETE_DOSSIER: ["Complete Dossier", "t-complete"], DRHP_DISSECTION: ["DRHP Dissection", "t-dissect"], LISTED_COVERAGE: ["Listed Coverage", "t-listed"] };
 const RSUBS = [["s", "Summary & Ratios"], ["pl", "P&L Statement"], ["bs", "Balance Sheet"], ["cf", "Cash Flow"], ["pc", "Peer Comps & Valuation"]];
 const rdOn = () => MODE !== "open" && Boolean(CFG.url);
 const rdSlug = s => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s || "") && s.length <= 80;
 const rdTick = s => /^[A-Z0-9&.-]{1,30}$/.test(s || "");
-const rdKey = n => String(n || "").toLowerCase().replace(/&/g, " and ").replace(/\b(limited|ltd|private|pvt|the)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+const rdKey = RV.key;   // one normalised company name for the Filings record, the IPO Desk and the dossiers (see research_shapes.js)
 const rdLink = slug => "#v=research&c=" + encodeURIComponent(slug);
 /* opening a company or going back to the list is a step in the browser history, so Back does what people expect */
 function rdPush() { const p = new URLSearchParams(); p.set("v", "research"); rdHashParams(p); history.pushState(null, "", location.pathname + location.search + "#" + p); }
@@ -3657,7 +4591,7 @@ function rdTable(head, rows, o = {}) {
 }
 
 /* ---- Research Side: one renderer per block kind ---- */
-function rdBlock(b) {
+function rdBlock(b, blocks) {
   const sec = el("section", "rd-block"); sec.id = "rb-" + b.id;
   const h = el("div", "rd-bh");
   if (b.no != null) h.appendChild(el("span", "rd-no", String(b.no)));
@@ -3669,7 +4603,7 @@ function rdBlock(b) {
   const K = {
     text: () => (b.paras || []).forEach(p => sec.appendChild(el("p", "rd-p", p))),
     list: () => { const ul = el("ul", "rd-ul"); (b.items || []).forEach(x => ul.appendChild(el("li", null, x))); sec.appendChild(ul); },
-    table: () => sec.appendChild(rdTable(b.cols || [], (b.rows || []).map((r, i, a) => ({ cells: r, cls: /^total/i.test(String(r[0])) && i === a.length - 1 ? "rd-sumrow" : "" })), { num: b.num, cap: b.title })),
+    table: (into) => (into || sec).appendChild(rdTable(b.cols || [], (b.rows || []).map((r, i, a) => ({ cells: r, cls: /^total/i.test(String(r[0])) && i === a.length - 1 ? "rd-sumrow" : "" })), { num: b.num, cap: b.title })),
     steps: () => { const ol = el("ol", "rd-steps"); (b.steps || []).forEach(s => { const li = el("li"); li.appendChild(el("b", null, s.t)); li.appendChild(el("span", null, s.d)); ol.appendChild(li); }); sec.appendChild(ol); },
     milestones: () => { const ol = el("ol", "rd-mile"); (b.items || []).forEach(m => { const li = el("li"); li.appendChild(el("span", "rd-yr", m.y)); const d = el("div"); d.appendChild(el("b", null, m.t)); d.appendChild(el("span", null, m.d)); li.appendChild(d); ol.appendChild(li); }); sec.appendChild(ol); },
     chain: () => { const ol = el("ol", "rd-chain"); (b.stages || []).forEach(s => { const li = el("li", s.you ? "rd-you" : ""); li.appendChild(el("b", null, s.t)); li.appendChild(el("span", null, s.d)); ol.appendChild(li); }); sec.appendChild(ol); },
@@ -3681,7 +4615,12 @@ function rdBlock(b) {
       sec.appendChild(ol);
     }),
   };
-  (K[b.kind] || (() => {}))();
+  const vis = rvVisual(b, blocks || []);
+  if (vis) {
+    sec.appendChild(vis.node);
+    if (b.kind === "table" && !vis.keepTable) { const d = el("details", "rv-raw"); d.appendChild(el("summary", null, "Show the table")); K.table(d); sec.appendChild(d); }
+    else if (b.kind === "table") K.table();
+  } else (K[b.kind] || (() => {}))();
   if (b.foot) sec.appendChild(el("p", "rd-foot", b.foot));
   return sec;
 }
@@ -3696,7 +4635,7 @@ function rdResearch(c) {
     if (b.group && b.group !== grp) { grp = b.group; body.appendChild(el("h2", "rd-group", grp)); }
     const a = el("a", null, (b.no != null ? b.no + ". " : "") + b.title); a.href = "#rb-" + b.id;
     a.addEventListener("click", e => { e.preventDefault(); const t = $("#rb-" + b.id); if (t) t.scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); });
-    nav.appendChild(a); body.appendChild(rdBlock(b));
+    nav.appendChild(a); body.appendChild(rdBlock(b, blocks));
   }
   wrap.appendChild(nav); wrap.appendChild(body); return wrap;
 }
@@ -3900,6 +4839,7 @@ function rdFinancials(c, host) {
   if (!M.n || !(fin.pl || []).length) { host.appendChild(el("p", "rd-empty", "No financial statements are stored for this company yet.")); return; }
   host.appendChild(el("p", "rd-unit", "Amounts in ₹ Cr unless stated. " + (fin.entity && fin.entity !== "corporate" ? "Bank or NBFC: EBITDA, ROCE and working-capital days do not apply and show n.a." : "")));
   host.appendChild(rdKpis(M));
+  const chart = rvFinChart(M); if (chart) host.appendChild(chart);
   const tabs = el("div", "rd-subtabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Financial statements");
   const panel = el("div", "rd-panel"); panel.setAttribute("role", "tabpanel");
   let seq = 0;
@@ -3913,7 +4853,7 @@ function rdFinancials(c, host) {
     panel.textContent = "";
     const stats = RM.peerStats(peers);
     if (RS.sub === "s") panel.appendChild(rdSummary(c, M, stats));
-    else { const pt = rdPeerTable(c, M, peers); panel.appendChild(pt.node); panel.appendChild(rdValuation(c, M, pt.stats)); }
+    else { const pt = rdPeerTable(c, M, peers), bars = rvPeerBars(c, rdSubjectFigures(c, M), peers); if (bars) panel.appendChild(bars); panel.appendChild(pt.node); panel.appendChild(rdValuation(c, M, pt.stats)); }
   };
   for (const [k, label] of RSUBS) {
     const b = el("button", null, label); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.k = k;
@@ -3925,40 +4865,39 @@ function rdFinancials(c, host) {
 }
 
 /* ---- the company page ---- */
-function rdHeader(c) {
-  const h = el("header", "rd-head"), l = el("div", "rd-head-l");
-  const [tl, tc] = TIER[c.dossier_tier] || TIER.DRHP_DISSECTION;
-  const badges = el("div", "rd-badges"); badges.appendChild(el("span", "rd-tier " + tc, tl)); badges.appendChild(el("span", "rd-chip", c.stage === "LISTED" ? "Listed" : c.stage));
-  if (c.ticker) badges.appendChild(el("span", "rd-chip", c.ticker + (c.listed && c.listed.exchange ? " · " + c.listed.exchange : ""))); l.appendChild(badges);
-  const h2 = el("h2", null, c.name); h2.id = "rd-title"; h2.tabIndex = -1; l.appendChild(h2);
-  const bits = [c.sector, c.industry].filter(Boolean); if (bits.length) l.appendChild(el("p", "rd-sec", bits.join(" · ")));
-  const s = c.source || {};
-  if (c.dossier_tier === "LISTED_COVERAGE") l.appendChild(el("p", "rd-srcline", "Built on demand from stored exchange, quarterly and annual data. Nothing about this company is stored in the Research Desk."));
-  else if (s.label) l.appendChild(el("p", "rd-srcline", "Source: " + s.label + (c.updated_at ? " · updated " + fmt(String(c.updated_at).slice(0, 10)) : "")));
-  h.appendChild(l);
-  const r = el("div", "rd-head-r");
+function rdActions(c) {
+  const r = el("div", "rh-actions");
   const back = el("a", "btn", "All dossiers"); back.href = "#v=research"; back.addEventListener("click", e => { e.preventDefault(); RS.c = RS.t = ""; RS.cur = null; rdPush(); renderResearch(); }); r.appendChild(back);
   if (c.model_path) { const d = el("button", "btn", "Download model (.xlsx)"); d.type = "button"; d.addEventListener("click", () => rdDownload(c)); r.appendChild(d); }
-  if (RS.admin && c.dossier_tier !== "LISTED_COVERAGE") { const e2 = el("button", "btn", "Edit dossier"); e2.type = "button"; e2.addEventListener("click", () => rdOpenDrawer(c)); r.appendChild(e2); }
-  h.appendChild(r); return h;
+  if (RS.admin && c.dossier_tier !== "LISTED_COVERAGE" && !c.preview) { const e2 = el("button", "btn", "Edit dossier"); e2.type = "button"; e2.addEventListener("click", () => rdOpenDrawer(c)); r.appendChild(e2); }
+  return r;
+}
+function rdHeader(c, fil) {
+  const fin = c.financials || {}, M = (fin.periods || []).length && (fin.pl || []).length ? RM.metrics(fin) : null;
+  return rvHero(c, fil, M && M.n ? M : null, rdActions(c));
 }
 
 function rdCompany(c) {
   const host = $("#rd-co"); host.textContent = ""; host.hidden = false; $("#rd-home").hidden = true;
-  host.appendChild(rdHeader(c));
-  const tabs = el("div", "rd-tabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Dossier sections");
-  const body = el("div", "rd-body"); body.setAttribute("role", "tabpanel");
-  const paint = () => {
-    for (const b of tabs.children) { const on = b.dataset.k === RS.tab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
-    body.textContent = "";
-    if (RS.tab === "r") body.appendChild(rdResearch(c)); else rdFinancials(c, body);
-  };
-  for (const [k, label] of [["r", "Research"], ["f", "Financials"]]) {
-    const b = el("button", null, label); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.k = k;
-    b.addEventListener("click", () => { RS.tab = k; writeHash(); paint(); });
-    tabs.appendChild(b);
+  const fil = c.stage === "LISTED" ? null : rvFiling(c);
+  host.appendChild(rdHeader(c, fil));
+  const body = el("div", "rd-body");
+  if (c.preview) { body.appendChild(rvPreview(fil)); host.appendChild(body); }
+  else {
+    const tabs = el("div", "rd-tabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Dossier sections");
+    body.setAttribute("role", "tabpanel");
+    const paint = () => {
+      for (const b of tabs.children) { const on = b.dataset.k === RS.tab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
+      body.textContent = "";
+      if (RS.tab === "r") body.appendChild(rdResearch(c)); else rdFinancials(c, body);
+    };
+    for (const [k, label] of [["r", "Research"], ["f", "Financials"]]) {
+      const b = el("button", null, label); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.k = k;
+      b.addEventListener("click", () => { RS.tab = k; writeHash(); paint(); });
+      tabs.appendChild(b);
+    }
+    host.appendChild(tabs); host.appendChild(body); paint();
   }
-  host.appendChild(tabs); host.appendChild(body); paint();
   document.title = c.name + " | Research Desk | Nuvont Capital";
   const t = $("#rd-title"); if (t) t.focus({ preventScroll: true });
 }
@@ -4009,23 +4948,41 @@ async function rdListed(ticker, token) {
   return c;
 }
 
-/* ---- search ---- */
+/* ---- search: every DRHP and RHP on the Filings record and the IPO Desk, matched to its stored dossier ---- */
 const rdClean = s => String(s || "").replace(/[*,()%\\"]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
 let rdTimer = 0;
-function rdResult(c, listed) {
+const rdIndex = () => (RS.fil || (RS.fil = RV.build(C, IPOS, RS.idx || [])));
+function rdResult(c, listed, fil) {
   const a = el("a", "rd-row"); a.href = listed ? "#v=research&t=" + encodeURIComponent(c.ticker) : rdLink(c.slug);
   a.addEventListener("click", e => { e.preventDefault(); if (listed) { RS.t = c.ticker; RS.c = ""; } else { RS.c = c.slug; RS.t = ""; } RS.tab = "r"; RS.sub = "s"; RS.q = ""; rdPush(); renderResearch(); window.scrollTo(0, 0); });
   const top = el("div", "rd-row-top"); top.appendChild(el("b", null, c.name));
-  const [tl, tc] = listed ? TIER.LISTED_COVERAGE : (TIER[c.dossier_tier] || TIER.DRHP_DISSECTION); top.appendChild(el("span", "rd-tier " + tc, tl)); a.appendChild(top);
-  a.appendChild(el("span", "rd-row-s", [listed ? c.ticker : c.stage, c.sector || c.industry].filter(Boolean).join(" · ")));
+  if (c.preview) top.appendChild(el("span", "rd-tier t-preview", "Filing-linked preview"));
+  else { const [tl, tc] = listed ? TIER.LISTED_COVERAGE : (TIER[c.dossier_tier] || TIER.DRHP_DISSECTION); top.appendChild(el("span", "rd-tier " + tc, tl)); }
+  a.appendChild(top);
+  if (listed) a.appendChild(el("span", "rd-row-s", [c.ticker, c.sector || c.industry].filter(Boolean).join(" · ")));
+  else if (fil) {
+    a.appendChild(el("span", "rd-row-s", [fil.stage, [fil.seg, fil.exchange].filter(Boolean).join(" "), fil.primary, fil.date ? fmt(fil.date) : ""].filter(Boolean).join(" · ")));
+    if (fil.dossier == null && c.preview) a.appendChild(el("span", "rd-row-q", fil.queued ? "Queued for automated dissection" : "Awaiting a direct PDF"));
+    else a.appendChild(el("span", "rd-row-v", fil.stage + " filing verified"));
+  } else a.appendChild(el("span", "rd-row-s", [c.stage, c.sector || c.industry].filter(Boolean).join(" · ") + " · filing record not matched"));
   return a;
 }
 function rdPaintHome() {
-  const list = $("#rd-list"), q = RS.q.trim().toLowerCase(); list.textContent = "";
-  const hits = (RS.idx || []).filter(c => !q || (c.name + " " + (c.ticker || "") + " " + (c.sector || "")).toLowerCase().includes(q));
+  const list = $("#rd-list"), prev = $("#rd-prev"), toks = RS.q.trim().toLowerCase().split(/\s+/).filter(Boolean); list.textContent = ""; prev.textContent = "";
+  const idx = rdIndex(), has = (hay) => toks.every(t => hay.includes(t));
+  const dossiers = (RS.idx || []).map(d => ({ d, f: RV.find(idx, d) })).filter(x => !toks.length || has((x.d.name + " " + (x.d.ticker || "") + " " + (x.d.sector || "") + " " + (x.f ? x.f.hay : "")).toLowerCase()));
+  const previews = idx.list.filter(e => !e.dossier && (!toks.length || has(e.hay)));
+  if (toks.length) previews.sort((a, b) => Number(b.name.toLowerCase().includes(toks[0])) - Number(a.name.toLowerCase().includes(toks[0])));
   const h = $("#rd-count");
-  h.textContent = RS.err === "setup" ? "" : (hits.length ? plural(hits.length, "dossier") + (q ? " match" : "") : (q ? "No stored dossier matches" : "No dossiers are published yet"));
-  for (const c of hits) list.appendChild(rdResult(c, false));
+  const parts = [dossiers.length ? plural(dossiers.length, "dossier") + (toks.length ? " match" : " published") : (toks.length ? "" : "No dossiers are published yet"), previews.length ? plural(previews.length, "filing-linked preview") + (toks.length ? " match" : " from the live Filings record") : ""].filter(Boolean);
+  h.textContent = RS.err === "setup" ? "" : (parts.length ? parts.join(" · ") : (toks.length ? "No stored dossier or filing matches" : "No dossiers are published yet"));
+  for (const x of dossiers) list.appendChild(rdResult(x.d, false, x.f));
+  if (previews.length) {
+    prev.appendChild(el("h3", "rd-sh", "Filings without a dossier yet"));
+    prev.appendChild(el("p", "rd-intro", "Every DRHP and RHP on the Filings record opens as a live, filing-linked preview with its lead managers, status and official document. A full dossier replaces it once the offer document has been read."));
+    const g = el("div", "rd-list"); for (const e of previews.slice(0, RS.shown)) g.appendChild(rdResult(rvPreviewEntry(e), false, e)); prev.appendChild(g);
+    if (previews.length > RS.shown) { const m = el("button", "btn rd-more", "Show " + Math.min(48, previews.length - RS.shown) + " more of " + rdN(previews.length - RS.shown, 0) + " remaining"); m.type = "button"; m.addEventListener("click", () => { RS.shown += 48; rdPaintHome(); }); prev.appendChild(m); }
+  }
   const lw = $("#rd-listed"); lw.textContent = "";
   if (RS.found && RS.found.length) {
     lw.appendChild(el("h3", "rd-sh", "Listed companies"));
@@ -4073,8 +5030,9 @@ async function renderResearch() {
   if (RS.c) {
     let row = (RS.cur && RS.cur.slug === RS.c) ? RS.cur : null;
     if (!row) { try { const r = await api("GET", "/rest/v1/research_dossiers?select=*&slug=eq." + encodeURIComponent(RS.c) + "&limit=1"); row = (r || [])[0] || null; } catch (e) { row = null; } if (my !== RS.token) return; }
+    if (!row) { const f = rdIndex().bySlug.get(RS.c); if (f && !f.dossier) row = rvPreviewEntry(f); }
     if (row) { RS.cur = row; rdCompany(row); return; }
-    rdMessage("No dossier is stored for “" + RS.c.replace(/-/g, " ") + "” yet. Search below, or ask a desk admin to publish one.");
+    rdMessage("No dossier or filing is stored for “" + RS.c.replace(/-/g, " ") + "” yet. Search below, or ask a desk admin to publish one.");
     RS.c = "";
   } else if (RS.t) {
     let c = null; try { c = await rdListed(RS.t, my); } catch (e) { c = null; }
@@ -4088,7 +5046,7 @@ async function renderResearch() {
 }
 async function rdLoadIndex() {
   const rows = await api("GET", "/rest/v1/research_dossiers?select=slug,name,stage,dossier_tier,sector,ticker,model_path,updated_at&order=name.asc&limit=500");
-  RS.idx = Array.isArray(rows) ? rows : []; RS.have = new Map(RS.idx.map(r => [r.slug, r])); RS.err = "";
+  RS.idx = Array.isArray(rows) ? rows : []; RS.fil = null; RS.have = new Map(RS.idx.map(r => [r.slug, r])); RS.err = "";
   return RS.idx;
 }
 async function rdAdmin() {
@@ -4150,11 +5108,11 @@ async function rdPublish() {
     const there = await api("GET", "/rest/v1/research_dossiers?select=slug&slug=eq." + encodeURIComponent(pack.slug) + "&limit=1");
     if (Array.isArray(there) && there.length) { const { slug, ...rest } = row; await api("PATCH", "/rest/v1/research_dossiers?slug=eq." + encodeURIComponent(pack.slug), { body: rest, headers: { Prefer: "return=minimal" } }); }
     else await api("POST", "/rest/v1/research_dossiers", { body: row, headers: { Prefer: "return=minimal" } });
-    RS.idx = null; RS.cur = null; RS.live = {}; RS.c = pack.slug; RS.t = ""; RS.tab = "r"; $("#rd-drawer").hidden = true; rdPush(); renderResearch();
+    RS.idx = null; RS.fil = null; RS.cur = null; RS.live = {}; RS.c = pack.slug; RS.t = ""; RS.tab = "r"; $("#rd-drawer").hidden = true; rdPush(); renderResearch();
   } catch (e) { msg.className = "rd-dmsg bad"; msg.textContent = e instanceof ApiError ? (e.status === 403 || e.status === 401 ? "Only a desk admin can publish." : e.status === 400 || e.status === 409 ? "The database refused this pack. Check the slug, tier and sizes." : "Could not reach the database.") : e.message; $("#rd-go").disabled = false; }
 }
 (function rdWire() {
-  $("#rd-q").addEventListener("input", e => { RS.q = e.target.value; clearTimeout(rdTimer); rdTimer = setTimeout(() => { writeHash(); rdPaintHome(); rdSearch(); }, 220); });
+  $("#rd-q").addEventListener("input", e => { RS.q = e.target.value; clearTimeout(rdTimer); rdTimer = setTimeout(() => { RS.shown = 48; writeHash(); rdPaintHome(); rdSearch(); }, 220); });
   $("#rd-admin").addEventListener("click", () => rdOpenDrawer(null));
   $("#rd-check").addEventListener("click", rdCheck);
   $("#rd-go").addEventListener("click", rdPublish);

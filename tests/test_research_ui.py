@@ -232,7 +232,7 @@ def test_the_research_desk_lists_a_stored_dossier_and_opens_its_research_side(ga
     _shoot(page, f"research-home-{viewport[0]}")
     # search narrows the list; a miss says so
     page.fill("#rd-q", "zzzz")
-    _wait(page, "document.querySelector('#rd-count').textContent.includes('No stored dossier matches')")
+    _wait(page, "document.querySelector('#rd-count').textContent.includes('No stored dossier or filing matches')")
     page.fill("#rd-q", "vinir")
     _wait(page, "document.querySelectorAll('#rd-list .rd-row').length === 1")
     rows.first.click()
@@ -257,9 +257,19 @@ def test_the_research_desk_lists_a_stored_dossier_and_opens_its_research_side(ga
     pm = page.locator("#rb-peer_matrix tbody tr")
     assert pm.count() == len(SEED["peers"]) and "Bharat Forge" in page.locator("#rb-peer_matrix").inner_text()
     # management diligence questions: numbered, analytical, no verdicts
-    qs = page.locator("#rb-questions ol.rd-qs li")
-    assert qs.count() == 17
-    qtext = page.locator("#rb-questions").inner_text().lower()
+    # the questions are grouped into one tab per theme: every question is reachable, in order, and the tab labels carry the counts
+    seed_q = next(b for b in SEED["research"]["blocks"] if b["id"] == "questions")["groups"]
+    tabs = page.locator("#rb-questions .rv-tabs button")
+    assert tabs.count() == len(seed_q) and sum(len(g["items"]) for g in seed_q) == 17
+    seen, qtext = [], ""
+    for i, g in enumerate(seed_q):
+        tabs.nth(i).click()
+        assert tabs.nth(i).get_attribute("aria-selected") == "true" and f"({len(g['items'])})" in tabs.nth(i).inner_text()
+        got = page.locator("#rb-questions ol.rd-qs li").all_inner_texts()
+        assert got == [q["q"] for q in g["items"]], g["theme"]
+        seen += got
+        qtext += " ".join(got).lower()
+    assert len(seen) == 17
     for banned in ("we recommend", "buy", "sell", "avoid", "subscribe", "target price", "undervalued", "overvalued"):
         assert not re.search(rf"\b{re.escape(banned)}\b", qtext), banned
     assert _no_overflow(page), "wide tables scroll inside their own box"
@@ -500,7 +510,7 @@ def test_an_unknown_listed_ticker_and_an_unknown_slug_say_so_and_fall_back_to_th
     assert "No listed company is stored under NOSUCHCO" in page.locator("#rd-msg").inner_text()
     assert page.locator("#rd-home").is_visible() and page.locator("#rd-list .rd-row").count() == 1
     page.evaluate("location.hash = '#v=research&c=no-such-company'")
-    _wait(page, "document.querySelector('#rd-msg').textContent.includes('No dossier is stored for')")
+    _wait(page, "document.querySelector('#rd-msg').textContent.includes('No dossier or filing is stored for')")
     assert page.problems == []
 
 

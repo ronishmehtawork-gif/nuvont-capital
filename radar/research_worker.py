@@ -183,7 +183,11 @@ class Report:
 
 # ------------------------------------------------------------------------------------------------------------ choosing documents ----
 
+NOISE = re.compile(r"^\s*detailed\s+review\s+", re.I)   # same rule as the page's search index (research_shapes.js) and the Filings page build
+
+
 def slugify(name: str) -> str:
+    name = NOISE.sub("", name or "").strip() or (name or "")
     s = re.sub(r"[^a-z0-9]+", "-", re.sub(r"&", " and ", (name or "").lower())).strip("-")
     return s[:80].strip("-")
 
@@ -199,7 +203,7 @@ def candidates(state: dict) -> list[Candidate]:
     best: dict[str, tuple[tuple, Candidate]] = {}
     for item in (state.get("seen") or {}).values():
         stage = EVENTS.get(item.get("event"))
-        name = (item.get("company") or "").strip()
+        name = NOISE.sub("", (item.get("company") or "").strip()).strip()
         docs = [d.get("url") for d in item.get("documents") or [] if isinstance(d, dict) and allowed_url(d.get("url") or "")]
         slug = slugify(name)
         if not stage or not name or not docs or not slug or not rp.SLUG.match(slug):
