@@ -17,7 +17,8 @@
       "A": 857,
       "M": 118,
       "S": 110
-    }
+    },
+    "skipped": true
   },
   "filings_quality": {
     "all_caps_names": 0,
@@ -29,7 +30,8 @@
   "flows": {
     "asof": "2026-12-09",
     "days": 11,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "note": "kept previous data: HTTP 502",
@@ -45,22 +47,13 @@
     "tracked": 11
   },
   "market": {
-    "asof": "2026-12-09",
+    "asof_kept": "2026-12-09",
     "bars_per_date": {
+      "2026-12-02": 496,
       "2026-12-03": 496,
       "2026-12-04": 496,
       "2026-12-07": 496,
-      "2026-12-08": 496,
-      "2026-12-09": 496
-    },
-    "dropped": {
-      "no_data": 0,
-      "outlier": [
-        "HEGAM",
-        "VEDL"
-      ],
-      "short": 0,
-      "stale": 0
+      "2026-12-08": 496
     },
     "fetch_failures": {},
     "fetched": 496,
@@ -69,22 +62,18 @@
       "stocks": 216
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
-    "gaps": [],
-    "live": false,
-    "note": "saved",
-    "ok": true,
-    "priced": 494,
+    "note": "kept previous data: new data (2026-12-08) is older than the saved data (2026-12-09)",
+    "ok": false,
     "repair": {
       "repaired": {},
       "unfilled": []
     },
     "stock_last_sessions": [
+      "2026-12-04",
       "2026-12-07",
-      "2026-12-08",
-      "2026-12-09"
+      "2026-12-08"
     ],
     "stocks_with_prices": 496,
-    "universe": 496,
     "universe_note": "universe fetched from nsearchives.nseindia.com"
   },
   "sector_indices": {
@@ -115,7 +104,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 880,
+      "failures": 881,
       "last_ok": "2026-11-26",
       "note": "0 of 9 feed items are about a DRHP or an approval",
       "ok": false
