@@ -20,6 +20,13 @@
     },
     "skipped": true
   },
+  "filings_quality": {
+    "all_caps_names": 0,
+    "companies": 1147,
+    "duplicate_names": 0,
+    "no_official_link": 61,
+    "no_venue": 102
+  },
   "flows": {
     "asof": "2026-12-08",
     "days": 10,
@@ -34,13 +41,16 @@
     "ok": true,
     "rows": 20,
     "shown": 20,
+    "subscription_read": 11,
+    "subscription_unreadable": 1,
     "with_allotment": 20,
     "with_bankers": 20,
     "with_gmp": 20,
     "with_listing": 20,
     "with_lot": 20,
     "with_sector": 20,
-    "with_size": 20
+    "with_size": 20,
+    "with_subscription": 11
   },
   "listings": {
     "awaiting_price": [],
@@ -57,7 +67,7 @@
       "2026-12-03": 496,
       "2026-12-04": 496,
       "2026-12-07": 496,
-      "2026-12-08": 305,
+      "2026-12-08": 496,
       "2026-12-09": 496
     },
     "dropped": {
@@ -76,27 +86,71 @@
       "stocks": 216
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
-    "gaps": [
-      "2026-12-08"
-    ],
+    "gaps": [],
     "live": true,
-    "missing_prev_examples": [
-      "ACC: no bar on 2026-12-08, last bars 2026-12-04, 2026-12-07, 2026-12-09",
-      "ABB: no bar on 2026-12-08, last bars 2026-12-04, 2026-12-07, 2026-12-09",
-      "AIAENG: no bar on 2026-12-08, last bars 2026-12-04, 2026-12-07, 2026-12-09",
-      "360ONE: no bar on 2026-12-08, last bars 2026-12-04, 2026-12-07, 2026-12-09"
-    ],
     "note": "saved",
     "ok": true,
     "priced": 494,
+    "repair": {
+      "repaired": {
+        "2026-12-08": 191
+      },
+      "unfilled": []
+    },
     "stock_last_sessions": [
-      "2026-12-04",
       "2026-12-07",
+      "2026-12-08",
       "2026-12-09"
     ],
     "stocks_with_prices": 496,
     "universe": 496,
     "universe_note": "universe fetched from nsearchives.nseindia.com"
+  },
+  "sector_indices": {
+    "answered": 21,
+    "asked": 21,
+    "missing": []
+  },
+  "sector_match": {
+    "active_drhps": 633,
+    "on_a_tile": 320,
+    "top_unmatched": {
+      "Paper and Stationery": 9,
+      "no sector stated": 304
+    },
+    "unmatched": 313
+  },
+  "sources": {
+    "chittorgarh": {
+      "failures": 0,
+      "last_ok": "2026-12-09",
+      "note": "12 headlines matched",
+      "ok": true
+    },
+    "ipoplatform": {
+      "failures": 0,
+      "last_ok": "2026-12-09",
+      "note": "sme: 294 read by the layout-free reader (the cards changed shape); mainboard: 247 read by the layout-free reader (the cards changed shape)",
+      "ok": true
+    },
+    "rss_ipocentral": {
+      "failures": 841,
+      "last_ok": "2026-11-26",
+      "note": "0 of 9 feed items are about a DRHP or an approval",
+      "ok": false
+    },
+    "sebi": {
+      "failures": 0,
+      "last_ok": "2026-12-09",
+      "note": "24 entries parsed",
+      "ok": true
+    },
+    "sebi_rhp": {
+      "failures": 0,
+      "last_ok": "2026-12-09",
+      "note": "25 entries parsed",
+      "ok": true
+    }
   },
   "whatsapp": {
     "configured": false,
