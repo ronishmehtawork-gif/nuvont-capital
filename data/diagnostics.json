@@ -82,8 +82,8 @@
     "live": true,
     "missing_prev_examples": [
       "AIAENG: no bar on 2026-12-08, last bars 2026-12-04, 2026-12-07, 2026-12-09",
-      "ABB: no bar on 2026-12-08, last bars 2026-12-04, 2026-12-07, 2026-12-09",
       "360ONE: no bar on 2026-12-08, last bars 2026-12-04, 2026-12-07, 2026-12-09",
+      "ABB: no bar on 2026-12-08, last bars 2026-12-04, 2026-12-07, 2026-12-09",
       "ACC: no bar on 2026-12-08, last bars 2026-12-04, 2026-12-07, 2026-12-09"
     ],
     "note": "saved",
