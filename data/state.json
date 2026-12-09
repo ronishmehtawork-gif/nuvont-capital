@@ -18,9 +18,9 @@
   },
   "rss_ipocentral": {
    "down_alerted": true,
-   "empty_streak": 879,
+   "empty_streak": 880,
    "ever_parsed": true,
-   "failures": 867,
+   "failures": 868,
    "last_note": "0 of 9 feed items are about a DRHP or an approval",
    "last_ok": "2026-11-26"
   },
@@ -337,7 +337,7 @@
     }
    ]
   },
-  "updated": "09 Dec 2026, 10:01 PM IST"
+  "updated": "09 Dec 2026, 10:32 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
