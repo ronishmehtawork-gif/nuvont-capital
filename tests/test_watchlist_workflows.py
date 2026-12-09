@@ -248,3 +248,29 @@ def test_with_the_token_the_radar_step_starts_the_live_job_only_when_it_is_due_a
     (tmp_path / "c").mkdir()
     done, calls = run_live_step(tmp_path / "c", token_set=True, running=2, answer="no")
     assert "python -m radar.cadence live 1" in calls, "two queued or running count as running"
+
+
+def test_the_research_backfill_is_started_by_hand_has_its_own_queue_and_a_budget_inside_the_job():
+    from radar import research_worker as rw
+    text = (WF / "research-backfill.yml").read_text(encoding="utf-8")
+    wf = load("research-backfill.yml")
+    (job,) = wf["jobs"].values()
+    on = wf.get(True) or wf.get("on")
+    assert set(on) == {"workflow_dispatch"}, "a person starts it, nothing else can"
+    box = on["workflow_dispatch"]["inputs"]["max_new"]
+    assert box["type"] == "number" and 1 <= box["default"] <= rw.CEILING_NEW
+    assert wf["permissions"] == {"contents": "read"} and job["if"] == "vars.SUPABASE_URL != ''"
+    assert wf["concurrency"] == {"group": "research-backfill", "cancel-in-progress": False}
+    assert wf["concurrency"]["group"] not in {load(n)["concurrency"]["group"] for n in ("watchlist-sync.yml", "watchlist-daily.yml", "watchlist-history.yml")}, "it never holds up the price sync"
+    pinned(job)
+    (holder,) = [s for s in job["steps"] if "env" in s]
+    assert holder["run"] == "python -m radar.research_worker"
+    env = holder["env"]
+    assert set(env) == {"SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "GEMINI_MODEL", "RESEARCH_MAX_NEW", "RESEARCH_BUDGET_MINUTES"}
+    assert env["SUPABASE_SECRET_KEY"] == "${{ secrets.SUPABASE_SECRET_KEY }}" and env["GEMINI_API_KEY"] == "${{ secrets.GEMINI_API_KEY }}"
+    assert env["RESEARCH_MAX_NEW"] == "${{ inputs.max_new }}", "the box reaches the worker as an environment value, never inside a shell command"
+    minutes = int(env["RESEARCH_BUDGET_MINUTES"])
+    assert minutes <= rw.CEILING_MINUTES and job["timeout-minutes"] > minutes + 15 and job["timeout-minutes"] <= 360, "the worker stops itself before the job is cut off"
+    assert "inputs." not in holder["run"] and "git push" not in text and "echo ${{ secrets" not in text and "set -x" not in text
+    assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}", text)
+    assert "pip install -r requirements.txt" in [s.get("run") for s in job["steps"]]

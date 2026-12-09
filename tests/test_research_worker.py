@@ -440,10 +440,71 @@ def test_at_most_ten_documents_are_dissected_per_run(pdf, monkeypatch, tmp_path)
     assert len({r[1][0]["slug"] for r in store.upserts}) == 10
 
 
-@pytest.mark.parametrize("asked,expected", [("3", 3), ("50", 10), ("0", 1), ("nonsense", 10)])
-def test_the_cap_can_be_lowered_but_never_raised_above_ten(pdf, monkeypatch, tmp_path, asked, expected):
+@pytest.mark.parametrize("asked,expected", [("3", 3), ("0", 1), ("nonsense", 10), ("", 10)])
+def test_the_cap_can_be_lowered_and_an_unreadable_ask_keeps_the_daily_ten(pdf, monkeypatch, tmp_path, asked, expected):
     report, store, _, _ = go(tmp_path, pdf, monkeypatch, n=12, env={"RESEARCH_MAX_NEW": asked})
     assert report.dissected == expected == len(store.upserts)
+
+
+@pytest.mark.parametrize("asked,expected", [("25", 25), ("40", 40), ("500", w.CEILING_NEW)])
+def test_the_backfill_can_raise_the_cap_but_never_above_the_ceiling(pdf, monkeypatch, tmp_path, asked, expected):
+    assert w.MAX_NEW == 10 and w.CEILING_NEW == 60, "the daily pass stays at ten; the ceiling is a deliberate number"
+    report, store, net, calls = go(tmp_path, pdf, monkeypatch, n=70, env={"RESEARCH_MAX_NEW": asked})
+    assert report.candidates == 70 and report.dissected == expected == len(store.upserts) == net.opened and len(calls) == 2 * expected
+    assert report.out_of_time is False and "stopped at its time budget" not in report.line()
+
+
+def test_the_download_allowance_grows_with_the_cap_so_a_big_run_is_not_cut_short(pdf, monkeypatch, tmp_path):
+    store = FakeStore()
+    report, store, net, _ = go(tmp_path, pdf, monkeypatch, n=60, env={"RESEARCH_MAX_NEW": "60"}, net=FakeNet({url(i): None for i in range(60)}))
+    assert net.opened == 60 and report.unreadable == 60 and report.dissected == 0, "180 downloads are allowed at the top cap, so all 60 unreadable ones were tried"
+    report, _, net, _ = go(tmp_path, pdf, monkeypatch, n=60, net=FakeNet({url(i): None for i in range(60)}))
+    assert net.opened == w.MAX_DOWNLOADS == 30, "the daily pass keeps its thirty"
+
+
+def test_a_time_budget_stops_the_run_cleanly_and_the_next_run_carries_on(pdf, monkeypatch, tmp_path):
+    clock = {"t": 1000.0}
+    monkeypatch.setattr(w.time, "monotonic", lambda: clock["t"])
+    base = model([])
+
+    def slow(*a, **k):
+        clock["t"] += 90.0           # every model call takes a minute and a half
+        return base(*a, **k)
+
+    monkeypatch.setattr(w, "call_model", slow)
+    store = FakeStore()
+    net = FakeNet({url(i): pdf for i in range(20)})
+    report = w.run(env={**ENV, "RESEARCH_MAX_NEW": "20", "RESEARCH_BUDGET_MINUTES": "10"}, state_path=state(tmp_path, 20), net=net, store=store)
+    # two calls a document, 180 s a document: the budget of 600 s allows documents until the clock passes it, then the loop stops before opening another
+    assert report.out_of_time is True and 0 < report.dissected < 20 and report.dissected == len(store.upserts)
+    assert "stopped at its time budget" in report.line() and net.opened == report.dissected
+    for _t, rows, _c in store.upserts:
+        store.rows[rows[0]["slug"]] = rows[0]
+    clock["t"] += 10_000
+    again = w.run(env={**ENV, "RESEARCH_MAX_NEW": "20", "RESEARCH_BUDGET_MINUTES": "10"}, state_path=state(tmp_path, 20), net=FakeNet({url(i): pdf for i in range(20)}), store=store)
+    assert again.unchanged == report.dissected and again.dissected > 0, "the finished ones are skipped and the run carries on with the rest"
+
+
+@pytest.mark.parametrize("asked", ["", "0", "nonsense", "-5"])
+def test_without_a_usable_budget_there_is_no_time_stop(pdf, monkeypatch, tmp_path, asked):
+    report, store, _, _ = go(tmp_path, pdf, monkeypatch, n=4, env={"RESEARCH_BUDGET_MINUTES": asked})
+    assert report.out_of_time is False and report.dissected == 4
+
+
+def test_a_budget_above_the_ceiling_is_pulled_back_to_it(pdf, monkeypatch, tmp_path):
+    assert w.CEILING_MINUTES == 330 and w.CEILING_MINUTES < 360, "always inside GitHub's six-hour job limit"
+    clock = {"t": 0.0}
+    monkeypatch.setattr(w.time, "monotonic", lambda: clock["t"])
+    base = model([])
+
+    def one_long_document(*a, **k):
+        clock["t"] += (w.CEILING_MINUTES * 60) / 2 + 1     # two calls a document: the first document alone passes the ceiling
+        return base(*a, **k)
+
+    monkeypatch.setattr(w, "call_model", one_long_document)
+    report = w.run(env={**ENV, "RESEARCH_MAX_NEW": "5", "RESEARCH_BUDGET_MINUTES": "99999"}, state_path=state(tmp_path, 5),
+                   net=FakeNet({url(i): pdf for i in range(5)}), store=FakeStore())
+    assert report.out_of_time is True and report.dissected == 1, "asking for far more than the ceiling still stops at the ceiling"
 
 
 def test_the_next_run_continues_with_what_is_left(pdf, monkeypatch, tmp_path):

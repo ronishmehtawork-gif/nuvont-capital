@@ -3,7 +3,8 @@
 What it does each run
   1. Reads the filings the radar already found (data/state.json), newest first, keeps the ones with an exchange or SEBI PDF.
   2. Skips what is already done: a dossier row whose source_hash equals the document's SHA-256 is left alone, and a row a person
-     published or edited (not marked auto) is never overwritten. At most MAX_NEW documents are dissected per run.
+     published or edited (not marked auto) is never overwritten. At most MAX_NEW documents are dissected per run (ten in the daily pass;
+     the manual research-backfill workflow raises it with RESEARCH_MAX_NEW, never above CEILING_NEW, and adds a time budget).
   3. Downloads the PDF into memory only (never to disk, never to the database), reads it with pypdf, and keeps the table of
      contents plus the key sections (business, industry, objects, basis for offer price, approvals) and the pages that carry the
      three financial statements, at most TEXT_BUDGET characters in all.
@@ -36,8 +37,10 @@ from .watchlist_ai import ADVICE, MODEL, MODEL_RE, call_model
 from .watchlist_net import Net
 from .watchlist_store import Store, StoreConfigError, StoreError
 
-MAX_NEW = 10                  # documents dissected per run
-MAX_DOWNLOADS = 30            # documents opened per run (the unchanged ones are mostly skipped without a download)
+MAX_NEW = 10                  # documents dissected per run when nothing else is asked (the daily pass)
+CEILING_NEW = 60              # the most RESEARCH_MAX_NEW can raise it to (the manual research-backfill workflow)
+MAX_DOWNLOADS = 30            # documents opened per run at the default cap (three per document dissected; unchanged ones are skipped without a download)
+CEILING_MINUTES = 330         # the most RESEARCH_BUDGET_MINUTES can ask for; a GitHub job is cut off at 360
 MAX_PDF_BYTES = 90_000_000
 MAX_PAGES = 1200
 TEXT_BUDGET = 100_000         # characters sent to the model per document, all sections together
@@ -173,12 +176,14 @@ class Report:
     unreadable: int = 0
     failed: int = 0
     calls: int = 0
+    out_of_time: bool = False
 
     def line(self) -> str:
         if not self.configured:
             return "research worker: not configured (needs GEMINI_API_KEY, SUPABASE_URL and SUPABASE_SECRET_KEY); nothing done"
+        tail = "; stopped at its time budget, the next run carries on" if self.out_of_time else ""
         return (f"research worker: {self.candidates} filings with a document, {self.unchanged} unchanged, {self.curated} left to their editors, {self.downloaded} opened, "
-                f"{self.dissected} dissected ({self.complete} complete, {self.dissection} dissection), {self.unreadable} unreadable, {self.failed} failed, {self.calls} model calls")
+                f"{self.dissected} dissected ({self.complete} complete, {self.dissection} dissection), {self.unreadable} unreadable, {self.failed} failed, {self.calls} model calls{tail}")
 
 
 # ------------------------------------------------------------------------------------------------------------ choosing documents ----
@@ -634,9 +639,15 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
         report.configured = False
         return report
     try:
-        max_new = max(1, min(MAX_NEW, int(env.get("RESEARCH_MAX_NEW") or MAX_NEW)))
+        max_new = max(1, min(CEILING_NEW, int(env.get("RESEARCH_MAX_NEW") or MAX_NEW)))
     except ValueError:
         max_new = MAX_NEW
+    max_downloads = max(MAX_DOWNLOADS, 3 * max_new)
+    try:
+        minutes = max(0, min(CEILING_MINUTES, int(env.get("RESEARCH_BUDGET_MINUTES") or 0)))
+    except ValueError:
+        minutes = 0
+    deadline = time.monotonic() + minutes * 60 if minutes else None   # none = the step's own time limit decides, as in the daily pass
     try:
         state = json.loads(Path(state_path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -651,7 +662,10 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
     net = net or PdfNet()
     opened = 0
     for c in cands:
-        if report.dissected >= max_new or opened >= MAX_DOWNLOADS:
+        if report.dissected >= max_new or opened >= max_downloads:
+            break
+        if deadline is not None and time.monotonic() >= deadline:
+            report.out_of_time = True
             break
         have = existing.get(c.slug)
         src = (have or {}).get("source") or {}
