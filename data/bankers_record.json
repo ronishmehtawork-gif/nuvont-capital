@@ -162,7 +162,9 @@
    "seen": "2026-12-09",
    "ip": 111.0,
    "gmp": 0.0,
-   "gmp_pct": 0.0
+   "gmp_pct": 0.0,
+   "lp": 530.0,
+   "lps": "feed"
   },
   {
    "n": "Encube Ethicals",
