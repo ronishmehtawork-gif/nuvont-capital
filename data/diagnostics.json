@@ -30,12 +30,13 @@
   "flows": {
     "asof": "2026-12-09",
     "days": 11,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
-    "detail_skipped": 0,
+    "detail_fetched": 14,
+    "detail_skipped": 6,
     "note": "saved",
     "ok": true,
     "rows": 20,
@@ -55,10 +56,10 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 8,
+    "official": 9,
     "ok": true,
     "priced": 9,
-    "tracked": 9
+    "tracked": 11
   },
   "market": {
     "asof": "2026-12-09",
@@ -109,8 +110,8 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 633,
-    "on_a_tile": 320,
+    "active_drhps": 632,
+    "on_a_tile": 319,
     "top_unmatched": {
       "Paper and Stationery": 9,
       "no sector stated": 304
@@ -120,31 +121,31 @@
   "sources": {
     "chittorgarh": {
       "failures": 0,
-      "last_ok": "2026-12-09",
+      "last_ok": "2026-12-10",
       "note": "12 headlines matched",
       "ok": true
     },
     "ipoplatform": {
       "failures": 0,
-      "last_ok": "2026-12-09",
+      "last_ok": "2026-12-10",
       "note": "sme: 294 read by the layout-free reader (the cards changed shape); mainboard: 247 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 870,
+      "failures": 871,
       "last_ok": "2026-11-26",
       "note": "0 of 9 feed items are about a DRHP or an approval",
       "ok": false
     },
     "sebi": {
       "failures": 0,
-      "last_ok": "2026-12-09",
+      "last_ok": "2026-12-10",
       "note": "24 entries parsed",
       "ok": true
     },
     "sebi_rhp": {
       "failures": 0,
-      "last_ok": "2026-12-09",
+      "last_ok": "2026-12-10",
       "note": "25 entries parsed",
       "ok": true
     }
