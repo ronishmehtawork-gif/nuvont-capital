@@ -22,19 +22,20 @@
   },
   "filings_quality": {
     "all_caps_names": 0,
-    "companies": 1147,
+    "companies": 607,
     "duplicate_names": 0,
-    "no_official_link": 61,
-    "no_venue": 102
+    "no_official_link": 48,
+    "no_venue": 75
   },
   "flows": {
     "asof": "2026-12-09",
     "days": 11,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 6,
+    "detail_fetched": 0,
     "detail_skipped": 0,
     "note": "saved",
     "ok": true,
@@ -109,13 +110,13 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 632,
-    "on_a_tile": 319,
+    "active_drhps": 334,
+    "on_a_tile": 320,
     "top_unmatched": {
       "Paper and Stationery": 9,
-      "no sector stated": 304
+      "no sector stated": 5
     },
-    "unmatched": 313
+    "unmatched": 14
   },
   "sources": {
     "chittorgarh": {
@@ -131,7 +132,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 872,
+      "failures": 873,
       "last_ok": "2026-11-26",
       "note": "0 of 9 feed items are about a DRHP or an approval",
       "ok": false
