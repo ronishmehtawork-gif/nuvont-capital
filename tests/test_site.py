@@ -85,15 +85,15 @@ def test_ipos_get_sector_and_lead_managers_from_the_same_companys_filings_when_t
     assert "sc" not in items[0]  # the input is not changed
 
 
-def test_three_sections_and_a_landing_gate_with_no_commodities_or_breadth_page(tmp_path):
+def test_four_sections_and_a_landing_gate_with_no_commodities_or_breadth_page(tmp_path):
     out = tmp_path / "index.html"
     flows = {"asof": "2026-11-25", "updated": "x", "days": [{"d": "2026-11-25", "fb": 1.0, "fs": 1.0, "fn": 0.0, "db": 1.0, "ds": 1.0, "dn": 0.0}]}
     build_site({"seen": {}}, str(out), datetime(2026, 11, 26, 12, 0, tzinfo=IST), flows=flows)
     html = out.read_text()
     tabs = re.findall(r'<button type="button" role="tab" id="tab-(\w+)"', html)
-    assert tabs == ["filings", "desk", "sectors"]
-    assert re.findall(r'<a class="portal" href="#v=(\w+)"', html) == ["filings", "desk", "sectors"]
-    for pid in ("v-desk", "v-filings", "v-sectors", "gate", "logo3d"):
+    assert tabs == ["filings", "desk", "research", "sectors"]
+    assert re.findall(r'<a class="portal" href="#v=(\w+)"', html) == ["filings", "desk", "research", "sectors"]
+    for pid in ("v-desk", "v-filings", "v-research", "v-sectors", "gate", "logo3d"):
         assert f'id="{pid}"' in html
     for gone in ("v-flow", "v-commodities", "v-ipos"):
         assert f'id="{gone}"' not in html
@@ -106,7 +106,7 @@ def test_three_sections_and_a_landing_gate_with_no_commodities_or_breadth_page(t
     assert '"commodities"' not in html
 
 
-def test_the_gate_gets_a_fourth_watchlist_card_only_when_the_watchlist_page_exists(tmp_path, monkeypatch):
+def test_the_gate_gets_a_fifth_watchlist_card_only_when_the_watchlist_page_exists(tmp_path, monkeypatch):
     from radar import watchlist_site as ws
     off, on = tmp_path / "off.html", tmp_path / "on.html"
     for var in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "RADAR_REQUIRE_GATE"):
@@ -124,7 +124,7 @@ def test_the_gate_gets_a_fourth_watchlist_card_only_when_the_watchlist_page_exis
         card = re.search(r'<a class="portal" id="portal-wl"[^>]*>', html).group(0)
         assert "hidden" in card and 'href="watchlist.html"' in card
         assert "Team login" not in html and "NSE and BSE equities, indices and commodities" in html
-        assert re.findall(r'<a class="portal" href="#v=(\w+)"', html) == ["filings", "desk", "sectors"]
+        assert re.findall(r'<a class="portal" href="#v=(\w+)"', html) == ["filings", "desk", "research", "sectors"], "the Research Desk is the third card"
     assert 'if (wp && DATA.watchlist === true) { wp.hidden = false;' in on_html
     # the open page never learns the private project; the gated page knows two public values and nothing else of it
     assert "abcdefghijkl" not in off_html and "sb_publishable_" not in off_html and "supabase" not in off_html.lower()
@@ -134,39 +134,41 @@ def test_the_gate_gets_a_fourth_watchlist_card_only_when_the_watchlist_page_exis
 
 def test_the_watchlist_card_and_nav_link_look_like_the_other_sections_not_like_a_private_corner(tmp_path):
     """The whole site is behind the sign-in now, so nothing on the gate or in the bar needs to say 'private': no lock, no
-    'Team login' badge, no dashed bar, no separate outlined button. The card is the fourth of four equal cards and the
-    Watchlist link is the fourth item of the one navigation pill."""
+    'Team login' badge, no dashed bar, no separate outlined button. The card is the last of five equal cards and the
+    Watchlist link is the last item of the one navigation pill."""
     out = tmp_path / "index.html"
     build_site({"seen": {}}, str(out), datetime(2026, 11, 26, 12, 0, tzinfo=IST), force_open=True)
     html = out.read_text(encoding="utf-8")
     css = re.search(r"<style>(.*?)</style>", html, re.S).group(1)
 
-    # --- the four portal cards: same parts in the same order, so the four titles start on one line
+    # --- the five portal cards: same parts in the same order, so the titles start on one line
     cards = re.findall(r'<a class="portal"[^>]*>.*?</a>', html, re.S)
-    assert len(cards) == 4 and 'id="portal-wl"' in cards[3] and "Watchlist Desk" in cards[3]
+    assert len(cards) == 5 and 'id="portal-wl"' in cards[4] and "Watchlist Desk" in cards[4] and "Research Desk" in cards[2]
+    cards = [cards[0], cards[1], cards[2], cards[3], cards[4]]
     shapes = [re.findall(r'<span class="(pn|pd|ps|go)"', c) for c in cards]
     assert shapes[0] == ["pn", "pd", "ps", "go"] and all(sh == shapes[0] for sh in shapes), "no extra badge row above any title"
     for c in cards:
         assert "<svg" not in c.split('class="go"')[0], "no icon above or beside a title; the arrow after the link is the only one"
-    wl = cards[3]
+    wl = cards[4]
     assert "Team login" not in html and "Team login" not in wl and not re.search(r"\block\b", wl, re.I)
     assert 'class="portal wl"' not in html and "portal.wl" not in css and ".portal .tl" not in css, "no special-case rules for the fourth card"
     # one solid 3px bar for every card, coloured by the card's own --c, taken from the Nuvont accents; nothing dashed or dotted
     assert re.search(r"\.portal::before\{[^}]*height:3px;background:var\(--c\)", css)
     colours = [re.search(r'--c:(#[0-9a-f]{6})', c).group(1) for c in cards]
     assert set(colours) <= {"#f4eee6", "#64908b", "#427872", "#044f48"}, colours
-    assert colours[3] in {"#64908b", "#427872"}, "the deeper #044f48 would vanish on the dark card: the fourth bar takes a muted tone that reads as a bar"
+    assert colours[4] in {"#64908b", "#427872"}, "the deeper #044f48 would vanish on the dark card: the last bar takes a muted tone that reads as a bar"
     portal_rules = " ".join(re.findall(r"\.portal[^{]*\{[^}]*\}", css))
     assert "repeating-linear-gradient" not in portal_rules and "dashed" not in portal_rules and "dotted" not in portal_rules
 
-    # --- the bar: Filings, IPO Desk, Sector Outlook and Watchlist are four items of one pill; no padlock, no second outlined box
+    # --- the bar: Filings, IPO Desk, Research Desk, Sector Outlook and Watchlist are five items of one pill; no padlock, no second outlined box
     pill = re.search(r'<nav class="seg-nav" aria-label="Sections">.*?</nav>', html, re.S).group(0)
-    assert re.findall(r"<(?:button|a)\b[^>]*>(?:<i></i>)?([^<]+)</", pill) == ["Filings", "IPO Desk", "Sector Outlook", "Watchlist"]
+    longform = re.sub(r'<span class="l-s">.*?</span>', "", pill)   # the short names are for narrow screens only
+    assert [re.sub(r"<[^>]+>", "", m) for m in re.findall(r"<(?:button|a)\b[^>]*>(.*?)</(?:button|a)>", longform, re.S)] == ["Filings", "IPO Desk", "Research Desk", "Sector Outlook", "Watchlist"]
     link = re.search(r'<a id="wl-link"[^>]*>.*?</a>', pill, re.S).group(0)
     assert 'href="watchlist.html"' in link and " hidden" in link.split(">")[0], "still shown only when the Watchlist page exists"
     assert "<i></i>" in link and "--dot:" in link and "<svg" not in link
     tabs = re.search(r'<div class="seg-tabs" role="tablist">.*?</div>', pill, re.S).group(0)
-    assert tabs.count('role="tab"') == 3 and "wl-link" not in tabs, "a link to another page is not one of the page's tabs"
+    assert tabs.count('role="tab"') == 4 and "wl-link" not in tabs, "a link to another page is not one of the page's tabs"
     assert "wl-tab" not in html, "the separate bordered Watchlist button is gone"
     assert re.search(r"\.seg-nav button,\.seg-nav a\{", css), "the link takes the tabs' own rule: same dot, spacing, type"
     assert re.search(r"\.seg-nav button:hover,\.seg-nav a:hover\{", css), "and the same hover"
@@ -672,12 +674,12 @@ def test_a_wrong_password_keeps_the_card_open_says_so_and_still_loads_nothing(ga
 
 
 @pytest.mark.parametrize("viewport", VIEWPORTS)
-def test_signing_in_fetches_the_snapshot_and_unfolds_all_four_cards(gate, viewport):
+def test_signing_in_fetches_the_snapshot_and_unfolds_all_five_cards(gate, viewport):
     page, be = gate(viewport)
     _sign_in(page)
-    assert page.locator("#portals a.portal:visible").count() == 4
+    assert page.locator("#portals a.portal:visible").count() == 5
     text = page.locator("#portals").inner_text()
-    for card in ("Filings", "IPO Desk", "Sector Outlook", "Watchlist Desk"):
+    for card in ("Filings", "IPO Desk", "Research Desk", "Sector Outlook", "Watchlist Desk"):
         assert card in text, card
     assert page.locator("#portal-wl").get_attribute("href") == "watchlist.html"
     assert page.locator("#gate-signout").is_visible() and page.locator("#login-card, #gate-login").first.is_hidden()
@@ -686,7 +688,7 @@ def test_signing_in_fetches_the_snapshot_and_unfolds_all_four_cards(gate, viewpo
     assert [r["path"] for r in _rest(be)] == ["/rest/v1/dashboard_snapshots"], "one request, and only for the snapshot"
     assert page.evaluate(f"localStorage.getItem('{SESSION_KEY}')").startswith("rt_") and page.evaluate(f"sessionStorage.getItem('{SESSION_KEY}')") is None
     assert _no_overflow(page)
-    _shoot(page, f"portal-4-cards-{viewport[0]}")
+    _shoot(page, f"portal-5-cards-{viewport[0]}")
     assert page.problems == [] and be.foreign == []
 
 
@@ -743,7 +745,7 @@ def test_one_sign_in_opens_both_pages_in_either_order(gate, gate_site):
     desk.wait_for_selector("#app:not([hidden])")
     assert desk.locator("#login").is_hidden() and len(_grants(be, "password")) == 1 and len(_grants(be, "refresh_token")) >= 1
     assert desk.evaluate(f"localStorage.getItem('{SESSION_KEY}')").startswith("rt_")
-    # signed in on the Watchlist Desk -> the gate opens straight into the four cards
+    # signed in on the Watchlist Desk -> the gate opens straight into the five cards
     ctx2, be2 = gate.context()
     desk2 = gate.page_in(ctx2, be2, "watchlist.html")
     desk2.fill("#em", wb.ANALYST["email"])
@@ -753,7 +755,7 @@ def test_one_sign_in_opens_both_pages_in_either_order(gate, gate_site):
     main2 = gate.page_in(ctx2, be2)
     main2.click("#logo3d", force=True)
     main2.wait_for_selector("#gate.opened")
-    assert main2.locator("#gate-login").is_hidden() and main2.locator("#portals a.portal:visible").count() == 4
+    assert main2.locator("#gate-login").is_hidden() and main2.locator("#portals a.portal:visible").count() == 5
     assert len(_grants(be2, "password")) == 1, "the password was typed once, on the other page"
     assert main2.problems == [] and desk.problems == [] and desk2.problems == []
 

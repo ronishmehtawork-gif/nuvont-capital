@@ -427,6 +427,20 @@ def _safe_json(obj: object) -> str:
     return text.replace("</", "<\\/").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
+RESEARCH_MATH = Path(__file__).with_name("research_math.js")   # the Research Desk's ratio and valuation maths (pure functions)
+RESEARCH_VIEW = Path(__file__).with_name("research_view.js")   # the Research Desk screens; both are placed inside the one hashed <script>
+
+
+def _with_research(html: str) -> str:
+    """Puts the two Research Desk script files into the page's single script, ahead of hashing. Neither may close the script block."""
+    for marker, path in (("/*__RESEARCH_MATH__*/", RESEARCH_MATH), ("/*__RESEARCH_VIEW__*/", RESEARCH_VIEW)):
+        code = path.read_text(encoding="utf-8")
+        if "</script" in code.lower() or marker not in html:
+            raise ValueError(f"{path.name} cannot be placed in the page")
+        html = html.replace(marker, code)
+    return html
+
+
 def _script_hash(html: str) -> str:
     """CSP hash of the one executable script, so the page can forbid every other script."""
     m = re.search(r"<script>(.*?)</script>", html, re.S)
@@ -511,7 +525,7 @@ def build_site(state: dict, out_path: str, now: datetime, market: dict | None = 
                 Path(history_out).unlink(missing_ok=True)
             except OSError as e:
                 print(f"banker history file could not be removed: {type(e).__name__}", file=sys.stderr)
-    html = TEMPLATE.read_text(encoding="utf-8")
+    html = _with_research(TEMPLATE.read_text(encoding="utf-8"))
     html = html.replace("__SCRIPT_HASH__", _script_hash(html))
     if mode == "gated":
         url, key = watchlist_site.settings(env)

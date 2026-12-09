@@ -161,8 +161,9 @@ def test_the_gate_card_for_the_watchlist_is_marked_up_hidden_and_the_payload_say
         assert "<svg" in card and card.index("<svg") > card.index('class="go"'), "the only icon is the arrow beside the link, none above the heading"
         for advice in ("buy", "sell", "target", "bullish", "bearish", "recommend"):
             assert advice not in re.sub(r"<[^>]+>", " ", card).lower().split(), advice
-    # the three public portals keep their order and the fourth card is not one of the section links
-    assert re.findall(r'<a class="portal" href="#v=(\w+)"', on) == ["filings", "desk", "sectors"]
+    # the four section portals keep their order (Research Desk is third) and the Watchlist card, the fifth, is not one of the section links
+    assert re.findall(r'<a class="portal" href="#v=(\w+)"', on) == ["filings", "desk", "research", "sectors"]
+    assert [m for m in re.findall(r'<a class="portal"[^>]*>', on)].index(re.search(r'<a class="portal" id="portal-wl"[^>]*>', on).group(0)) == 4
 
 
 def test_an_open_page_never_learns_the_project_address_or_key_and_runs_one_hashed_script(tmp_path):
@@ -349,16 +350,16 @@ def nums(text: str) -> list[float]:
 # ----- the gate
 
 @pytest.mark.parametrize("viewport", [(1440, 900), (390, 844)])
-def test_the_gate_shows_four_aligned_cards_when_the_watchlist_exists(open_page, viewport):
+def test_the_gate_shows_five_aligned_cards_when_the_watchlist_exists(open_page, viewport):
     page = open_page("on", "", viewport)
     open_gate(page)
     cards = page.locator("#portals a.portal")
-    assert cards.count() == 4 and page.locator("#portal-wl").is_visible()
-    assert "n4" in page.get_attribute("#portals", "class")
-    boxes = [cards.nth(i).bounding_box() for i in range(4)]
+    assert cards.count() == 5 and page.locator("#portal-wl").is_visible()
+    assert "n5" in page.get_attribute("#portals", "class")
+    boxes = [cards.nth(i).bounding_box() for i in range(5)]
     assert all(b and b["width"] > 100 and b["height"] > 60 for b in boxes)
     if viewport[0] > 820:
-        assert max(b["y"] for b in boxes) - min(b["y"] for b in boxes) < 2, "four across on a wide screen"
+        assert max(b["y"] for b in boxes) - min(b["y"] for b in boxes) < 2, "five across on a wide screen"
         assert max(b["height"] for b in boxes) - min(b["height"] for b in boxes) < 2, "same height"
     else:
         assert len({round(b["x"]) for b in boxes}) == 1 and len({round(b["width"]) for b in boxes}) == 1, "a single aligned column on a phone"
@@ -366,14 +367,14 @@ def test_the_gate_shows_four_aligned_cards_when_the_watchlist_exists(open_page, 
     assert no_overflow(page)
     link = page.locator("#portal-wl")
     assert link.get_attribute("href") == "watchlist.html" and "Watchlist Desk" in link.inner_text() and "Team login" not in link.inner_text()
-    shoot(page, f"gate-4-cards-{viewport[0]}")
+    shoot(page, f"gate-5-cards-{viewport[0]}")
     link.click()                                       # an ordinary link: it leaves the page instead of opening a section
     page.wait_for_url("**/watchlist.html")
     assert page.problems == []
 
 
 @pytest.mark.parametrize("viewport", [(1440, 900), (390, 844)])
-def test_the_four_gate_cards_share_one_title_line_and_one_solid_top_bar(open_page, viewport):
+def test_the_five_gate_cards_share_one_title_line_and_one_solid_top_bar(open_page, viewport):
     page = open_page("on", "", viewport)
     open_gate(page)
     rows = page.evaluate("""() => [...document.querySelectorAll('#portals a.portal')].map(a => {
@@ -383,30 +384,30 @@ def test_the_four_gate_cards_share_one_title_line_and_one_solid_top_bar(open_pag
                barH: bar.height, barImg: bar.backgroundImage, barRadius: bar.borderRadius, barOpacity: bar.opacity,
                font: getComputedStyle(pn).font, go: a.querySelector('.go').getBoundingClientRect().bottom - r.top, h: r.height };
     })""")
-    assert len(rows) == 4
+    assert len(rows) == 5
     assert all(r["first"] == "pn" for r in rows), "the heading is the first thing in every card: no badge row"
     assert max(r["title"] for r in rows) - min(r["title"] for r in rows) < 0.5, "titles sit the same distance below every card top"
     if viewport[0] > 820:
-        assert max(r["titleY"] for r in rows) - min(r["titleY"] for r in rows) < 1, "one baseline across the four cards"
+        assert max(r["titleY"] for r in rows) - min(r["titleY"] for r in rows) < 1, "one baseline across the five cards"
     for key in ("pad", "radius", "border", "bg", "barH", "barImg", "barRadius", "barOpacity", "font"):
         assert len({r[key] for r in rows}) == 1, (key, [r[key] for r in rows])
     assert rows[0]["barH"] == "3px" and rows[0]["barImg"] == "none" and rows[0]["barOpacity"] == "1", "a plain solid bar, no dashes, no fade"
     assert max(r["go"] for r in rows) - min(r["go"] for r in rows) < 1.5 or viewport[0] <= 820, "the link row sits at the same height in each card"
     colours = page.evaluate("[...document.querySelectorAll('#portals a.portal')].map(a => getComputedStyle(a, '::before').backgroundColor.match(/\\d+/g).slice(0, 3).map(Number))")
     lum = [sum(c) for c in colours]
-    assert lum[3] >= min(lum[:3]), "the Watchlist bar is at least as visible as the faintest of the other three (a #044f48 bar disappears on the card)"
-    assert "Team login" not in page.inner_text("#portals") and page.locator("#portals svg").count() == 4, "only the four link arrows"
+    assert lum[4] >= min(lum[:4]), "the Watchlist bar is at least as visible as the faintest of the other four (a #044f48 bar disappears on the card)"
+    assert "Team login" not in page.inner_text("#portals") and page.locator("#portals svg").count() == 5, "only the five link arrows"
     shoot(page, f"gate-unified-{viewport[0]}")
 
 
 @pytest.mark.parametrize("viewport", [(1440, 900), (390, 844), (360, 780), (320, 700)])
-def test_watchlist_is_the_fourth_item_of_the_one_nav_pill_with_no_padlock(open_page, viewport):
+def test_watchlist_is_the_fifth_item_of_the_one_nav_pill_with_no_padlock(open_page, viewport):
     page = open_page("on", "#v=filings", viewport)
     link, pill = page.locator("#wl-link"), page.locator(".seg-nav")
     assert link.is_visible() and link.locator("svg").count() == 0 and link.locator("i").count() == 1
     assert page.locator(".wl-tab").count() == 0 and page.locator("#bar svg").count() <= 1, "no padlock in the bar (the share icon is the only one allowed)"
-    names = page.evaluate("[...document.querySelectorAll('.seg-nav > .seg-tabs > button, .seg-nav > a')].map(e => e.textContent.trim())")
-    assert names == ["Filings", "IPO Desk", "Sector Outlook", "Watchlist"]
+    names = page.evaluate("[...document.querySelectorAll('.seg-nav > .seg-tabs > button, .seg-nav > a')].map(e => e.innerText.trim())")
+    assert names == (["Filings", "IPO Desk", "Research Desk", "Sector Outlook", "Watchlist"] if viewport[0] > 1180 else ["Filings", "IPO Desk", "Research", "Sectors", "Watchlist"])
     pb, lb, tb = pill.bounding_box(), link.bounding_box(), page.locator("#tab-sectors").bounding_box()
     assert pb["x"] <= lb["x"] and lb["x"] + lb["width"] <= pb["x"] + pb["width"] + 0.5, "inside the pill, not beside it"
     assert pb["y"] <= lb["y"] and lb["y"] + lb["height"] <= pb["y"] + pb["height"] + 0.5
@@ -422,7 +423,7 @@ def test_watchlist_is_the_fourth_item_of_the_one_nav_pill_with_no_padlock(open_p
     page.wait_for_timeout(350)
     assert link_hover == page.evaluate("getComputedStyle(document.querySelector('#tab-desk')).color"), "the tabs' own hover colour"
     assert link_hover != same[1].split("|")[4], "and it does change on hover"
-    assert page.evaluate("(() => { const n = document.querySelector('.seg-nav'); return n.scrollWidth <= n.clientWidth })()"), "all four fit whole inside the pill"
+    assert page.evaluate("(() => { const n = document.querySelector('.seg-nav'); return n.scrollWidth <= n.clientWidth })()"), "all five fit whole inside the pill"
     assert no_overflow(page)
     assert page.locator("#bar .bar-right #signout").count() == 1 and page.locator("#bar .bar-right #fresh").is_visible()
     shoot(page, f"filings-nav-{viewport[0]}")
@@ -432,17 +433,17 @@ def test_watchlist_is_the_fourth_item_of_the_one_nav_pill_with_no_padlock(open_p
 def test_the_nav_pill_link_stays_hidden_when_there_is_no_watchlist_page(open_page):
     page = open_page("off", "#v=filings", (1440, 900))
     assert page.locator("#wl-link").is_hidden() and page.locator(".seg-nav a:visible").count() == 0
-    assert page.locator(".seg-nav button").count() == 3
+    assert page.locator(".seg-nav button").count() == 4
 
 
 @pytest.mark.parametrize("viewport", [(1440, 900), (390, 844)])
-def test_the_gate_keeps_three_cards_when_there_is_no_watchlist(open_page, viewport):
+def test_the_gate_keeps_four_cards_when_there_is_no_watchlist(open_page, viewport):
     page = open_page("off", "", viewport)
     open_gate(page)
-    assert page.locator("#portals a.portal:visible").count() == 3 and not page.locator("#portal-wl").is_visible()
-    assert "n4" not in page.get_attribute("#portals", "class")
+    assert page.locator("#portals a.portal:visible").count() == 4 and not page.locator("#portal-wl").is_visible()
+    assert "n5" not in page.get_attribute("#portals", "class")
     assert no_overflow(page)
-    shoot(page, f"gate-3-cards-{viewport[0]}")
+    shoot(page, f"gate-4-cards-{viewport[0]}")
 
 
 def test_the_gate_section_cards_still_open_their_page(open_page):

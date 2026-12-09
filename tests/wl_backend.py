@@ -371,6 +371,10 @@ def demo_items() -> list[dict]:
 def _cmp(value, op: str, arg: str) -> bool:
     if op == "eq":
         return str(value) == arg
+    if op == "neq":
+        return str(value) != arg
+    if op == "not":   # not.is.null
+        return value is not None if arg == "is.null" else True
     if value is None:
         return False
     if op == "in":
@@ -391,6 +395,9 @@ class Backend:
         self.activity = demo_activity()
         self.blocks = demo_blocks()
         self.signals: list[dict] = []   # the optional read-only view (public.watchlist_signals); empty until a test fills it
+        # public.research_dossiers (sql/research_desk.sql) and its private bucket research-models. A signed-in member reads; only a desk admin writes.
+        self.research: list[dict] = []
+        self.model_files: dict[str, bytes] = {}
         self.items = demo_items()
         self.users = {u["email"]: u for u in (ANALYST, ADMIN)}
         self.log: list[dict] = []
@@ -460,9 +467,11 @@ class Backend:
             return self._live(method, q, body, user)
         if not user:
             return 401, {"code": "PGRST301", "message": "JWT expired or invalid"}
+        if u.path.startswith("/storage/v1/object/"):
+            return self._storage(method, u.path, headers, body, user)
         table = u.path.rsplit("/", 1)[-1]
         if u.path.startswith("/rest/v1/rpc/"):
-            return self._rpc(table, body)
+            return self._rpc(table, body, user)
         if self.fail.get(table):
             return self.fail[table], {"code": "XX000", "message": "forced failure"}
         return getattr(self, "_" + method.lower())(table, q, body, user)
@@ -517,6 +526,8 @@ class Backend:
             return [i for i in self.items if i["list_scope"] == "desk" or i["user_id"] == user["id"]]
         if table == "dashboard_snapshots":    # any signed-in member reads it; nobody here writes it (the database refuses a member's insert or update)
             return [{"id": k, "payload": v, "updated_at": self.snapshot_at} for k, v in self.snapshots.items()]
+        if table == "research_dossiers":
+            return [dict(r) for r in self.research]
         return {"stocks": list(self.stocks.values()), "announcements": self.anns, "news_items": self.news, "stock_briefs": self.briefs,
                 "stock_history": list(self.history.values()), "stock_financials": list(self.financials.values()),
                 "stock_activity": list(self.activity.values()), "block_deals": self.blocks, "watchlist_signals": self.signals}.get(table, [])
@@ -563,7 +574,48 @@ class Backend:
         return 200, rows
 
     # ----- writing (with the row-level rules the page relies on) --------------------------------------------------
+    def _storage(self, method, path, headers, body, user):
+        name = path.rsplit("/", 1)[-1]
+        if method == "POST":
+            if not user["admin"]:
+                return 403, {"statusCode": "403", "error": "Unauthorized", "message": "new row violates row-level security policy"}
+            self.model_files[name] = bytes(body) if isinstance(body, (bytes, bytearray)) else b"PK" + b"demo-workbook"
+            return 200, {"Key": "research-models/" + name}
+        if method == "GET" and path.startswith("/storage/v1/object/authenticated/research-models/"):
+            if name not in self.model_files:
+                return 404, {"statusCode": "404", "error": "not_found"}
+            return 200, self.model_files[name]
+        return 404, {"message": "no such object"}
+
+    def _research_row(self, body, user, existing=None):
+        """The rules in sql/research_desk.sql that a browser can run into: admin only, a slug, a stage and a tier from the lists."""
+        if not user["admin"]:
+            return 403, {"code": "42501", "message": "new row violates row-level security policy for table research_dossiers"}
+        row = dict(existing or {})
+        row.update(body)
+        if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", str(row.get("slug", ""))) or len(row["slug"]) > 80:
+            return 400, {"code": "23514", "message": "bad slug"}
+        if row.get("stage") not in ("DRHP", "RHP", "LISTED") or row.get("dossier_tier") not in ("COMPLETE_DOSSIER", "DRHP_DISSECTION", "LISTED_COVERAGE"):
+            return 400, {"code": "23514", "message": "bad stage or tier"}
+        if len(json.dumps(row)) > 400_000:
+            return 400, {"code": "23514", "message": "too large"}
+        row.setdefault("id", self.next_id + 1)
+        row["updated_at"] = _iso(0)
+        row.setdefault("created_at", _iso(0))
+        row["published_by"] = user["id"]
+        return 200, row
+
     def _post(self, table, q, body, user):
+        if table == "research_dossiers":
+            if any(r["slug"] == body.get("slug") for r in self.research):
+                return 409, {"code": "23505", "message": "duplicate key value"}
+            status, row = self._research_row(body, user)
+            if status != 200:
+                return status, row
+            self.next_id += 1
+            row["id"] = self.next_id
+            self.research.append(row)
+            return 201, None
         if table != "watchlist_items":
             return 403, {"code": "42501", "message": "permission denied for table " + table}
         scope = body.get("list_scope", "personal")
@@ -591,6 +643,16 @@ class Backend:
         return (row["list_scope"] == "personal" and row["user_id"] == user["id"]) or (row["list_scope"] == "desk" and user["admin"])
 
     def _patch(self, table, q, body, user):
+        if table == "research_dossiers":
+            if "slug" in body:
+                return 403, {"code": "42501", "message": "permission denied for table research_dossiers"}
+            hit = self._filter(self.research, q)
+            for r in hit:
+                status, row = self._research_row(body, user, r)
+                if status != 200:
+                    return status, row
+                r.update(row)
+            return 204, None
         if table == "dashboard_snapshots":
             return 403, {"code": "42501", "message": "permission denied for table dashboard_snapshots"}
         if set(body) - {"group_name", "notes"}:
@@ -605,14 +667,22 @@ class Backend:
         return 204, None
 
     def _delete(self, table, q, body, user):
+        if table == "research_dossiers":
+            if not user["admin"]:
+                return 204, None   # row-level security hides every row from a member: nothing is deleted, and nothing is said
+            gone = self._filter(self.research, q)
+            self.research = [r for r in self.research if r not in gone]
+            return 204, None
         if table == "dashboard_snapshots":
             return 403, {"code": "42501", "message": "permission denied for table dashboard_snapshots"}
         gone = [r for r in self._filter(self._rows(table, user), q) if self._may(r, user)]
         self.items = [i for i in self.items if i not in gone]
         return 204, None
 
-    def _rpc(self, name, body):
+    def _rpc(self, name, body, user=None):
         body = body or {}
+        if name == "is_admin":
+            return 200, bool(user and user["admin"])
         nm = body.get("p_name")
         nm = None if nm is None else str(nm).strip()
         bad = lambda m: (400, {"code": "23514", "message": m})  # noqa: E731
@@ -679,10 +749,15 @@ def attach(page, backend: Backend, origin: str) -> None:
             return r.abort()
         if req.method == "OPTIONS":
             return r.fulfill(status=204, headers=CORS)
-        try:
-            body = req.post_data_json if req.post_data else None
-        except Exception:
-            body = None
+        if "/storage/v1/" in req.url and req.method == "POST":
+            body = req.post_data_buffer or b""     # an uploaded model file: the raw bytes, not JSON
+        else:
+            try:
+                body = req.post_data_json if req.post_data else None
+            except Exception:
+                body = None
         status, payload = backend.handle(req.method, req.url, {k.lower(): v for k, v in req.headers.items()}, body)
+        if isinstance(payload, (bytes, bytearray)):   # a stored model file
+            return r.fulfill(status=status, headers={**CORS, "content-type": "application/octet-stream"}, body=bytes(payload))
         r.fulfill(status=status, headers={**CORS, "content-type": "application/json"}, body="" if payload is None else json.dumps(payload))
     page.route("**/*", route)

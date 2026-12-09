@@ -39,7 +39,11 @@ def test_the_secret_is_given_to_one_step_and_only_by_name(name, command):
     wf = load(name)
     (job,) = wf["jobs"].values()
     holders = [s for s in job["steps"] if "env" in s]
-    assert len(holders) == 1 and holders[0]["run"] == command
+    research = ["python -m radar.research_worker"] if name == "watchlist-daily.yml" else []
+    assert [h["run"] for h in holders] == [command] + research, "the daily file adds one more holder: the Research Desk worker, last, and never the others"
+    for h in holders:
+        assert h["env"]["SUPABASE_SECRET_KEY"] == "${{ secrets.SUPABASE_SECRET_KEY }}" and h["env"]["GEMINI_API_KEY"] == "${{ secrets.GEMINI_API_KEY }}"
+        assert h["env"]["SUPABASE_URL"] == "${{ vars.SUPABASE_URL }}"
     env = holders[0]["env"]
     assert env["SUPABASE_SECRET_KEY"] == "${{ secrets.SUPABASE_SECRET_KEY }}" and env["GEMINI_API_KEY"] == "${{ secrets.GEMINI_API_KEY }}"
     assert env["SUPABASE_URL"] == "${{ vars.SUPABASE_URL }}", "the address is not a secret, so it is a variable"

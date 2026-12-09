@@ -216,11 +216,12 @@ def test_the_page_uses_the_same_brand_tokens_fonts_and_scale_as_the_dashboard(tm
     assert not re.search(r"font-family:\s*(?!var\(--|\"(IBM Plex Sans|Instrument Serif|Nuvont Rupee)\")", css), "every font-family comes from the two tokens"
 
 
-def test_the_watchlist_page_offers_the_same_four_sections_as_the_website(tmp_path):
+def test_the_watchlist_page_offers_the_same_five_sections_as_the_website(tmp_path):
     html = built(tmp_path)
     nav = re.search(r'<nav class="seg-nav" aria-label="Sections">(.*?)</nav>', html, re.S).group(1)
-    links = re.findall(r'<a href="([^"]+)"( aria-current="page")?>.*?</i>([^<]+)</a>', nav)
-    assert [(h, t) for h, _, t in links] == [("./#v=filings", "Filings"), ("./#v=desk", "IPO Desk"), ("./#v=sectors", "Sector Outlook"), ("watchlist.html", "Watchlist")]
+    nav = re.sub(r'<span class="l-s">.*?</span>', "", nav)   # the short names are for narrow screens only
+    links = [(h, cur, re.sub(r"<[^>]+>", "", body)) for h, cur, body in re.findall(r'<a href="([^"]+)"( aria-current="page")?>(.*?)</a>', nav)]
+    assert [(h, t) for h, _, t in links] == [("./#v=filings", "Filings"), ("./#v=desk", "IPO Desk"), ("./#v=research", "Research Desk"), ("./#v=sectors", "Sector Outlook"), ("watchlist.html", "Watchlist")]
     assert [t for _, cur, t in links if cur] == ["Watchlist"], "the current section is marked for assistive tech as well as by colour"
     assert 'href="./"' in html and "Back to the Nuvont Capital website" in html, "the logo and the sign-in card both lead home"
     assert "onclick" not in html.lower() and "javascript:" not in html.lower()

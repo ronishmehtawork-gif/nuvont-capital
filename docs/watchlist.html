@@ -582,6 +582,9 @@ th[aria-sort="descending"] .gl-h::after{content:" ▼";font-size:9px}
   .snapq-g>div{flex-basis:46%}
 }
 @media (max-width:1180px){.bar-title,.who{display:none}}
+.seg-nav .l-s{display:none}
+@media (max-width:1180px){.seg-nav .l-l{display:none}.seg-nav .l-s{display:inline}}
+@media (max-width:1180px) and (min-width:901px){.seg-nav a{padding:6px 10px;gap:0}.seg-nav a i{display:none}}
 @media (max-width:900px){
   :root{--bar-h:84px}
   .bar-in{flex-wrap:wrap;align-content:center;padding:0 14px 3px;gap:8px 10px} .bar-title,.who,.pill span.l{display:none}
@@ -667,7 +670,8 @@ th[aria-sort="descending"] .gl-h::after{content:" ▼";font-size:9px}
       <nav class="seg-nav" aria-label="Sections">
         <a href="./#v=filings"><i style="--dot:#044f48"></i>Filings</a>
         <a href="./#v=desk"><i style="--dot:#427872"></i>IPO Desk</a>
-        <a href="./#v=sectors"><i style="--dot:#64908b"></i>Sector Outlook</a>
+        <a href="./#v=research"><i style="--dot:#044f48"></i><span class="l-l">Research Desk</span><span class="l-s">Research</span></a>
+        <a href="./#v=sectors"><i style="--dot:#64908b"></i><span class="l-l">Sector Outlook</span><span class="l-s">Sectors</span></a>
         <a href="watchlist.html" aria-current="page"><i style="--dot:#063631"></i>Watchlist</a>
       </nav>
       <div class="bar-right">

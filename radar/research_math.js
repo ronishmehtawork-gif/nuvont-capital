@@ -1,0 +1,241 @@
+/* Research Desk maths. Pure functions, no page access: the browser runs them, and the tests run the same file in Node.
+   Conventions (all amounts in Rs crore):
+   - A ratio whose base is zero, negative or missing is null; the page prints null as "n.m." (not meaningful).
+   - A line that does not apply (EBITDA or working-capital days for a bank, say) is flagged in M.na and printed "n.a.".
+   - EBITDA = profit before tax + finance costs + depreciation, the house workbook's convention (so it includes other income); a statement
+     may carry its own "ebitda" line, which wins. Margins are on revenue from operations.
+   - Averages: opening and closing balance where a prior period exists, else the closing balance.
+   - ROCE = (PBT + finance costs) / capital employed, capital employed = total assets - current liabilities, or equity + borrowings when the
+     statement has no current-liabilities line. ROE = PAT / equity.
+   - DuPont (3-factor) = PAT margin x asset turnover x financial leverage, all on the same averages, so it equals ROE exactly.
+   - Valuation is arithmetic on stated inputs: no forecast, no target price, no verdict. */
+const RM = (() => {
+  const isN = x => typeof x === "number" && Number.isFinite(x);
+  const pos = x => isN(x) && x > 0;
+  const div = (a, b) => (isN(a) && pos(b) ? a / b : null);
+  const pc = (a, b) => { const q = div(a, b); return q == null ? null : q * 100; };
+  const days = (a, b) => { const q = div(a, b); return q == null ? null : q * 365; };
+  const idx = rows => { const m = {}; for (const r of rows || []) if (r && r.k && Array.isArray(r.v)) m[r.k] = r.v; return m; };
+  const at = (m, k, i) => { const a = m[k]; return a && isN(a[i]) ? a[i] : null; };
+  const has = (m, k) => Array.isArray(m[k]);
+  const sumOf = (m, keys, i) => { let t = 0, any = false; for (const k of keys) { const v = at(m, k, i); if (v != null) { t += v; any = true; } } return any ? t : null; };
+  const avg2 = (a, i) => (isN(a[i]) ? (i > 0 && isN(a[i - 1]) ? (a[i] + a[i - 1]) / 2 : a[i]) : null);
+  const DEBT = ["bor_nc", "bor_c", "borrowings"];
+  const CASH = ["cash", "bank_other", "liquid_inv"];
+  const PAY = ["pay_msme", "pay_other", "payables"];
+
+  function metrics(fin) {
+    const P = (fin && fin.periods) || [], n = P.length, ent = (fin && fin.entity) || "corporate", corp = ent === "corporate";
+    const pl = idx(fin && fin.pl), bs = idx(fin && fin.bs), cf = idx(fin && fin.cf);
+    const per = f => P.map((_, i) => f(i));
+    const rev = per(i => at(pl, "rev_ops", i)), pbt = per(i => at(pl, "pbt", i)), pat = per(i => at(pl, "pat", i));
+    const ebitda = per(i => {
+      const d = at(pl, "ebitda", i); if (d != null) return d;
+      const p = at(pl, "pbt", i), f = at(pl, "fin", i), dp = at(pl, "dep", i);
+      return p == null || f == null || dp == null ? null : p + f + dp;
+    });
+    const ebit = per(i => { const p = at(pl, "pbt", i), f = at(pl, "fin", i); return p == null || f == null ? null : p + f; });
+    const nw = per(i => { const t = at(bs, "total_equity", i); return t != null ? t : sumOf(bs, ["share_cap", "other_equity"], i); });
+    const ta = per(i => at(bs, "total_assets", i));
+    const haveDebt = DEBT.some(k => has(bs, k));
+    const debt = per(i => (haveDebt ? (sumOf(bs, DEBT, i) ?? 0) : (isN(nw[i]) ? 0 : null)));
+    const cash = per(i => sumOf(bs, CASH, i));
+    const capEmp = per(i => {
+      const a = at(bs, "total_assets", i), c = at(bs, "total_cl", i);
+      if (a != null && c != null) return a - c;
+      return isN(nw[i]) && isN(debt[i]) ? nw[i] + debt[i] : null;
+    });
+    const recv = per(i => at(bs, "receivables", i)), inv = per(i => at(bs, "inventories", i)), pay = per(i => sumOf(bs, PAY, i));
+    const cogs = per(i => {
+      const c = at(pl, "cogs", i); if (c != null) return c;
+      const m = at(pl, "cogs_materials", i); if (m == null) return null;
+      return m + (at(pl, "purchases", i) || 0) + (at(pl, "inv_change", i) || 0);
+    });
+    const cfo = per(i => at(cf, "cfo", i));
+    const ebitdaM = per(i => (corp ? pc(ebitda[i], rev[i]) : null));
+    const patM = per(i => pc(pat[i], rev[i]));
+    const de = per(i => (ent === "bank" ? null : div(debt[i], nw[i])));
+    const netDebt = per(i => (isN(debt[i]) && isN(cash[i]) ? debt[i] - cash[i] : null));
+    const netDe = per(i => (ent === "bank" || netDebt[i] == null || !pos(nw[i]) ? null : netDebt[i] / nw[i]));
+    const roce = per(i => (corp ? pc(ebit[i], avg2(capEmp, i)) : null));
+    const roe = per(i => pc(pat[i], avg2(nw, i)));
+    const cfoPat = per(i => pc(cfo[i], pat[i]));
+    const cfoEbitda = per(i => (corp ? pc(cfo[i], ebitda[i]) : null));
+    const dso = per(i => (corp && has(bs, "receivables") ? days(avg2(recv, i), rev[i]) : null));
+    const dio = per(i => (corp && has(bs, "inventories") ? days(avg2(inv, i), cogs[i]) : null));
+    const dpo = per(i => (corp && PAY.some(k => has(bs, k)) ? days(avg2(pay, i), cogs[i]) : null));
+    const ccc = per(i => (isN(dso[i]) && isN(dio[i]) && isN(dpo[i]) ? dso[i] + dio[i] - dpo[i] : null));
+    const turn = per(i => div(rev[i], avg2(ta, i)));
+    const lev = per(i => div(avg2(ta, i), avg2(nw, i)));
+    const dupont = per(i => (patM[i] == null || turn[i] == null || lev[i] == null ? null : patM[i] * turn[i] * lev[i]));
+    const yoy = a => per(i => (i > 0 && pos(a[i - 1]) && isN(a[i]) ? (a[i] / a[i - 1] - 1) * 100 : null));
+    const wc = corp && has(bs, "receivables") && has(bs, "inventories") && PAY.some(k => has(bs, k)) && cogs.some(isN);
+    const na = {
+      ebitda: !corp || !ebitda.some(isN), ebitdaM: !corp || !ebitda.some(isN), roce: !corp || !capEmp.some(isN),
+      de: ent === "bank", netDe: ent === "bank" || !cash.some(isN), cfoEbitda: !corp || !ebitda.some(isN),
+      dso: !corp || !has(bs, "receivables"), dio: !wc, dpo: !wc, ccc: !wc,
+    };
+    return { periods: P, n, entity: ent, rev, pbt, pat, ebitda, ebit, nw, ta, debt, cash, capEmp, cogs, recv, inv, pay, cfo, ebitdaM, patM, de, netDebt, netDe,
+      roce, roe, cfoPat, cfoEbitda, dso, dio, dpo, ccc, turn, lev, dupont, revYoy: yoy(rev), patYoy: yoy(pat), na };
+  }
+
+  /* DuPont reconciles to ROE in every period where both exist (tolerance for floating point only). */
+  const dupontGap = M => Math.max(0, ...M.periods.map((_, i) => (isN(M.roe[i]) && isN(M.dupont[i]) ? Math.abs(M.roe[i] - M.dupont[i]) : 0)));
+
+  const cagr = (first, last, years) => (pos(first) && pos(last) && years > 0 ? (Math.pow(last / first, 1 / years) - 1) * 100 : null);
+  const patCagr = M => (M.n >= 2 ? cagr(M.pat[0], M.pat[M.n - 1], M.n - 1) : null);
+
+  /* One row of valuation arithmetic at a given post-issue (or current) market capitalisation. fresh = fresh-issue proceeds, which are netted
+     out of enterprise value so the cash they bring is not counted twice. */
+  function valuationAt(M, v, mcap) {
+    if (!pos(mcap)) mcap = null;   // a zero or negative market capitalisation is not a price: every multiple is n.m.
+    const L = M.n - 1, fresh = isN(v && v.fresh_issue_cr) ? v.fresh_issue_cr : 0;
+    const cashL = M.cash[L], debtL = M.debt[L];
+    const ev = M.entity === "corporate" && isN(mcap) && isN(debtL) ? mcap - fresh + debtL - (isN(cashL) ? cashL : 0) : null;   // a bank's borrowings are its funding, so EV is not defined
+    const bv = isN(M.nw[L]) ? M.nw[L] + fresh : null;
+    const g = patCagr(M), pe = div(mcap, M.pat[L]);
+    return {
+      mcap, ev, pe, evEbitda: pos(ev) ? div(ev, M.ebitda[L]) : null, pb: div(mcap, bv), ps: div(mcap, M.rev[L]),
+      peg: pe != null && pos(g) ? pe / g : null, evBasis: isN(cashL) ? "net of cash" : "before cash (not stored)",
+    };
+  }
+
+  /* Rows for the sensitivity tables. bands: hypothetical post-issue market capitalisations; price band: floor and cap rupee prices. */
+  const bandRows = (M, v) => ((v && v.bands_cr) || []).map(b => Object.assign({ label: b }, valuationAt(M, v, b)));
+  const priceRows = (M, v) => {
+    const pb = v && v.price_band, sh = v && v.shares_post_cr;
+    if (!pb || !pos(sh)) return [];
+    return [["Floor price", pb.floor], ["Cap price", pb.cap]].filter(x => pos(x[1])).map(([l, p]) => Object.assign({ label: l, price: p }, valuationAt(M, v, p * sh)));
+  };
+
+  const num = a => a.filter(isN);
+  const median = a => { const x = num(a).sort((p, q) => p - q), n = x.length; return n ? (n % 2 ? x[(n - 1) / 2] : (x[n / 2 - 1] + x[n / 2]) / 2) : null; };
+  const mean = a => { const x = num(a); return x.length ? x.reduce((s, y) => s + y, 0) / x.length : null; };
+  const PEER_KEYS = ["mcap", "ev", "revenue", "ebitda_pct", "pat_pct", "roce_pct", "roe_pct", "net_de", "pe", "ev_ebitda", "pb", "ps", "peg"];
+  /* Median and mean per column across the peers that have a value; n says how many did. The subject is never part of its own peer set. */
+  function peerStats(peers) {
+    const out = {};
+    for (const k of PEER_KEYS) { const vals = peers.map(p => p[k]); out[k] = { median: median(vals), mean: mean(vals), n: num(vals).length }; }
+    return out;
+  }
+
+  /* ---- listed companies: the stored Screener-style tables (annual, balance, cashflow) mapped onto the statement shape ---- */
+  const fy = p => { const m = /^Mar (\d{4})$/.exec(p); return m ? "FY" + m[1].slice(2) : null; };
+  function fromScreener(row, maxPeriods) {
+    const A = (row && row.annual) || {}, Bl = (row && row.balance) || {}, C = (row && row.cashflow) || {};
+    const ap = (A.p || []).map(fy), want = ap.map((p, i) => [p, i]).filter(x => x[0]).slice(-(maxPeriods || 5));
+    const periods = want.map(x => x[0]);
+    const pick = (blk, ...names) => {
+      const r = (blk && blk.r) || {}, key = names.find(k => Array.isArray(r[k]));
+      if (!key) return null;
+      const lab = (blk.p || []).map(fy);
+      return periods.map(p => { const j = lab.indexOf(p); const v = j < 0 ? null : r[key][j]; return isN(v) ? v : null; });
+    };
+    const ent = A.r && Array.isArray(A.r["Financing Profit"]) ? (Bl.r && Array.isArray(Bl.r.Deposits) ? "bank" : "nbfc") : "corporate";
+    const rows = (defs, blk) => defs.map(([k, label, names]) => { const v = pick(blk, ...names); return v ? { k, label, v } : null; }).filter(Boolean);
+    const pl = rows([["rev_ops", "Revenue from operations", ["Sales", "Revenue"]], ["other_income", "Other income", ["Other Income"]],
+      ["ebitda", "Operating profit (EBITDA)", ent === "corporate" ? ["Operating Profit"] : []], ["fin", "Interest", ["Interest"]], ["dep", "Depreciation", ["Depreciation"]],
+      ["pbt", "Profit before tax", ["Profit before tax"]], ["pat", "Net profit", ["Net Profit"]], ["eps", "EPS (Rs)", ["EPS in Rs"]]], A);
+    const g = k => (pl.find(r => r.k === k) || {}).v;
+    if (g("pbt") && g("pat")) pl.splice(pl.findIndex(r => r.k === "pat"), 0, { k: "tax", label: "Tax and other items (derived: PBT less net profit)", v: g("pbt").map((x, i) => (isN(x) && isN(g("pat")[i]) ? x - g("pat")[i] : null)) });
+    const bs = rows([["share_cap", "Equity capital", ["Equity Capital"]], ["other_equity", "Reserves", ["Reserves"]], ["borrowings", "Borrowings", ["Borrowings", "Borrowing"]],
+      ["deposits", "Deposits", ["Deposits"]], ["ppe", "Fixed assets", ["Fixed Assets"]], ["cwip", "Capital work-in-progress", ["CWIP"]], ["inv_nc", "Investments", ["Investments"]],
+      ["other_assets", "Other assets", ["Other Assets"]], ["other_liab", "Other liabilities", ["Other Liabilities"]], ["total_assets", "Total assets", ["Total Assets", "Total Liabilities"]]], Bl);
+    const bsm = idx(bs);
+    if (bsm.share_cap || bsm.other_equity) bs.splice(bs.findIndex(r => r.k === "borrowings" || r.k === "deposits") >= 0 ? bs.findIndex(r => r.k === "borrowings" || r.k === "deposits") : bs.length, 0,
+      { k: "total_equity", label: "Total equity", v: periods.map((_, i) => sumOf(bsm, ["share_cap", "other_equity"], i)) });
+    if (bsm.total_assets) bs.push({ k: "total_el", label: "Total equity and liabilities", v: bsm.total_assets.slice() });
+    const cf = rows([["cfo", "Cash from operating activities", ["Operating"]], ["cfi", "Cash from investing activities", ["Investing"]], ["cff", "Cash from financing activities", ["Financing"]],
+      ["net_change", "Net cash flow", ["Net Cash Flow"]]], C);
+    return { entity: ent, unit: "INR Cr", periods, pl, bs, cf };
+  }
+
+  function livePeer(stock, row) {
+    const f = fromScreener(row), M = metrics(f), L = M.n - 1;
+    if (L < 0) return null;
+    const mcap = stock && isN(Number(stock.market_cap_cr)) && Number(stock.market_cap_cr) > 0 ? Number(stock.market_cap_cr) : null;
+    const pe = stock && isN(Number(stock.pe)) && Number(stock.pe) > 0 ? Number(stock.pe) : div(mcap, M.pat[L]);
+    const ev = M.entity === "corporate" && mcap != null && isN(M.debt[L]) ? mcap + M.debt[L] : null, g = patCagr(M);
+    return { mcap, ev, revenue: M.rev[L], ebitda_pct: M.ebitdaM[L], pat_pct: M.patM[L], roce_pct: M.roce[L], roe_pct: M.roe[L], net_de: M.de[L],
+      pe, ev_ebitda: pos(ev) ? div(ev, M.ebitda[L]) : null, pb: div(mcap, M.nw[L]), ps: div(mcap, M.rev[L]), peg: pe != null && pos(g) ? pe / g : null, asof: M.periods[L], M };
+  }
+
+  /* Stored figures from the offer document, overlaid by live figures where a listed ticker supplies them. src says where each value came from. */
+  function mergePeer(stored, live) {
+    const out = Object.assign({ name: stored.name, ticker: stored.ticker || null, products: stored.products || "", end_markets: stored.end_markets || [] }, { src: {} });
+    const sf = stored.figures || {};
+    for (const k of PEER_KEYS) {
+      const lv = live ? live[k] : null;
+      if (isN(lv)) { out[k] = lv; out.src[k] = "live"; } else if (isN(sf[k])) { out[k] = sf[k]; out.src[k] = "stored"; } else { out[k] = null; out.src[k] = null; }
+    }
+    out.asof = live && live.asof ? live.asof : sf.asof || null; out.tag = sf.tag || null;
+    return out;
+  }
+
+  /* ---- the pack contract, mirrored from radar/research_pack.py (a test runs both on the same packs and compares) ---- */
+  const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/, TICKER = /^[A-Z0-9&.-]{1,30}$/, PERIOD = /^(FY|H1 FY|H2 FY|Q[1-4] FY)\d{2}$|^[A-Za-z]{3} \d{4}$/;
+  const KINDS = ["text", "list", "table", "steps", "milestones", "chain", "questions", "kv"];
+  const REQUIRED = { pl: ["rev_ops", "pbt", "tax", "pat"], bs: ["total_assets", "total_equity", "total_el"], cf: ["cfo", "cfi", "cff"] };
+  const rowProblems = (fin, key, periods) => {
+    const rows = fin[key], out = [];
+    if (!Array.isArray(rows) || !rows.length) return [key + ": no rows"];
+    const seen = new Set();
+    for (const r of rows) {
+      if (!r || typeof r !== "object" || typeof r.label !== "string") { out.push(key + ": a row has no label"); continue; }
+      if (r.k != null) { if (typeof r.k !== "string" || !/^[a-z0-9_]{1,40}$/.test(r.k)) out.push(key + ": bad key"); else if (seen.has(r.k)) out.push(key + ": key " + r.k + " repeated"); seen.add(String(r.k)); }
+      if (r.v == null && r.kind === "head") continue;
+      if (!Array.isArray(r.v) || r.v.length !== periods.length || !r.v.every(x => x == null || isN(x))) out.push(key + ": row " + r.label + " does not have one number or null per period");
+    }
+    for (const need of REQUIRED[key]) if (!seen.has(need)) out.push(key + ": missing " + need);
+    return out;
+  };
+  function validate(pack) {
+    if (!pack || typeof pack !== "object" || Array.isArray(pack)) return ["pack is not an object"];
+    const p = [];
+    if (typeof pack.slug !== "string" || !SLUG.test(pack.slug) || pack.slug.length > 80) p.push("slug must be lower-case words joined by hyphens");
+    if (typeof pack.name !== "string" || pack.name.length < 1 || pack.name.length > 160) p.push("name is required (1 to 160 characters)");
+    if (!["DRHP", "RHP", "LISTED"].includes(pack.stage)) p.push("stage must be DRHP, RHP or LISTED");
+    if (pack.ticker != null && !(typeof pack.ticker === "string" && TICKER.test(pack.ticker))) p.push("ticker is not a valid NSE/BSE symbol");
+    let blocks = pack.research && pack.research.blocks !== undefined ? pack.research.blocks : [];
+    if (!Array.isArray(blocks) || blocks.length > 40) { p.push("research.blocks must be a list of at most 40 blocks"); blocks = []; }
+    const ids = new Set();
+    for (const b of blocks) {
+      if (!b || !KINDS.includes(b.kind) || typeof b.title !== "string" || typeof b.id !== "string") { p.push("a research block lacks id, title or a known kind"); continue; }
+      if (ids.has(b.id)) p.push("block id " + b.id + " repeated"); ids.add(b.id);
+    }
+    const peers = pack.peers === undefined ? [] : pack.peers;
+    if (!Array.isArray(peers) || peers.length > 16) p.push("peers must be a list of at most 16");
+    else for (const q of peers) {
+      if (!q || typeof q.name !== "string" || !q.name.trim()) p.push("a peer has no name");
+      else if (q.ticker != null && !(typeof q.ticker === "string" && TICKER.test(q.ticker))) p.push("peer " + q.name + ": bad ticker");
+    }
+    const fin = pack.financials || {};
+    if (Object.keys(fin).length) {
+      if (!["corporate", "bank", "nbfc"].includes(fin.entity || "corporate")) p.push("financials.entity must be corporate, bank or nbfc");
+      const per = fin.periods;
+      if (!Array.isArray(per) || per.length < 1 || per.length > 8 || new Set(per).size !== per.length || !per.every(x => typeof x === "string" && PERIOD.test(x))) p.push("financials.periods must be 1 to 8 distinct labels like FY26");
+      else for (const key of ["pl", "bs", "cf"]) if (key in fin && fin[key] && fin[key].length) for (const x of rowProblems(fin, key, per)) if (!x.endsWith("no rows")) p.push(x);
+    }
+    return p;
+  }
+  function classify(pack) {
+    if (pack.stage === "LISTED") return ["LISTED_COVERAGE", []];
+    const why = [], fin = pack.financials || {}, per = Array.isArray(fin.periods) ? fin.periods : [];
+    if (per.length < 2) why.push("fewer than two financial periods");
+    for (const [key, label] of [["pl", "profit and loss"], ["bs", "balance sheet"], ["cf", "cash flow"]]) {
+      const bad = per.length ? rowProblems(fin, key, per) : [key + ": no periods"];
+      if (bad.length) why.push(label + " did not parse cleanly (" + bad[0] + ")");
+    }
+    const bm = idx(fin.bs), a = bm.total_assets, b = bm.total_el;
+    if (a && b) { let gap = 0; a.forEach((x, i) => { if (isN(x) && isN(b[i]) && x) gap = Math.max(gap, Math.abs(x - b[i]) / Math.abs(x)); }); if (gap > 0.005) why.push("balance sheet does not balance (gap " + (gap * 100).toFixed(2) + "%)"); }
+    const blocks = (pack.research && pack.research.blocks) || [], ids = new Set(blocks.map(x => x && x.id));
+    if (blocks.length < 8) why.push("only " + blocks.length + " research blocks (need 8)");
+    for (const need of ["business", "industry"]) if (!ids.has(need)) why.push("research section " + need + " missing");
+    for (const grp of [["capacity", "objects", "facilities"], ["certifications", "risks"]]) if (!grp.some(g => ids.has(g))) why.push("none of " + grp.join("/") + " present");
+    const peers = (pack.peers || []).filter(q => q && q.name && (q.products || q.figures));
+    if (peers.length < 3) why.push("only " + peers.length + " peers with product or figure comparisons (need 3)");
+    return [why.length ? "DRHP_DISSECTION" : "COMPLETE_DOSSIER", why];
+  }
+
+  return { isN, pos, div, pc, days, idx, metrics, dupontGap, cagr, patCagr, valuationAt, bandRows, priceRows, median, mean, peerStats, PEER_KEYS, fromScreener, livePeer, mergePeer, fy, validate, classify };
+})();

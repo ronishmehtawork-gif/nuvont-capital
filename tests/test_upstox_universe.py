@@ -451,7 +451,7 @@ def test_the_module_needs_nothing_beyond_the_standard_library_and_requests():
     assert mods <= allowed, mods - allowed
     assert {"gzip", "json", "requests"} <= mods
     reqs = [re.split(r"[<>=~! ]", line.strip())[0].lower() for line in (ROOT / "requirements.txt").read_text().splitlines() if line.strip() and not line.startswith("#")]
-    assert reqs == ["requests", "beautifulsoup4"], "no new package"
+    assert reqs == ["requests", "beautifulsoup4", "pypdf"], "no new package beyond pypdf, which the Research Desk worker reads offer documents with"
 
 
 def test_the_universe_module_never_sends_a_token():
