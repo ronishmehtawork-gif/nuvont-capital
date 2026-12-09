@@ -23,8 +23,7 @@
   "flows": {
     "asof": "2026-12-08",
     "days": 10,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -54,11 +53,11 @@
   "market": {
     "asof_kept": "2026-12-08",
     "bars_per_date": {
-      "2026-12-01": 496,
       "2026-12-02": 496,
       "2026-12-03": 496,
       "2026-12-04": 496,
-      "2026-12-07": 496
+      "2026-12-07": 496,
+      "2026-12-08": 305
     },
     "fetch_failures": {},
     "fetched": 496,
@@ -67,6 +66,12 @@
       "stocks": 216
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
+    "missing_prev_examples": [
+      "360ONE: no bar on 2026-12-08, last bars 2026-12-03, 2026-12-04, 2026-12-07",
+      "AIAENG: no bar on 2026-12-08, last bars 2026-12-03, 2026-12-04, 2026-12-07",
+      "ACC: no bar on 2026-12-08, last bars 2026-12-03, 2026-12-04, 2026-12-07",
+      "ABB: no bar on 2026-12-08, last bars 2026-12-03, 2026-12-04, 2026-12-07"
+    ],
     "note": "kept previous data: new data (2026-12-07) is older than the saved data (2026-12-08)",
     "ok": false,
     "stock_last_sessions": [
