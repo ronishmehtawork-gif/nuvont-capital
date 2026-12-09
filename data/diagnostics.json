@@ -14,11 +14,10 @@
   "directories": {
     "ok": true,
     "rows": {
-      "A": 855,
+      "A": 857,
       "M": 118,
       "S": 110
-    },
-    "skipped": true
+    }
   },
   "filings_quality": {
     "all_caps_names": 0,
@@ -30,7 +29,8 @@
   "flows": {
     "asof": "2026-12-08",
     "days": 10,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -131,7 +131,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 850,
+      "failures": 851,
       "last_ok": "2026-11-26",
       "note": "0 of 9 feed items are about a DRHP or an approval",
       "ok": false
