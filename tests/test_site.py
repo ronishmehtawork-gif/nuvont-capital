@@ -31,7 +31,7 @@ def test_one_row_per_company_with_merged_status_and_documents():
     assert len(rows) == 1
     row = rows[0]
     assert row["n"] == "Acme Limited" and row["st"] == ["filed", "approved", "addendum"]
-    assert row["x"] == "NSE" and row["b"] == ["Axis Capital", "ICICI Securities"]
+    assert row["x"] == "NSE" and row["b"] == ["Axis Capital", "ICICI Securities"] and row["bm"] == 3
     assert [d[0] for d in row["docs"]] == ["DRHP (ZIP)", "Addendum (PDF)"]
 
 
@@ -77,6 +77,9 @@ def test_ipos_get_sector_and_lead_managers_from_the_same_companys_filings_when_t
              {"n": "Somebody Else", "st": "open"}]
     got = site.enrich_ipos(items, companies)
     assert got[0]["sc"] == "Food and beverages" and got[0]["bk"] == ["Beeline Capital"] and got[0]["dl"][1].endswith("x.pdf")
+    assert "bkm" not in got[0] and "bkm" not in got[1]   # nothing was hidden behind "+N more", so nothing is claimed
+    hidden = site.enrich_ipos([{"n": "Foodlink F&B Holdings Ltd", "st": "open"}], [dict(companies[0], bm=3)])
+    assert hidden[0]["bk"] == ["Beeline Capital"] and hidden[0]["bkm"] == 3   # but the count travels with the borrowed list
     assert got[1]["sc"] == "Packaged food" and got[1]["bk"] == ["Own Banker"]  # what the issue page said wins
     assert "sc" not in got[2] and "dl" not in got[2]
     assert "sc" not in items[0]  # the input is not changed
@@ -201,13 +204,6 @@ def test_page_script_has_no_inline_handlers_or_network_calls(tmp_path):
     # the only thing the page keeps on the device is the shared sign-in key
     stored = set(re.findall(r"(?:localStorage|sessionStorage)\.(?:get|set|remove)Item\(([A-Za-z_\"]+)", code))
     assert stored == {"SESSION_KEY"}, stored
-
-
-def test_site_address_follows_the_repository_name_unless_one_is_set():
-    from radar.run import site_address
-    assert site_address({"GITHUB_REPOSITORY": "Owner-X/nuvont-capital"}) == "https://owner-x.github.io/nuvont-capital/"
-    assert site_address({"GITHUB_REPOSITORY": "o/r", "RADAR_SITE_URL": "https://example.com/x/"}) == "https://example.com/x/"
-    assert site_address({}) == ""
 
 
 def test_the_tab_is_named_nuvont_capital(tmp_path):
@@ -454,7 +450,7 @@ def test_a_gated_page_ships_with_zero_market_ipo_or_filings_data(tmp_path):
     published = json.dumps(built.payload)
     for name in ("Fresh Engineering Limited", "Alpha Open Ltd", "Echo Completed", "Capital Goods"):
         assert name in published, name
-    assert set(built.payload) >= {"companies", "sectors", "market", "ipos", "listings", "flows", "bankers", "health", "whatsapp"}
+    assert set(built.payload) >= {"companies", "sectors", "market", "ipos", "listings", "flows", "bankers", "health"}
     # ... and none of it, nor any field name of it, is in the page
     for name in ("Fresh Engineering Limited", "Fresh Pharma SME Limited", "Old Steel Limited", "Foodlink F&B", "Alpha Open Ltd", "Bravo Hostile", "Echo Completed",
                  "Golf Bare", "FOODLINK", "ECHO.NS", "Stock 3 Ltd", "Axis Capital", "Bigshare Services", "https://ipowatch.in/x/"):
@@ -859,3 +855,16 @@ def test_the_locked_page_never_asks_anyone_for_anything(chrome, tmp_path):
         ctx.close()
     finally:
         server.shutdown()
+
+
+def test_the_health_list_carries_the_last_good_day_and_how_long_a_failing_source_has_been_silent():
+    from radar.site import _health
+    state = {"health": {"ipoplatform": {"failures": 4, "last_ok": "2026-12-04"},
+                        "sebi": {"failures": 0, "last_ok": "2026-12-09"},
+                        "never_worked": {"failures": 2, "last_ok": ""}}}
+    got = {h["last_ok"]: h for h in _health(state, "2026-12-09")}
+    assert len(got) == 2, "a source that has never answered is switched off, not broken, so it is not listed"
+    assert got["2026-12-04"]["ok"] is False and got["2026-12-04"]["days"] == 5
+    assert got["2026-12-09"]["ok"] is True and got["2026-12-09"]["days"] == 0
+    assert all(h["days"] == 0 for h in _health(state)), "with no date to count from the silence is not guessed"
+    assert _health({"health": {"x": {"failures": 1, "last_ok": "garbage"}}}, "2026-12-09")[0]["days"] == 0, "an unreadable date never breaks the build"

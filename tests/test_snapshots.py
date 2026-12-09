@@ -97,7 +97,7 @@ def test_a_real_page_build_publishes_the_same_data_the_page_would_have_carried(t
     (call,) = fake.calls
     latest = call["body"][0]["payload"]
     assert latest["companies"][0]["n"] == "Acme Ltd" and latest["watchlist"] is True
-    assert set(latest) >= {"companies", "sectors", "market", "ipos", "listings", "flows", "bankers", "health", "whatsapp", "directories", "history"}
+    assert set(latest) >= {"companies", "sectors", "market", "ipos", "listings", "flows", "bankers", "health", "directories", "history"}
     assert 0 < out["bytes"] < snapshots.MAX_BYTES
 
 

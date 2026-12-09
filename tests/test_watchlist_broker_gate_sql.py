@@ -16,7 +16,7 @@ from test_watchlist_sql import SQL_PATH, _code, db, live, world  # noqa: F401  (
 GATE_PATH = SQL_PATH.with_name("watchlist_broker_and_gate.sql")
 GATE = GATE_PATH.read_text(encoding="utf-8")
 GCODE_ = _code(GATE)
-CAL = SQL_PATH.with_name("watchlist_callouts.sql").read_text(encoding="utf-8")
+CAL = SQL_PATH.with_name("remove_team_callouts.sql").read_text(encoding="utf-8")
 MA = SQL_PATH.with_name("watchlist_multi_asset.sql").read_text(encoding="utf-8")
 
 
@@ -81,7 +81,7 @@ def gate(db, world):  # noqa: F811
 
 
 BUNDLE = {"companies": [{"n": "Demo Alpha Limited"}], "sectors": [], "market": {"asof": "2026-12-04"}, "ipos": [], "listings": [],
-          "flows": {}, "bankers": [], "health": {}, "whatsapp": {}}
+          "flows": {}, "bankers": [], "health": {}}
 
 
 def snap(sid="latest", payload=BUNDLE) -> str:

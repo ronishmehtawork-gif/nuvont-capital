@@ -530,46 +530,6 @@ const WLFacts = (() => {
   }
   const pick = (list, n) => list.slice(0, n);
 
-  /* ----- Team call-outs: the wording rules, written once here and once in sql/watchlist_callouts.sql (a test keeps the two identical) -----
-     The database is the judge. This copy only lets the page warn a member before they save, so a refused note never costs a round trip. */
-  const CO = (() => {
-    const TOPICS = [["results", "Results"], ["orders", "Orders"], ["concall", "Concall"], ["governance", "Governance"], ["action", "Corporate action"],
-      ["rating", "Rating"], ["clarify", "To clarify"], ["block", "Block deal"], ["news", "News"], ["other", "Other"]];
-    const NOTE_MIN = 3, NOTE_MAX = 280, OPEN_MAX = 30, VISIBLE_DAYS = 30, KEEP_DAYS = 180;
-    const R = String.raw;
-    // one pattern per line, in the same order as callout_has_advice in the SQL file; \b here is \y there
-    const ADVICE_PARTS = [
-      R`\b(buy|sell)(ing)?\s+(now|today|tomorrow|immediately|aggressively|this\s+(stock|dip)|the\s+dips?|on\s+(dips?|rise|rises|rally|rallies|decline|declines|weakness|strength))\b`,
-      R`\b(buy|sell)(ing)?\s+(below|above|near|around)\s*(rs\.?\s*|₹\s*|inr\s*)?[0-9]`,
-      R`\b(should|ought\s+to|time\s+to|better\s+to|worth|advise\s+to|advised\s+to|recommend(ed)?\s+to|suggest(ed)?\s+to)\s+(buy|buying|sell|selling|accumulate|accumulating|short|shorting)\b(?![\s-]*back)`,
-      R`\b(strong|top|best|good|great|safe|sure|fresh)\s*(buy|sell|hold)\b(?!-?\s*off)`,
-      R`\b(buy|sell|hold|accumulate)\s+(rating|call|recommendation)\b`,
-      R`\b(i|we)\s+(recommend|advise|suggest)\b`,
-      R`\brecommend(ation|ations|ed)?\s*[:-]?\s*(to\s+)?(buy|sell|hold|accumulate)\b`,
-      R`\b(target\s+price|price\s+target)\b`,
-      R`\btarget\s*(of|:|=|at)\s*(rs\.?\s*|₹\s*|inr\s*)[0-9]`,
-      R`\btp\s*(of|:|=)?\s*(rs\.?\s*|₹\s*|inr\s*)?[0-9]{2,}`,
-      R`\b(stop[\s-]*loss|stoploss)\b`,
-      R`\bsl\s*(:|=|at)\s*(rs\.?\s*|₹\s*|inr\s*)?[0-9]`,
-      R`\b(accumulation\s+zone|book\s+profits?|exit\s+now|go\s+(long|short)|enter\s+(long|short)|add\s+on\s+(dips?|declines?))\b`,
-      R`\b(guaranteed|assured|sure[\s-]*shot|risk[\s-]*free)\s+(returns?|profits?|gains?)\b`,
-      R`\bmulti[\s-]*bagger\b`
-    ];
-    const ADVICE_SRC = ADVICE_PARTS.join("|");
-    const ADVICE_RE = new RegExp(ADVICE_SRC, "i");
-    const tidy = v => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
-    const adviceFound = v => ADVICE_RE.test(String(v == null ? "" : v));
-    // "" when the note can be posted, else the first reason it cannot: short, long, advice (length is counted in characters, as the database does)
-    const noteIssue = v => { const t = tidy(v), n = Array.from(t).length; return n < NOTE_MIN ? "short" : n > NOTE_MAX ? "long" : adviceFound(t) ? "advice" : ""; };
-    const topicLabel = k => { const t = TOPICS.find(x => x[0] === k); return t ? t[1] : "Other"; };
-    const isTopic = k => TOPICS.some(x => x[0] === k);
-    const ms = iso => { const n = new Date(iso).getTime(); return isFinite(n) ? n : 0; };
-    /* the list members see by default: open, written in the last 30 days, newest first */
-    const visible = (rows, now) => rows.filter(r => r && !r.archived_at && now - ms(r.created_at) <= VISIBLE_DAYS * DAY).sort((a, b) => ms(b.created_at) - ms(a.created_at) || b.id - a.id);
-    /* call-outs by other members, still open, newer than the member's last visit (null: never visited, so every one counts) */
-    const fresh = (rows, uid, seen, now) => visible(rows, now).filter(r => r.user_id !== uid && ms(r.created_at) > (seen || 0));
-    return { TOPICS, NOTE_MIN, NOTE_MAX, OPEN_MAX, VISIBLE_DAYS, KEEP_DAYS, ADVICE_SRC, adviceFound, tidy, noteIssue, topicLabel, isTopic, visible, fresh };
-  })();
 
   /* ----- the profile figures: funding, cash flow and ownership, from the compact blocks the workers store (sql/watchlist_profile.sql) -----
      A block is {"p": [period, ...], "r": {line: [figure or null, ...]}}. Only the named lines are read, only lists of the right length, only finite figures:
@@ -741,7 +701,7 @@ const WLFacts = (() => {
     return { days: span, sums, deals, total: deals.length };
   }
 
-  return { K, ORDER, CO, build, pick, summary, summaryFromView, parsePeriod, shiftPeriod, dayText, glance, reference, newestResult, glanceRows, sortGlance, glanceText, glanceNumbers, SORTS, labelOf,
+  return { K, ORDER, build, pick, summary, summaryFromView, parsePeriod, shiftPeriod, dayText, glance, reference, newestResult, glanceRows, sortGlance, glanceText, glanceNumbers, SORTS, labelOf,
     dma, dailyStart, rsi, pivots, lastSession, band, dayChange, balanceSheet, movers, latestResults, fromHigh, avgVolume, delivery, funding, cashTrail, ownership, namedHolders, nameKey, blockWindow, shareDelta, HOLD_PARTS, HOLDERS, NAMED_MAX };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = WLFacts;

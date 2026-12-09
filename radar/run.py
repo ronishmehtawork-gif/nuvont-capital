@@ -13,10 +13,9 @@ from .documents import exchange_doc_label, find_pdf_links
 from .http import Fetcher
 from .models import ALERT_EVENTS, RHP_EVENTS, SEGMENT_RANK, SourceResult, label
 from .sectors import fetch_sector_heatmap
-from .site import build_site, load_symbols
+from .site import build_site, load_symbols, quality_report, sector_match_report
 from .watchlist_site import WatchlistSiteError, build_watchlist_site
 from .sources import all_sources, ipoplatform
-from .whatsapp import WhatsApp, join_link
 
 IST = ZoneInfo("Asia/Kolkata")
 FAIL_THRESHOLD = 3  # failed runs in a row before a source is reported as having a problem
@@ -127,7 +126,8 @@ def run_once(sources, fetcher, state, now, alert_segments) -> list:
         elif is_new and not baseline and entry["segment"] in alert_segments and entry["event"] in ALERT_EVENTS:
             new_entries.append((key, entry))
 
-    # "alerted" marks a filing as news. The site counts these, and the optional WhatsApp channel sends them.
+    # "alerted" marks a filing as news (the page uses it to decide which new filings count as fresh). Nothing is pushed anywhere:
+    # a filing is passed on by hand with the "Share on WhatsApp" link on its row.
     for _, entry in new_entries:
         entry["alerted"] = True
     for _, entry in new_entries[:DOC_LOOKUPS]:
@@ -227,6 +227,8 @@ def _attach_rhp_documents(state: dict, fetcher, limit: int = RHP_DOC_FETCHES) ->
 
 
 def _update_health(results, state, stamp) -> None:
+    # a source that is switched off (or was taken out) is no longer watched: leaving its old entry would show it as broken for ever
+    state["health"] = {k: v for k, v in state["health"].items() if k in {r.name for r in results}}
     for res in results:
         h = state["health"].setdefault(
             res.name,
@@ -251,6 +253,9 @@ def _update_health(results, state, stamp) -> None:
             h["down_alerted"] = True
             _note(f"Source problem: {label(res.name)} has failed {h['failures']} runs "
                   f"in a row ({res.note}). Other sources are still running.")
+    diag.record("sources", {r.name: {"ok": bool(state["health"][r.name]["failures"] == 0), "note": (r.note or "")[:160],
+                                      "failures": state["health"][r.name]["failures"], "last_ok": state["health"][r.name]["last_ok"]}
+                            for r in results})
 
 
 def refresh_market(market_path: str, now: datetime) -> None:
@@ -270,35 +275,18 @@ def refresh_market(market_path: str, now: datetime) -> None:
         print(f"market refresh failed: {type(e).__name__}", file=sys.stderr)
 
 
-def site_address(env=None) -> str:
-    """Where the dashboard lives, for the links inside WhatsApp alerts. RADAR_SITE_URL wins when set; otherwise it is worked out
-    from the repository (owner/name), so renaming the repository moves the links with it."""
-    env = os.environ if env is None else env
-    url = (env.get("RADAR_SITE_URL") or "").strip()
-    if url:
-        return url
-    owner, _, name = (env.get("GITHUB_REPOSITORY") or "").partition("/")
-    return f"https://{owner.lower()}.github.io/{name}/" if owner and name else ""
-
-
 def main() -> None:
     path = os.getenv("RADAR_STATE", "data/state.json")
     segments = {s.strip() for s in os.getenv("ALERT_SEGMENTS", "sme,unknown,mainboard").split(",") if s.strip()}
     fetcher = Fetcher(snapshot_dir=os.getenv("RADAR_SNAPSHOTS", "snapshots"))
     state = st.load(path)
     now = datetime.now(IST)
-    site_url = site_address()
     run_once(all_sources(), fetcher, state, now, segments)
-    st.save(path, state)  # save first: the alerts are already flagged, so nothing below may cause a repeat
-    # WhatsApp is optional and stays off unless its secrets are set. It sends the filings flagged as alerts, one
-    # message per recipient, and saves its own progress after each alert.
-    wa = WhatsApp.from_env()
-    wa_info = wa.deliver(state, now, site_url, checkpoint=lambda: st.save(path, state))
-    st.save(path, state)
-    diag.record("whatsapp", wa_info)
-    print("whatsapp:", wa_info)
+    st.save(path, state)  # save first: whatever the run flagged as news is on disk before the slower steps below start
     try:
-        sectors = fetch_sector_heatmap(fetcher, now)
+        idx_report: dict = {}
+        sectors = fetch_sector_heatmap(fetcher, now, idx_report)
+        diag.record("sector_indices", idx_report)
         if sectors["groups"]:
             state["sectors"] = sectors
             st.save(path, state)
@@ -327,11 +315,16 @@ def main() -> None:
         fetcher, now, state, ipos, ledger_path, seed_path, os.getenv("RADAR_LISTINGS", "data/listings.json"))
     built = build_site(state, os.getenv("RADAR_SITE", "docs/index.html"), now,
                market=market_data.load(market_path), ipos=ipos,
-               flows=flows.load(flows_path), whatsapp_join=join_link(), bankers=bankers_data,
+               flows=flows.load(flows_path), bankers=bankers_data,
                listings=listings_data, directories=directories.load(dir_path),
                history=bankers_history.load(os.getenv("RADAR_HISTORY", "data/bankers_history.json")),
                history_out=os.getenv("RADAR_HISTORY_PUBLIC", "docs/bankers_history.json"),
                symbols=load_symbols(os.getenv("RADAR_SYMBOLS", "data/nse_symbols.json")))
+    try:
+        diag.record("filings_quality", quality_report(built.payload["companies"]))
+        diag.record("sector_match", sector_match_report(built.payload["companies"], now.astimezone(IST).date().isoformat()))
+    except Exception as e:  # noqa: BLE001 - a count that cannot be made never stops the page
+        print(f"filings quality report failed: {type(e).__name__}", file=sys.stderr)
     snapshots.publish(built)  # the data behind the sign-in; a no-op until the secret key is set, and never allowed to stop the run
     try:  # the private Team Watchlist page; a no-op until SUPABASE_URL is set, and never allowed to stop the main page
         if build_watchlist_site():

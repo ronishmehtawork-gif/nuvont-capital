@@ -242,7 +242,7 @@ def test_the_chips_and_the_panels_follow_overview_brief_results_what_changed_mon
     page, _ = open_page(viewport=(1440, 900))
     open_company(page, "DEMOFORGE")
     chips = texts(page, "#work .co-nav button")
-    assert chips == ["Overview", "Brief", "Results", "What Changed", "Money Trail", "Ownership", "Trading", "Team", "Catalysts"]
+    assert chips == ["Overview", "Brief", "Results", "What Changed", "Money Trail", "Ownership", "Trading", "Catalysts"]
     ys = page.evaluate("""() => ['co-brief', 'co-results', 'co-changed', 'co-money', 'co-ownership'].map(id => document.getElementById(id).getBoundingClientRect().top)""")
     assert ys == sorted(ys) and len(set(ys)) == 5, "down the left column in the chip order"
     page.click('.co-nav button[data-s="changed"]')

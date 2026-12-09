@@ -10,7 +10,6 @@ from . import state as st
 from .http import Fetcher
 from .run import IST
 from .site import build_site, load_symbols
-from .whatsapp import join_link
 
 
 def main() -> None:
@@ -36,7 +35,7 @@ def main() -> None:
     listings_data, bankers_data, _ = desk.refresh_desk(
         Fetcher(), now, state, ipos, ledger_path, seed_path, os.getenv("RADAR_LISTINGS", "data/listings.json"))
     built = build_site(state, os.getenv("RADAR_SITE", "docs/index.html"), now, market=payload, ipos=ipos,
-               flows=flows.load(flows_path), whatsapp_join=join_link(), bankers=bankers_data,
+               flows=flows.load(flows_path), bankers=bankers_data,
                listings=listings_data, directories=directories.load(os.getenv("RADAR_DIRECTORIES", "data/directories.json")),
                history=bankers_history.load(os.getenv("RADAR_HISTORY", "data/bankers_history.json")),
                history_out=os.getenv("RADAR_HISTORY_PUBLIC", "docs/bankers_history.json"),

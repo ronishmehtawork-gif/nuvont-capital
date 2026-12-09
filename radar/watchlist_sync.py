@@ -59,7 +59,6 @@ from .watchlist_store import Store, StoreConfigError, StoreError
 IST = timezone(timedelta(hours=5, minutes=30))
 SYMBOLS = Path(__file__).resolve().parent.parent / "data" / "nse_symbols.json"
 RETENTION_DAYS = 180           # news and AI summaries
-CALLOUT_DAYS = 180            # team call-outs: the daily run deletes the ones written longer ago than this
 ANNOUNCEMENT_DAYS = 365        # exchange announcements are kept for a year, so the page can show older filings
 FILINGS_BACKFILL_DAYS = 360
 CHART_MIN_AGE_H = 20           # a stock's price history is reloaded about once a day
@@ -560,19 +559,30 @@ class Sync:
                 continue
             if YAHOO_HOST in self.net.refused:
                 if u is not None:
-                    rows.append(self._apply(cur, uq.to_row(cur, u, self.now, bench=True, unit=mcx(a))))
+                    row = self._apply(cur, uq.to_row(cur, u, self.now, bench=True, unit=mcx(a)))
                     self.note("bench_upstox")
+                    if long and self._bench_history_from_upstox(a, cur, row, history):
+                        self.note("bench_history_upstox")
+                    rows.append(row)
                 elif not self._bench_refused_noted:
                     self._bench_refused_noted = True
                     self.note("bench_refused")
                 continue
             got = wassets.fetch(self.net, a.ticker, long)
             if got is None:
-                if u is not None:                      # Yahoo did not answer, but the quote did: the history waits for another run
-                    rows.append(self._apply(cur, uq.to_row(cur, u, self.now, bench=True, unit=mcx(a))))
+                if u is not None:                      # Yahoo did not answer, but the quote did: a year of closes comes from Upstox when it can
+                    row = self._apply(cur, uq.to_row(cur, u, self.now, bench=True, unit=mcx(a)))
                     self.note("bench_upstox")
+                    if long and self._bench_history_from_upstox(a, cur, row, history):
+                        self.note("bench_history_upstox")
+                    rows.append(row)
                 else:
-                    self.note("bench_failed")
+                    row = self._apply(cur, {})
+                    if long and self._bench_history_from_upstox(a, cur, row, history):    # Upstox's quote was fresh, so only the year of closes is missing
+                        self.note("bench_history_upstox")
+                        rows.append(row)
+                    else:
+                        self.note("bench_failed")
                 continue
             q = got["quote"]
             old = _ts(cur.get("quote_asof"))
@@ -588,10 +598,32 @@ class Sync:
                 if cols_h:
                     history.append(wh.history_row(a.ticker, cols_h, self.iso))
                     row["history_checked_at"] = self.iso
+                elif self._bench_history_from_upstox(a, cur, row, history):      # Yahoo's chart had too few days: Upstox is the second source
+                    self.note("bench_history_upstox")
             rows.append(row)
         self.note("bench_quotes", self.put("stocks", rows, "ticker"))
         if history:
             self.note("bench_history", self.put("stock_history", history, "ticker"))
+
+    def _bench_history_from_upstox(self, a, cur: dict, row: dict, history: list[dict]) -> bool:
+        """A year of daily closes for an index from Upstox, for the one that Yahoo has no usable chart for. Adds the history row and stamps the
+        stock row, and says whether it did. Upstox being off, refusing, or answering with too few days leaves everything as it was. Only an
+        index asks: a commodity's chart stays the US-dollar series from Yahoo, which an Indian-rupee contract's candles would not match."""
+        up = self.upstox
+        key = cur.get("upstox_key")
+        if up is None or not up.on or a.kind != "INDEX" or not isinstance(key, str) or not key:
+            return False
+        bars = up.daily_bars(key, self.now.astimezone(IST).date())
+        if not bars:
+            return False
+        cols_h = wassets.history_columns([(d, c) for d, c, _h, _l in bars], {d: (h, lo) for d, _c, h, lo in bars})
+        if not cols_h:
+            return False
+        history.append(wh.history_row(a.ticker, cols_h, self.iso))
+        row["history_checked_at"] = self.iso
+        for k, v in up.count.items():
+            self.count[k] = v
+        return True
 
     def activity(self, stocks: list[dict]) -> None:
         """Top up the watched stocks' activity with the sessions published since their last one. A stock with no row yet
@@ -1305,24 +1337,7 @@ class Sync:
         if self.blocks_on:
             self.store.delete("block_deals", {"deal_on": f"lt.{(self.today - timedelta(days=wb.KEEP_DAYS)).isoformat()}"})
             self.note("blocks_pruned_before_days", wb.KEEP_DAYS)
-        self.prune_callouts()
 
-    def prune_callouts(self) -> None:
-        """Team call-outs older than CALLOUT_DAYS go. The table may not exist yet (sql/watchlist_callouts.sql), so a refusal that says so
-        is a quiet skip, as with the other optional tables. Only counts are logged: never a note, a ticker or a name."""
-        cut = (self.now - timedelta(days=CALLOUT_DAYS)).astimezone(timezone.utc).isoformat(timespec="seconds")
-        try:
-            old = self.store.select("team_callouts", {"select": "id", "created_at": f"lt.{cut}"})
-        except StoreError as e:
-            self._escalate(e)
-            if e.status is not None and e.status < 500 and e.status != 429:
-                self.note("callouts_off")
-                return
-            raise
-        if old:
-            self.store.delete("team_callouts", {"created_at": f"lt.{cut}"})
-        self.note("callouts_pruned", len(old))
-        self.note("callouts_pruned_before_days", CALLOUT_DAYS)
 
     # -- the run ------------------------------------------------------------------------------------------------
     def run(self) -> None:

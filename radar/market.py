@@ -2,7 +2,8 @@
 
 Universe: the Nifty 500 constituent list published by NSE (company, industry, symbol).
 F&O list: the stocks with futures and options, from NSE's lot-size file. Sector flow covers these.
-Prices:   daily closes and volumes for each stock, from Yahoo Finance's public chart JSON.
+Prices:   daily closes and volumes for each stock, from Yahoo Finance's public chart JSON. A recent session the feed only half
+          filled is repaired from NSE's own end-of-day file (repair_sessions), so a hole in the feed cannot stay in the page.
 Output:   data/market.json, written only when the new data passes every check below. A bad run keeps the last
           good file, so the page never shows half-fetched numbers.
 
@@ -21,6 +22,7 @@ from datetime import date, datetime, time as dtime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote
 
+from . import bhav
 from .http import Fetcher
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -300,6 +302,43 @@ def partial_sessions(series: dict[str, dict], today: date | None = None) -> list
     return sorted(d for d, c in counts.items() if cut and d >= cut and need <= c < full)
 
 
+REPAIR_MAX_DATES = 3     # official end-of-day files fetched per run to fill holes in the price feed (newest dates first)
+REPAIR_MAX_MOVE = 0.4    # a patched close more than this far from the stock's neighbouring close is left out (split, bonus, demerger)
+
+
+def repair_sessions(series: dict[str, dict], volumes: dict[str, dict], fetcher, today: date) -> dict:
+    """Fill the holes the price feed left in recent sessions with NSE's own end-of-day file (the "bhavcopy").
+
+    A session the feed filled for only part of the stocks (partial_sessions) is looked up in the official file for that day, and every
+    stock that has no close there gets the official one. Today is never repaired: its file is not out yet. A patched close is used only
+    when it sits within REPAIR_MAX_MOVE of the stock's nearest earlier close, so a split or bonus that the feed adjusted and NSE's raw
+    file did not cannot put a false jump into a series. Nothing is guessed: no file, no stock in it, or a doubtful price leaves the hole.
+    Returns {"repaired": {date: stocks filled}, "unfilled": [dates still partial]} for the run report."""
+    report: dict = {"repaired": {}, "unfilled": []}
+    gaps = sorted((d for d in partial_sessions(series, today) if d < today), reverse=True)
+    for day in gaps[:REPAIR_MAX_DATES]:
+        rows = bhav.fetch_day(fetcher, day)
+        if not rows:
+            continue
+        filled = 0
+        for sym, closes in series.items():
+            row = rows.get(sym)
+            if day in closes or not row or not row.get("c"):
+                continue
+            earlier = [d for d in closes if d < day]
+            ref = closes[max(earlier)] if earlier else None
+            if ref and not (1 - REPAIR_MAX_MOVE) <= row["c"] / ref <= 1 + REPAIR_MAX_MOVE:
+                continue
+            closes[day] = float(row["c"])
+            if row.get("v"):
+                volumes.setdefault(sym, {})[day] = float(row["v"])
+            filled += 1
+        if filled:
+            report["repaired"][day.isoformat()] = filled
+    report["unfilled"] = [d.isoformat() for d in partial_sessions(series, today) if d < today]
+    return report
+
+
 def coverage_report(series: dict[str, dict]) -> dict:
     """How many stocks have a bar on each of the last few dates, and what the stocks that lack one look like.
     Goes to the public diagnostics so a stuck page can be explained without guessing."""
@@ -552,6 +591,10 @@ def refresh(make_fetcher, market_path: str, universe_path: str, now: datetime,
         except MarketError as e:
             info["fno_note"] = str(e)
         series, volumes, failures, examples = fetch_series(symbols, make_fetcher, started + BUDGET_SECONDS)
+        try:  # official end-of-day files patch the sessions the feed only half filled; a failure here leaves the series as fetched
+            info["repair"] = repair_sessions(series, volumes, make_fetcher(), now.astimezone(IST).date())
+        except Exception as e:  # noqa: BLE001
+            info["repair"] = {"error": type(e).__name__}
         info["stock_last_sessions"] = [d.isoformat() for d in session_calendar(series, now.astimezone(IST).date())[-3:]]
         info.update(coverage_report(series))
         info["fetch_failures"] = failures
@@ -578,6 +621,10 @@ def refresh(make_fetcher, market_path: str, universe_path: str, now: datetime,
 def load(market_path: str) -> dict | None:
     data = _read_json(market_path)
     if data and data.get("stocks") and data.get("clusters"):
-        data.pop("breadth", None)  # an older file may still carry the removed breadth table
+        br = data.get("breadth")
+        # The market-wide breadth line ({b50, k50, ma}) is what the page reads. An older file may still carry a different, removed
+        # breadth table; only that is dropped.
+        if not (isinstance(br, dict) and isinstance(br.get("b50"), (int, float)) and isinstance(br.get("k50"), (int, float))):
+            data.pop("breadth", None)
         return data
     return None

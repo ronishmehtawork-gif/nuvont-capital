@@ -22,14 +22,14 @@ import os
 import re
 import sys
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import bankers as bk
 from . import bankers_history
 from . import watchlist_site
-from .models import label
+from .models import label, normalize_company
 
 TEMPLATE = Path(__file__).with_name("dashboard.html")
 STATUS_ORDER = ["filed", "refiled", "approved", "addendum", "rhp", "issue"]
@@ -65,7 +65,11 @@ INDUSTRY_OF = {
     "oil and gas": "Oil, Gas & Fuels",
     "fmcg": "FMCG", "consumer goods": "FMCG", "liquor and distilleries": "FMCG", "agro - food products": "FMCG",
     "automobile": "Automobiles & Components",
-    "cement": "Construction Materials", "ceramic and stone": "Construction Materials",
+    "cement": "Construction Materials", "ceramic and stone": "Construction Materials", "glass": "Construction Materials",
+    # added from the DRHPs that were left off the tiles: the nearest NSE industry where one is clear, nothing where it is not
+    "agro": "FMCG", "packaging & disposables": "Capital Goods", "plastic and polymer": "Capital Goods", "rubber": "Automobiles & Components",
+    "corporate solutions": "Services", "data centre": "Information Technology", "aviation": "Services",
+    "recycling - metal": "Metals & Mining", "recycling": "Services", "esg": "Services",
 }
 
 
@@ -104,8 +108,74 @@ def _safe_url(url: str) -> str:
     return url if isinstance(url, str) and url.startswith(("https://", "http://")) else ""
 
 
+_SMALL_WORDS = {"and", "of", "the", "for", "in", "on", "to", "by", "at", "a", "an"}
+_ABBREV = {"ltd": "Ltd", "pvt": "Pvt", "co": "Co", "inc": "Inc", "llp": "LLP", "limited": "Limited", "private": "Private", "public": "Public", "india": "India"}
+_PLAIN_SHORT = {"new", "oil", "gas", "sun", "bay", "art", "eco", "pro", "one", "top", "big", "red", "sky", "sea", "star", "all", "own", "raj", "sri", "shri", "ram", "ace", "bio", "gem",
+                "sai", "jai", "nav", "net", "tea", "pet", "fab", "tex", "gold", "jay", "ganesh"}
+
+
+def tidy_name(name: str) -> str:
+    """A company name that a source wrote in capitals becomes 'Commtel Networks Limited'. A name already in mixed case is never touched.
+    Initialisms stay as they are ('S.R.G.'), and so do short unknown words ('TMC'), which are far more often initials than words."""
+    if not isinstance(name, str) or not name.strip():
+        return name
+    letters = [ch for ch in name if ch.isalpha()]
+    if not letters or any(ch.islower() for ch in letters):
+        return name
+    out = []
+    for i, token in enumerate(name.split()):
+        core = re.sub(r"[^A-Za-z]", "", token)
+        low = core.lower()
+        if "." in token.strip(".") and len(core) <= 6 or (re.fullmatch(r"(?:[A-Z]\.)+[A-Z]?\.?", token)):
+            out.append(token)                                  # S.R.G., B.S.
+        elif i and low in _SMALL_WORDS:
+            out.append(token.lower())
+        elif low in _ABBREV:
+            out.append(re.sub(re.escape(core), _ABBREV[low], token, flags=re.I))
+        elif len(core) <= 3 and low not in _PLAIN_SHORT:
+            out.append(token)                                  # TMC, SJS, RAS stay as initials
+        else:
+            out.append(re.sub(r"[A-Za-z]+", lambda m: m.group(0).capitalize(), token))
+    return " ".join(out)
+
+
 def _best_name(names: list[str]) -> str:
-    return max(names, key=lambda n: (not n.isupper(), n.lower().endswith("limited"), len(n)))
+    best = max(names, key=lambda n: (not n.isupper(), n.lower().endswith("limited"), len(n)))
+    return tidy_name(best)
+
+
+def group_key(name: str) -> str:
+    """What makes two spellings one company on the page: the radar's own key, with 'Company' and 'Co.' counted as the same word, so
+    'Alpha Power Distribution Co.Ltd.' and 'Alpha Power Distribution Company Limited' are one row, not two. Used only to build the
+    page; the saved filings keep the keys they were stored under."""
+    return re.sub(r"\bcompany\b", "co", normalize_company(name)).strip()
+
+
+_OFFICIAL_HOSTS = ("sebi.gov.in", "nseindia.com", "bseindia.com", "bsesme.com")
+
+
+def _host(url: str) -> str:
+    m = re.match(r"https?://([^/:?#]+)", url or "", re.I)
+    return (m.group(1) if m else "").lower()
+
+
+def _official(url: str) -> bool:
+    h = _host(url)
+    return any(h == o or h.endswith("." + o) for o in _OFFICIAL_HOSTS)
+
+
+def _venue_from_links(urls: list[str]) -> str:
+    """The exchange a filing sits on, read from where its own official document is kept, when no source named one. Empty when it
+    cannot be told: a SEBI link says where it was filed, not where the shares will list."""
+    for url in urls:
+        h, low = _host(url), (url or "").lower()
+        if h.endswith("bsesme.com"):
+            return "BSE SME"
+        if h.endswith("nseindia.com"):
+            return "NSE Emerge" if "/emerge/" in low else "NSE"
+        if h.endswith("bseindia.com"):
+            return "BSE"
+    return ""
 
 
 def _doc_title(doc_label: str, url: str) -> str:
@@ -123,15 +193,20 @@ def _doc_title(doc_label: str, url: str) -> str:
     return "Document"
 
 
-def _page_link(entries: list[dict]) -> tuple[str, str]:
+def _page_link(entries: list[dict], docs: list | None = None) -> tuple[str, str]:
+    """The company's page, official first: the SEBI or exchange page a source found, then an official document the radar holds, and only
+    then a news or aggregator page, which is named as unofficial so nobody takes it for the filing itself."""
     for e in entries:
         if _safe_url(e.get("official_url", "")):
             url = e["official_url"]
             return ("SEBI page" if "sebi.gov.in" in url else "Exchange page"), url
+    for _, url in docs or []:
+        if _official(url):
+            return ("SEBI document" if "sebi.gov.in" in url else "Exchange document"), url
     for e in entries:
         for src, url in (e.get("sources") or {}).items():
             if _safe_url(url):
-                return label(src), url
+                return (label(src) + " (unofficial)" if not _official(url) else label(src)), url
     return "", ""
 
 
@@ -172,7 +247,7 @@ def build_companies(state: dict, symbols: dict | None = None) -> list[dict]:
     tickers = symbol_index(symbols)
     groups: dict[str, list[dict]] = {}
     for key, entry in state.get("seen", {}).items():
-        groups.setdefault(key.split("|")[0], []).append(entry)
+        groups.setdefault(group_key(entry.get("company") or key.split("|")[0]), []).append(entry)
 
     rows = []
     for entries in groups.values():
@@ -195,7 +270,9 @@ def build_companies(state: dict, symbols: dict | None = None) -> list[dict]:
         # the RHP and its addendum lead (a company at that stage is about to list), then the draft, its addendum, the abridged file
         docs.sort(key=lambda d: (("RHP (PDF)", "RHP addendum (PDF)").index(d[0]) if d[0] in ("RHP (PDF)", "RHP addendum (PDF)") else 2,
                                  d[0].startswith("Abridged"), d[0].startswith("Addendum")))
-        page_label, page_url = _page_link(entries)
+        if not exchange:
+            exchange = _venue_from_links([d[1] for d in docs] + [u for e in entries for u in (e.get("sources") or {}).values()])
+        page_label, page_url = _page_link(entries, docs)
         dates = [e["filed_on"] for e in entries if e.get("filed_on")]
         seen_on = [(e.get("first_seen") or "")[:10] for e in entries if e.get("first_seen")]
         fresh = [(e.get("first_seen") or "")[:10] for e in entries
@@ -231,20 +308,57 @@ def build_companies(state: dict, symbols: dict | None = None) -> list[dict]:
     return rows
 
 
+def quality_report(companies: list[dict]) -> dict:
+    """Counts of what is still wrong on the Filings list, written to the public diagnostics file after every build so a slip is seen the
+    day it appears: spellings of one company that did not merge, names left in capitals, rows with no exchange, rows with no official link."""
+    seen: dict[str, int] = {}
+    for c in companies:
+        k = group_key(c.get("n", ""))
+        seen[k] = seen.get(k, 0) + 1
+    official = lambda c: any(_official(d[1]) for d in c.get("docs") or []) or bool(c.get("p") and _official(c["p"][1]))  # noqa: E731
+    return {"companies": len(companies),
+            "duplicate_names": sum(1 for n in seen.values() if n > 1),
+            "all_caps_names": sum(1 for c in companies if c.get("n", "").isupper()),
+            "no_venue": sum(1 for c in companies if not c.get("x")),
+            "no_official_link": sum(1 for c in companies if not official(c))}
+
+
+def sector_match_report(companies: list[dict], today: str) -> dict:
+    """How many draft prospectuses still in play sit on an NSE industry tile, and which sector words keep some off, so a new sector name
+    is seen in the diagnostics the day it first appears and can be added to INDUSTRY_OF. Same rule as the page's tiles."""
+    stages = {"filed", "refiled", "approved", "addendum"}
+    try:
+        cutoff = (date.fromisoformat(today) - timedelta(days=365)).isoformat()
+    except ValueError:
+        cutoff = ""
+    live = [c for c in companies if stages & set(c.get("st") or []) and not ({"rhp", "issue"} & set(c.get("st") or [])) and not c.get("t")
+            and c.get("d") and c["d"] >= cutoff]
+    left: dict[str, int] = {}
+    for c in live:
+        if not c.get("ind"):
+            k = c.get("sec") or "no sector stated"
+            left[k] = left.get(k, 0) + 1
+    top = sorted(left.items(), key=lambda kv: (-kv[1], kv[0]))[:8]
+    return {"active_drhps": len(live), "on_a_tile": len(live) - sum(left.values()), "unmatched": sum(left.values()), "top_unmatched": dict(top)}
+
+
 def _norm(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", re.sub(r"\b(limited|ltd|pvt|private)\b", "", (name or "").lower()))
 
 
 def _subscription(value: object) -> dict | None:
-    """QIB, NII and Retail subscription in times (`q`, `n`, `r`), exactly as a source gave them. Anything that is not a plain
-    finite number between 0 and 100,000 is dropped; if nothing is left there is no figure at all (never an estimate)."""
+    """QIB, NII, Retail and the overall total subscription in times (`q`, `n`, `r`, `t`), exactly as a source gave them, with the day
+    the reading is from (`asof`). Anything that is not a plain finite number between 0 and 100,000 is dropped; if no figure is left
+    there is no reading at all (never an estimate, never a zero standing in for a missing number)."""
     if not isinstance(value, dict):
         return None
     out = {}
-    for key in ("q", "n", "r"):
+    for key in ("q", "n", "r", "t"):
         v = value.get(key)
         if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and 0 <= v <= 100000:
             out[key] = round(float(v), 2)
+    if out and _real_date(value.get("asof")):
+        out["asof"] = value["asof"]
     return out or None
 
 
@@ -274,6 +388,8 @@ def enrich_ipos(items: list[dict], companies: list[dict]) -> list[dict]:
                 item["sc"] = company["sec"]
             if not item.get("bk") and company.get("b"):
                 item["bk"] = list(company["b"])
+                if company.get("bm"):
+                    item["bkm"] = company["bm"]   # the filing source named more firms than it spells out: the page says "+N more"
             if company.get("docs"):
                 item["dl"] = company["docs"][0]
         item["bk"] = bk.canon_list(item.get("bk"))
@@ -287,11 +403,20 @@ def enrich_ipos(items: list[dict], companies: list[dict]) -> list[dict]:
     return out
 
 
-def _health(state: dict) -> list[dict]:
+def _health(state: dict, today: str | None = None) -> list[dict]:
+    """One entry per source that has ever answered: its name, whether it is answering now, the last day it did, and how many days it has been
+    silent. The page puts a banner on Filings when a source has been silent for two days or more."""
     out = []
     for name, h in sorted((state.get("health") or {}).items()):
         if h.get("last_ok"):  # a source that has never answered is switched off, not broken
-            out.append({"name": label(name), "ok": not h.get("failures")})
+            ok = not h.get("failures")
+            item = {"name": label(name), "ok": ok, "last_ok": h["last_ok"], "days": 0}
+            if not ok and today:
+                try:
+                    item["days"] = max(0, (date.fromisoformat(today) - date.fromisoformat(h["last_ok"])).days)
+                except ValueError:
+                    pass
+            out.append(item)
     return out
 
 
@@ -327,7 +452,7 @@ def gate_mode(env=None) -> str:
 
 
 def build_payload(state: dict, now: datetime, market: dict | None = None, ipos: dict | None = None,
-                  flows: dict | None = None, whatsapp_join: str = "", bankers: dict | None = None,
+                  flows: dict | None = None, bankers: dict | None = None,
                   listings: dict | None = None, directories: dict | None = None, history: dict | None = None,
                   symbols: dict | None = None, watchlist: bool = False) -> tuple[dict, list[dict]]:
     """The data the dashboard shows, as one JSON-ready object, and the banker deals behind its history summary."""
@@ -340,8 +465,7 @@ def build_payload(state: dict, now: datetime, market: dict | None = None, ipos: 
         "updated": updated,
         "companies": companies,
         "sectors": state.get("sectors") or {"updated": updated, "groups": {}},
-        "health": _health(state),
-        "alerts": sum(1 for e in state.get("seen", {}).values() if e.get("alerted")),
+        "health": _health(state, today),
         "market": market,
         "ipos": enrich_ipos(ipos["items"], companies) if ipos and ipos.get("items") is not None else None,
         "listings": listings,
@@ -349,7 +473,6 @@ def build_payload(state: dict, now: datetime, market: dict | None = None, ipos: 
         "bankers": bankers,
         "directories": bankers_history.apply(directories, history, deals, today),
         "history": bankers_history.summary(history, today),
-        "whatsapp": {"join": whatsapp_join} if whatsapp_join.startswith("https://") else None,
         # True only when the private Team Watchlist page is being built too (SUPABASE_URL set and valid); it only shows a link.
         "watchlist": watchlist,
     }
@@ -357,7 +480,7 @@ def build_payload(state: dict, now: datetime, market: dict | None = None, ipos: 
 
 
 def build_site(state: dict, out_path: str, now: datetime, market: dict | None = None, ipos: dict | None = None,
-               flows: dict | None = None, whatsapp_join: str = "", bankers: dict | None = None,
+               flows: dict | None = None, bankers: dict | None = None,
                listings: dict | None = None, directories: dict | None = None, history: dict | None = None,
                history_out: str | None = None, symbols: dict | None = None, env=None, force_open: bool = False) -> SiteBuild:
     """Writes the page and returns what it was built from. `history` is the saved banker track record
@@ -368,7 +491,7 @@ def build_site(state: dict, out_path: str, now: datetime, market: dict | None = 
     developer's local preview, and nothing that reads the environment (the workers, the workflows) ever sets it."""
     env = os.environ if env is None else env
     mode = "open" if force_open else gate_mode(env)
-    payload, deals = build_payload(state, now, market, ipos, flows, whatsapp_join, bankers, listings, directories, history, symbols,
+    payload, deals = build_payload(state, now, market, ipos, flows, bankers, listings, directories, history, symbols,
                                    watchlist=watchlist_site.configured(env))
     history_obj = None
     if history and deals:

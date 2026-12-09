@@ -69,11 +69,6 @@ button,select,input{font:inherit;color:inherit}
 .pill{display:inline-flex;align-items:center;gap:8px;font-size:var(--t-sm);color:var(--muted);white-space:nowrap}
 .pill i{width:7px;height:7px;border-radius:50%;display:inline-block;background:var(--faint)}
 .pill.good i{background:var(--pos)} .pill.warn i{background:#f2a600} .pill.bad i{background:var(--neg)}
-.alerts-note:empty{display:none}
-.wa-join{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--brand-2);color:var(--brand-2);background:var(--panel);border-radius:999px;padding:4px 13px;font-size:var(--t-sm);font-weight:500;text-decoration:none;white-space:nowrap}
-.wa-join:hover{background:#e7eeeb}
-.wa-join[hidden]{display:none}
-.wa-join svg{width:15px;height:15px;flex:none}
 
 /* section heading */
 .hero{padding-top:40px;padding-bottom:8px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap}
@@ -316,8 +311,6 @@ body:not(.home) #gate{display:none}
   background-size:80px 80px;transform:perspective(700px) rotateX(66deg);transform-origin:50% 100%;
   -webkit-mask-image:linear-gradient(to top,#000 0,#000 30%,transparent 100%);mask-image:linear-gradient(to top,#000 0,#000 30%,transparent 100%)}
 .gate-top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 28px}
-.gate-wa{background:transparent;border-color:rgba(244,238,230,.5);color:#f4eee6}
-.gate-wa:hover{background:rgba(255,255,255,.08)}
 .gate-main{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 16px 8px}
 .stage{--lw:min(86vw,820px);--dz:calc(var(--lw) / 500);width:var(--lw);perspective:1100px;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
 .gate.opened .stage{transform:translateY(-3vh) scale(.58)}
@@ -367,6 +360,13 @@ body:not(.home) #gate{display:none}
 }
 /* Sector Outlook */
 .pulse{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin:var(--gap) 0}
+.feed-alert{margin:0 0 var(--gap);padding:12px 16px;border:1px solid var(--warn);border-left-width:4px;border-radius:var(--r-sm,6px);background:#fbf3e3;color:var(--ink);font-size:var(--t-sm);line-height:1.5}
+.feed-alert[hidden]{display:none}
+.feed-alert b{font-weight:600}
+.sx-dates{display:flex;flex-wrap:wrap;gap:4px 20px;margin:calc(-1 * var(--gap) / 2) 0 var(--gap);color:var(--muted);font-size:var(--t-xs);line-height:1.5}
+.sx-dates:empty{display:none}
+.sx-dates b{color:var(--ink);font-weight:600}
+.sx-dates .gap{flex-basis:100%;color:var(--warn)}
 .pt{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px 13px;min-width:0;position:relative;overflow:hidden}
 .pt::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--line)}
 .pt.up::before{background:var(--pos)}.pt.dn::before{background:var(--neg)}
@@ -545,6 +545,8 @@ body:not(.home) #gate{display:none}
 .t td.bks .lm{display:block;margin:0 0 2px}
 .lm:hover{text-decoration:underline}
 .t td .lm{display:inline}
+.lm-more{display:inline-block;font-size:var(--t-xs);color:var(--muted);white-space:nowrap}
+.t td.bks .lm-more{display:block}
 /* league table and record */
 .t.fit{min-width:0}
 .t.fit th,.t.fit td{padding-left:12px;padding-right:12px}
@@ -760,6 +762,16 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .gate-out:focus-visible,.out-btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (max-width:820px){.gate.signin .stage{transform:translateY(-1vh) scale(.78)}.gate-login{padding:22px 20px 18px}.gate-login h2{font-size:27px}}
 @media (prefers-reduced-motion:reduce){.gate.signin .gate-login{animation:none}}
+/* A finger needs about 40px. The compact controls are 28 to 30px tall for a mouse, so on a touch screen they grow and nothing else moves. */
+@media (pointer:coarse){
+  .seg button,.seg.sm button,.tg{height:40px}
+  .cal-nav button{min-width:40px;height:40px}
+  .t tr.cf input,.t tr.cf select{height:40px}
+  .home-link,.gate-foot a{min-height:40px}
+  .gate-foot a,.links a,.links button.ics,.cal-ics{display:inline-flex;align-items:center;min-height:40px}
+  .lk a.wa,.co-n a.wl-go{display:inline-flex;align-items:center;min-height:36px}
+  .t td.bks .lm{padding:7px 0}
+}
 </style>
 </head>
 <body class="home">
@@ -767,7 +779,6 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
   <div class="gate-floor" aria-hidden="true"></div>
   <div class="gate-top">
     <button type="button" class="gate-out" id="gate-signout" hidden>Sign out</button>
-    <a class="wa-join gate-wa" id="wa-join-gate" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Get WhatsApp alerts</span></a>
   </div>
   <div class="gate-main">
     <div class="stage" id="stage">
@@ -814,7 +825,6 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
     </nav>
     </div>
     <div class="bar-right">
-      <a class="wa-join" id="wa-join" href="#" target="_blank" rel="noopener noreferrer" hidden title="Message us on WhatsApp to be added to the alert list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Get WhatsApp alerts</span></a>
       <span class="pill" id="fresh"><i></i><span>Checking</span></span>
       <button type="button" class="out-btn" id="signout" hidden title="Sign out of Nuvont Capital and the Watchlist Desk">Sign out</button>
     </div>
@@ -826,6 +836,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
   <div><span class="bar-acc"></span><h1 id="h1-filings">Filings</h1><p>Draft and red herring prospectuses, approvals and addenda as they appear on SEBI and the exchanges, SME and mainboard.</p></div>
   <div class="hero-tools"><div class="seg" id="f-mode" role="group" aria-label="Filings view"><button type="button" data-v="filings">All filings</button><button type="button" data-v="bankers">Merchant bankers</button><button type="button" data-v="anchors">Anchor investors</button></div></div>
 </section>
+<div class="wrap"><div class="feed-alert" id="feed-alert" role="alert" hidden></div></div>
 
 <main class="wrap">
   <div class="split" id="f-split">
@@ -981,6 +992,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 </section>
 <main class="wrap">
   <div class="pulse" id="sx-pulse" aria-label="Summary"></div>
+  <p class="sx-dates" id="sx-dates" role="note"></p>
 
   <div class="dash">
     <section class="panel" aria-labelledby="h-tl">
@@ -1029,7 +1041,6 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 
 <footer class="wrap foot">
   <div class="src" id="src"></div>
-  <p class="alerts-note" id="alerts"></p>
   <details class="fine"><summary>Sources, method and disclaimer</summary><p>Filings are compiled from public sources and shown as published. Check the official document before relying on any item. This page is for research and is not investment advice.</p><p>Sector returns and money flow are worked out from the NSE Nifty 500 and F&amp;O stock lists with daily prices and volumes from Yahoo Finance. While the market is open they include the day's session as it stands, fetched every few minutes and running about 15 minutes behind the exchange; after the close they show the finished day. Money flow is an estimate from price and volume, not an exchange figure. FII and DII figures come from the combined MSE, NSE and BSE cash-market report, are provisional, and are saved one day at a time. The radar runs day and night, and an open page reloads itself when new data is published. IPO dates, lead managers, sectors and grey market premiums come from ipowatch.in and are unofficial. Data can be delayed or wrong.</p></details>
   <p>Nuvont Capital. Research desk.</p>
 </footer>
@@ -1420,26 +1431,34 @@ function kpiTile(label, value, delta, small) {
   const line = el("div", "d"); if (delta instanceof Node) line.appendChild(delta); else line.textContent = delta || " ";
   d.appendChild(line); return d;
 }
-function change(now, before, w) {
+/* A pace, not a percentage: filings a week in this window against the usual weekly pace over the 12 weeks before it. A percentage change
+   against one earlier window swings wildly on a small base (3 filings then 8 reads as +166%), so none is shown. With under four weeks of
+   history behind the window there is no "usual" to compare with, and only the pace is given. */
+const PACE_WEEKS = 12;
+function pace(items, base, w, f) {
   if (!w.n) return "All time";
-  const s = el("span"); const arrow = now > before ? "▲ " : now < before ? "▼ " : "";
-  if (!before && now) { s.appendChild(el("b", null, arrow + "up from 0")); s.appendChild(document.createTextNode(" in the previous " + w.n + " days")); return s; }
-  const pct = before ? Math.abs(Math.round((now - before) / before * 100)) + "%" : "no change";
-  s.appendChild(el("b", null, arrow + (now === before ? "no change" : pct)));
-  s.appendChild(document.createTextNode(" vs previous " + w.n + " days")); return s;
+  const pick = list => f ? list.filter(f) : list;
+  const rate = pick(items).length / w.n * 7, tidy = x => x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10);
+  const s = el("span"); s.appendChild(el("b", null, tidy(rate) + " a week"));
+  const dated = base.map(c => c.d).filter(Boolean).sort();
+  if (!dated.length || dated[0] > isoOf(addDays(parse(w.from), -28))) { s.appendChild(document.createTextNode(" over " + w.n + " days")); return s; }
+  const older = { from: isoOf(addDays(parse(w.from), -PACE_WEEKS * 7)), to: isoOf(addDays(parse(w.from), -1)) };
+  const usual = pick(base.filter(c => inWin(c, older))).length / PACE_WEEKS;
+  const word = usual === 0 ? (rate > 0 ? "busier than usual" : "none lately") : rate >= usual * 1.25 ? "busier than usual" : rate <= usual * 0.8 ? "quieter than usual" : "in line with usual";
+  s.appendChild(document.createTextNode(", " + word + " (usual " + tidy(usual) + " a week)")); return s;
 }
-function renderKpis(items, prev, w) {
+function renderKpis(items, base, w) {
   const box = $("#kpis"); box.textContent = "";
   const n = items.length, share = k => n ? Math.round(items.filter(c => c.g === k).length / n * 100) + "% of filings" : " ";
-  const cnt = f => items.filter(f).length, cntP = f => prev.filter(f).length;
+  const cnt = f => items.filter(f).length;
   const top = countBy(items, c => c.sec)[0];
-  box.appendChild(kpiTile("Companies filed", String(n), change(n, prev.length, w)));
+  box.appendChild(kpiTile("Companies filed", String(n), pace(items, base, w)));
   box.appendChild(kpiTile("Mainboard", String(cnt(c => c.g === "M")), share("M")));
   box.appendChild(kpiTile("SME", String(cnt(c => c.g === "S")), share("S")));
   const ap = cnt(c => c.st.includes("approved"));
   box.appendChild(kpiTile("Approval noted", String(ap), n ? Math.round(ap / n * 100) + "% of filings" : " "));
   const ad = c => c.st.includes("addendum") || c.st.includes("refiled");
-  box.appendChild(kpiTile("Addendums and refilings", String(cnt(ad)), change(cnt(ad), cntP(ad), w)));
+  box.appendChild(kpiTile("Addendums and refilings", String(cnt(ad)), pace(items, base, w, ad)));
   box.appendChild(kpiTile("Busiest sector", top ? top[0] : "None", top ? cos(top[1]) : " ", true));
 }
 
@@ -1559,14 +1578,14 @@ function renderHeatmap() {
 
 /* ---------- table ---------- */
 function badge(s) { const b = el("span", "b" + (s === "approved" ? " ok" : (s === "addendum" || s === "refiled") ? " chg" : ""), STATUS[s]); return b; }
-/* The same layout the WhatsApp alert uses, so a filing can be passed on from here in one tap. */
+/* A ready-made WhatsApp message, so a filing can be passed on from its row in one tap. This is the only WhatsApp feature: nothing is sent automatically. */
 const NOT_YET = "Not stated yet";
 function waShare(c) {
   const doc = [(c.docs[0] || [])[1], (c.p || [])[1]].find(safeUrl) || "Not available yet";
   const link = location.href.split("#")[0] + "#v=filings&r=all&q=" + encodeURIComponent(c.n);
   const rhp = c.st.includes("rhp");   // a company at the RHP stage is shared by its RHP, which is the first document listed
   return [rhp ? "*New RHP Filed!*" : "*New DRHP Filed!*", "Company: " + c.n, "Date: " + (c.d ? fmt(c.d) : NOT_YET), "Sector: " + (c.sec || NOT_YET),
-    "Merchant banker: " + (c.b.join(", ") || NOT_YET), (rhp ? "RHP: " : "DRHP: ") + doc, "Nuvont website: " + link].join("\n");
+    "Merchant banker: " + (c.b.length ? c.b.join(", ") + (moreN(c.bm) ? " +" + moreN(c.bm) + " more" : "") : NOT_YET), (rhp ? "RHP: " : "DRHP: ") + doc, "Nuvont website: " + link].join("\n");
 }
 /* A quiet hand-off to the private Watchlist Desk, only for a company whose NSE ticker is known and only when that page exists. */
 function wlLink(c) {
@@ -1593,6 +1612,7 @@ function renderTable(items) {
     const bk = el("td", "bks"); bk.dataset.l = "Lead managers";
     if (!c.b.length) { bk.textContent = "Not stated"; bk.className = "muted"; }
     else c.b.forEach(n => { const b = el("button", "lm", n); b.type = "button"; b.title = "Open " + n + " in the merchant bankers directory"; b.addEventListener("click", () => openBanker(n)); bk.appendChild(b); });
+    if (c.b.length && moreN(c.bm)) bk.appendChild(moreLm(moreN(c.bm)));
     tr.appendChild(bk);
     const dc = el("td"); dc.dataset.l = "Documents"; const lk = el("div", "lk");
     for (const [t, u] of c.docs) if (safeUrl(u)) { const a = el("a", null, t); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; lk.appendChild(a); }
@@ -1620,15 +1640,20 @@ function renderChrome() {
   const age = mins < 2 ? "just now" : mins < 60 ? Math.round(mins) + " min ago" : hrs < 48 ? Math.round(hrs) + "h ago" : Math.round(hrs / 24) + " days ago";
   p.className = "pill " + cls; p.lastChild.textContent = (cls === "bad" ? "Out of date. Updated " : "Updated ") + age + ", " + DATA.updated;
   p.title = "The radar checks the sources day and night and rebuilds this page after each check. An open page looks for new data every few minutes and reloads itself.";
-  $("#alerts").textContent = DATA.alerts ? plural(DATA.alerts, "filing alert") + " flagged" : "";
-  const wj = $("#wa-join"), wurl = DATA.whatsapp && DATA.whatsapp.join;
-  if (wj && safeUrl(wurl)) { wj.href = wurl; wj.hidden = false; }
-  const wg = $("#wa-join-gate"); if (wg && safeUrl(wurl)) { wg.href = wurl; wg.hidden = false; }
   const wl = $("#wl-link"); if (wl && DATA.watchlist === true) wl.hidden = false;
   // the Watchlist Desk portal follows the same flag as the Watchlist link in the bar: no page, no card
   const wp = $("#portal-wl"); if (wp && DATA.watchlist === true) { wp.hidden = false; $("#portals").classList.add("n4"); }
   const src = $("#src"); src.textContent = "";
   for (const h of DATA.health) { const s = el("span", "pill " + (h.ok ? "good" : "warn")); s.appendChild(el("i")); s.appendChild(el("span", null, h.name + (h.ok ? "" : ", having trouble"))); src.appendChild(s); }
+  renderFeedAlert();
+}
+/* A source that has been silent for two days or more is said at the top of Filings, with the last day it answered, so a quiet feed is never taken for a quiet market. */
+function renderFeedAlert() {
+  const box = $("#feed-alert"); if (!box) return; box.textContent = "";
+  const late = (DATA.health || []).filter(h => !h.ok && h.days >= 2);
+  box.hidden = !late.length; if (!late.length) return;
+  const dt = s => { const d = new Date(s + "T00:00:00+05:30"); return isNaN(d) ? s : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }); };
+  late.forEach((h, i) => { const p = el("p", null); p.style.margin = i ? "6px 0 0" : "0"; p.append(el("b", null, h.name), document.createTextNode(" has not answered since " + dt(h.last_ok) + " (" + h.days + " days). Filings that only it carries may be missing below until it recovers.")); box.appendChild(p); });
 }
 
 /* ---------- render ---------- */
@@ -1640,9 +1665,7 @@ function render() {
   if (anch) { renderAnchors(); return; }
   const w = window_(), base = C.filter(c => match(c));
   const items = base.filter(c => inWin(c, w));
-  let prev = [];
-  if (w.n) { const from = isoOf(addDays(parse(w.from), -w.n)), to = isoOf(addDays(parse(w.from), -1)); prev = base.filter(c => inWin(c, { from, to })); }
-  renderKpis(items, prev, w); renderTime(items, w); renderTriage(w); renderVelocity(); renderCapital();
+  renderKpis(items, base, w); renderTime(items, w); renderTriage(w); renderVelocity(); renderCapital();
   const byEx = tally(items, c => [c.x || "Not stated"]); renderRank("#x-body", byEx, 6);
   renderRank("#sec-body", tally(items, c => [c.sec]), 8);
   renderRank("#bk-body", tally(items, c => c.b), 8, openBanker);
@@ -1694,6 +1717,9 @@ const FLSTK = new Map(FL ? FL.stocks.map(r => [r[0], r]) : []);
 const crs = (x, d) => x == null ? "–" : (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toLocaleString("en-IN", { minimumFractionDigits: d == null ? 1 : d, maximumFractionDigits: d == null ? 1 : d });
 const crp = (x, d) => x == null ? "–" : x.toLocaleString("en-IN", { maximumFractionDigits: d == null ? 1 : d });
 const stk = n => n + (n === 1 ? " stock" : " stocks");
+/* A source that names only the first lead managers adds "+N more" for the rest; the page says so instead of looking complete. */
+const moreN = v => Number.isInteger(v) && v > 0 && v < 100 ? v : 0;
+const moreLm = n => { const s = el("span", "lm-more", "+" + n + " more"); s.title = n + " more lead manager" + (n === 1 ? " is" : "s are") + " named by the source but not spelled out. Check the prospectus for the full list."; return s; };
 const dirOf = x => x > 0 ? "up" : x < 0 ? "dn" : "";
 const C_FII = "#063631", C_DII = "#64908b";
 const FLOW_IDX = { 1: 5, 5: 6, 20: 7 };
@@ -1739,25 +1765,29 @@ function renderPulse() {
 
 /* Draft prospectuses still in play: a draft, refiled, approved or addendum status, no red herring prospectus or issue yet, and a
    filing in the last 12 months. Each is counted on the NSE industry its sector maps to (site.py); the rest are counted as unmatched. */
-const DRHP_STAGES = ["filed", "refiled", "approved", "addendum"], DRHP_ACTIVE_DAYS = 365;
+const DRHP_STAGES = ["filed", "refiled", "approved", "addendum"], DRHP_ACTIVE_DAYS = 365, MIN_TILE_STOCKS = 3;
 function activeDrhps() {
-  const by = new Map(); let n = 0, unmatched = 0;
+  const by = new Map(), left = new Map(); let n = 0, unmatched = 0;
   for (const c of C) {
-    if (!c.st.some(x => DRHP_STAGES.includes(x)) || atRhp(c) || !c.d || ageDays(c.d) > DRHP_ACTIVE_DAYS) continue;
-    n++; if (typeof c.ind === "string" && c.ind) by.set(c.ind, (by.get(c.ind) || 0) + 1); else unmatched++;
+    if (!c.st.some(x => DRHP_STAGES.includes(x)) || atRhp(c) || c.t || !c.d || ageDays(c.d) > DRHP_ACTIVE_DAYS) continue;   // a company with a ticker has listed: its draft is no longer in play
+    n++;
+    if (typeof c.ind === "string" && c.ind) by.set(c.ind, (by.get(c.ind) || 0) + 1);
+    else { unmatched++; const k = c.sec || "no sector stated"; left.set(k, (left.get(k) || 0) + 1); }
   }
-  return { by, n, unmatched };
+  return { by, n, unmatched, left: [...left.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])) };
 }
 function renderTiles() {
   const host = $("#sx-tiles"); host.textContent = "";
   if (!MK) { emptyBox(host, "Stock-level sector data is not available yet. It is built from the latest stock prices and fills in with the next check."); $("#tl-sub").textContent = ""; return; }
-  const h = SX.h, list = MK.clusters.filter(c => c.med[h] != null).sort((a, b) => b.med[h] - a.med[h]);
+  /* A median of one or two stocks is a stock's move, not a sector's, so an industry with fewer than MIN_TILE_STOCKS is not drawn as a tile. */
+  const h = SX.h, ranked = MK.clusters.filter(c => c.med[h] != null), list = ranked.filter(c => c.k >= MIN_TILE_STOCKS).sort((a, b) => b.med[h] - a.med[h]), thin = ranked.filter(c => c.k < MIN_TILE_STOCKS);
   const scale = p90(MK.clusters.map(c => c.med[h]));
   const okPct = v => typeof v === "number" && isFinite(v) && v >= 0 && v <= 100;
   const BR = MK.breadth && okPct(MK.breadth.b50) && MK.breadth.k50 > 0 ? MK.breadth : null, dr = activeDrhps();
   $("#tl-sub").textContent = "Median " + h + " return of the stocks in each sector, strongest first. " + MK.priced + " of the Nifty 500, grouped by NSE industry. "
     + (BR ? BR.b50 + "% of the " + BR.k50 + " stocks with a full 50-session history closed above their 50-day average. " : "Breadth against the 50-day average appears after the next market update. ")
-    + (dr.n ? plural(dr.n, "draft prospectus", "draft prospectuses") + " still active (filed in the last 12 months, no RHP yet); " + (dr.n - dr.unmatched) + " sit on a tile by sector" + (dr.unmatched ? ", " + dr.unmatched + (dr.unmatched === 1 ? " has" : " have") + " a sector with no matching NSE industry." : ".") : "");
+    + (dr.n ? plural(dr.n, "draft prospectus", "draft prospectuses") + " still active (filed in the last 12 months, no RHP yet); " + (dr.n - dr.unmatched) + " sit on a tile by sector" + (dr.unmatched ? ", " + dr.unmatched + (dr.unmatched === 1 ? " has" : " have") + " a sector with no matching NSE industry (" + dr.left.slice(0, 4).map(([k, v]) => k + " " + v).join(", ") + (dr.left.length > 4 ? ", and " + (dr.left.length - 4) + " more" : "") + ")." : ".") : "")
+    + (thin.length ? " " + thin.map(c => c.n + " (" + stk(c.k) + ")").join(", ") + (thin.length === 1 ? " is" : " are") + " left off the tiles: fewer than " + MIN_TILE_STOCKS + " stocks is too few for a sector median." : "");
   for (const c of list) {
     const x = c.med[h], t = heat(x, scale), b = el("button", "tile"); b.type = "button";
     b.style.background = t.bg; b.style.color = t.fg;
@@ -1987,13 +2017,28 @@ function renderScore() {
   if (SX.focus != null) { const f = body.querySelector('tr.sec[data-i="' + SX.focus + '"]'); if (f) f.focus({ preventScroll: true }); SX.focus = null; }
 }
 
+/* One line saying which day each block of this page belongs to, so a block that is a day behind another is never a surprise. */
+function renderDates() {
+  const host = $("#sx-dates"); host.textContent = "";
+  const part = (k, v) => { const s = el("span"); s.appendChild(el("b", null, k + " ")); s.appendChild(document.createTextNode(v)); host.appendChild(s); };
+  const L = lastDay(), when = ts => fmt(String(ts).slice(0, 10)) + ", " + clockOf(ts) + " IST";
+  if (MK) part("Stock prices", MK.live ? "live, " + when(MK.updated) + " (about 15 minutes behind)" : "close of " + fmt(MK.asof));
+  if (L) part("FII / DII", "session of " + fmt(L.d) + (MK && MK.live && L.d < MK.asof ? " (NSE publishes it after the close)" : ""));
+  if (DATA.sectors && DATA.sectors.updated) part("Sector indices", "updated " + DATA.sectors.updated);
+  if (MK && MK.gaps && MK.gaps.length) {
+    const g = el("span", "gap", "Price history for " + MK.gaps.map(fmt).join(" and ") + " is incomplete, so 1-day moves run from the session before it. It is filled in from NSE's official end-of-day file on the next market update.");
+    host.appendChild(g);
+  }
+  const d = (MK && MK.dropped) || {}, left = (d.outlier || []).length + (d.no_data || 0) + (d.stale || 0) + (d.short || 0);
+  if (left) host.appendChild(el("span", "gap", plural(left, "stock") + " left out of the sector medians because the price history has a break or is too short (a split, bonus, demerger or a very recent listing)."));
+}
 function renderSectors() {
   hideTip();
   const pill = $("#sx-pill");
   if (MK) { pill.hidden = false; livePill(pill, MK, "Closing prices of", "Prices run about 15 minutes behind the exchange. This page is rebuilt every few minutes while the market is open."); }
   else pill.hidden = true;
   for (const b of $("#sx-h").children) b.setAttribute("aria-pressed", String(b.dataset.v === SX.h));
-  renderPulse(); renderTiles(); renderInst(); renderMoney(); renderScore(); renderHeatmap();
+  renderPulse(); renderDates(); renderTiles(); renderInst(); renderMoney(); renderScore(); renderHeatmap();
 }
 function buildSectorControls() {
   const seg = $("#sx-h");
@@ -2140,7 +2185,8 @@ function ipoCard(i) {
   const m = el("p", "meta"); m.appendChild(el("b", null, sectorOf(i))); m.appendChild(document.createTextNode(" · " + venueOf(i))); c.appendChild(m);
   const g = el("div", "gmp " + (i.pct == null ? "" : i.pct > 0 ? "pos" : i.pct < 0 ? "neg" : ""));
   g.appendChild(el("div", "gk", "Grey market premium"));
-  if (i.pct == null) { g.appendChild(el("div", "gp none", "Not quoted yet")); g.appendChild(el("div", "gt", i.hi ? "Upper price band " + inr(i.hi) : "Price band not announced")); }
+  /* A premium of exactly zero is shown in words, never as "0.00%": the source writes ₹0 both for a flat issue and for one with no grey market deals yet. */
+  if (i.pct == null || i.pct === 0) { g.appendChild(el("div", "gp none", i.pct === 0 ? "No premium quoted" : "Not quoted yet")); g.appendChild(el("div", "gt", (i.pct === 0 ? "The source shows ₹0, which can also mean no grey market deals yet. " : "") + (i.hi ? "Upper price band " + inr(i.hi) : "Price band not announced"))); }
   else {
     g.appendChild(el("div", "gp", signed(i.pct) + "%"));
     g.appendChild(el("div", "gt", signed(i.gmp, Number.isInteger(i.gmp) ? 0 : 2).replace(/(\d)/, "₹$1") + " on the upper band of " + inr(i.hi) + ". Estimated listing " + inr(i.est)));
@@ -2155,7 +2201,7 @@ function ipoCard(i) {
   add("Minimum investment", i.inv ? inr(i.inv) : "");
   c.appendChild(f);
   if (DKEYS.some(([k]) => i[k])) c.appendChild(ipoSteps(i));
-  const bm = el("p", "meta"); bm.appendChild(el("b", null, "Lead managers: ")); bm.appendChild(document.createTextNode((i.bk || []).length ? i.bk.join(", ") : "Not stated"));
+  const bm = el("p", "meta"); bm.appendChild(el("b", null, "Lead managers: ")); bm.appendChild(document.createTextNode((i.bk || []).length ? i.bk.join(", ") + (moreN(i.bkm) ? " +" + moreN(i.bkm) + " more" : "") : "Not stated"));
   if (i.rg) bm.appendChild(document.createTextNode(". Registrar: " + i.rg));
   c.appendChild(bm);
   const links = el("div", "links");
@@ -2182,6 +2228,10 @@ function demandBar(i) {
     if (top > 1) { const one = el("span", "one"); one.style.left = (1 / top * 100) + "%"; tr.appendChild(one); }
     r.appendChild(el("span", null, label)); r.appendChild(tr); r.appendChild(el("b", null, s[k].toFixed(2) + "x")); box.appendChild(r);
   }
+  const notes = [];
+  if (subFigure(s.t)) notes.push("Overall " + s.t.toFixed(2) + "x");
+  if (typeof s.asof === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.asof)) notes.push("as of " + shortDate(s.asof));
+  if (notes.length) box.appendChild(el("div", "gt", notes.join(", ")));
   if (rows.length < SUBS.length) box.appendChild(el("div", "gt", "Only " + rows.map(r => r[1]).join(" and ") + " reported so far."));
   return box;
 }
@@ -2234,7 +2284,7 @@ function deskTable(list) {
     td(i.sz != null ? i.sz.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "–", "num");
     td(i.pct == null ? "–" : signed(i.pct) + "%", "num" + (i.pct > 0 ? " up" : i.pct < 0 ? " dn" : ""));
     for (const k of ["o", "c", "al", "ls"]) td(i[k] ? shortDate(i[k]) : "–", "num");
-    td((i.bk || []).join(", ") || "–");
+    td(((i.bk || []).join(", ") + ((i.bk || []).length && moreN(i.bkm) ? " +" + moreN(i.bkm) + " more" : "")) || "–");
     tb.appendChild(tr);
   }
   t.appendChild(tb); wrap.appendChild(t); return wrap;
@@ -2446,7 +2496,7 @@ function listingCard(i) {
       i.turn_cr ? (i.turn_off ? "Official NSE traded value" : "Includes sessions not yet confirmed by NSE: worked out from the live 15-minute bars (price × volume). Replaced by NSE's official figure after the close.") : "");
     add("Issue churn", i.churn != null ? i.churn.toFixed(1) + "%" : "–", i.churn != null ? "Shares traded so far as a share of the shares offered in the issue" : "");
     add("Vol vs Day 1", i.vol_d1 != null ? i.vol_d1.toFixed(0) + "%" : (i.day === 1 ? "Day 1" : "–"));
-    add("Last GMP", i.gmp_pct != null ? signed(i.gmp_pct) + "%" : "Not recorded");
+    add("Last GMP", i.gmp_pct == null ? "Not recorded" : i.gmp_pct === 0 ? "No premium quoted" : signed(i.gmp_pct) + "%", i.gmp_pct === 0 ? "The source showed ₹0, which can also mean no grey market deals" : "");
     add("Listing date", shortDate(i.ls));
     c.appendChild(f);
 
@@ -2464,6 +2514,7 @@ function listingCard(i) {
     if (idx) bm.appendChild(document.createTextNode(", "));
     const b = el("button", "lm", n); b.type = "button"; b.addEventListener("click", () => openBanker(n)); bm.appendChild(b);
   });
+  if ((i.bk || []).length && moreN(i.bkm)) { bm.appendChild(document.createTextNode(" ")); bm.appendChild(moreLm(moreN(i.bkm))); }
   c.appendChild(bm);
   if (DATA.watchlist === true && i.status === "completed" && typeof i.nsym === "string" && NSE_SYM.test(i.nsym)) {
     const wl = el("p", "meta"), a = el("a", "wl-go", "Watchlist ↗"); a.style.marginLeft = "0";

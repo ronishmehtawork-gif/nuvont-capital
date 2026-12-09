@@ -7,6 +7,7 @@ is served from a local folder and every request it makes is recorded."""
 from __future__ import annotations
 
 import base64
+import json
 import hashlib
 import math
 import re
@@ -75,7 +76,7 @@ def ipos_fixture() -> dict:
     base = {"u": "https://ipowatch.in/x/", "sg": "M", "x": "", "ex": "BSE, NSE", "sc": "Engineering", "bk": ["Axis Capital"], "rg": "Bigshare Services"}
     return {"items": [
         {**base, "n": "Alpha Open Ltd", "st": "open", "o": "2026-11-24", "c": "2026-11-27", "al": "2026-12-02", "ls": "2026-12-04", "lo": 90.0, "hi": 95.0,
-         "gmp": 10.0, "pct": 10.53, "est": 105.0, "sz": 120.5, "lot": 150, "inv": 14250, "sub": {"q": 12.5, "n": 8.25, "r": 3.1}},
+         "gmp": 10.0, "pct": 10.53, "est": 105.0, "sz": 120.5, "lot": 150, "inv": 14250, "sub": {"q": 12.5, "n": 8.25, "r": 3.1, "t": 9.1, "asof": "2026-12-01"}},
         {**base, "n": "Bravo Hostile Ltd", "st": "open", "o": "2026-11-25", "c": "2026-11-28", "lo": 50.0, "hi": 52.0, "gmp": 2.0, "pct": 3.85, "est": 54.0,
          "sub": {"q": "<img src=x onerror=alert(1)>", "n": -4, "r": 1e9}},
         {**base, "n": "Charlie Upcoming Ltd", "st": "upcoming", "o": "2026-12-01", "c": "2026-12-03", "al": "2026-12-04", "ls": "2026-12-08", "lo": 100.0, "hi": 105.0,
@@ -197,6 +198,9 @@ def test_subscription_figures_are_kept_exactly_and_everything_else_is_dropped():
     assert site._subscription({"q": True, "n": -0.01, "r": 100000.01, "x": 5}) is None
     assert site._subscription({"q": "12", "n": None, "r": [1]}) is None
     assert site._subscription(None) is None and site._subscription([1, 2]) is None and site._subscription("5") is None
+    assert site._subscription({"q": 2, "t": 3.456, "asof": "2026-12-09"}) == {"q": 2.0, "t": 3.46, "asof": "2026-12-09"}, "the overall total and the day it is from are kept"
+    assert site._subscription({"q": 2, "asof": "2026-02-30"}) == {"q": 2.0}, "a day that does not exist is dropped"
+    assert site._subscription({"asof": "2026-12-09"}) is None, "a date alone is not a reading"
     assert site._subscription({"q": 1.234567, "n": 2}) == {"q": 1.23, "n": 2.0}, "only the figures a source gave, never a made-up one"
 
 
@@ -400,7 +404,7 @@ def test_watchlist_is_the_fourth_item_of_the_one_nav_pill_with_no_padlock(open_p
     page = open_page("on", "#v=filings", viewport)
     link, pill = page.locator("#wl-link"), page.locator(".seg-nav")
     assert link.is_visible() and link.locator("svg").count() == 0 and link.locator("i").count() == 1
-    assert page.locator(".wl-tab").count() == 0 and page.locator("#bar svg").count() <= 1, "no padlock in the bar (the WhatsApp icon is the only one allowed)"
+    assert page.locator(".wl-tab").count() == 0 and page.locator("#bar svg").count() <= 1, "no padlock in the bar (the share icon is the only one allowed)"
     names = page.evaluate("[...document.querySelectorAll('.seg-nav > .seg-tabs > button, .seg-nav > a')].map(e => e.textContent.trim())")
     assert names == ["Filings", "IPO Desk", "Sector Outlook", "Watchlist"]
     pb, lb, tb = pill.bounding_box(), link.bounding_box(), page.locator("#tab-sectors").bounding_box()
@@ -535,10 +539,13 @@ def test_the_demand_bar_shows_only_real_figures_and_never_on_upcoming_cards(open
     widths = alpha.locator(".sub-r i").evaluate_all("els => els.map(e => parseFloat(e.style.width))")
     assert widths[0] == pytest.approx(100.0) and widths[1] == pytest.approx(8.25 / 12.5 * 100) and widths[2] == pytest.approx(3.1 / 12.5 * 100)
     assert "Grey market premium" in alpha.inner_text() and "10.53%" in alpha.inner_text()
+    assert "Overall 9.10x, as of 1 Dec" in alpha.locator(".sub").inner_text()
     assert by["Bravo Hostile Ltd"].locator(".sub").count() == 0, "text, a negative and a huge value are all refused"
     assert "img" not in page.inner_html("#d-body").lower().replace("<img", "<img", 0) or page.locator("#d-body img").count() == 0
     assert by["Charlie Upcoming Ltd"].locator(".sub").count() == 0, "an issue that has not opened has nothing to show"
     closed = by["Delta, Closed; Ltd"]
+    assert "No premium quoted" in closed.locator(".gmp").inner_text() and "0.00%" not in closed.locator(".gmp").inner_text(), "a zero premium is said in words"
+    assert "Overall" not in closed.locator(".sub").inner_text() and "as of" not in closed.locator(".sub").inner_text(), "no total or day is shown when the source gave none"
     assert [re.sub(r"\s+", " ", t) for t in closed.locator(".sub-r").all_inner_texts()] == ["QIB 1.50x", "Retail 2.25x"] and "Only QIB and Retail" in closed.inner_text()
     assert page.problems == []
 
@@ -712,6 +719,7 @@ def test_sector_tiles_show_breadth_the_1w_vs_1m_shift_and_the_active_drhp_badge(
     sub = page.inner_text("#tl-sub")
     assert "55% of the 83 stocks" in sub and "50-day average" in sub
     assert "4 draft prospectuses still active" in sub and "3 sit on a tile" in sub and "1 has a sector with no matching NSE industry" in sub
+    assert "(Zzz Unknown Sector 1)" in sub, "the sector words that keep a draft off the tiles are named, so the gap can be closed"
     assert "Rhp Steel" not in sub
     assert no_overflow(page)
     assert page.problems == []
@@ -737,6 +745,42 @@ def test_the_tiles_say_breadth_is_pending_when_the_market_file_predates_it(chrom
         page.wait_for_selector("#sx-tiles .tile")
         assert "appears after the next market update" in page.inner_text("#tl-sub")
         assert "50-DMA" not in page.inner_text("#sx-tiles") and page.locator("#sx-tiles .tile").count() == 4
+        assert page.problems == []
+        ctx.close()
+    finally:
+        server.shutdown()
+
+
+def test_sector_outlook_says_which_day_each_block_belongs_to(open_page):
+    page = open_page("on", "#v=sectors")
+    page.wait_for_selector("#sx-tiles .tile")
+    line = page.inner_text("#sx-dates")
+    assert "Stock prices close of 25 Nov 2026" in line and "FII / DII session of" in line
+    assert "incomplete" not in line and "left out" not in line, "no warning when the feed is complete"
+    assert page.problems == []
+
+
+def test_a_gap_in_the_price_history_and_left_out_stocks_are_said_on_the_page(chrome, tmp_path):
+    root = tmp_path / "gap"
+    root.mkdir()
+    m = market_fixture()
+    m["gaps"] = ["2026-11-24"]
+    m["dropped"] = {"no_data": 0, "stale": 0, "short": 1, "outlier": ["AAA", "BBB"]}
+    build_index(root / "index.html", True, market=m)
+    (root / "assets").symlink_to(wb.REPO / "docs" / "assets")
+    server, url = wb.serve(root)
+    try:
+        ctx = chrome.new_context(viewport={"width": 1440, "height": 900}, timezone_id="Asia/Kolkata")
+        page = ctx.new_page()
+        page.problems = []
+        page.on("pageerror", lambda e: page.problems.append(str(e)))
+        page.clock.set_fixed_time(NOW)
+        page.goto(url + "/index.html#v=sectors")
+        page.wait_for_selector("#sx-tiles .tile")
+        line = page.inner_text("#sx-dates")
+        assert "Price history for 24 Nov 2026 is incomplete" in line and "official end-of-day file" in line
+        assert "3 stocks left out of the sector medians" in line
+        assert "AAA" not in line and "BBB" not in line, "counts only, never tickers"
         assert page.problems == []
         ctx.close()
     finally:
@@ -778,6 +822,208 @@ def test_tile_text_from_hostile_names_stays_text(chrome, tmp_path):
         page.wait_for_selector("#sx-tiles .tile")
         time.sleep(0.2)
         assert page.evaluate("window.__pwn") is None and page.locator("#sx-tiles img").count() == 0
+        ctx.close()
+    finally:
+        server.shutdown()
+
+
+def _open_with_health(chrome, tmp_path, health, name):
+    """The Filings page built as usual, with its health list swapped for the one given (the page only reads DATA.health)."""
+    root = tmp_path / name
+    root.mkdir()
+    html = build_index(root / "index.html", True)
+    swapped = re.sub(r'"health":\[.*?\],"market"', '"health":' + json.dumps(health, separators=(",", ":")) + ',"market"', html, count=1, flags=re.S)
+    assert swapped != html or health == json.loads(re.search(r'"health":(\[.*?\]),"market"', html, re.S).group(1))
+    (root / "index.html").write_text(swapped, encoding="utf-8")
+    (root / "assets").symlink_to(wb.REPO / "docs" / "assets")
+    server, url = wb.serve(root)
+    ctx = chrome.new_context(viewport={"width": 1440, "height": 900}, timezone_id="Asia/Kolkata")
+    page = ctx.new_page()
+    page.problems = []
+    page.on("pageerror", lambda e: page.problems.append(str(e)))
+    page.clock.set_fixed_time(NOW)
+    page.goto(url + "/index.html#v=filings")
+    page.wait_for_selector("#src .pill")
+    return page, ctx, server
+
+
+def test_a_feed_silent_for_two_days_is_said_at_the_top_of_filings_with_its_last_good_day(chrome, tmp_path):
+    health = [{"name": "SEBI", "ok": True, "last_ok": "2026-11-25", "days": 0},
+              {"name": "IPO Platform", "ok": False, "last_ok": "2026-11-20", "days": 5},
+              {"name": "Chittorgarh", "ok": False, "last_ok": "2026-11-25", "days": 1}]
+    page, ctx, server = _open_with_health(chrome, tmp_path, health, "late")
+    try:
+        assert page.is_visible("#feed-alert")
+        text = " ".join(page.inner_text("#feed-alert").split())
+        assert "IPO Platform has not answered since 20 Nov 2026 (5 days)" in text
+        assert "SEBI" not in text and "Chittorgarh" not in text, "a feed that answered, or has been quiet for a day, is not in the banner"
+        assert page.evaluate("document.querySelector('#feed-alert').getBoundingClientRect().top") < page.evaluate("document.querySelector('main').getBoundingClientRect().top")
+        assert page.problems == []
+    finally:
+        ctx.close()
+        server.shutdown()
+
+
+def test_the_feed_banner_stays_hidden_while_every_feed_is_answering_or_only_just_missed(chrome, tmp_path):
+    health = [{"name": "SEBI", "ok": True, "last_ok": "2026-11-25", "days": 0}, {"name": "IPO Platform", "ok": False, "last_ok": "2026-11-24", "days": 1}]
+    page, ctx, server = _open_with_health(chrome, tmp_path, health, "fine")
+    try:
+        assert not page.is_visible("#feed-alert")
+    finally:
+        ctx.close()
+        server.shutdown()
+
+
+def test_the_filing_tiles_give_a_weekly_pace_against_the_usual_pace_and_never_a_percentage_change(open_page):
+    page = open_page("on", "#v=filings")
+    page.wait_for_selector("#kpis .kpi")
+    tiles = {page.locator("#kpis .kpi").nth(i).locator(".k").inner_text(): page.locator("#kpis .kpi").nth(i).locator(".d").inner_text() for i in range(page.locator("#kpis .kpi").count())}
+    filed, addenda = tiles["Companies filed"], tiles["Addendums and refilings"]
+    for text in (filed, addenda):
+        assert "%" not in text and "▲" not in text and "▼" not in text and "vs previous" not in text and "up from" not in text, text
+        assert re.fullmatch(r"\d+(\.\d)? a week, (busier than usual|quieter than usual|in line with usual|none lately) \(usual \d+(\.\d)? a week\)", text), text
+    # the fixture's 90 days hold five companies (5 / 90 x 7 = 0.4 a week); the 12 weeks before them hold one (1 / 12 = 0.1 a week)
+    assert filed == "0.4 a week, busier than usual (usual 0.1 a week)"
+    assert page.problems == []
+
+
+def test_the_filing_tiles_say_all_time_for_every_window_and_give_only_the_pace_when_history_is_thin(open_page):
+    page = open_page("on", "#v=filings&r=all")
+    page.wait_for_selector("#kpis .kpi")
+    assert page.locator("#kpis .kpi").first.locator(".d").inner_text() == "All time"
+    page = open_page("on", "#v=filings&r=7")
+    page.wait_for_selector("#kpis .kpi")
+    text = page.locator("#kpis .kpi").first.locator(".d").inner_text()
+    assert re.fullmatch(r"\d+(\.\d)? a week, (busier than usual|quieter than usual|in line with usual|none lately) \(usual \d+(\.\d)? a week\)", text), text
+
+
+def test_a_draft_whose_company_has_since_listed_is_no_longer_counted_as_active(chrome, tmp_path):
+    root = tmp_path / "listed"
+    root.mkdir()
+    symbols = {"fetched": "2026-11-26", "seg": {"EQ": {"rows": [{"s": "FOODLINK", "n": "Foodlink F&B Holdings Limited", "ls": "2026-12-03"},
+                                                                {"s": "FRESHENG", "n": "Fresh Engineering Limited", "ls": "2026-12-03"}]}}}
+    build_index(root / "index.html", True, symbols=symbols)
+    (root / "assets").symlink_to(wb.REPO / "docs" / "assets")
+    server, url = wb.serve(root)
+    try:
+        ctx = chrome.new_context(viewport={"width": 1440, "height": 900}, timezone_id="Asia/Kolkata")
+        page = ctx.new_page()
+        page.clock.set_fixed_time(NOW)
+        page.goto(url + "/index.html#v=sectors")
+        page.wait_for_selector("#sx-tiles .tile")
+        sub = page.inner_text("#tl-sub")
+        assert "3 draft prospectuses still active" in sub and "2 sit on a tile" in sub, sub
+        cap = page.locator("#sx-tiles .tile", has_text="Capital Goods")
+        assert cap.locator(".dr").count() == 0, "the one engineering draft has listed, so the tile no longer carries an active DRHP"
+        ctx.close()
+    finally:
+        server.shutdown()
+
+
+def test_the_sector_match_report_counts_what_sits_on_a_tile_and_names_what_does_not():
+    rows = [{"n": "A Ltd", "st": ["filed"], "d": "2026-11-01", "ind": "Capital Goods", "sec": "Engineering"},
+            {"n": "B Ltd", "st": ["filed", "approved"], "d": "2026-10-01", "ind": "", "sec": "Paper and Stationery"},
+            {"n": "C Ltd", "st": ["filed"], "d": "2026-10-01", "ind": "", "sec": ""},
+            {"n": "D Ltd", "st": ["filed", "rhp"], "d": "2026-11-01", "ind": "", "sec": "Rhp Sector"},
+            {"n": "E Ltd", "st": ["filed"], "d": "2024-01-01", "ind": "", "sec": "Ancient"},
+            {"n": "F Ltd", "st": ["filed"], "d": "2026-11-01", "ind": "", "sec": "Listed", "t": "FFF"}]
+    assert site.sector_match_report(rows, "2026-12-09") == {"active_drhps": 3, "on_a_tile": 1, "unmatched": 2,
+                                                            "top_unmatched": {"Paper and Stationery": 1, "no sector stated": 1}}
+    assert site.sector_match_report([], "not a date") == {"active_drhps": 0, "on_a_tile": 0, "unmatched": 0, "top_unmatched": {}}
+
+
+@pytest.mark.parametrize("sector,want", [("Agro", "FMCG"), ("Agro - Sugar", "FMCG"), ("Plastic and Polymer", "Capital Goods"), ("Glass", "Construction Materials"),
+                                         ("Corporate Solutions", "Services"), ("Data Centre", "Information Technology"), ("Recycling - Metal", "Metals & Mining"),
+                                         ("Paper and Stationery", "")])
+def test_the_sectors_that_used_to_fall_off_the_tiles_now_map_where_the_match_is_clear(sector, want):
+    assert site.industry_of(sector) == want
+
+
+def test_an_industry_with_fewer_than_three_stocks_is_not_drawn_as_a_tile_and_the_page_says_so(chrome, tmp_path):
+    mk = market_fixture()
+    mk["clusters"].append({"n": "Diversified", "k": 1, "med": {"1D": 9.0, "1W": 9.0, "1M": 9.0}, "adv": 1.0, "b50": 100, "k50": 1})
+    mk["clusters"].append({"n": "Textiles", "k": 2, "med": {"1D": -8.0, "1W": -8.0, "1M": -8.0}, "adv": 0.0, "b50": 0, "k50": 2})
+    mk["industries"] = [c["n"] for c in mk["clusters"]]
+    root = tmp_path / "thin"
+    root.mkdir()
+    build_index(root / "index.html", True, market=mk)
+    (root / "assets").symlink_to(wb.REPO / "docs" / "assets")
+    server, url = wb.serve(root)
+    try:
+        ctx = chrome.new_context(viewport={"width": 1440, "height": 900}, timezone_id="Asia/Kolkata")
+        page = ctx.new_page()
+        page.clock.set_fixed_time(NOW)
+        page.goto(url + "/index.html#v=sectors")
+        page.wait_for_selector("#sx-tiles .tile")
+        names = page.locator("#sx-tiles .tile").all_inner_texts()
+        assert not any("Diversified" in n or "Textiles" in n for n in names), "a one or two stock industry is a stock's move, not a sector's"
+        assert page.locator("#sx-tiles .tile", has_text="Capital Goods").count() == 1
+        sub = page.inner_text("#tl-sub")
+        assert "Diversified (1 stock)" in sub and "Textiles (2 stocks)" in sub and "left off the tiles" in sub and "fewer than 3 stocks" in sub, sub
+        ctx.close()
+    finally:
+        server.shutdown()
+
+
+def test_a_lead_manager_list_the_source_cut_short_ends_in_plus_n_more_on_filings_the_desk_and_the_shared_message(chrome, tmp_path):
+    seen = {"acme ltd|drhp_filed": entry("Acme Limited", "drhp_filed", filed_on="2026-11-24", first_seen="2026-11-24T10:00:00+05:30",
+                                         info={"sector": "Engineering", "bankers": "Axis Capital, ICICI Securities +3 more"}),
+            "full ltd|drhp_filed": entry("Full Limited", "drhp_filed", filed_on="2026-11-23", first_seen="2026-11-23T10:00:00+05:30",
+                                         info={"sector": "Engineering", "bankers": "Beeline Capital"})}
+    root = tmp_path / "more"
+    root.mkdir()
+    ipos = ipos_fixture()
+    ipos["items"] = [dict(i, n="Acme Limited", bk=[]) if idx == 0 else i for idx, i in enumerate(ipos["items"])]
+    mp = pytest.MonkeyPatch()
+    try:
+        for k in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"):
+            mp.delenv(k, raising=False)
+        build_site({"seen": seen}, str(root / "index.html"), NOW, force_open=True, market=market_fixture(), ipos=ipos, listings=listings_fixture(),
+                   symbols=SYMBOLS, flows={"asof": "2026-11-25", "updated": "x", "days": flow_rows()})
+    finally:
+        mp.undo()
+    (root / "assets").symlink_to(wb.REPO / "docs" / "assets")
+    server, url = wb.serve(root)
+    try:
+        ctx = chrome.new_context(viewport={"width": 1440, "height": 900}, timezone_id="Asia/Kolkata")
+        page = ctx.new_page()
+        page.clock.set_fixed_time(NOW)
+        page.goto(url + "/index.html#v=filings")
+        page.wait_for_selector("#tb tr")
+        acme = page.locator("#tb tr", has_text="Acme Limited")
+        assert acme.locator("td.bks .lm").all_inner_texts() == ["Axis Capital", "ICICI Securities"]
+        assert acme.locator("td.bks .lm-more").inner_text() == "+3 more"
+        assert "not spelled out" in acme.locator("td.bks .lm-more").get_attribute("title")
+        assert page.locator("#tb tr", has_text="Full Limited").locator(".lm-more").count() == 0, "a complete list claims nothing hidden"
+        page.goto(url + "/index.html#v=desk")
+        page.wait_for_selector("#v-desk .meta", state="attached")
+        lines = page.locator("#v-desk .meta").all_text_contents()
+        assert any("Axis Capital, ICICI Securities +3 more" in t for t in lines), "the borrowed list keeps its '+3 more' on the IPO Desk card"
+        ctx.close()
+    finally:
+        server.shutdown()
+
+
+def test_on_a_phone_every_view_fits_the_screen_and_the_controls_are_big_enough_to_tap(chrome, tmp_path):
+    root = tmp_path / "phone"
+    root.mkdir()
+    build_index(root / "index.html", True)
+    (root / "assets").symlink_to(wb.REPO / "docs" / "assets")
+    server, url = wb.serve(root)
+    try:
+        ctx = chrome.new_context(viewport={"width": 393, "height": 852}, device_scale_factor=2, is_mobile=True, has_touch=True, timezone_id="Asia/Kolkata")
+        page = ctx.new_page()
+        page.clock.set_fixed_time(NOW)
+        for view in ("filings", "desk", "sectors"):
+            page.goto(f"{url}/index.html#v={view}")
+            page.wait_for_timeout(500)
+            assert page.evaluate("document.documentElement.scrollWidth") <= 393, view + " scrolls sideways on a phone"
+            small = page.evaluate(
+                """() => [...document.querySelectorAll("button, a[href], select, input")].filter(e => {
+                  const b = e.getBoundingClientRect(), cs = getComputedStyle(e);
+                  return cs.display !== "none" && cs.visibility !== "hidden" && b.width > 0 && b.height > 0 && b.height < 32 && !e.closest("[hidden]") && !e.closest(".sr");
+                }).map(e => e.tagName.toLowerCase() + "." + (typeof e.className === "string" ? e.className : "") + " " + Math.round(e.getBoundingClientRect().height))""")
+            assert small == [], f"{view}: controls under 32px tall on a touch screen: {small}"
         ctx.close()
     finally:
         server.shutdown()

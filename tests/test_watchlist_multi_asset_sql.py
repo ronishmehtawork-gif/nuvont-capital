@@ -14,7 +14,7 @@ from test_watchlist_sql import SQL_PATH, _code, db, live, world  # noqa: F401  (
 MA_PATH = SQL_PATH.with_name("watchlist_multi_asset.sql")
 MA = MA_PATH.read_text(encoding="utf-8")
 MCODE = _code(MA)
-CAL = SQL_PATH.with_name("watchlist_callouts.sql").read_text(encoding="utf-8")
+CAL = SQL_PATH.with_name("remove_team_callouts.sql").read_text(encoding="utf-8")
 
 
 def seed_names() -> dict[str, tuple[str, str, str]]:
@@ -78,7 +78,7 @@ def test_no_secret_or_key_in_the_file():
 
 @pytest.fixture(scope="module")
 def ma(db, world):  # noqa: F811
-    """The call-out file and this one applied, plus a few real-looking rows to merge and to count."""
+    """The profile-guard file and this one applied, plus a few real-looking rows to merge and to count."""
     db.ok(CAL)
     db.ok(MA)
     db.ok("""
@@ -251,8 +251,6 @@ def test_a_duplicate_listing_is_merged_into_the_nse_row_with_nothing_lost(db, ma
       insert into public.stock_briefs (ticker, brief_date, catalyst_tag, input_hash, model) values
         ('570001', '2026-12-01', 'No Update', repeat('1', 20), 'demo'), ('570001', '2026-12-02', 'No Update', repeat('2', 20), 'demo'),
         ('DUALA', '2026-12-02', 'No Update', repeat('3', 20), 'demo');
-      insert into public.team_callouts (user_id, ticker, topic, note) values
-        ('{amy}', '570001', 'results', 'Same note on both rows'), ('{amy}', 'DUALA', 'results', 'Same note on both rows'), ('{amy}', '570001', 'results', 'A note only on the bse row');
       update public.stocks set screener_company_id = 88001 where ticker = '570001';
     """)
     # The same company id on both rows is exactly the clash the unique index is there to refuse.
@@ -270,8 +268,6 @@ def test_a_duplicate_listing_is_merged_into_the_nse_row_with_nothing_lost(db, ma
     assert db.count(f"public.watchlist_items where user_id = '{ben}' and ticker = 'DUALA'") == 1, "a member who had only the BSE entry gets it on the NSE row"
     assert db.count(f"public.watchlist_items where user_id = '{root}' and list_scope = 'desk' and ticker = 'DUALA'") == 1
     assert db.count("public.watchlist_items where ticker = '570001'") == 0
-    assert db.ok("select string_agg(note, ',' order by note) from public.team_callouts where ticker = 'DUALA';") == "A note only on the bse row,Same note on both rows"
-    assert db.count("public.team_callouts where ticker = '570001'") == 0
 
 
 @live

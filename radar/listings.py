@@ -499,7 +499,8 @@ def _build_entry(base: dict, symbol: str, nsym: str, sess: list[dict], pts: list
     lg_pct = round((lo_open / ip - 1.0) * 100, 2) if (ip and lo_open) else None
     tg_pct = round((ltp / ip - 1.0) * 100, 2) if ip else None
     o2c_pct = round((ltp / lo_open - 1.0) * 100, 2) if lo_open else None
-    gmp_diff = round(lg_pct - gmp_pct, 2) if (lg_pct is not None and gmp_pct is not None) else None
+    # a premium of exactly zero is "no quote" as often as "flat", so the listing is not measured against it
+    gmp_diff = round(lg_pct - gmp_pct, 2) if (lg_pct is not None and gmp_pct) else None
 
     verdict = ""
     if ip and lo_open:

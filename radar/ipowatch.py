@@ -21,6 +21,7 @@ from .market import IST
 NAME = "ipowatch"
 URL = "https://ipowatch.in/ipo-grey-market-premium-latest-ipo-gmp/"
 MAX_DETAIL_FETCHES = 14
+MAX_SUB_FETCHES = 12        # subscription pages read in one run; an open issue is read on every run, a closed one until its last day is in
 DETAIL_VERSION = 3          # bump when parse_details learns a new field, so cached pages are read again
 KEEP_CLOSED_DAYS = 10
 MONTHS = {m: i for i, m in enumerate(
@@ -444,6 +445,65 @@ def parse_details(html: str) -> dict:
     return out
 
 
+# ----------------------------------------------------------------------------- subscription
+
+_DETAIL_TAIL = re.compile(r"-ipo-details/?$")
+
+
+def subscription_url(detail_url: str) -> str:
+    """The issue's subscription-status page sits beside its details page. Anything else is not guessed."""
+    if not detail_url or not _DETAIL_TAIL.search(detail_url) or urlparse(detail_url).hostname not in ("ipowatch.in", "www.ipowatch.in"):
+        return ""
+    return _DETAIL_TAIL.sub("-ipo-subscription-status/", detail_url)
+
+
+def parse_subscription(html: str, today: date) -> dict:
+    """QIB (without the anchor book), NII, Retail and Total in times from the issue's subscription page, with the day the page
+    stamps on it. A category the page does not give a number for is left out, never filled in with a zero. {} when nothing reads."""
+    soup = BeautifulSoup(html, "html.parser")
+    for table in soup.find_all("table"):
+        head = table.find("tr")
+        if head is None:
+            continue
+        headers = [_clean(c.get_text(" ")).lower() for c in head.find_all(["th", "td"])]
+        if not headers or "category" not in headers[0] or not any(h.startswith("subscription") for h in headers):
+            continue
+        col = next(i for i, h in enumerate(headers) if h.startswith("subscription"))
+        out: dict = {}
+        for tr in table.find_all("tr")[1:]:
+            cells = [_clean(c.get_text(" ")) for c in tr.find_all(["td", "th"])]
+            if len(cells) <= col:
+                continue
+            label = cells[0].lower()
+            m = re.fullmatch(r"(\d[\d,]*(?:\.\d+)?)\s*x?", cells[col].strip(), re.I)
+            if not m:
+                continue
+            value = float(m.group(1).replace(",", ""))
+            if not 0 <= value <= 100_000:
+                continue
+            key = ("q" if label.startswith("qib") else "r" if label.startswith("retail") else "t" if label.startswith("total")
+                   else "n" if re.fullmatch(r"(nii|hni|nii\s*/\s*hni|nii\s*\(hni\))", label) else "")
+            if key:
+                out.setdefault(key, value)
+        if not out:
+            return {}
+        stamp = re.search(r"(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})", _clean(soup.get_text(" ")))
+        asof = parse_full_date(stamp.group(1)) if stamp else ""
+        out["asof"] = asof if asof and asof <= (today + timedelta(days=1)).isoformat() else today.isoformat()
+        return out
+    return {}
+
+
+def _wants_subscription(it: dict, today: date) -> bool:
+    """An issue that is open is read on every run; one that has closed is read until a reading from its last day is held; one not open yet has none."""
+    if it.get("st") not in ("open", "closed") or not subscription_url(it.get("u", "")):
+        return False
+    held = it.get("sub") or {}
+    if it["st"] == "open":
+        return True
+    return not held or (bool(it.get("c")) and held.get("asof", "") < it["c"])
+
+
 # ----------------------------------------------------------------------------- job
 
 def refresh(fetcher, path: str, now: datetime) -> tuple[dict | None, dict]:
@@ -461,7 +521,7 @@ def refresh(fetcher, path: str, now: datetime) -> tuple[dict | None, dict]:
         fetched = skipped = conflicts = 0
         for it in rows:
             old = cache.get(it["u"], {})
-            for key in ("sz", "lot", "ls", "al", "rf", "dc", "bk", "rg", "sc", "ex", "dchecked", "dv"):
+            for key in ("sz", "lot", "ls", "al", "rf", "dc", "bk", "rg", "sc", "ex", "dchecked", "dv", "sub"):
                 if key in old:
                     it[key] = old[key]
         chosen = select(rows, today)
@@ -480,6 +540,19 @@ def refresh(fetcher, path: str, now: datetime) -> tuple[dict | None, dict]:
                 it.update(got)
                 it["dchecked"] = today.isoformat()
                 it["dv"] = DETAIL_VERSION
+        sub_read = sub_missed = 0
+        for it in chosen:
+            if sub_read + sub_missed >= MAX_SUB_FETCHES:
+                break
+            if not _wants_subscription(it, today):
+                continue
+            page = fetcher.get("ipowatch_subscription", subscription_url(it["u"]))
+            got = parse_subscription(page.text, today) if page.ok else {}
+            if got:  # a failed or unreadable page keeps the last reading; it is never replaced by a zero
+                it["sub"] = got
+                sub_read += 1
+            else:
+                sub_missed += 1
         items = [derive(check_dates(it)) for it in select(chosen, today)]
         payload = {"source": NAME, "items": items}
         if not (previous and previous.get("items") == items):
@@ -489,7 +562,8 @@ def refresh(fetcher, path: str, now: datetime) -> tuple[dict | None, dict]:
         info.update(ok=True, shown=len(items), with_gmp=have("gmp"), with_size=have("sz"), with_lot=have("lot"),
                     with_listing=sum(1 for i in items if i.get("ls")), with_allotment=sum(1 for i in items if i.get("al")),
                     with_bankers=sum(1 for i in items if i.get("bk")), with_sector=sum(1 for i in items if i.get("sc")),
-                    date_conflicts=conflicts, detail_fetched=fetched, detail_skipped=skipped, note="saved")
+                    date_conflicts=conflicts, detail_fetched=fetched, detail_skipped=skipped, with_subscription=sum(1 for i in items if i.get("sub")),
+                    subscription_read=sub_read, subscription_unreadable=sub_missed, note="saved")
         return payload, info
     except IpoError as e:
         info["note"] = f"kept previous data: {e}"

@@ -205,3 +205,34 @@ def test_a_broken_seed_file_never_stops_the_report_being_saved(tmp_path):
     seed.write_bytes(b"\xff\xfe not even text \x00")
     data, info = flows.refresh(Fake(REPORT), str(tmp_path / "flows.json"), NOW, str(seed))
     assert info["ok"] and [d["d"] for d in data["days"]] == ["2026-11-25"]
+
+
+def test_a_seed_kept_in_lakh_is_brought_to_crore(tmp_path):
+    seed = tmp_path / "lakh.csv"
+    seed.write_text("Date,FII Buy (Lakh),FII Sell (Lakh),FII Net (Lakh),DII Buy (Lakh),DII Sell (Lakh),DII Net (Lakh)\n"
+                    "2026-11-20,\"1,00,000.00\",60000,40000,80000,90000,-10000\n")
+    spaced, _ = flows.read_seed(str(seed))         # spaced headings with the unit in brackets read the same, and so do Indian-grouped numbers
+    assert spaced[0]["fb"] == 1000.0 and spaced[0]["dn"] == -100.0
+    seed.write_text("date,fii_buy_lakh,fii_sell_lakh,fii_net_lakh,dii_buy_lakh,dii_sell_lakh,dii_net_lakh\n"
+                    "2026-11-20,100000,60000,40000,80000,90000,-10000\n")
+    rows, skipped = flows.read_seed(str(seed))
+    assert skipped == 0 and rows == [{"d": "2026-11-20", "fb": 1000.0, "fs": 600.0, "fn": 400.0, "db": 800.0, "ds": 900.0, "dn": -100.0}]
+
+
+def test_an_exchange_style_file_with_one_line_per_day_and_category_is_read_and_a_day_missing_a_side_is_skipped(tmp_path):
+    seed = tmp_path / "long.csv"
+    seed.write_text("Date,Category,Buy Value (Crores),Sell Value (Crores),Net Value (Crores)\n"
+                    "20-Nov-2026,FII/FPI,\"12,000.50\",11000.25,1000.25\n"
+                    "20-Nov-2026,DII,9000,8500,500\n"
+                    "21-Nov-2026,DII,100,90,10\n"                 # no FII line for the day: skipped
+                    "22-Nov-2026,Prop,100,90,10\n")               # neither FII nor DII: skipped
+    rows, skipped = flows.read_seed(str(seed))
+    assert rows == [{"d": "2026-11-20", "fb": 12000.5, "fs": 11000.25, "fn": 1000.25, "db": 9000.0, "ds": 8500.0, "dn": 500.0}]
+    assert skipped == 2
+
+
+def test_lines_the_seed_could_not_use_are_counted_in_the_diagnostics(tmp_path):
+    path, seed = tmp_path / "flows.json", tmp_path / "seed.csv"
+    seed.write_text(SEED)
+    _, info = flows.refresh(Fake(REPORT), str(path), NOW, str(seed))
+    assert info["seeded"] == 2 and info["seed_lines_skipped"] == 3

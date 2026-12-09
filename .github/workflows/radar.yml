@@ -45,17 +45,6 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           # Fail closed: if the gate cannot be set up, the page is built with no data and says so, never with the data in it.
           RADAR_REQUIRE_GATE: "1"
-          # No site address is set here: radar/run.py works it out from GITHUB_REPOSITORY (set by Actions), so a
-          # rename of the repository cannot leave alerts pointing at an old link.
-          # WhatsApp is optional. Without the first three it stays off.
-          WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
-          WHATSAPP_PHONE_ID: ${{ secrets.WHATSAPP_PHONE_ID }}
-          WHATSAPP_RECIPIENTS: ${{ secrets.WHATSAPP_RECIPIENTS }}
-          WHATSAPP_TEMPLATE_DRHP: ${{ vars.WHATSAPP_TEMPLATE_DRHP }}
-          WHATSAPP_TEMPLATE_UPDATE: ${{ vars.WHATSAPP_TEMPLATE_UPDATE }}
-          WHATSAPP_API_VERSION: ${{ vars.WHATSAPP_API_VERSION }}
-          WHATSAPP_JOIN_NUMBER: ${{ vars.WHATSAPP_JOIN_NUMBER }}
-          WHATSAPP_JOIN_URL: ${{ vars.WHATSAPP_JOIN_URL }}
 
       - name: Keep page snapshots for debugging
         if: always()

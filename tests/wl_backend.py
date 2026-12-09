@@ -392,9 +392,6 @@ class Backend:
         self.blocks = demo_blocks()
         self.signals: list[dict] = []   # the optional read-only view (public.watchlist_signals); empty until a test fills it
         self.items = demo_items()
-        self.callouts: list[dict] = []      # public.team_callouts, in the database's own shape (the page asks for the author's name by embedding profiles)
-        self.seen: dict[str, str | None] = {}   # profiles.callouts_seen_at by member
-        self.co_next = 0
         self.users = {u["email"]: u for u in (ANALYST, ADMIN)}
         self.log: list[dict] = []
         self.foreign: list[str] = []
@@ -515,9 +512,7 @@ class Backend:
     # ----- reading ----------------------------------------------------------------------------------------------
     def _rows(self, table: str, user: dict) -> list[dict]:
         if table == "profiles":
-            return [{"id": u["id"], "display_name": u["name"], "is_admin": u["admin"], "callouts_seen_at": self.seen.get(u["id"])} for u in self.users.values()]
-        if table == "team_callouts":
-            return self.callouts
+            return [{"id": u["id"], "display_name": u["name"], "is_admin": u["admin"]} for u in self.users.values()]
         if table == "watchlist_items":
             return [i for i in self.items if i["list_scope"] == "desk" or i["user_id"] == user["id"]]
         if table == "dashboard_snapshots":    # any signed-in member reads it; nobody here writes it (the database refuses a member's insert or update)
@@ -551,8 +546,6 @@ class Backend:
         return out
 
     def _get(self, table, q, body, user):
-        if table == "team_callouts":
-            return self._get_callouts(q)
         if self.missing_columns.get(table) and set((q.get("select") or "").split(",")) & self.missing_columns[table]:
             return 400, {"code": "42703", "message": "column does not exist"}
         rows = self._filter(self._rows(table, user), q)
@@ -571,8 +564,6 @@ class Backend:
 
     # ----- writing (with the row-level rules the page relies on) --------------------------------------------------
     def _post(self, table, q, body, user):
-        if table == "team_callouts":
-            return self._post_callout(body, user)
         if table != "watchlist_items":
             return 403, {"code": "42501", "message": "permission denied for table " + table}
         scope = body.get("list_scope", "personal")
@@ -600,10 +591,6 @@ class Backend:
         return (row["list_scope"] == "personal" and row["user_id"] == user["id"]) or (row["list_scope"] == "desk" and user["admin"])
 
     def _patch(self, table, q, body, user):
-        if table == "team_callouts":
-            return self._patch_callout(q, body, user)
-        if table == "profiles":
-            return self._patch_profile(q, body, user)
         if table == "dashboard_snapshots":
             return 403, {"code": "42501", "message": "permission denied for table dashboard_snapshots"}
         if set(body) - {"group_name", "notes"}:
@@ -620,129 +607,9 @@ class Backend:
     def _delete(self, table, q, body, user):
         if table == "dashboard_snapshots":
             return 403, {"code": "42501", "message": "permission denied for table dashboard_snapshots"}
-        if table == "team_callouts":
-            gone = [r for r in self._filter(self.callouts, q) if r["user_id"] == user["id"] or user["admin"]]
-            self.callouts = [r for r in self.callouts if r not in gone]
-            return 204, None
         gone = [r for r in self._filter(self._rows(table, user), q) if self._may(r, user)]
         self.items = [i for i in self.items if i not in gone]
         return 204, None
-
-    # ----- team call-outs: the table's rules, as the database applies them ----------------------------------------------------------
-    ADVICE = ("buy now", "sell now", "strong buy", "target price", "stop loss", "stop-loss", "book profit", "sell on dips", "i recommend", "guaranteed returns")
-    TOPICS = ("results", "orders", "concall", "governance", "action", "rating", "clarify", "block", "news", "other")
-
-    def _co_view(self, r: dict, cols: list[str]) -> dict:
-        names = {u["id"]: u["name"] for u in self.users.values()}
-        out = {c: r.get(c) for c in cols if not c.startswith("profiles")}
-        if any(c.startswith("profiles") for c in cols):
-            out["profiles"] = {"display_name": names.get(r["user_id"])}
-        return out
-
-    def _co_cols(self, q) -> list[str]:
-        return re.findall(r"profiles\([^)]*\)|[a-z_]+", q.get("select", "")) or ["id"]
-
-    def _get_callouts(self, q):
-        rows = list(self.callouts)
-        plain = {k: v for k, v in q.items() if k != "or"}
-        rows = self._filter(rows, plain)
-        if q.get("or"):
-            keep = []
-            for r in rows:
-                for cond in q["or"].strip("()").split(","):
-                    if cond == "archived_at.not.is.null" and r.get("archived_at") is not None:
-                        keep.append(r); break
-                    if cond.startswith("created_at.lt.") and str(r["created_at"]) < cond.removeprefix("created_at.lt."):
-                        keep.append(r); break
-            rows = keep
-        if q.get("order"):
-            for spec in reversed(q["order"].split(",")):
-                col, _, direction = spec.partition(".")
-                rows.sort(key=lambda r: (r.get(col) is None, str(r.get(col)) if not isinstance(r.get(col), (int, float)) else r.get(col)), reverse=direction == "desc")
-        if q.get("limit"):
-            rows = rows[: int(q["limit"])]
-        cols = self._co_cols(q)
-        return 200, [self._co_view(r, cols) for r in rows]
-
-    @staticmethod
-    def _co_fail(status, code, message):
-        return status, {"code": code, "message": message, "details": None, "hint": None}
-
-    def _co_open(self, uid) -> int:
-        return sum(1 for r in self.callouts if r["user_id"] == uid and r["archived_at"] is None)
-
-    def _post_callout(self, body, user):
-        if set(body) - {"ticker", "topic", "note", "ref_kind", "ref_id"}:
-            return self._co_fail(403, "42501", 'permission denied for table team_callouts')
-        t = body.get("ticker")
-        mine = [i for i in self.items if i["ticker"] == t and (i["list_scope"] == "desk" or i["user_id"] == user["id"])]
-        if not mine:
-            return self._co_fail(403, "42501", 'new row violates row-level security policy for table "team_callouts"')
-        note = " ".join(str(body.get("note", "")).split())
-        if body.get("topic") not in self.TOPICS or not 3 <= len(note) <= 280 or any(a in note.lower() for a in self.ADVICE):
-            return self._co_fail(400, "23514", 'new row for relation "team_callouts" violates check constraint "team_callouts_note_check"')
-        kind, rid, label, url = body.get("ref_kind"), body.get("ref_id"), None, None
-        if (kind is None) != (rid is None):
-            return self._co_fail(400, "23514", 'new row for relation "team_callouts" violates check constraint "team_callouts_check"')
-        if kind:
-            src = {"announcement": self.anns, "news": self.news, "block_deal": self.blocks}.get(kind, [])
-            hit = next((r for r in src if r.get("id") == rid and r.get("ticker") == t), None)
-            if not hit:
-                return self._co_fail(409, "23503", "That item was not found for this stock")
-            if kind == "announcement":
-                label, url = hit["title"][:160], hit.get("pdf_url")
-            elif kind == "news":
-                label, url = ((hit.get("outlet") or "") + " · " + hit["title"])[:160], hit["url"] if str(hit.get("url", "")).startswith("https://") else None
-            else:
-                label = f"Block deal {datetime.fromisoformat(hit['deal_on']).strftime('%d %b %Y')} · {hit['side']} side"
-        open_ = [r for r in self.callouts if r["user_id"] == user["id"] and r["archived_at"] is None]
-        if kind and any(r["ticker"] == t and r["ref_kind"] == kind and r["ref_id"] == rid for r in open_):
-            return self._co_fail(409, "23505", 'duplicate key value violates unique constraint "team_callouts_dup_ref_uq"')
-        if not kind and any(r["ticker"] == t and r["ref_kind"] is None and r["note"].lower() == note.lower() for r in open_):
-            return self._co_fail(409, "23505", 'duplicate key value violates unique constraint "team_callouts_dup_note_uq"')
-        if len(open_) >= 30:
-            return self._co_fail(400, "23514", "A member can have at most 30 open call-outs. Archive one first")
-        self.co_next += 1
-        stamp = (NOW + timedelta(seconds=self.co_next)).isoformat().replace("+00:00", "Z")
-        row = {"id": 1000 + self.co_next, "user_id": user["id"], "ticker": t, "topic": body["topic"], "note": note, "ref_kind": kind, "ref_id": rid,
-               "link_label": label, "link_url": url, "archived_at": None, "created_at": stamp, "updated_at": stamp}
-        self.callouts.append(row)
-        return 201, [self._co_view(row, self._co_cols({"select": "id,user_id,ticker,topic,note,ref_kind,ref_id,link_label,link_url,archived_at,created_at,updated_at,profiles(display_name)"}))]
-
-    def _patch_callout(self, q, body, user):
-        if set(body) - {"topic", "note", "archived_at"}:
-            return self._co_fail(403, "42501", "permission denied for table team_callouts")
-        hit = [r for r in self._filter(self.callouts, q) if r["user_id"] == user["id"] or user["admin"]]
-        done = []
-        for r in hit:
-            if r["user_id"] != user["id"] and (set(body) - {"archived_at"}):
-                return self._co_fail(403, "42501", "An admin can archive or delete a call-out but not reword it")
-            if "archived_at" in body:
-                if body["archived_at"] is None:
-                    if r["archived_at"] is not None and self._co_open(r["user_id"]) >= 30:
-                        return self._co_fail(400, "23514", "A member can have at most 30 open call-outs. Archive one first")
-                    r["archived_at"] = None
-                elif r["archived_at"] is None:
-                    r["archived_at"] = (NOW + timedelta(seconds=600)).isoformat().replace("+00:00", "Z")
-            for k in ("topic", "note"):
-                if k in body:
-                    r[k] = " ".join(str(body[k]).split()) if k == "note" else body[k]
-            self.co_next += 1
-            r["updated_at"] = (NOW + timedelta(seconds=600 + self.co_next)).isoformat().replace("+00:00", "Z")
-            done.append(r)
-        cols = self._co_cols(q)
-        return 200, [self._co_view(r, cols) for r in done]
-
-    def _patch_profile(self, q, body, user):
-        if set(body) - {"callouts_seen_at"}:
-            return self._co_fail(403, "42501", "permission denied for table profiles")
-        if q.get("id") != "eq." + user["id"]:
-            return 200, []
-        old, new = self.seen.get(user["id"]), body.get("callouts_seen_at")
-        if new is not None:
-            now = NOW.isoformat().replace("+00:00", "Z")
-            self.seen[user["id"]] = min(now, max(old or "", new))
-        return 200, [{"callouts_seen_at": self.seen.get(user["id"])}]
 
     def _rpc(self, name, body):
         body = body or {}

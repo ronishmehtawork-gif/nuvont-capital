@@ -278,3 +278,17 @@ def test_nothing_is_invented_when_no_price_exists(tmp_path):
     item = payload["items"][0]
     assert item["sess"] == [] and item["status"] == "awaiting" and "ltp" not in item and "turn_cr" not in item
     assert info["awaiting_price"] == ["Mahanadi Coalfields Limited"]
+
+
+def test_a_listing_is_not_measured_against_a_grey_market_premium_of_exactly_zero():
+    """The source writes ₹0 both for a flat issue and for one with no grey market deals, so a zero is 'no quote', never a number to beat."""
+    sess = [{"d": "2026-11-27", "n": 1, "o": 150.0, "h": 160.0, "l": 148.0, "c": 155.0, "v": 1000, "t": 1.5, "chg": 3.3, "src": "nse"}]
+    now = ist(2026, 11, 27, 18, 0)
+
+    def entry(gmp_pct):
+        base = {"n": "Quiet Issue Limited", "sg": "M", "ls": "2026-11-27", "ip": 100.0, "sz": 50.0, "gmp": 0.0 if gmp_pct == 0 else 5.0, "gmp_pct": gmp_pct}
+        return listings._build_entry(base, "QUIET", "QUIET", sess, [], True, None, now)
+
+    assert entry(0.0)["lg_pct"] == 50.0 and entry(0.0)["gmp_diff"] is None
+    assert entry(None)["gmp_diff"] == 45.0, "a quote worked out from the rupee premium is still measured"
+    assert entry(8.0)["gmp_diff"] == 42.0

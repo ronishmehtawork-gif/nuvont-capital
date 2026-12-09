@@ -124,8 +124,8 @@ def test_an_index_page_has_the_snapquote_the_technicals_and_pivots_and_none_of_t
     q = cells(page, ".snapq-g")
     assert [q[k][0] for k in ("Open", "High", "Low", "Prev Close")] == [px2(s[k]) for k in ("day_open", "day_high", "day_low", "prev_close")]
     assert "VWAP" not in q and "Indicative band" not in q and page.locator(".snapq .sq-note").count() == 0
-    assert titles(page) == ["Technicals & Pivot Levels", "Price history", "Macro Brief", "Range", "Team call-outs", "My note", "News Feed"]
-    assert page.eval_on_selector_all(".co-nav button", "e => e.map(b => b.textContent)") == ["Technicals", "Chart", "Brief", "Team", "News"]
+    assert titles(page) == ["Technicals & Pivot Levels", "Price history", "Macro Brief", "Range", "My note", "News Feed"]
+    assert page.eval_on_selector_all(".co-nav button", "e => e.map(b => b.textContent)") == ["Technicals", "Chart", "Brief", "News"]
     assert page.inner_text("#work").count("Results") == 0 or "Results at a Glance" not in page.inner_text(".grid2")
     assert not [t for t in ("Money Trail", "Ownership", "Trading activity", "Block deals", "Executive Snapshot", "What changed") if t in titles(page)]
 
@@ -411,7 +411,7 @@ def test_the_new_views_stay_neutral_and_information_only(open_page):
     open_instrument(page, "Gold", "Key Commodities")
     texts.append(page.inner_text("#work"))
     page.click(".switch button:has-text('My Watchlist')")
-    for t in ("DEMOFORGE", "DEMOPACK"):   # a stock's page also carries the call-out form's own rule text, which says what not to write: only the new parts are read here
+    for t in ("DEMOFORGE", "DEMOPACK"):
         open_company(page, t)
         texts += [page.inner_text(".snapq"), page.inner_text("#co-technicals")]
     for t in texts:

@@ -10,8 +10,7 @@ ATOM = "{http://www.w3.org/2005/Atom}"
 KEEP = {"drhp_filed", "drhp_refiled", "approval"}
 
 
-def parse_feed(xml_text: str, source: str) -> list:
-    root = ET.fromstring(xml_text.strip())
+def _items(root) -> list:
     items = []
     for item in root.iter("item"):
         items.append((item.findtext("title") or "", (item.findtext("link") or "").strip()))
@@ -20,6 +19,17 @@ def parse_feed(xml_text: str, source: str) -> list:
         items.append(
             (entry.findtext(ATOM + "title") or "", link.get("href", "") if link is not None else "")
         )
+    return items
+
+
+def parse_feed(xml_text: str, source: str) -> list:
+    return parse_feed_counted(xml_text, source)[0]
+
+
+def parse_feed_counted(xml_text: str, source: str) -> tuple:
+    """(records, how many items the feed held). The count tells a feed that went quiet from a feed that no longer matches."""
+    root = ET.fromstring(xml_text.strip())
+    items = _items(root)
     out = []
     for title, link in items:
         title = title.strip()
@@ -39,7 +49,7 @@ def parse_feed(xml_text: str, source: str) -> list:
                 title=title,
             )
         )
-    return out
+    return out, len(items)
 
 
 def make_fetch(name: str, url: str):
@@ -48,9 +58,11 @@ def make_fetch(name: str, url: str):
         if not r.ok:
             return SourceResult(name, False, [], r.error or "no response")
         try:
-            records = parse_feed(r.text, name)
+            records, total = parse_feed_counted(r.text, name)
         except ET.ParseError:
             return SourceResult(name, False, [], "response was not a valid feed")
-        return SourceResult(name, True, records, f"{len(records)} items matched")
+        if total == 0:  # a feed with no items at all is a broken or blocked feed, not a quiet week
+            return SourceResult(name, False, [], "the feed held no items")
+        return SourceResult(name, True, records, f"{len(records)} of {total} feed items are about a DRHP or an approval")
 
     return fetch

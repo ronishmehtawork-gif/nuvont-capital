@@ -267,7 +267,7 @@ def names(page):
 
 def test_the_section_is_a_tab_beside_the_digest_and_nothing_is_fetched_until_it_is_opened(open_page):
     page, be = open_page(setup=scenario)
-    assert page.locator("#work .subtabs button").all_inner_texts() == ["Digest", "Results at a Glance", "Team call-outs"]
+    assert page.locator("#work .subtabs button").all_inner_texts() == ["Digest", "Results at a Glance"]
     assert page.get_attribute('#work .subtabs button[data-sub="digest"]', "aria-selected") == "true"
     assert page.locator("#work .card").count() == 10
     assert not [r for r in be.log if r["path"].endswith("/stock_financials")], "the overview never asks for results tables"

@@ -17,13 +17,15 @@ and left out. A 401 or 403 (the token is wrong or the segment is not active yet)
 of the run; the stocks it did not answer for are priced from Yahoo. A quote saved from Upstox carries quote_source 'upstox'; the page
 labels it "Live" while the market is open.
 
+A year of daily candles for one index (V3 historical-candle) is also read here, only when Yahoo gave no chart for it.
+
 Prices and circuit limits are rupees per share; index values are points.
 """
 from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
 
 from . import watchlist_quotes as wq
@@ -34,6 +36,7 @@ HOST = "api.upstox.com"
 V3_QUOTES = f"https://{HOST}/v3/market-quote/quotes"
 V3_OHLC = f"https://{HOST}/v3/market-quote/ohlc"
 V2_QUOTES = f"https://{HOST}/v2/market-quote/quotes"
+V3_HISTORY = f"https://{HOST}/v3/historical-candle"     # /<key>/days/1/<to>/<from>: the second source for an index Yahoo has no chart for
 BATCH = 500                 # instrument keys per request
 MIN_BATCH = 25              # never split a long list below this on a "too long" answer
 GAP = 0.25                  # seconds between requests
@@ -218,6 +221,50 @@ class Upstox:
             self._note("upstox_failed")                        # a 5xx or no answer: leave it to Yahoo this round
             return {}
         return {}
+
+    def daily_bars(self, key: str, today: date, days: int = 380) -> list[tuple[date, float, float | None, float | None]] | None:
+        """About a year of daily candles for one instrument, as (day, close, high, low), oldest first; None when Upstox gave nothing usable.
+        It is the second source for an index whose Yahoo symbol gives no chart. Never raises, never asks again once Upstox refused the token or
+        said it is limiting requests, and never returns a day twice, a day after `today`, or a price that is not a positive number."""
+        if not self.on or not isinstance(key, str) or not KEY_RE.match(key):
+            return None
+        url = f"{V3_HISTORY}/{quote(key, safe='|')}/days/1/{today.isoformat()}/{(today - timedelta(days=days)).isoformat()}"
+        self._note("upstox_history_requests")
+        r = self.net.get(url, gap=GAP, headers={"Accept": "application/json", "Authorization": "Bearer " + self._token}, timeout=30)
+        s = r.status
+        if s in (401, 403):
+            self.stopped = "denied"
+            self._note("upstox_denied")
+            return None
+        if s == 429 or HOST in self.net.refused:
+            self.stopped = "limited"
+            self._note("upstox_limited")
+            return None
+        if s is None or not 200 <= s < 300:
+            self._note("upstox_history_failed")
+            return None
+        try:
+            candles = json.loads(r.text)["data"]["candles"]
+        except (ValueError, KeyError, TypeError):
+            self._note("upstox_history_failed")
+            return None
+        by_day: dict[date, tuple[float, float | None, float | None]] = {}
+        for c in candles if isinstance(candles, list) else []:
+            if not isinstance(c, (list, tuple)) or len(c) < 5:
+                continue
+            try:
+                d = datetime.fromisoformat(str(c[0]).replace("Z", "+00:00")).date()
+            except ValueError:
+                continue
+            close, high, low = _price(c[4]), _price(c[2]), _price(c[3])
+            if close is None or d > today:
+                continue
+            by_day[d] = (close, high, low)
+        if not by_day:
+            self._note("upstox_history_failed")
+            return None
+        self._note("upstox_history_bars", len(by_day))
+        return [(d, *by_day[d]) for d in sorted(by_day)]
 
     def _split(self, keys: list[str], budget: list[int], too_long: bool) -> dict[str, dict]:
         if too_long and len(keys) > MIN_BATCH:

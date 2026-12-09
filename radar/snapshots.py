@@ -4,8 +4,8 @@ The public page (docs/index.html, see radar/site.py) carries no market, IPO or f
 same data here, with the Supabase secret key, and the page reads it after a team member signs in (the table is readable by signed-in
 members only: sql/watchlist_broker_and_gate.sql).
 
-  id 'latest'           the bundle the page draws: companies, sectors, market, IPOs, listings, flows, bankers, directories, health and the
-                        WhatsApp link. About half a megabyte; replaced in place, so the table never grows.
+  id 'latest'           the bundle the page draws: companies, sectors, market, IPOs, listings, flows, bankers, directories and health.
+                        About half a megabyte; replaced in place, so the table never grows.
   id 'bankers_history'  the long banker deal history, which the page fetches only when a banker's tear-sheet is opened.
 
 Nothing here can stop a run: a missing secret, a refusal or a network error is reported in one line (a status code, never a value) and the

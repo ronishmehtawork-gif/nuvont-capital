@@ -23,7 +23,7 @@ def go(sources, state, hour=11, day=1):
 
 
 def flagged(state):
-    """Companies the radar has flagged as alerts, which is what the site counts and WhatsApp sends."""
+    """Companies the radar has flagged as alerts, which is what the site uses to mark a filing as fresh."""
     return sorted(e["company"] for e in state["seen"].values() if e.get("alerted"))
 
 
@@ -164,7 +164,7 @@ def test_second_addendum_from_same_company_is_a_new_alert():
 
 def test_legacy_mobile_push_marks_are_harmless(tmp_path):
     """The mobile push and Telegram channels were removed. A state file that still carries their old marks must load and save without
-    touching anything else (WhatsApp, filings), and the diagnostics writer must not bring the section back."""
+    touching anything else (filings), and the diagnostics writer must not bring the section back."""
     from radar import diag
 
     state = st.empty_state()
@@ -177,5 +177,4 @@ def test_legacy_mobile_push_marks_are_harmless(tmp_path):
     assert again["seen"]["acme|drhp_filed"]["tg"] == 7 and again["seen"]["acme|drhp_filed"]["wa"] == "sent"
     target = tmp_path / "diagnostics.json"
     diag.record("market", {"ok": True}, file=str(target))
-    diag.record("whatsapp", {"configured": False}, file=str(target))
     assert "push" not in target.read_text(encoding="utf-8")

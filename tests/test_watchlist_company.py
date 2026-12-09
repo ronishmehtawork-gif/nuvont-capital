@@ -17,9 +17,9 @@ TITLES = """(i) => Array.from(document.querySelector('.grid2').children[i].query
 CHIPS = """() => Array.from(document.querySelectorAll('.co-nav button')).map(b => [b.dataset.s, b.textContent, b.getAttribute('aria-current')])"""
 TOP = ["Executive Snapshot", "Price history", "Technicals & Pivot Levels"]
 LEFT = ["AI Market Brief", "Results", "What changed", "Money Trail", "Ownership"]
-RIGHT = ["Range", "Trading activity", "Block deals", "Team call-outs", "My note"]
-KEYS = ["overview", "brief", "results", "changed", "money", "ownership", "trading", "team", "catalysts"]
-LABELS = ["Overview", "Brief", "Results", "What Changed", "Money Trail", "Ownership", "Trading", "Team", "Catalysts"]
+RIGHT = ["Range", "Trading activity", "Block deals", "My note"]
+KEYS = ["overview", "brief", "results", "changed", "money", "ownership", "trading", "catalysts"]
+LABELS = ["Overview", "Brief", "Results", "What Changed", "Money Trail", "Ownership", "Trading", "Catalysts"]
 
 
 def box(page, sel):
@@ -97,10 +97,10 @@ def test_laptop_snapshot_chart_and_technicals_sit_under_the_chips_above_two_colu
     s = box(page, ".co-h")
     assert g[1][0] + g[1][2] <= s["r"] + 1, "the columns stay inside the strip's width"
     cols_end = max(box(page, ".grid2 > .stack:nth-child(1)")["b"], box(page, ".grid2 > .stack:nth-child(2)")["b"])
-    team, note = box(page, "#co-team"), page.locator(".grid2 .panel:has(h2:text-is('My note'))").bounding_box()
+    note = page.locator(".grid2 .panel:has(h2:text-is('My note'))").bounding_box()
     cat = box(page, "#co-catalysts")
     assert page.evaluate("Array.from(document.querySelectorAll('#work > div > .panel > .ph h2, #work > .panel > .ph h2')).map(h => h.textContent).slice(-1)[0]") == "Catalysts"
-    assert cat["t"] >= cols_end and cat["t"] >= team["b"] and cat["t"] >= note["y"] + note["height"] - 1, "Catalysts starts below Team call-outs and My note"
+    assert cat["t"] >= cols_end and cat["t"] >= note["y"] + note["height"] - 1, "Catalysts starts below My note"
     assert abs(cat["w"] - strip["w"]) < 1 and abs(cat["l"] - strip["l"]) < 1, "and runs across both columns"
     assert page.evaluate("(() => { const all = [...document.querySelectorAll('#work .panel')].map(p => p.getBoundingClientRect().bottom); return Math.max(...all) <= document.querySelector('#co-catalysts').getBoundingClientRect().bottom + 1; })()"), "nothing is below it"
     assert page.evaluate(CHIPS) == [[k, lab, "true" if k == "overview" else None] for k, lab in zip(KEYS, LABELS)]
@@ -120,12 +120,12 @@ def test_laptop_chips_stay_under_the_app_bar_and_jump_to_their_sections(open_pag
     assert abs(box(page, ".co-nav")["l"] - box(page, ".co-h")["l"]) < 1 and abs(nav["w"] - box(page, ".co-h")["w"]) < 1, "as wide as the strip"
     assert page.evaluate("getComputedStyle(document.querySelector('.co-nav')).backgroundColor") == "rgb(244, 238, 230)"
     n = len(be.log)
-    for key in ["changed", "brief", "results", "money", "ownership", "trading", "team", "catalysts"]:
+    for key in ["changed", "brief", "results", "money", "ownership", "trading", "catalysts"]:
         page.click(f'.co-nav button[data-s="{key}"]')
         page.wait_for_timeout(150)
         assert lands_under_the_chips(page, key), f"{key}: the section starts just under the chips"
         assert current(page) == [key]
-        if key in ("catalysts", "team", "ownership", "changed"):
+        if key in ("catalysts", "ownership", "changed"):
             shot(page, "company_1440_" + key)
     page.click('.co-nav button[data-s="overview"]')
     wait_until(page, "window.scrollY === 0")
@@ -184,12 +184,11 @@ def test_chips_move_below_the_connection_banner_when_it_shows(open_page):
     assert abs(box(page, ".co-nav")["t"] - box(page, ".appbar")["b"]) < 1.5
 
 
-def test_the_team_panel_keeps_its_place_in_the_right_column_and_opens_with_the_form_and_the_reminder(open_page):
+def test_the_company_page_has_no_team_panel(open_page):
     page, be = open_page(viewport=(1440, 900))
     open_company(page, "DEMOFORGE")
-    t = " ".join(page.inner_text("#co-team").split())
-    assert t.startswith("Team call-outs Shared with the team Topic Results Orders")
-    assert "Do not write what anyone should do with a share" in t and "No call-outs on this stock in the last 30 days." in t
+    assert page.locator("#co-team").count() == 0
+    assert "call-out" not in page.inner_text("#work").lower()
 
 
 def test_the_active_chip_uses_the_house_colours(open_page):
@@ -245,7 +244,7 @@ def test_phone_chips_jump_to_sections_that_start_below_the_mini_header_and_chips
     page, be = open_page(viewport=(390, 844))
     open_company(page, "DEMOFORGE")
     n = len(be.log)
-    for key in ["changed", "brief", "results", "money", "ownership", "trading", "team", "catalysts"]:
+    for key in ["changed", "brief", "results", "money", "ownership", "trading", "catalysts"]:
         page.click(f'.co-nav button[data-s="{key}"]')
         page.wait_for_timeout(150)
         assert lands_under_the_chips(page, key), f"{key}: the section starts under the pinned bars"

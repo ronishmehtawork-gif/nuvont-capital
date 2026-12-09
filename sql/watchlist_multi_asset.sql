@@ -208,7 +208,7 @@ grant execute on function public.add_equity_stock(text, text) to authenticated, 
 -- ---------------------------------------------------------------------------------------------------------------
 -- merge_duplicate_stock: for the workers only (service_role). A BSE-only row (source) that Screener shows to be an NSE company
 -- (target) is folded into the NSE row. Everything that hangs off the source moves to the target, except where the target already
--- has the same thing (the same list entry, the same call-out, the same day's brief, its own history), when the target's is kept
+-- has the same thing (the same list entry, the same day's brief, its own history), when the target's is kept
 -- and the source's copy goes with the source row. The target gets the BSE code and Screener's company id if it lacks them. It
 -- runs as the caller, which is why only service_role may call it: members cannot reach it at all.
 -- ---------------------------------------------------------------------------------------------------------------
@@ -257,15 +257,6 @@ begin
    where w.ticker = src.ticker
      and not exists (select 1 from public.watchlist_items x
                       where x.ticker = tgt.ticker and x.list_scope = w.list_scope and (w.list_scope = 'desk' or x.user_id = w.user_id));
-
-  -- Call-outs have two uniqueness rules (one open call-out per item, no repeated note), so each is tried on its own.
-  for r in select id from public.team_callouts where ticker = src.ticker loop
-    begin
-      update public.team_callouts set ticker = tgt.ticker where id = r.id;
-    exception when unique_violation then
-      null;
-    end;
-  end loop;
 
   -- Whatever could not move is a copy of something the target already has; it goes with the source row.
   delete from public.stocks where ticker = src.ticker;

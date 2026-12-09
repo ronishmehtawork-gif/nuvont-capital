@@ -379,7 +379,7 @@ def test_laptop_the_snapshot_has_a_left_grid_and_a_right_pane_of_four_cards_in_t
     cols = page.evaluate("getComputedStyle(document.querySelector('.xs-grid')).gridTemplateColumns.split(' ').length")
     assert cols == 3, "a tight three-column grid"
     heads = [h.inner_text() for h in page.locator(".xs-card h3").all()]
-    assert heads == ["Latest Results", "Trading & Delivery", "90-Day Catalysts", "Block Deals & Team"]
+    assert heads == ["Latest Results", "Trading & Delivery", "90-Day Catalysts", "Block Deals"]
     c = [box(page, f".xs-cards .xs-card:nth-child({i})") for i in (1, 2, 3, 4)]
     assert abs(c[0]["t"] - c[1]["t"]) < 1 and abs(c[2]["t"] - c[3]["t"]) < 1, "two cards a row"
     assert abs(c[0]["l"] - c[2]["l"]) < 1 and abs(c[1]["l"] - c[3]["l"]) < 1 and c[0]["r"] <= c[1]["l"] + 1, "in two columns"
@@ -405,10 +405,10 @@ def test_laptop_the_four_cards_say_only_what_is_stored_and_each_links_to_its_sec
     k = card(3)
     assert "90-Day Catalysts Last 90 days" in k and "Important" in k and "Newest important" in k and "Open Catalysts" in k
     b = card(4)
-    assert "Block Deals & Team" in b and "in 7 days" in b and "in 30 days" in b and "Team call-outs" in b
-    assert page.locator(".xs-card .xs-go").all_inner_texts() == ["Open Results", "Open Trading", "Open Catalysts", "Open Catalysts", "Open Team"]
+    assert "Block Deals" in b and "in 7 days" in b and "in 30 days" in b and "call-out" not in b.lower()
+    assert page.locator(".xs-card .xs-go").all_inner_texts() == ["Open Results", "Open Trading", "Open Catalysts", "Open Catalysts"]
     # each link takes the page to its section, which starts just under the pinned chips
-    for label, key in (("Open Results", "results"), ("Open Trading", "trading"), ("Open Catalysts", "catalysts"), ("Open Team", "team")):
+    for label, key in (("Open Results", "results"), ("Open Trading", "trading"), ("Open Catalysts", "catalysts")):
         scroll_to(page, 0)
         page.locator(".xs-card .xs-go", has_text=label).first.click()
         page.wait_for_timeout(250)
