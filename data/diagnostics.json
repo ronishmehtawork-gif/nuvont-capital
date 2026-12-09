@@ -30,8 +30,7 @@
   "flows": {
     "asof": "2026-12-08",
     "days": 10,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -92,9 +91,7 @@
     "ok": true,
     "priced": 494,
     "repair": {
-      "repaired": {
-        "2026-12-08": 191
-      },
+      "repaired": {},
       "unfilled": []
     },
     "stock_last_sessions": [
@@ -134,7 +131,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 842,
+      "failures": 843,
       "last_ok": "2026-11-26",
       "note": "0 of 9 feed items are about a DRHP or an approval",
       "ok": false
