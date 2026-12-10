@@ -44,6 +44,7 @@ class Net:
         self._last: dict[str, float] = {}
         self.refused: set[str] = set()
         self.tally: dict[str, Counter] = {}
+        self.last: dict = {}      # the latest answer's status and, for an error, a short note from the server (never the request, so never a key)
 
     def get(self, url: str, gap: float = 1.0, headers: dict | None = None, timeout: int = 20) -> Resp:
         return self._send("GET", url, gap, headers, timeout, None)
@@ -82,6 +83,7 @@ class Net:
             if r.status_code < 500:
                 break
             self.sleep(2)
+        self.last = {"status": result.status, "error": result.error, "note": (result.text or "")[:300] if (result.status or 0) >= 400 else ""}
         return self._note(host, result)
 
     def _note(self, host: str, r: Resp) -> Resp:

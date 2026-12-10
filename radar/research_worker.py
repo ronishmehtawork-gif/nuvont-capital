@@ -179,13 +179,16 @@ class PdfNet(Net):
     def _download(self, url: str, limit: int) -> bytes | None:
         host = (urlparse(url).hostname or "").lower()
         if host in self.refused:
+            self.last = {"status": None, "error": "host-refused-earlier"}
             return None
         self._pace(host, GAP)
         try:
             r = self.s.get(url, timeout=90, stream=True, allow_redirects=True)
-        except Exception:
+        except Exception as e:
+            self.last = {"status": None, "error": type(e).__name__}
             return None
         try:
+            self.last = {"status": r.status_code, "error": ""}
             if r.status_code in (403, 429):
                 self.refused.add(host)
                 return None
@@ -195,8 +198,10 @@ class PdfNet(Net):
             for chunk in r.iter_content(1 << 20):
                 buf.extend(chunk)
                 if len(buf) > limit:
+                    self.last["error"] = "too-large"
                     return None
-        except Exception:
+        except Exception as e:
+            self.last = {"status": None, "error": type(e).__name__}
             return None
         finally:
             r.close()
@@ -204,6 +209,8 @@ class PdfNet(Net):
 
     def get_pdf(self, url: str, limit: int = MAX_PDF_BYTES) -> bytes | None:
         data = self._download(url, limit)
+        if data is not None and data[:5] != b"%PDF-":
+            self.last = {"status": self.last.get("status"), "error": "not-a-pdf"}
         return data if data is not None and data[:5] == b"%PDF-" else None
 
     def get_document(self, url: str) -> bytes | None:
@@ -291,8 +298,39 @@ def verify_tickers(store: Store | None, peers: list[dict]) -> None:
             p["ticker"] = None
 
 
+def _line(fin: dict, stmt: str, key: str) -> list | None:
+    for r in fin.get(stmt) or []:
+        if isinstance(r, dict) and r.get("k") == key and isinstance(r.get("v"), list):
+            return r["v"]
+    return None
+
+
+def card_of(pack: dict) -> dict:
+    """The few figures the Research Desk's list shows for each company (revenue, EBITDA, profit after tax, issue size, how complete the dossier is), so the list
+    never has to load whole dossiers. Rupees crore, the same periods as the statements, at most the latest five."""
+    fin = pack.get("financials") or {}
+    periods = [p for p in fin.get("periods") or [] if isinstance(p, str)]
+    card: dict = {"blocks": len((pack.get("research") or {}).get("blocks") or []), "peers": len(pack.get("peers") or []),
+                  "stmts": sum(1 for k in ("pl", "bs", "cf") if fin.get(k))}
+    n = len(periods)
+    if n:
+        rev, pat, pbt, fin_c, dep = (_line(fin, "pl", k) for k in ("rev_ops", "pat", "pbt", "fin", "dep"))
+        keep = slice(max(0, n - 5), n)
+        card["p"] = periods[keep]
+        for name, v in (("rev", rev), ("pat", pat)):
+            if v and len(v) == n:
+                card[name] = [round(x, 2) if isinstance(x, (int, float)) else None for x in v[keep]]
+        if pbt and dep and len(pbt) == len(dep) == n:
+            fc = fin_c if fin_c and len(fin_c) == n else [0] * n
+            card["ebitda"] = [round(a + b + c, 2) if all(isinstance(t, (int, float)) for t in (a, b, c)) else None for a, b, c in zip(pbt[keep], fc[keep], dep[keep])]
+    issue = (pack.get("valuation") or {}).get("fresh_issue_cr")
+    if isinstance(issue, (int, float)):
+        card["issue"] = round(issue, 2)
+    return card
+
+
 def row_for(pack: dict, source_hash: str, size: int, pages: int, model: str, tier: str) -> dict:
-    src = dict(pack["source"], bytes=size, pages=pages, model=model)
+    src = dict(pack["source"], bytes=size, pages=pages, model=model, card=card_of(pack))
     return {"slug": pack["slug"], "name": pack["name"], "stage": pack["stage"], "dossier_tier": tier, "sector": pack["sector"], "ticker": pack["ticker"],
             "research": pack["research"], "financials": pack["financials"], "peers": pack["peers"], "valuation": pack["valuation"], "source": src, "source_hash": source_hash}
 
@@ -375,11 +413,13 @@ def parked(src: dict, c: Candidate, day: str) -> bool:
         return False
 
 
-def note_attempt(store: Store, c: Candidate, have: dict | None, src: dict, why: str, day: str) -> dict | None:
+def note_attempt(store: Store, c: Candidate, have: dict | None, src: dict, why: str, day: str, code: str = "") -> dict | None:
     """Remember a failed read of this filing. A company with no dossier yet gets a placeholder row (no blocks) so the Research Desk can list it as queued."""
     prior = src.get("attempts") or {}
     n = int(prior.get("n") or 0) + 1 if prior.get("url") == c.url else 1
     attempts = {"n": n, "last": day, "why": why, "url": c.url}
+    if code:
+        attempts["code"] = code[:40]
     try:
         if have:
             keep = dict(src, attempts=attempts)
@@ -486,7 +526,8 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
         data = net.get_document(c.url)
         if data is None:
             report.unreadable += 1
-            keep = note_attempt(store, c, have, src, "download", day)
+            last = getattr(net, "last", None) or {}
+            keep = note_attempt(store, c, have, src, "download", day, str(last.get("error") or last.get("status") or ""))
             if keep is not None:
                 existing[c.slug] = {"slug": c.slug, "source_hash": (have or {}).get("source_hash"), "source": keep}
             continue

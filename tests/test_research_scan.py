@@ -391,6 +391,36 @@ def test_one_rate_limit_is_waited_out_and_the_pass_is_asked_again(doc):
     assert out.model_refused is False and 30 in naps and out.diag["story"] == "ok" and sc.GEMINI_HOST not in net.refused
 
 
+def test_a_timeout_or_busy_server_is_asked_again_once_and_a_lasting_failure_is_explained_in_the_log(doc):
+    naps: list = []
+    tries = {"n": 0}
+
+    def once_down(body_):
+        tries["n"] += 1
+        return (None, "failed") if tries["n"] == 1 else (copy.deepcopy(fx.GOOD_STORY), "ok")
+
+    calls: list = []
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(sc, "call_model", fx.model(calls, story=once_down))
+        net = w.PdfNet(sleep=naps.append)
+        out = sc.scan(CAND, doc, net, "k", "m")
+    finally:
+        mp.undo()
+    assert out.diag["story"] == "ok" and "story_err" not in out.diag and 5 in naps
+    # a call that keeps failing is explained by the server's own words, never by the request
+    net = w.PdfNet(sleep=lambda s: None)
+    net.last = {"status": 400, "error": "HTTP 400", "note": json.dumps({"error": {"code": 400, "message": "Invalid value at generation_config. See https://ai.google.dev/x AIza" + "a" * 30}})}
+    diag: dict = {}
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(sc, "call_model", lambda *a, **k: (None, "failed"))
+        sc.ask(net, sc.Pacer(net), "k", "m", {}, diag, "story", {"calls": 0})
+    finally:
+        mp.undo()
+    assert diag["story"] == "failed" and diag["story_err"].startswith("400: Invalid value at generation_config") and "AIza" not in diag["story_err"] and "http" not in diag["story_err"]
+
+
 def test_a_second_refusal_ends_the_scan_and_says_so(doc):
     out, calls = run_scan(doc, story=lambda b: (None, "refused"))
     assert out.model_refused is True and out.diag["story"] == "refused"

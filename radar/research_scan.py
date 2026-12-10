@@ -716,18 +716,43 @@ class Scan:
     model_refused: bool = False
 
 
+MODEL_TIMEOUT = 170           # seconds a single model call may take (a long answer from a big extract)
+TRANSIENT = (None, 500, 502, 503, 504)
+
+
+def why_failed(net) -> str:
+    """A short, safe note on the last failed call for the log: the status and the server's own error message (never the request, so never the key)."""
+    last = getattr(net, "last", None) or {}
+    note = ""
+    try:
+        note = str(json.loads(last.get("note") or "{}").get("error", {}).get("message") or "")
+    except (ValueError, AttributeError):
+        note = ""
+    note = re.sub(r"AIza[0-9A-Za-z_-]{20,}|https?://\S+", "", note)[:110]
+    return f"{last.get('status') or last.get('error') or 'none'}: {note}".strip(": ")[:130]
+
+
 def ask(net, pacer: Pacer, key: str, model: str, body: dict, diag: dict, name: str, tally: dict) -> dict | None:
     pacer.wait(len(json.dumps(body)))
-    for attempt in range(2):
+    tries = 0
+    for attempt in range(3):
         tally["calls"] += 1
-        obj, outcome = call_model(net, key, model, body)
-        if outcome != "refused":
-            break
-        net.refused.discard(GEMINI_HOST)     # a rate limit is not a ban: wait and try once more before giving up for the run
-        net.sleep(30)
-    else:
-        tally["refused"] = True
+        obj, outcome = call_model(net, key, model, body, timeout=MODEL_TIMEOUT)
+        if outcome == "refused":
+            net.refused.discard(GEMINI_HOST)     # a rate limit is not a ban: wait and try once more before giving up for the run
+            net.sleep(30)
+            tries += 1
+            if tries >= 2:
+                tally["refused"] = True
+                break
+            continue
+        if outcome == "failed" and (getattr(net, "last", None) or {}).get("status") in TRANSIENT and attempt == 0:
+            net.sleep(5)                         # a timeout or a busy server: one more go
+            continue
+        break
     diag[name] = outcome
+    if outcome not in ("ok", "no-text"):
+        diag[name + "_err"] = why_failed(net)
     return obj if isinstance(obj, dict) else None
 
 

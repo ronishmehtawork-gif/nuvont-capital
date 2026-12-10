@@ -129,7 +129,7 @@ def model(calls: list, **over):
     """A stand-in for call_model: answers each pass from ANSWERS (override any by name; None means the call fails; a callable decides per call)."""
     answers = {**ANSWERS, **over}
 
-    def call(net, key, name, body):
+    def call(net, key, name, body, timeout=60):
         calls.append(body)
         obj = answers[which(body)]
         if callable(obj):

@@ -151,7 +151,7 @@ def test_a_document_that_keeps_failing_is_parked_so_it_cannot_hold_up_the_queue_
         store.updates.clear()
         if run_no <= w.MAX_ATTEMPTS:
             assert report.failed == 1 and report.parked == 0 and store.rows[SLUG]["source"]["attempts"]["n"] == run_no
-    assert seen_calls[:3] == [6, 6, 6] and seen_calls[3] == 0 and report.parked == 1 and net.opened == 0, "the fourth run does not even open the document"
+    assert seen_calls[:3] == [12, 12, 12] and seen_calls[3] == 0 and report.parked == 1 and net.opened == 0, "the fourth run does not even open the document"
 
 
 def test_a_parked_document_is_tried_again_after_two_weeks_and_a_new_link_is_a_fresh_start(pdf, monkeypatch, tmp_path):
@@ -171,6 +171,20 @@ def test_a_rate_limit_is_not_counted_against_the_document(pdf, monkeypatch, tmp_
 def test_a_download_that_fails_leaves_a_placeholder_and_the_next_run_does_not_open_it_more_than_the_limit(pdf, monkeypatch, tmp_path):
     report, store, net, _ = go(tmp_path, pdf, monkeypatch, net=FakeNet({url(0): None}))
     assert (report.unreadable, report.dissected) == (1, 0) and store.upserts[0][1][0]["source"]["attempts"]["why"] == "download"
+
+
+def test_every_scanned_row_carries_a_small_card_for_the_desks_list(pdf, monkeypatch, tmp_path):
+    _, store, _, _ = go(tmp_path, pdf, monkeypatch)
+    src = store.upserts[0][1][0]["source"]
+    card = src["card"]
+    assert card["p"] == ["FY24", "FY25", "FY26"] and sorted(card["rev"]) == [189.96, 204.82, 229.53]
+    assert card["blocks"] == 18 and card["stmts"] == 3 and card["peers"] >= 3 and card["issue"] == 184.0
+    assert len(card["pat"]) == len(card["ebitda"]) == 3 and len(json.dumps(card)) < 700
+
+
+def test_a_card_without_statements_says_only_what_it_knows():
+    assert w.card_of({"research": {"blocks": [{}] * 4}, "financials": {}, "peers": [], "valuation": {}}) == {"blocks": 4, "peers": 0, "stmts": 0}
+    assert w.card_of({"research": {}, "financials": {"periods": ["FY25"], "pl": [{"k": "rev_ops", "v": [10.0]}]}, "peers": [], "valuation": {}})["rev"] == [10.0]
 
 
 def test_the_row_a_model_cannot_widen(pdf, monkeypatch, tmp_path):
@@ -422,6 +436,19 @@ def test_a_refusal_from_the_host_is_respected_for_the_rest_of_the_run():
     net = w.PdfNet(session=session, sleep=lambda s: None)
     assert net.get_pdf(url(1)) is None and net.get_pdf(url(2)) is None and net.head_length(url(3)) is None
     assert len(session.calls) == 1, "a 429 means no: the host is not asked again, and nothing retries it"
+
+
+def test_a_failed_download_says_why_in_one_word_for_the_log():
+    for resp, expect in ((_Resp(status=403), 403), (_Resp(status=500), 500), (_Resp(chunks=(b"<html></html>",)), "not-a-pdf"), (_Resp(chunks=(b"%PDF-" + b"x" * 100,)), "too-large")):
+        net = w.PdfNet(session=_Session(resp), sleep=lambda s: None)
+        assert net.get_pdf(url(), limit=50 if expect == "too-large" else w.MAX_PDF_BYTES) is None
+        assert expect in (net.last["status"], net.last["error"])
+    class Boom:
+        headers: dict = {}
+        def get(self, *a, **k):
+            raise TimeoutError("slow")
+    net = w.PdfNet(session=Boom(), sleep=lambda s: None)
+    assert net.get_pdf(url()) is None and net.last["error"] == "TimeoutError"
 
 
 def test_the_gap_between_requests_to_one_host_is_kept():

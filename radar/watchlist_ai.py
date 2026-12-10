@@ -507,12 +507,12 @@ def _json_from(text: str):
         return None
 
 
-def call_model(net: Net, key: str, model: str, body: dict) -> tuple[dict | None, str]:
+def call_model(net: Net, key: str, model: str, body: dict, timeout: int = 60) -> tuple[dict | None, str]:
     """(parsed JSON the model wrote or None, short outcome word). The outcome never contains the key or any text."""
     if not MODEL_RE.match(model):
         return None, "bad-model-name"
     r = net.post_json(ENDPOINT.format(model=quote(model, safe=".-")), body, gap=GAP,
-                      headers={"x-goog-api-key": key, "Content-Type": "application/json"}, timeout=60)
+                      headers={"x-goog-api-key": key, "Content-Type": "application/json"}, timeout=timeout)
     if r.status in (403, 429):
         return None, "refused"
     if not r.ok:
