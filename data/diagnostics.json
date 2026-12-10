@@ -30,7 +30,8 @@
   "flows": {
     "asof": "2026-12-09",
     "days": 11,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -55,7 +56,7 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 9,
+    "official": 6,
     "ok": true,
     "priced": 9,
     "tracked": 11
@@ -63,11 +64,11 @@
   "market": {
     "asof": "2026-12-09",
     "bars_per_date": {
-      "2026-12-03": 496,
       "2026-12-04": 496,
       "2026-12-07": 496,
       "2026-12-08": 496,
-      "2026-12-09": 496
+      "2026-12-09": 496,
+      "2026-12-10": 496
     },
     "dropped": {
       "no_data": 0,
@@ -97,9 +98,9 @@
       "unfilled": []
     },
     "stock_last_sessions": [
-      "2026-12-07",
       "2026-12-08",
-      "2026-12-09"
+      "2026-12-09",
+      "2026-12-10"
     ],
     "stocks_with_prices": 496,
     "universe": 496,
@@ -133,19 +134,19 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 890,
+      "failures": 891,
       "last_ok": "2026-11-26",
       "note": "0 of 9 feed items are about a DRHP or an approval",
       "ok": false
     },
     "sebi": {
-      "failures": 4,
+      "failures": 5,
       "last_ok": "2026-12-10",
       "note": "HTTP 404",
       "ok": false
     },
     "sebi_rhp": {
-      "failures": 4,
+      "failures": 5,
       "last_ok": "2026-12-10",
       "note": "HTTP 404",
       "ok": false
