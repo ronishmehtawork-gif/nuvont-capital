@@ -29,7 +29,8 @@ from dataclasses import dataclass, field
 from . import research_pack as rp
 from .watchlist_ai import ADVICE, call_model
 
-PIPELINE = 5
+PIPELINE = 6
+FALLBACK_MODEL = "gemini-3.5-flash"          # asked only after the main model has been busy twice; GEMINI_FALLBACK_MODEL overrides it
 MAX_PAGES = 1200
 GEMINI_HOST = "generativelanguage.googleapis.com"
 PACE_CHARS, PACE_SECONDS = 700_000, 60       # at most this much text a minute to the model, so a quota is not burnt in one burst
@@ -791,6 +792,7 @@ class Scan:
 
 MODEL_TIMEOUT = 170           # seconds a single model call may take (a long answer from a big extract)
 TRANSIENT = (None, 500, 502, 503, 504)
+BUSY = (500, 502, 503, 504)                     # the server itself is overloaded or down: not the document's fault
 
 
 def why_failed(net) -> str:
@@ -802,34 +804,47 @@ def why_failed(net) -> str:
     except (ValueError, AttributeError):
         note = ""
     note = re.sub(r"AIza[0-9A-Za-z_-]{20,}|https?://\S+", "", note)[:110]
-    return f"{last.get('status') or last.get('error') or 'none'}: {note}".strip(": ")[:130]
+    finish = re.sub(r"[^A-Za-z_]", "", str(last.get("finish") or ""))[:24]
+    return f"{last.get('status') or last.get('error') or 'none'}: {finish + ' ' if finish else ''}{note}".strip(": ")[:130]
 
 
-def ask(net, pacer: Pacer, key: str, model: str, body: dict, diag: dict, name: str, tally: dict) -> dict | None:
+def ask(net, pacer: Pacer, key: str, model: str, body: dict, diag: dict, name: str, tally: dict, fallback: str = "") -> dict | None:
+    """One model call with patience: a busy server ("high demand" can last minutes) is asked again after 15 s, then (on a second model when one is set) after 30 s and 45 s;
+    a rate limit waits 30 s and tries once more before the run gives up on the model."""
     pacer.wait(len(json.dumps(body)))
-    tries = 0
-    for attempt in range(3):
+    second = fallback if fallback and fallback != model else model
+    plan = [(model, 0), (model, 15), (second, 30), (second, 45)]
+    refused, skip_wait = 0, True
+    outcome, obj = "failed", None
+    for i, (m, wait) in enumerate(plan):
+        if wait and not skip_wait:
+            net.sleep(wait)
+        skip_wait = False
         tally["calls"] += 1
-        obj, outcome = call_model(net, key, model, body, timeout=MODEL_TIMEOUT)
+        obj, outcome = call_model(net, key, m, body, timeout=MODEL_TIMEOUT)
         if outcome == "refused":
             net.refused.discard(GEMINI_HOST)     # a rate limit is not a ban: wait and try once more before giving up for the run
             net.sleep(30)
-            tries += 1
-            if tries >= 2:
+            refused += 1
+            if refused >= 2:
                 tally["refused"] = True
                 break
+            skip_wait = True
             continue
-        if outcome == "failed" and (getattr(net, "last", None) or {}).get("status") in TRANSIENT and attempt < 2:
-            net.sleep(8 if attempt == 0 else 25)  # a timeout or a busy server ("high demand" lasts a while): two more goes, a little further apart
+        if outcome == "failed" and (getattr(net, "last", None) or {}).get("status") in TRANSIENT and i < len(plan) - 1:
             continue
         break
+    if outcome == "failed" and (getattr(net, "last", None) or {}).get("status") in BUSY:
+        tally["busy"] = tally.get("busy", 0) + 1
+        if tally["busy"] >= 3:                       # three passes in a row on a server that stays busy: stop here, the next run carries on (the document is not marked as failed)
+            tally["refused"] = True
     diag[name] = outcome
     if outcome not in ("ok", "no-text"):
         diag[name + "_err"] = why_failed(net)
     return obj if isinstance(obj, dict) else None
 
 
-def scan(c, doc: Doc, net, key: str, model: str, verify=None) -> Scan:
+def scan(c, doc: Doc, net, key: str, model: str, verify=None, fallback: str = FALLBACK_MODEL) -> Scan:
     """Run every pass over one outlined document and assemble the pack. `c` needs .slug, .name, .stage, .url, .filed_on, .sector."""
     diag: dict = {"pipeline": PIPELINE, "sections": sorted(doc.span), "missing": list(doc.missing)}
     tally = {"calls": 0, "refused": False}
@@ -844,8 +859,11 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None) -> Scan:
         if not any(k in doc.span for k in needs) or not extract.strip():
             diag[name] = "no-text"
             return {}
+        if tally["refused"]:
+            diag[name] = "skipped"
+            return {}
         user = {**base, "extracts": extract, **(user_extra or {})}
-        obj = ask(net, pacer, key, model, request(pass_system(name), user, 16_000), diag, name, tally)
+        obj = ask(net, pacer, key, model, request(pass_system(name), user, 16_000), diag, name, tally, fallback)
         if obj is None:
             return {}
         nums = printed_numbers(nums_text)
@@ -891,8 +909,8 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None) -> Scan:
     stext, found = statements_text(doc)
     fin = None
     tag = doc.tag("finfo")
-    if stext.strip():
-        obj = ask(net, pacer, key, model, request(SYSTEM_FINANCIALS, {**base, "statements": stext}, 16_000), diag, "statements", tally)
+    if stext.strip() and not tally["refused"]:
+        obj = ask(net, pacer, key, model, request(SYSTEM_FINANCIALS, {**base, "statements": stext}, 16_000), diag, "statements", tally, fallback)
         info: dict = {}
         fin, why = build_statements(obj, stext, tag, info) if obj else (None, "no-answer")
         diag["statements_check"] = why
@@ -904,7 +922,7 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None) -> Scan:
             if part:
                 body = request(SYSTEM_FINANCIALS, {**base, "note": "The statements are in the attached PDF pages."}, 16_000)
                 body["contents"][0]["parts"].append({"inlineData": {"mimeType": "application/pdf", "data": base64.b64encode(part).decode("ascii")}})
-                obj = ask(net, pacer, key, model, body, diag, "statements_pdf", tally)
+                obj = ask(net, pacer, key, model, body, diag, "statements_pdf", tally, fallback)
                 info2: dict = {}
                 fin, why = build_statements(obj, stext, tag, info2) if obj else (None, "no-answer")
                 diag["statements_pdf_check"] = why
@@ -936,7 +954,7 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None) -> Scan:
                  "objects": next((b["rows"][:6] for b in blocks if b["id"] == "objects"), []),
                  "periods": (fin or {}).get("periods", []),
                  "key_lines": {r["k"]: r["v"] for s in ("pl", "bs", "cf") for r in (fin or {}).get(s, []) if r.get("k") in ("rev_ops", "pat", "total_assets", "total_equity", "cfo", "bor_nc", "bor_c")}}
-        q = ask(net, pacer, key, model, request(SYSTEM_QUESTIONS, {**base, "fact_sheet": facts}, 6_000), diag, "questions", tally)
+        q = ask(net, pacer, key, model, request(SYSTEM_QUESTIONS, {**base, "fact_sheet": facts}, 6_000), diag, "questions", tally, fallback)
         qb = build_block("questions", (q or {}).get("blocks", {}).get("questions") if isinstance((q or {}).get("blocks"), dict) else (q or {}).get("questions"), doc)
         if qb:
             blocks.append(qb)

@@ -151,7 +151,7 @@ def test_a_document_that_keeps_failing_is_parked_so_it_cannot_hold_up_the_queue_
         store.updates.clear()
         if run_no <= w.MAX_ATTEMPTS:
             assert report.failed == 1 and report.parked == 0 and store.rows[SLUG]["source"]["attempts"]["n"] == run_no
-    assert seen_calls[:3] == [18, 18, 18] and seen_calls[3] == 0 and report.parked == 1 and net.opened == 0, "the fourth run does not even open the document"
+    assert seen_calls[:3] == [24, 24, 24] and seen_calls[3] == 0 and report.parked == 1 and net.opened == 0, "the fourth run does not even open the document"
 
 
 def test_a_parked_document_is_tried_again_after_two_weeks_and_a_new_link_is_a_fresh_start(pdf, monkeypatch, tmp_path):
@@ -619,3 +619,32 @@ def test_the_daily_workflow_runs_the_worker_last_with_only_its_own_secrets_and_n
     assert set(step["env"]) >= {"SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "GEMINI_MODEL"}
     assert step["env"]["SUPABASE_SECRET_KEY"] == "${{ secrets.SUPABASE_SECRET_KEY }}" and step["env"]["GEMINI_API_KEY"] == "${{ secrets.GEMINI_API_KEY }}"
     assert job["if"] == "vars.SUPABASE_URL != ''" and wf["permissions"] == {"contents": "read"} and "UPSTOX" not in json.dumps(step)
+
+
+def test_a_dossier_the_model_could_not_finish_is_read_again_next_run_and_then_left_alone_once_complete(pdf, monkeypatch, tmp_path):
+    store = FakeStore()
+    report, store, net, _ = go(tmp_path, pdf, monkeypatch, store=store, footprint=None)
+    row = store.upserts[0][1][0]
+    assert report.dissected == 1 and row["source"]["partial"] == {"passes": ["footprint"], "n": 1}
+    store.rows[SLUG] = row
+    store.upserts.clear()
+    report, store, net, calls = go(tmp_path, pdf, monkeypatch, store=store)         # the model answers every pass this time
+    row = store.upserts[0][1][0]
+    assert report.dissected == 1 and report.unchanged == 0 and "partial" not in row["source"] and len(row["research"]["blocks"]) >= 15
+    store.rows[SLUG] = row
+    store.upserts.clear()
+    report, store, net, calls = go(tmp_path, pdf, monkeypatch, store=store)
+    assert report.unchanged == 1 and report.dissected == 0 and calls == [], "a complete dossier is not read again"
+
+
+def test_a_dossier_that_stays_incomplete_is_read_only_a_few_times(pdf, monkeypatch, tmp_path):
+    store = FakeStore()
+    counts = []
+    for _ in range(w.MAX_PARTIAL + 2):
+        report, store, net, calls = go(tmp_path, pdf, monkeypatch, store=store, footprint=None)
+        counts.append(report.dissected)
+        for _t, rows, _c in store.upserts:
+            store.rows[rows[0]["slug"]] = rows[0]
+        store.upserts.clear()
+    assert counts[:w.MAX_PARTIAL] == [1] * w.MAX_PARTIAL and counts[w.MAX_PARTIAL:] == [0, 0]
+    assert store.rows[SLUG]["source"]["partial"]["n"] == w.MAX_PARTIAL

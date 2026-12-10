@@ -521,6 +521,12 @@ def call_model(net: Net, key: str, model: str, body: dict, timeout: int = 60) ->
         data = json.loads(r.text)
         text = data["candidates"][0]["content"]["parts"][0]["text"]
     except (ValueError, KeyError, IndexError, TypeError):
+        try:                  # say why the answer had no text (a stop reason such as MAX_TOKENS or RECITATION, or a blocked prompt); never the text itself
+            why = str(((data.get("candidates") or [{}])[0] or {}).get("finishReason") or (data.get("promptFeedback") or {}).get("blockReason") or "")[:30]
+            if why and hasattr(net, "last") and isinstance(net.last, dict):
+                net.last["finish"] = why
+        except (NameError, AttributeError, TypeError, IndexError):
+            pass
         return None, "unreadable"
     obj = _json_from(text)
     return (obj, "ok") if obj is not None else (None, "unreadable")

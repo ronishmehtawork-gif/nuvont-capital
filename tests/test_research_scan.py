@@ -407,7 +407,7 @@ def test_a_timeout_or_busy_server_is_asked_again_and_a_lasting_failure_is_explai
         out = sc.scan(CAND, doc, net, "k", "m")
     finally:
         mp.undo()
-    assert out.diag["story"] == "ok" and "story_err" not in out.diag and 8 in naps
+    assert out.diag["story"] == "ok" and "story_err" not in out.diag and 15 in naps
     # a call that keeps failing is explained by the server's own words, never by the request
     net = w.PdfNet(sleep=lambda s: None)
     net.last = {"status": 400, "error": "HTTP 400", "note": json.dumps({"error": {"code": 400, "message": "Invalid value at generation_config. See https://ai.google.dev/x AIza" + "a" * 30}})}
@@ -513,3 +513,73 @@ def test_a_reply_without_the_blocks_wrapper_is_read_too(doc):
     q = copy.deepcopy(fx.GOOD_QUESTIONS)["blocks"]
     out, _ = run_scan(doc, questions=q)
     assert "questions" in [b["id"] for b in out.pack["research"]["blocks"]]
+
+
+def test_a_busy_model_is_asked_again_and_then_a_second_model_takes_over():
+    seen: list = []
+    naps: list = []
+    net = w.PdfNet(sleep=naps.append)
+    net.last = {"status": 503, "error": "HTTP 503", "note": ""}
+
+    def call(net_, key, name, body, timeout=60):
+        seen.append(name)
+        return (None, "failed") if len(seen) < 3 else ({"blocks": {}}, "ok")
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(sc, "call_model", call)
+        diag: dict = {}
+        out = sc.ask(net, sc.Pacer(net), "k", "main-model", {}, diag, "story", {"calls": 0}, fallback="second-model")
+    finally:
+        mp.undo()
+    assert seen == ["main-model", "main-model", "second-model"] and naps[-2:] == [15, 30] and diag["story"] == "ok" and out == {"blocks": {}}
+
+
+def test_a_failure_that_is_not_a_busy_server_is_not_retried_on_another_model():
+    seen: list = []
+    net = w.PdfNet(sleep=lambda s: None)
+    net.last = {"status": 400, "error": "HTTP 400", "note": ""}
+
+    def call(net_, key, name, body, timeout=60):
+        seen.append(name)
+        return None, "failed"
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(sc, "call_model", call)
+        sc.ask(net, sc.Pacer(net), "k", "main-model", {}, {}, "story", {"calls": 0}, fallback="second-model")
+    finally:
+        mp.undo()
+    assert seen == ["main-model"]
+
+
+def test_an_answer_with_no_text_says_why_in_the_diagnostics(monkeypatch):
+    from radar import watchlist_ai as ai
+
+    class R:
+        status, ok, text, error = 200, True, json.dumps({"candidates": [{"finishReason": "RECITATION"}]}), ""
+
+    class N:
+        last: dict = {}
+
+        def post_json(self, *a, **k):
+            return R()
+    net = N()
+    obj, outcome = ai.call_model(net, "k", "gemini-3.5-flash-lite", {})
+    assert (obj, outcome) == (None, "unreadable") and net.last["finish"] == "RECITATION"
+    assert "RECITATION" in sc.why_failed(net)
+
+
+def test_a_server_that_stays_busy_stops_the_scan_without_blaming_the_document(doc):
+    calls: list = []
+
+    def always_busy(net_, key, name, body, timeout=60):
+        calls.append(name)
+        net_.last = {"status": 503, "error": "HTTP 503", "note": ""}
+        return None, "failed"
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(sc, "call_model", always_busy)
+        out = sc.scan(CAND, doc, w.PdfNet(sleep=lambda s: None), "k", "m")
+    finally:
+        mp.undo()
+    assert out.model_refused is True and len(calls) == 12, "three passes of four attempts, then nothing more is asked"
+    assert out.diag.get("footprint") in ("failed", "skipped") and "skipped" in out.diag.values()

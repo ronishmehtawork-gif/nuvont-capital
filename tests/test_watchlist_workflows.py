@@ -266,7 +266,7 @@ def test_the_research_backfill_is_started_by_hand_has_its_own_queue_and_a_budget
     (holder,) = [s for s in job["steps"] if "env" in s]
     assert holder["run"] == "python -m radar.research_worker"
     env = holder["env"]
-    assert set(env) == {"SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "GEMINI_MODEL", "RESEARCH_MAX_NEW", "RESEARCH_BUDGET_MINUTES"}
+    assert set(env) == {"SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL", "RESEARCH_MAX_NEW", "RESEARCH_BUDGET_MINUTES"}
     assert env["SUPABASE_SECRET_KEY"] == "${{ secrets.SUPABASE_SECRET_KEY }}" and env["GEMINI_API_KEY"] == "${{ secrets.GEMINI_API_KEY }}"
     assert env["RESEARCH_MAX_NEW"] == "${{ inputs.max_new }}", "the box reaches the worker as an environment value, never inside a shell command"
     minutes = int(env["RESEARCH_BUDGET_MINUTES"])
@@ -292,7 +292,7 @@ def test_the_research_drain_runs_by_itself_every_few_hours_sharing_the_backfills
     (holder,) = [s for s in job["steps"] if "env" in s]
     assert holder["run"] == "python -m radar.research_worker"
     env = holder["env"]
-    assert set(env) == {"SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "GEMINI_MODEL", "RESEARCH_MAX_NEW", "RESEARCH_BUDGET_MINUTES"}
+    assert set(env) == {"SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL", "RESEARCH_MAX_NEW", "RESEARCH_BUDGET_MINUTES"}
     assert env["RESEARCH_MAX_NEW"] == "${{ inputs.max_new || '25' }}" and 1 <= int(on["workflow_dispatch"]["inputs"]["max_new"]["default"]) <= rw.CEILING_NEW
     assert int(env["RESEARCH_BUDGET_MINUTES"]) <= rw.CEILING_MINUTES and job["timeout-minutes"] > int(env["RESEARCH_BUDGET_MINUTES"]) + 15 and job["timeout-minutes"] <= 360
     assert "inputs." not in holder["run"] and "git push" not in text and "set -x" not in text

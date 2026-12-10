@@ -50,7 +50,9 @@ GAP = 2.0
 MAX_VERSIONS = 5
 RECHECK_DAYS = 30             # a scanned document is re-measured at the exchange only this often; a refiling arrives as a new link and is seen at once
 MAX_ZIP_RATIO = 200
-MAX_ATTEMPTS = 3               # a document that fails this many times is parked for PARK_DAYS so it cannot hold up the queue or spend the model's quota again and again
+MAX_ATTEMPTS = 3
+MAX_PARTIAL = 3                 # a dossier with a pass the model could not answer is read again, up to this many times in all
+CORE_PASSES = ("story", "footprint", "market", "offer", "statements", "questions")               # a document that fails this many times is parked for PARK_DAYS so it cannot hold up the queue or spend the model's quota again and again
 PARK_DAYS = 14
 WATCH_LINES = (("rev_ops", "Revenue from operations", "pl"), ("pat", "Profit after tax", "pl"), ("total_assets", "Total assets", "bs"),
                ("total_equity", "Total equity", "bs"), ("cfo", "Cash from operations", "cf"))
@@ -88,7 +90,7 @@ class Report:
         if not self.configured:
             return "research worker: not configured (needs GEMINI_API_KEY, SUPABASE_URL and SUPABASE_SECRET_KEY); nothing done"
         tail = "; stopped at its time budget, the next run carries on" if self.out_of_time else ""
-        tail += "; the model refused further calls (rate limit or key), the next run carries on" if self.model_refused else ""
+        tail += "; the model refused further calls or stayed too busy (rate limit, key or overload), the next run carries on" if self.model_refused else ""
         return (f"research worker: {self.candidates} filings with a document, {self.unchanged} unchanged, {self.curated} left to their editors, {self.downloaded} opened, "
                 f"{self.dissected} scanned ({self.complete} complete, {self.dissection} dissection, {self.kept} kept the richer earlier scan), {self.unreadable} unreadable, "
                 f"{self.failed} failed, {self.parked} parked after repeated failures, {self.calls} model calls{tail}")
@@ -435,7 +437,7 @@ def note_attempt(store: Store, c: Candidate, have: dict | None, src: dict, why: 
 
 # ------------------------------------------------------------------------------------------------------------------------- the run ----
 
-def process(c: Candidate, data: bytes, net: Net, key: str, model: str, store: Store | None, report: Report) -> dict | None:
+def process(c: Candidate, data: bytes, net: Net, key: str, model: str, store: Store | None, report: Report, fallback: str = "") -> dict | None:
     pages = page_texts(data)
     if len(pages) < 5 or sum(len(p) for p in pages) < 5_000:
         report.unreadable += 1
@@ -445,7 +447,7 @@ def process(c: Candidate, data: bytes, net: Net, key: str, model: str, store: St
     if not doc.span and not any(doc.stmt.values()):
         report.unreadable += 1
         return None
-    result = sc.scan(c, doc, net, key, model, verify=lambda peers: verify_tickers(store, peers))
+    result = sc.scan(c, doc, net, key, model, verify=lambda peers: verify_tickers(store, peers), fallback=fallback)
     report.calls += result.calls
     report.model_refused = report.model_refused or result.model_refused
     pack = result.pack
@@ -474,6 +476,9 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
     key = (env.get("GEMINI_API_KEY") or "").strip()
     store = store or Store.from_env(env)
     model = (env.get("GEMINI_MODEL") or "").strip() or MODEL
+    fallback = (env.get("GEMINI_FALLBACK_MODEL") or "").strip() or sc.FALLBACK_MODEL
+    if not MODEL_RE.match(fallback):
+        fallback = ""
     if not key or store is None or not MODEL_RE.match(model):
         report.configured = False
         return report
@@ -512,7 +517,8 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
         if have and src.get("auto") is not True:
             report.curated += 1          # a person published or edited this one: the worker never overwrites it
             continue
-        current = src.get("pipeline") == sc.PIPELINE
+        part = src.get("partial") if isinstance(src.get("partial"), dict) else None
+        current = src.get("pipeline") == sc.PIPELINE and not (part and int(part.get("n") or 0) < MAX_PARTIAL)
         if have and current and src.get("doc") == c.url and not recheck_due(src, day):
             report.unchanged += 1        # same link, scanned by this pipeline recently: nothing to open (a refiling arrives as a new link)
             continue
@@ -537,7 +543,7 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
             report.unchanged += 1
             continue
         before = (report.unreadable, report.failed)
-        done = process(c, data, net, key, model, store, report)
+        done = process(c, data, net, key, model, store, report, fallback)
         size = len(data)
         del data
         if not done:
@@ -548,6 +554,9 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
                     existing[c.slug] = {"slug": c.slug, "source_hash": (have or {}).get("source_hash"), "source": keep}
             continue
         row = row_for(done["pack"], digest, size, done["pages"], model, done["tier"])
+        missed = [k for k in CORE_PASSES if (done["pack"]["source"].get("diag") or {}).get(k) in ("failed", "unreadable", "skipped", "refused")]
+        if missed:                                  # the model could not answer some passes: say so, and read this document again next run (a few times at most)
+            row["source"]["partial"] = {"passes": missed, "n": (int(part.get("n") or 0) if part else 0) + 1}
         old_fin = old_research = None
         if have:
             try:
@@ -559,6 +568,8 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
             if old_research is not None and src.get("pipeline") == sc.PIPELINE and poorer(richness(row["research"], row["financials"]), richness(old_research, old_fin)):
                 # an addendum or a thin re-read: keep the richer scan, only record that this version was seen
                 keep = dict(src)
+                if part:
+                    keep["partial"] = dict(part, n=int(part.get("n") or 0) + 1)
                 vs = list(keep.get("versions") or [])
                 vs.append({"stage": c.stage, "date": c.filed_on, "sha": digest[:12], "bytes": size, "scanned": day, "periods": [], "blocks": 0, "kept_earlier_scan": True})
                 keep["versions"] = vs[-MAX_VERSIONS:]
