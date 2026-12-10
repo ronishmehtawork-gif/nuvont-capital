@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9mHoIouHFSSzFBzqng6Nur4ZrX4+waSil64kDNiVGFE='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KKZMGYBoMctRmnLPf3StaGRNBNb22qhV1CZvuPonNXg='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Indian IPO filings, DRHP radar, grey market premiums, FII/DII flows, and Nifty 500 sector outlook.">
@@ -4617,6 +4617,7 @@ function rdPush() { const p = new URLSearchParams(); p.set("v", "research"); rdH
 
 /* ---- number formats: every amount is Rs crore, per-share prices rupees, ratios per cent ---- */
 const rdN = (x, d) => (RM.isN(x) ? minus(x.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d })) : null);
+const rdMoney = v => (RM.isN(v) ? (v !== 0 && Math.abs(v) < 1 ? "₹" + rdN(v * 100, 2) + " lakh" : "₹" + rdN(v, 2) + " Cr") : null);   // crore, or lakh for an amount too small to read in crore
 const FMT = { cr: x => rdN(x, 2), pct: x => { const s = rdN(x, 1); return s == null ? null : s + "%"; }, x: x => { const s = rdN(x, 1); return s == null ? null : s + "x"; }, d: x => rdN(x, 0), r: x => rdN(x, 2) };
 /* null prints "n.m." (the base was zero, negative or missing), na prints "n.a." (the line does not apply), none prints a dash (not disclosed) */
 const rdCell = (kind, v, na, none) => { if (na) return "n.a."; const s = FMT[kind](v); return s == null ? (none ? "–" : "n.m.") : s; };
@@ -4669,9 +4670,9 @@ function rdBlock(b, blocks) {
     }),
   };
   const vis = rvVisual(b, blocks || []);
-  if (vis) {
+  if (vis) {   // facilities and capacity always show every row and measure; other tables sit behind a toggle
     sec.appendChild(vis.node);
-    if (b.kind === "table" && !vis.keepTable) { const d = el("details", "rv-raw"); d.appendChild(el("summary", null, "Show the table")); K.table(d); sec.appendChild(d); }
+    if (b.kind === "table" && !vis.keepTable && b.id !== "facilities" && b.id !== "capacity") { const d = el("details", "rv-raw"); d.appendChild(el("summary", null, "Show the table")); K.table(d); sec.appendChild(d); }
     else if (b.kind === "table") K.table();
   } else (K[b.kind] || (() => {}))();
   if (b.foot) sec.appendChild(el("p", "rd-foot", b.foot));
@@ -4724,15 +4725,16 @@ const rdTile = (label, big, sub, na) => {
 function rdKpis(M) {
   const L = M.n - 1, p = M.periods[L] || "", g = (a, k, na) => rdCell(k, a[L], na);
   const strip = el("div", "rd-kpis"); strip.setAttribute("role", "group"); strip.setAttribute("aria-label", "Key figures, " + p);
-  const cr = (a, na) => (na ? "n.a." : rdCell("cr", a[L]));
-  strip.appendChild(rdTile("Topline", cr(M.rev), "₹ Cr · " + p + (RM.isN(M.revYoy[L]) ? " · " + (M.revYoy[L] > 0 ? "+" : "") + FMT.pct(M.revYoy[L]) + " y/y" : "")));
-  strip.appendChild(rdTile("EBITDA", cr(M.ebitda, M.na.ebitda), M.na.ebitda ? "Not applicable" : "₹ Cr · margin " + g(M.ebitdaM, "pct", M.na.ebitdaM)));
-  strip.appendChild(rdTile("PAT", cr(M.pat), "₹ Cr · margin " + g(M.patM, "pct")));
-  strip.appendChild(rdTile("Net worth", cr(M.nw), "₹ Cr · total equity"));
-  strip.appendChild(rdTile("Total debt", cr(M.debt), "₹ Cr · D/E " + (M.na.de ? "n.a." : RM.isN(M.de[L]) ? rdN(M.de[L], 2) + "x" : "n.m.")));
+  const small = (a, na) => !na && RM.isN(a[L]) && a[L] !== 0 && Math.abs(a[L]) < 1;     // an amount under one crore is shown in lakh
+  const cr = (a, na) => (small(a, na) ? rdN(a[L] * 100, 2) : na ? "n.a." : rdCell("cr", a[L])), u = (a, na) => (small(a, na) ? "₹ lakh" : "₹ Cr");
+  strip.appendChild(rdTile("Topline", cr(M.rev), u(M.rev) + " · " + p + (RM.isN(M.revYoy[L]) ? " · " + (M.revYoy[L] > 0 ? "+" : "") + FMT.pct(M.revYoy[L]) + " y/y" : "")));
+  strip.appendChild(rdTile("EBITDA", cr(M.ebitda, M.na.ebitda), M.na.ebitda ? "Not applicable" : u(M.ebitda, M.na.ebitda) + " · margin " + g(M.ebitdaM, "pct", M.na.ebitdaM)));
+  strip.appendChild(rdTile("PAT", cr(M.pat), u(M.pat) + " · margin " + g(M.patM, "pct")));
+  strip.appendChild(rdTile("Net worth", cr(M.nw), u(M.nw) + " · total equity"));
+  strip.appendChild(rdTile("Total debt", cr(M.debt), u(M.debt) + " · D/E " + (M.na.de ? "n.a." : RM.isN(M.de[L]) ? rdN(M.de[L], 2) + "x" : "n.m.")));
   strip.appendChild(rdTile("ROCE", g(M.roce, "pct", M.na.roce), M.na.roce ? "Not applicable" : "on average capital employed"));
   strip.appendChild(rdTile("ROE", g(M.roe, "pct"), "on average equity"));
-  strip.appendChild(rdTile("Operating cash flow", cr(M.cfo), "₹ Cr · CFO/PAT " + g(M.cfoPat, "pct")));
+  strip.appendChild(rdTile("Operating cash flow", cr(M.cfo), u(M.cfo) + " · CFO/PAT " + g(M.cfoPat, "pct")));
   strip.appendChild(rdTile("Cash conversion cycle", M.na.ccc ? "n.a." : rdCell("d", M.ccc[L]), M.na.ccc ? "Needs receivables, inventory, payables" : "days"));
   return strip;
 }
@@ -4950,7 +4952,7 @@ function rdHistory(c) {
   if (items.length || added.length || dropped.length) {
     box.appendChild(el("h4", "rd-theme", "What moved since the earlier version" + (ch.since ? " (" + fmt(String(ch.since).slice(0, 10)) + ")" : "")));
     const ul = el("ul", "rd-hist-moves");
-    items.forEach(x => { if (!RM.isN(x.old) || !RM.isN(x.new)) return; ul.appendChild(el("li", null, String(x.line) + " " + String(x.period) + ": ₹ " + rdN(x.old, 2) + " Cr earlier, ₹ " + rdN(x.new, 2) + " Cr now")); });
+    items.forEach(x => { if (!RM.isN(x.old) || !RM.isN(x.new)) return; ul.appendChild(el("li", null, String(x.line) + " " + String(x.period) + ": " + rdMoney(x.old) + " earlier, " + rdMoney(x.new) + " now")); });
     if (added.length) ul.appendChild(el("li", null, "Periods added: " + added.join(", ")));
     if (dropped.length) ul.appendChild(el("li", null, "Periods no longer shown: " + dropped.join(", ")));
     box.appendChild(ul);
@@ -5046,8 +5048,8 @@ function rdFigures(d) {
   const k = rdCardOf(d); if (!k) return null;
   const n = Array.isArray(k.p) ? k.p.length : 0, rev = rdLastNum(k.rev, n), pat = rdLastNum(k.pat, n), ebd = rdLastNum(k.ebitda, n);
   const out = [];
-  if (RM.isN(k.issue)) out.push(["Fresh issue", "₹" + rdN(k.issue, 2) + " Cr"]);
-  if (rev) out.push(["Revenue " + k.p[rev[0]], "₹" + rdN(rev[1], 2) + " Cr"]);
+  if (RM.isN(k.issue)) out.push(["Fresh issue", rdMoney(k.issue)]);
+  if (rev) out.push(["Revenue " + k.p[rev[0]], rdMoney(rev[1])]);
   if (ebd && rev && RM.isN(rev[1]) && rev[1] > 0 && ebd[0] === rev[0]) out.push(["EBITDA margin", rdN(100 * ebd[1] / rev[1], 1) + "%"]);
   if (pat && rev && rev[1] > 0 && pat[0] === rev[0]) out.push(["PAT margin", rdN(100 * pat[1] / rev[1], 1) + "%"]);
   return { items: out.slice(0, 4), spark: Array.isArray(k.rev) && k.rev.filter(RM.isN).length > 1 ? rvSpark(k.rev, "Revenue trend") : null, blocks: k.blocks || 0, stmts: k.stmts || 0, peers: k.peers || 0 };
