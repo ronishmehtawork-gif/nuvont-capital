@@ -151,7 +151,7 @@ def test_a_document_that_keeps_failing_is_parked_so_it_cannot_hold_up_the_queue_
         store.updates.clear()
         if run_no <= w.MAX_ATTEMPTS:
             assert report.failed == 1 and report.parked == 0 and store.rows[SLUG]["source"]["attempts"]["n"] == run_no
-    assert seen_calls[:3] == [12, 12, 12] and seen_calls[3] == 0 and report.parked == 1 and net.opened == 0, "the fourth run does not even open the document"
+    assert seen_calls[:3] == [18, 18, 18] and seen_calls[3] == 0 and report.parked == 1 and net.opened == 0, "the fourth run does not even open the document"
 
 
 def test_a_parked_document_is_tried_again_after_two_weeks_and_a_new_link_is_a_fresh_start(pdf, monkeypatch, tmp_path):

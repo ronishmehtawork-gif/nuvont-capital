@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from . import research_pack as rp
 from .watchlist_ai import ADVICE, call_model
 
-PIPELINE = 2
+PIPELINE = 3
 MAX_PAGES = 1200
 GEMINI_HOST = "generativelanguage.googleapis.com"
 PACE_CHARS, PACE_SECONDS = 700_000, 60       # at most this much text a minute to the model, so a quota is not burnt in one burst
@@ -530,13 +530,39 @@ def detect_unit(text: str) -> str | None:
     return unit if n / sum(found.values()) >= 0.6 else None
 
 
+MONTH_NO = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
+MONTH_ABBR = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+WORD_COUNT = {"three": 3, "six": 6, "nine": 9, "twelve": 12, "3": 3, "6": 6, "9": 9, "12": 12}
+
+
 def norm_period(p) -> str | None:
+    """A period label in the pack's own shapes: FY25, Q1 FY26, H1 FY26 or Mon 2025. Returns None when the label cannot be read."""
     if not isinstance(p, str):
         return None
     s = p.strip()
     if rp.PERIOD.match(s):
         return s
-    low = s.lower()
+    low = re.sub(r"\s+", " ", s.lower().replace("f.y.", "fy"))
+    m = re.search(r"(?:fy|fiscal|year)?\s*(?:20)?(\d{2})\s*[-\u2013/]\s*(?:20)?(\d{2})\b", low)
+    if m and int(m.group(2)) == (int(m.group(1)) + 1) % 100:
+        return f"FY{m.group(2)}"
+    md = re.search(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,? ?(?:\d{1,2}(?:st|nd|rd|th)?,? ?)?(20\d{2})\b", low) or \
+        re.search(r"\b\d{1,2}(?:st|nd|rd|th)? ?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,? ?(20\d{2})\b", low)
+    count = re.search(r"\b(three|six|nine|twelve|3|6|9|12)[ -]*months?\b", low)
+    if md:
+        mon, yr = MONTH_NO[md.group(1)], int(md.group(2))
+        fy = yr % 100 if mon <= 3 else (yr + 1) % 100
+        if count and WORD_COUNT[count.group(1)] != 12 and mon != 3:
+            n = WORD_COUNT[count.group(1)]
+            if n == 3 and mon == 6:
+                return f"Q1 FY{fy:02d}"
+            if n == 6 and mon == 9:
+                return f"H1 FY{fy:02d}"
+            return f"{MONTH_ABBR[mon - 1]} {yr}"
+        if mon == 3 and not (count and WORD_COUNT[count.group(1)] != 12):
+            return f"FY{fy:02d}"
+        if "month" in low or "period" in low or "stub" in low:
+            return f"{MONTH_ABBR[mon - 1]} {yr}"
     if "month" in low:
         return None
     m = re.search(r"fy\s*(\d{2})$", low) or (re.search(r"20(\d{2})", low) if re.search(r"fiscal|fy|march|year", low) else None)
@@ -601,6 +627,8 @@ def build_statements(raw, text: str, tag: str, info: dict | None = None) -> tupl
         return None, "no-unit-or-periods"
     labels = [norm_period(p) for p in periods]
     if not all(labels) or len(set(labels)) != len(labels):
+        if info is not None:
+            info["periods_raw"] = [str(p)[:24] for p in periods][:8]
         return None, "bad-periods"
     order = sorted(range(len(labels)), key=lambda i: _fy_key(labels[i]))
     nums = printed_numbers(text)
@@ -708,11 +736,15 @@ def valuation_of(raw, doc: Doc, fin: dict | None, nums: list[float]) -> dict:
     if lo and hi and lo <= hi and is_printed(lo, nums) and is_printed(hi, nums):
         v["price_band"] = {"floor": lo, "cap": hi}
     if fin:
-        v["basis_period"] = fin["periods"][-1]
-        pat = next((r["v"][-1] for r in fin.get("pl", []) if r.get("k") == "pat" and r["v"] and isinstance(r["v"][-1], (int, float))), None)
-        if isinstance(pat, (int, float)) and pat > 0:
-            v["bands_cr"] = sorted({int(round(pat * m / 10.0)) * 10 for m in (10, 15, 20, 25, 30, 40)})
-            v["note"] = ("Bands are a mechanical grid of 10x to 40x the latest profit after tax, to the nearest 10 crore: arithmetic on a stated input, not a forecast or a view on value.")
+        full = [i for i, label in enumerate(fin["periods"]) if re.fullmatch(r"FY\d{2}", label)]
+        if full:                                    # the grid rests on the latest full fiscal year, never on a part-year
+            i = full[-1]
+            v["basis_period"] = fin["periods"][i]
+            row = next((r["v"] for r in fin.get("pl", []) if r.get("k") == "pat" and len(r["v"]) > i), None)
+            pat = row[i] if row else None
+            if isinstance(pat, (int, float)) and pat > 0:
+                v["bands_cr"] = sorted({int(round(pat * m / 10.0)) * 10 for m in (10, 15, 20, 25, 30, 40)})
+                v["note"] = ("Bands are a mechanical grid of 10x to 40x the latest full-year profit after tax, to the nearest 10 crore: arithmetic on a stated input, not a forecast or a view on value.")
     return v
 
 
@@ -774,8 +806,8 @@ def ask(net, pacer: Pacer, key: str, model: str, body: dict, diag: dict, name: s
                 tally["refused"] = True
                 break
             continue
-        if outcome == "failed" and (getattr(net, "last", None) or {}).get("status") in TRANSIENT and attempt == 0:
-            net.sleep(5)                         # a timeout or a busy server: one more go
+        if outcome == "failed" and (getattr(net, "last", None) or {}).get("status") in TRANSIENT and attempt < 2:
+            net.sleep(8 if attempt == 0 else 25)  # a timeout or a busy server ("high demand" lasts a while): two more goes, a little further apart
             continue
         break
     diag[name] = outcome
@@ -832,7 +864,10 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None) -> Scan:
     own = [r[0] for r in (raw_blocks.get("products") or {}).get("rows", []) if isinstance(r, list) and r and isinstance(r[0], str)][:10]
     offer_extract = f"[objects of the offer]{obj_text}\n[basis for offer price]{basis_text}\n[the offer]{offer_text}"
     offer = run("offer", offer_extract, offer_extract, ("objects", "basis", "offer"), {"company_end_markets": own})
-    peers_raw, val_raw = offer.get("peers"), offer.get("valuation")
+    inner = offer.get("blocks") if isinstance(offer.get("blocks"), dict) else {}
+    peers_raw = next((x for x in (offer.get("peers"), inner.get("peers"), inner.get("peer_matrix")) if isinstance(x, list) and x), None)
+    val_raw = next((x for x in (offer.get("valuation"), inner.get("valuation")) if isinstance(x, dict) and x), None)
+    diag["offer_keys"] = sorted(set(list(offer)[:8] + list(inner)[:8]))[:10]
     diag["offer_peers_raw"] = len(peers_raw) if isinstance(peers_raw, list) else 0
     diag["offer_val_keys"] = len([k for k, v in (val_raw or {}).items() if v]) if isinstance(val_raw, dict) else 0
 

@@ -122,7 +122,7 @@ def test_the_unit_is_read_from_the_document_not_trusted_from_the_model():
 
 
 @pytest.mark.parametrize("raw,want", [("FY26", "FY26"), ("Q1 FY27", "Q1 FY27"), ("H1 FY27", "H1 FY27"), ("Fiscal 2026", "FY26"), ("March 31, 2026", "FY26"), ("FY2025", "FY25"),
-                                      ("three months ended June 30, 2026", None), ("nonsense", None), (None, None), (5, None)])
+                                      ("three months ended June 30, 2026", "Q1 FY27"), ("Six months ended September 30, 2025", "H1 FY26"), ("FY 2025-26", "FY26"), ("2024-25", "FY25"), ("Year ended 31 March 2026", "FY26"), ("For the period ended 31 December 2025", "Dec 2025"), ("Nine months ended Dec 31, 2025", "Dec 2025"), ("nonsense", None), ("some months", None), (None, None), (5, None)])
 def test_period_labels_are_normalised_or_refused(raw, want):
     assert sc.norm_period(raw) == want
 
@@ -391,7 +391,7 @@ def test_one_rate_limit_is_waited_out_and_the_pass_is_asked_again(doc):
     assert out.model_refused is False and 30 in naps and out.diag["story"] == "ok" and sc.GEMINI_HOST not in net.refused
 
 
-def test_a_timeout_or_busy_server_is_asked_again_once_and_a_lasting_failure_is_explained_in_the_log(doc):
+def test_a_timeout_or_busy_server_is_asked_again_and_a_lasting_failure_is_explained_in_the_log(doc):
     naps: list = []
     tries = {"n": 0}
 
@@ -407,7 +407,7 @@ def test_a_timeout_or_busy_server_is_asked_again_once_and_a_lasting_failure_is_e
         out = sc.scan(CAND, doc, net, "k", "m")
     finally:
         mp.undo()
-    assert out.diag["story"] == "ok" and "story_err" not in out.diag and 5 in naps
+    assert out.diag["story"] == "ok" and "story_err" not in out.diag and 8 in naps
     # a call that keeps failing is explained by the server's own words, never by the request
     net = w.PdfNet(sleep=lambda s: None)
     net.last = {"status": 400, "error": "HTTP 400", "note": json.dumps({"error": {"code": 400, "message": "Invalid value at generation_config. See https://ai.google.dev/x AIza" + "a" * 30}})}
@@ -467,3 +467,20 @@ def test_the_statements_pass_leaves_a_short_note_of_how_close_it_came():
     info: dict = {}
     fin, why = sc.build_statements(fx.GOOD_FIN, "\n".join(["(Rs. in lakhs)", *fx.PL, *fx.BS, *fx.CF]), "[D]", info)
     assert why == "ok" and info["share"] >= 0.9 and info["bad"] == 0 and info["periods"] == 3 and info["unit"] and info["rows"] > 10 and len(json.dumps(info)) < 200
+
+
+def test_the_valuation_grid_rests_on_the_latest_full_year_not_a_part_year():
+    fin = {"periods": ["FY24", "FY25", "FY26", "Q1 FY27"], "pl": [{"k": "pat", "v": [14.8, 18.2, 25.9, 3.02]}]}
+    v = sc.valuation_of({}, None, fin, [])
+    assert v["basis_period"] == "FY26" and v["bands_cr"] == [260, 390, 520, 650, 780, 1040] and "full-year" in v["note"]
+    only_part = {"periods": ["Q1 FY27"], "pl": [{"k": "pat", "v": [3.02]}]}
+    assert "bands_cr" not in sc.valuation_of({}, None, only_part, [])
+
+
+def test_peers_and_valuation_are_found_inside_the_blocks_of_the_reply_too(doc):
+    nested = copy.deepcopy(fx.GOOD_OFFER)
+    nested["blocks"]["peers"] = nested.pop("peers")
+    nested["blocks"]["valuation"] = nested.pop("valuation")
+    out, _ = run_scan(doc, offer=nested)
+    assert len(out.pack["peers"]) == 3 and out.pack["valuation"].get("fresh_issue_cr") == 184.0
+    assert out.diag["offer_peers_raw"] == 3 and out.diag["offer_val_keys"] >= 3 and "peers" in out.diag["offer_keys"]
