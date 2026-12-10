@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-y6NlbZgINGzaovjeukX1mE6LORG1ZTamKtT0BTW4e/g='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9mHoIouHFSSzFBzqng6Nur4ZrX4+waSil64kDNiVGFE='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Indian IPO filings, DRHP radar, grey market premiums, FII/DII flows, and Nifty 500 sector outlook.">
@@ -801,7 +801,7 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-chip:focus-visible,.rd-sort:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
 .rd-sort{padding:6px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink);font:inherit;font-size:var(--t-sm)}
 .rd-figrow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
-.rd-figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px 14px;flex:1;min-width:0}
+.rd-figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;flex:1;min-width:0}
 .rd-fig{display:flex;flex-direction:column;min-width:0}
 .rd-fig span{font-size:var(--t-xs);color:var(--muted)}
 .rd-fig b{font:500 var(--t-md)/1.25 var(--sans);font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
@@ -5049,8 +5049,8 @@ function rdFigures(d) {
   if (RM.isN(k.issue)) out.push(["Fresh issue", "₹" + rdN(k.issue, 2) + " Cr"]);
   if (rev) out.push(["Revenue " + k.p[rev[0]], "₹" + rdN(rev[1], 2) + " Cr"]);
   if (ebd && rev && RM.isN(rev[1]) && rev[1] > 0 && ebd[0] === rev[0]) out.push(["EBITDA margin", rdN(100 * ebd[1] / rev[1], 1) + "%"]);
-  else if (pat && rev && rev[1] > 0 && pat[0] === rev[0]) out.push(["PAT margin", rdN(100 * pat[1] / rev[1], 1) + "%"]);
-  return { items: out.slice(0, 3), spark: Array.isArray(k.rev) && k.rev.filter(RM.isN).length > 1 ? rvSpark(k.rev, "Revenue trend") : null, blocks: k.blocks || 0, stmts: k.stmts || 0, peers: k.peers || 0 };
+  if (pat && rev && rev[1] > 0 && pat[0] === rev[0]) out.push(["PAT margin", rdN(100 * pat[1] / rev[1], 1) + "%"]);
+  return { items: out.slice(0, 4), spark: Array.isArray(k.rev) && k.rev.filter(RM.isN).length > 1 ? rvSpark(k.rev, "Revenue trend") : null, blocks: k.blocks || 0, stmts: k.stmts || 0, peers: k.peers || 0 };
 }
 const rdAgo = iso => { const t = Date.parse(iso || ""); if (!t) return ""; const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? "today" : d === 1 ? "yesterday" : d < 30 ? d + " days ago" : fmt(String(iso).slice(0, 10)); };
 const rdIsStub = r => Boolean(r) && (r.pl === 0 || (r.source && r.source.pipeline === 0 && !(r.source.card && r.source.card.blocks)));
