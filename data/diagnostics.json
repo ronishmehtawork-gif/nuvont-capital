@@ -56,7 +56,7 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 5,
+    "official": 4,
     "ok": true,
     "priced": 11,
     "tracked": 11
@@ -134,7 +134,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 905,
+      "failures": 906,
       "last_ok": "2026-11-26",
       "note": "0 of 9 feed items are about a DRHP or an approval",
       "ok": false
