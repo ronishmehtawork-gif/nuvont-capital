@@ -104,22 +104,22 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 886,
+      "failures": 887,
       "last_ok": "2026-11-26",
       "note": "0 of 9 feed items are about a DRHP or an approval",
       "ok": false
     },
     "sebi": {
-      "failures": 0,
+      "failures": 1,
       "last_ok": "2026-12-10",
-      "note": "24 entries parsed",
-      "ok": true
+      "note": "HTTP 404",
+      "ok": false
     },
     "sebi_rhp": {
-      "failures": 0,
+      "failures": 1,
       "last_ok": "2026-12-10",
-      "note": "25 entries parsed",
-      "ok": true
+      "note": "HTTP 404",
+      "ok": false
     }
   },
   "whatsapp": {
