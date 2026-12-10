@@ -446,8 +446,8 @@ function rdFigures(d) {
   if (RM.isN(k.issue)) out.push(["Fresh issue", "₹" + rdN(k.issue, 2) + " Cr"]);
   if (rev) out.push(["Revenue " + k.p[rev[0]], "₹" + rdN(rev[1], 2) + " Cr"]);
   if (ebd && rev && RM.isN(rev[1]) && rev[1] > 0 && ebd[0] === rev[0]) out.push(["EBITDA margin", rdN(100 * ebd[1] / rev[1], 1) + "%"]);
-  else if (pat && rev && rev[1] > 0 && pat[0] === rev[0]) out.push(["PAT margin", rdN(100 * pat[1] / rev[1], 1) + "%"]);
-  return { items: out.slice(0, 3), spark: Array.isArray(k.rev) && k.rev.filter(RM.isN).length > 1 ? rvSpark(k.rev, "Revenue trend") : null, blocks: k.blocks || 0, stmts: k.stmts || 0, peers: k.peers || 0 };
+  if (pat && rev && rev[1] > 0 && pat[0] === rev[0]) out.push(["PAT margin", rdN(100 * pat[1] / rev[1], 1) + "%"]);
+  return { items: out.slice(0, 4), spark: Array.isArray(k.rev) && k.rev.filter(RM.isN).length > 1 ? rvSpark(k.rev, "Revenue trend") : null, blocks: k.blocks || 0, stmts: k.stmts || 0, peers: k.peers || 0 };
 }
 const rdAgo = iso => { const t = Date.parse(iso || ""); if (!t) return ""; const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? "today" : d === 1 ? "yesterday" : d < 30 ? d + " days ago" : fmt(String(iso).slice(0, 10)); };
 const rdIsStub = r => Boolean(r) && (r.pl === 0 || (r.source && r.source.pipeline === 0 && !(r.source.card && r.source.card.blocks)));

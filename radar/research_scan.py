@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from . import research_pack as rp
 from .watchlist_ai import ADVICE, call_model
 
-PIPELINE = 6
+PIPELINE = 7
 FALLBACK_MODEL = "gemini-3.5-flash"          # asked only after the main model has been busy twice; GEMINI_FALLBACK_MODEL overrides it
 MAX_PAGES = 1200
 GEMINI_HOST = "generativelanguage.googleapis.com"
@@ -141,12 +141,18 @@ BASE = (
     "If the extracts do not support a block, leave it out. No links, no markup."
 )
 SHAPES = {
-    "story": ("\"sector\": short text, plus these blocks. business {\"paras\": [2 to 4 plain paragraphs: what the company does, for whom, and how it earns]}; "
+    "story": ("\"sector\": short text, plus these blocks. business {\"paras\": [3 or 4 plain paragraphs: what the company does and for whom, which products or services it sells, how it earns, "
+              "and the scale the document prints (units, employees, customers, countries, years in business)]}; "
               "journey {\"items\": [{\"y\": \"1983\", \"t\": short event title, \"d\": one sentence}] oldest first, at most 12}; "
-              "products {\"cols\": [\"End-market\", \"Products or components\", \"What they do\"], \"rows\": [[..]]}; raw_materials {\"items\": [short lines: material, source, exposure]}; "
-              "process {\"paras\": [2 to 3 paragraphs on how the product or service is made or delivered]}; "
-              "technologies {\"cols\": [\"Technology or capability\", \"What it is\", \"Disclosed capability\"], \"rows\": [[..]]}; "
-              "model {\"steps\": [{\"t\": step name, \"d\": one sentence}] from customer requirement to delivery, at most 7}."),
+              "products {\"cols\": [\"End-market\", \"Products or components\", \"What they do\"], \"rows\": [[..]]} with one row per end-market, product family or service line, "
+              "and the third column saying in plain words what the product does and defining any technical term for a reader new to the industry."),
+    "story2": ("raw_materials {\"items\": [short lines: material, source, exposure]}; "
+               "process {\"paras\": [2 or 3 paragraphs on how the product or service is made or delivered, step by step]}; "
+               "technologies {\"cols\": [\"Technology or capability\", \"What it is\", \"Disclosed capability\"], \"rows\": [[..]]}; "
+               "model {\"steps\": [{\"t\": step name, \"d\": one sentence}] from customer requirement to delivery, at most 7}."),
+    "core": ("\"sector\": short text, plus these two blocks. business {\"paras\": [3 or 4 plain paragraphs: what the company does and for whom, which products or services it sells, "
+             "how it earns, and the scale the document prints]}; products {\"cols\": [\"End-market\", \"Products or components\", \"What they do\"], \"rows\": [[..]]} "
+             "with one row per end-market, product family or service line, the third column saying in plain words what the product does."),
     "footprint": ("facilities {\"cols\": [\"Unit\", \"Location\", ...one column per capacity or area figure the document prints, \"Processes\"], \"rows\": [[..]]}; "
                   "capacity {\"cols\": [\"Unit or product\", ...installed capacity, utilisation by period...], \"rows\": [[..]]}; "
                   "customers {\"cols\": [\"Particulars\", \"FY24\", \"FY25\", \"FY26\"], \"rows\": [[total customers, top customer share, top five and top ten share, repeat customers, as printed]]}; "
@@ -335,6 +341,19 @@ def section_text(doc: Doc, key: str, budget: int) -> str:
         if len(out) >= budget:
             break
     return out[:budget]
+
+
+def loose_text(doc: Doc, words: tuple[str, ...], budget: int) -> str:
+    """When an offer document's business heading cannot be found: the best-scoring pages of the whole document, in page order, so the business and product blocks can still be read."""
+    n = len(doc.pages)
+    scored = sorted(((sum(doc.pages[i].lower().count(w) for w in words), -i) for i in range(doc.toc_end + 1, n)), reverse=True)
+    pick, used = [], 0
+    for sc_, neg in scored:
+        if sc_ <= 0 or used >= budget:
+            break
+        pick.append(-neg)
+        used += len(doc.pages[-neg])
+    return "".join(f"\n[p.{i + 1}]\n{doc.pages[i]}" for i in sorted(pick))[: budget + 6_000]
 
 
 def statements_text(doc: Doc) -> tuple[str, dict[str, bool]]:
@@ -856,7 +875,7 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None, fallback: str = FA
     base = {"company": c.name, "stage": c.stage}
 
     def run(name: str, extract: str, nums_text: str, needs: tuple[str, ...], user_extra: dict | None = None) -> dict:
-        if not any(k in doc.span for k in needs) or not extract.strip():
+        if (needs and not any(k in doc.span for k in needs)) or not extract.strip():
             diag[name] = "no-text"
             return {}
         if tally["refused"]:
@@ -878,11 +897,23 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None, fallback: str = FA
         return obj
 
     story_text = section_text(doc, "business", 14_000)
-    g1, _ = gather(doc, ("business",), WORDS["products"] + WORDS["materials"] + WORDS["process"] + WORDS["model"], 56_000)
-    hist = section_text(doc, "history", 16_000)
-    extract = f"[business section: opening pages]{story_text}\n[business section: pages on products, materials and process]{g1}\n[history section]{hist}"
-    story = run("story", extract, extract, ("business", "history"))
+    hist = section_text(doc, "history", 12_000)
+    found_business = "business" in doc.span or "history" in doc.span
+    if not found_business:                  # no business heading found: read the best pages of the whole document instead
+        story_text = loose_text(doc, WORDS["products"] + WORDS["model"] + ("our business", "we are", "we manufacture", "we offer"), 40_000)
+        diag["story_source"] = "whole-document"
+    needs = ("business", "history") if found_business else ()
+    g1a, _ = gather(doc, ("business",), WORDS["products"], 30_000)
+    extract_a = f"[business section: opening pages]{story_text}\n[business section: pages on products and end-markets]{g1a}\n[history section]{hist}"
+    story = run("story", extract_a, extract_a, needs)
     sector = clean_text(story.get("sector"), 160)
+    g1b, _ = gather(doc, ("business",), WORDS["materials"] + WORDS["process"] + WORDS["model"], 48_000)
+    extract_b = f"[business section: opening pages]{story_text[:6_000]}\n[business section: pages on materials, process and model]{g1b}"
+    run("story2", extract_b, extract_b, needs)
+    if not ({"business", "products"} <= set(raw_blocks)) and not tally["refused"]:       # the two blocks a reader needs first: ask again with only the opening pages
+        core_text = f"[business section: opening pages]{story_text[:12_000]}\n[products pages]{g1a[:16_000]}"
+        core = run("core", core_text, core_text, needs)
+        sector = sector or clean_text(core.get("sector"), 160)
 
     g2, _ = gather(doc, ("business", "mdna"), WORDS["footprint"] + WORDS["customers"], 70_000)
     run("footprint", g2, g2, ("business", "mdna"))

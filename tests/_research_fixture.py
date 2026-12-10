@@ -113,7 +113,10 @@ GOOD_OFFER = {"blocks": {"objects": {"cols": ["Item", "Vendor or head", "Rs Cr",
 GOOD_QUESTIONS = {"blocks": {"questions": {"groups": [{"theme": "Capacity", "items": ["When will Unit II reach full utilisation?", "What limits utilisation at Unit I today?"]},
                                                        {"theme": "Customers", "items": ["How is the top ten customer share expected to move?"]}]}}}
 STOCKS = [{"ticker": "BHARATFORG", "name": "Bharat Forge Limited"}, {"ticker": "RKFORGE", "name": "RK Forge Limited"}]
-ANSWERS = {"story": GOOD_STORY, "footprint": GOOD_FOOTPRINT, "market": GOOD_MARKET, "offer": GOOD_OFFER, "fin": GOOD_FIN, "questions": GOOD_QUESTIONS}
+GOOD_STORY2 = {"blocks": {k: v for k, v in GOOD_STORY["blocks"].items() if k in ("raw_materials", "process", "technologies", "model")}}
+GOOD_CORE = {"sector": GOOD_STORY["sector"], "blocks": {k: v for k, v in GOOD_STORY["blocks"].items() if k in ("business", "products")}}
+GOOD_STORY1 = {"sector": GOOD_STORY["sector"], "blocks": {k: v for k, v in GOOD_STORY["blocks"].items() if k in ("business", "journey", "products")}}
+ANSWERS = {"story": GOOD_STORY1, "story2": GOOD_STORY2, "core": GOOD_CORE, "footprint": GOOD_FOOTPRINT, "market": GOOD_MARKET, "offer": GOOD_OFFER, "fin": GOOD_FIN, "questions": GOOD_QUESTIONS}
 
 
 def which(body: dict) -> str:
@@ -122,12 +125,14 @@ def which(body: dict) -> str:
         return "fin"
     if system.startswith("You write diligence"):
         return "questions"
-    return next(n for n in ("story", "footprint", "market", "offer") if sc.SHAPES[n] in system)
+    return next(n for n in ("story", "story2", "core", "footprint", "market", "offer") if sc.SHAPES[n] in system)
 
 
 def model(calls: list, **over):
     """A stand-in for call_model: answers each pass from ANSWERS (override any by name; None means the call fails; a callable decides per call)."""
     answers = {**ANSWERS, **over}
+    if over.get("story") is not None and "story2" not in over:      # a test that sets the whole story answer controls the process-side blocks too
+        answers["story2"] = {"blocks": {}}
 
     def call(net, key, name, body, timeout=60):
         calls.append(body)

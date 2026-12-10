@@ -228,7 +228,7 @@ def test_the_scan_makes_all_eighteen_blocks_in_vinirs_order_and_groups(doc):
     assert [b["id"] for b in blocks] == list(sc.ORDER) and [b["no"] for b in blocks] == list(range(1, 19))
     groups = [b["group"] for b in blocks]
     assert [g for i, g in enumerate(groups) if i == 0 or g != groups[i - 1]] == list(sc.GROUPS)
-    assert out.calls == 6 == len(calls), "story, footprint, market, offer, statements, questions"
+    assert out.calls == 7 == len(calls), "story, story2, footprint, market, offer, statements, questions"
     assert rp.validate(out.pack) == [] and rp.classify(out.pack) == ("COMPLETE_DOSSIER", [])
     assert all(b["tag"].startswith("[D") for b in blocks if b["id"] != "peer_matrix") and next(b for b in blocks if b["id"] == "peer_matrix")["tag"] == "[NV]"
     assert next(b for b in blocks if b["id"] == "business")["tag"] == "[D p.3]" and next(b for b in blocks if b["id"] == "geography")["tag"] == "[D p.12]"
@@ -583,3 +583,37 @@ def test_a_server_that_stays_busy_stops_the_scan_without_blaming_the_document(do
         mp.undo()
     assert out.model_refused is True and len(calls) == 12, "three passes of four attempts, then nothing more is asked"
     assert out.diag.get("footprint") in ("failed", "skipped") and "skipped" in out.diag.values()
+
+
+# ------------------------------------------------------------------------------------------ business and product blocks stay reliable ----
+
+def test_the_business_and_product_blocks_are_asked_for_in_two_calls_that_can_fail_on_their_own(doc):
+    out, calls = run_scan(doc, story2=None)
+    ids = {b["id"] for b in out.pack["research"]["blocks"]}
+    assert {"business", "journey", "products"} <= ids and not ids & {"raw_materials", "process", "technologies", "model"}
+    assert out.diag["story"] == "ok" and out.diag["story2"] == "failed"
+    texts = [c["systemInstruction"]["parts"][0]["text"] for c in calls]
+    assert sum(sc.SHAPES["story"] in t for t in texts) == 1 and sum(sc.SHAPES["story2"] in t for t in texts) >= 1
+
+
+def test_when_the_big_business_call_fails_a_smaller_one_still_brings_back_what_the_company_does_and_makes(doc):
+    out, calls = run_scan(doc, story=None)
+    ids = {b["id"] for b in out.pack["research"]["blocks"]}
+    assert {"business", "products", "raw_materials", "process"} <= ids, "the business and product blocks come from the smaller call, the rest from the second story call"
+    assert out.diag["story"] == "failed" and out.diag["core"] == "ok" and out.pack["sector"]
+    core = next(c for c in calls if sc.SHAPES["core"] in c["systemInstruction"]["parts"][0]["text"])
+    assert len(json.dumps(core)) < 60_000, "the rescue call carries only the opening pages and the product pages"
+
+
+def test_the_rescue_call_is_not_made_when_the_business_and_product_blocks_are_already_there(doc):
+    out, calls = run_scan(doc)
+    assert "core" not in out.diag and not any(sc.SHAPES["core"] in c["systemInstruction"]["parts"][0]["text"] for c in calls)
+
+
+def test_a_filing_without_a_business_heading_is_read_from_its_best_pages_instead_of_being_skipped():
+    pages = [f"PART {i}\nOur manufacturing process: forging, machining and heat treatment of components for customers.\n{FILLER}" for i in range(6)]
+    plain = sc.outline(pages, "DRHP")
+    assert "business" not in plain.span and not plain.span.get("history")
+    out, calls = run_scan(plain)
+    assert out.diag["story_source"] == "whole-document" and out.diag["story"] == "ok"
+    assert {"business", "products"} <= {b["id"] for b in out.pack["research"]["blocks"]}
