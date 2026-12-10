@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tISyvrxVw3l/bnrFYhddPxkeHai+3QxI3Vvd5vQ3amw='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-y6NlbZgINGzaovjeukX1mE6LORG1ZTamKtT0BTW4e/g='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Indian IPO filings, DRHP radar, grey market premiums, FII/DII flows, and Nifty 500 sector outlook.">
@@ -810,6 +810,17 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-figrow .rh-sp-dot{fill:var(--brand)}
 .rd-foot-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:2px;font-size:var(--t-xs);color:var(--faint)}
 .rd-chip-rev{display:inline-block;padding:1px 8px;border-radius:999px;background:#e5efec;color:var(--brand);font-weight:500}
+.rd-hist{margin:14px 0 4px;padding:14px 18px 16px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel)}
+.rd-hist .rd-sh{margin:0 0 10px}
+.rd-hist-line{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 28px}
+.rd-hist-line li{position:relative;padding-left:16px;display:flex;flex-direction:column;gap:1px;min-width:0}
+.rd-hist-line li::before{content:"";position:absolute;left:0;top:7px;width:8px;height:8px;border-radius:50%;background:var(--g4)}
+.rd-hist-line li.is-now::before{background:var(--brand);box-shadow:0 0 0 3px #e5efec}
+.rd-hist-line b{font:500 var(--t-md)/1.3 var(--sans);color:var(--brand)}
+.rd-hist-line span{color:var(--muted);font-size:var(--t-sm);font-variant-numeric:tabular-nums}
+.rd-hist .rd-theme{margin:14px 0 6px}
+.rd-hist-moves{margin:0;padding-left:18px;color:var(--ink);line-height:1.65;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.rd-hist{padding:12px 14px}.rd-hist-line{flex-direction:column;gap:8px}}
 .rd-upd{margin-left:auto}
 @media (prefers-reduced-motion:reduce){.rd-chip{transition:none}}
 .rd-sh{margin:26px 0 10px;font:400 var(--t-lg)/1.2 var(--serif);color:var(--brand)}
@@ -4218,13 +4229,26 @@ function rvStepper(fil) {
   steps.forEach(([t, on], i) => { const li = el("li", on ? "is-on" : ""); li.appendChild(el("i", null, on ? "✓" : String(i + 1))); li.appendChild(el("span", null, t)); ol.appendChild(li); });
   return ol;
 }
-function rvPreview(fil) {
+/* a filing the reader tried and could not finish: what happened, in plain words, and what happens next */
+function rvAttemptNote(a) {
+  if (!a || !(Number(a.n) >= 1)) return null;
+  const n = Number(a.n), code = String(a.code || "").replace(/[^\w .:-]/g, "").slice(0, 30);
+  const why = ({ download: "the stored link did not open" + (code ? " (" + code + ")" : ""), unreadable: "the PDF has no text layer the reader can use" })[a.why] || "the reader could not finish the sections";
+  const q = el("section", "rv-queue is-wait");
+  q.appendChild(el("b", null, "Could not be read yet"));
+  q.appendChild(el("p", null, "The desk tried " + (n === 1 ? "once" : n + " times") + (a.last ? ", last on " + fmt(String(a.last).slice(0, 10)) : "") + ", and " + why + ". It tries again on its own when a new link is filed or after two weeks. Nothing is estimated in the meantime."));
+  return q;
+}
+function rvPreview(fil, attempts) {
   const wrap = el("div", "rv-preview");
-  const q = el("section", "rv-queue " + (fil.queued ? "is-queued" : "is-wait"));
-  q.appendChild(el("b", null, fil.queued ? "Queued for automated dissection" : "Awaiting a direct PDF"));
-  q.appendChild(el("p", null, fil.queued
-    ? "The desk reads the offer document PDF, drafts the business, industry, capacity, objects and financial sections, and publishes a dossier (a few filings per daily run, newest first). Until then this page shows what the Filings record already holds."
-    : "The Filings record holds only a filing page for this company, so there is no PDF for the desk to read yet. It joins the queue once a direct SEBI, NSE or BSE PDF link is stored."));
+  const failed = rvAttemptNote(attempts);
+  const q = failed || el("section", "rv-queue " + (fil.queued ? "is-queued" : "is-wait"));
+  if (!failed) {
+    q.appendChild(el("b", null, fil.queued ? "Queued for automated dissection" : "Awaiting a direct PDF"));
+    q.appendChild(el("p", null, fil.queued
+      ? "The desk reads the offer document PDF, drafts the business, industry, capacity, objects and financial sections, and publishes a dossier (a few filings per daily run, newest first). Until then this page shows what the Filings record already holds."
+      : "The Filings record holds only a filing page for this company, so there is no PDF for the desk to read yet. It joins the queue once a direct SEBI, NSE or BSE PDF link is stored."));
+  }
   wrap.appendChild(q);
   wrap.appendChild(el("h3", "rd-sh", "Where the filing stands")); wrap.appendChild(rvStepper(fil));
   wrap.appendChild(el("h3", "rd-sh", "Filing at a glance"));
@@ -4906,12 +4930,44 @@ function rdHeader(c, fil) {
   return rvHero(c, fil, M && M.n ? M : null, rdActions(c));
 }
 
+/* the offer documents the desk has read for this company, newest last, and what moved between the last two reads */
+function rdHistory(c) {
+  const s = c.source || {}, vs = rdVersOf(c), ch = s.changes && typeof s.changes === "object" ? s.changes : null;
+  const items = ch && Array.isArray(ch.items) ? ch.items.slice(0, 10) : [], added = ch && Array.isArray(ch.added_periods) ? ch.added_periods : [], dropped = ch && Array.isArray(ch.dropped_periods) ? ch.dropped_periods : [];
+  if (vs.length < 2 && !items.length && !added.length && !dropped.length) return null;
+  const box = el("section", "rd-hist"); box.setAttribute("aria-label", "Offer document history");
+  box.appendChild(el("h3", "rd-sh", "Offer document history"));
+  const ol = el("ol", "rd-hist-line");
+  vs.forEach((v, i) => {
+    const li = el("li", i === vs.length - 1 ? "is-now" : "");
+    li.appendChild(el("b", null, String(v.stage || "Offer document")));
+    li.appendChild(el("span", null, (v.date ? "Filed " + fmt(String(v.date).slice(0, 10)) : "Filing date not stated") + (v.scanned ? " · read " + fmt(String(v.scanned).slice(0, 10)) : "")));
+    const ps = Array.isArray(v.periods) ? v.periods.slice(-3).join(", ") : "";
+    if (ps) li.appendChild(el("span", "rd-hist-p", "Figures to " + ps.split(", ").pop()));
+    ol.appendChild(li);
+  });
+  if (vs.length) box.appendChild(ol);
+  if (items.length || added.length || dropped.length) {
+    box.appendChild(el("h4", "rd-theme", "What moved since the earlier version" + (ch.since ? " (" + fmt(String(ch.since).slice(0, 10)) + ")" : "")));
+    const ul = el("ul", "rd-hist-moves");
+    items.forEach(x => { if (!RM.isN(x.old) || !RM.isN(x.new)) return; ul.appendChild(el("li", null, String(x.line) + " " + String(x.period) + ": ₹ " + rdN(x.old, 2) + " Cr earlier, ₹ " + rdN(x.new, 2) + " Cr now")); });
+    if (added.length) ul.appendChild(el("li", null, "Periods added: " + added.join(", ")));
+    if (dropped.length) ul.appendChild(el("li", null, "Periods no longer shown: " + dropped.join(", ")));
+    box.appendChild(ul);
+  }
+  return box;
+}
+
 function rdCompany(c) {
   const host = $("#rd-co"); host.textContent = ""; host.hidden = false; $("#rd-home").hidden = true;
   const fil = c.stage === "LISTED" ? null : rvFiling(c);
   host.appendChild(rdHeader(c, fil));
   const body = el("div", "rd-body");
-  if (c.preview) { body.appendChild(rvPreview(fil)); host.appendChild(body); }
+  if (c.preview) {
+    if (fil) body.appendChild(rvPreview(fil, c.attempts));
+    else body.appendChild(rvAttemptNote(c.attempts) || el("p", "rd-empty", "This filing is waiting to be read."));
+    host.appendChild(body);
+  }
   else {
     const tabs = el("div", "rd-tabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Dossier sections");
     body.setAttribute("role", "tabpanel");
@@ -4925,6 +4981,7 @@ function rdCompany(c) {
       b.addEventListener("click", () => { RS.tab = k; writeHash(); paint(); });
       tabs.appendChild(b);
     }
+    const hist = rdHistory(c); if (hist) host.appendChild(hist);
     host.appendChild(tabs); host.appendChild(body); paint();
   }
   document.title = c.name + " | Research Desk | Nuvont Capital";
@@ -5130,6 +5187,11 @@ async function renderResearch() {
   if (RS.c) {
     let row = (RS.cur && RS.cur.slug === RS.c) ? RS.cur : null;
     if (!row) { try { const r = await api("GET", "/rest/v1/research_dossiers?select=*&slug=eq." + encodeURIComponent(RS.c) + "&limit=1"); row = (r || [])[0] || null; } catch (e) { row = null; } if (my !== RS.token) return; }
+    if (row && rdIsStub(row)) {                /* the reader tried and left only a placeholder: show the filing with a note on what happened */
+      const f = rdIndex().bySlug.get(RS.c), at = (row.source || {}).attempts || null;
+      row = f ? rvPreviewEntry(f) : Object.assign({}, row, { preview: true, research: { blocks: [] }, source: {} });
+      row.attempts = at;
+    }
     if (!row) { const f = rdIndex().bySlug.get(RS.c); if (f && !f.dossier) row = rvPreviewEntry(f); }
     if (row) { RS.cur = row; rdCompany(row); return; }
     rdMessage("No dossier or filing is stored for “" + RS.c.replace(/-/g, " ") + "” yet. Search below, or ask a desk admin to publish one.");
