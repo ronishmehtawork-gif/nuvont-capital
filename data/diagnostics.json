@@ -30,12 +30,26 @@
   "flows": {
     "asof": "2026-12-09",
     "days": 11,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
-    "note": "kept previous data: HTTP 502",
-    "ok": false
+    "date_conflicts": 0,
+    "detail_fetched": 0,
+    "detail_skipped": 0,
+    "note": "saved",
+    "ok": true,
+    "rows": 20,
+    "shown": 20,
+    "subscription_read": 10,
+    "subscription_unreadable": 2,
+    "with_allotment": 20,
+    "with_bankers": 20,
+    "with_gmp": 20,
+    "with_listing": 20,
+    "with_lot": 20,
+    "with_sector": 20,
+    "with_size": 20,
+    "with_subscription": 12
   },
   "listings": {
     "awaiting_price": [],
@@ -104,19 +118,19 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 887,
+      "failures": 888,
       "last_ok": "2026-11-26",
       "note": "0 of 9 feed items are about a DRHP or an approval",
       "ok": false
     },
     "sebi": {
-      "failures": 1,
+      "failures": 2,
       "last_ok": "2026-12-10",
       "note": "HTTP 404",
       "ok": false
     },
     "sebi_rhp": {
-      "failures": 1,
+      "failures": 2,
       "last_ok": "2026-12-10",
       "note": "HTTP 404",
       "ok": false
