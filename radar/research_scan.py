@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from . import research_pack as rp
 from .watchlist_ai import ADVICE, call_model
 
-PIPELINE = 3
+PIPELINE = 4
 MAX_PAGES = 1200
 GEMINI_HOST = "generativelanguage.googleapis.com"
 PACE_CHARS, PACE_SECONDS = 700_000, 60       # at most this much text a minute to the model, so a quota is not burnt in one burst
@@ -364,12 +364,25 @@ def pdf_excerpt(data: bytes, idxs: list[int]) -> bytes | None:
 
 # --------------------------------------------------------------------------------------------------------------------- checking text ----
 
+PAGE_MARK = re.compile(r"\s*\[(?:[RD]\s*)?(?:p|pp|page)\.?\s*\d+(?:\s*[-\u2013,]\s*\d+)*\]", re.I)
+MARKUP = re.compile(r"[<>{}`]|https?://|www\.")
+
+
 def clean_text(x, limit: int = MAX_TEXT) -> str | None:
-    """Plain text the model wrote, or None when it must not be shown: markup, links, advice, a verdict, or money in lakh, thousand or million."""
+    """Plain text the model wrote, or None when it must not be shown: markup, links, advice, a verdict, or money in lakh, thousand or million.
+    In a paragraph only the offending sentence goes (a page marker like [p.45] is simply taken out); a short cell or item is dropped whole."""
     if not isinstance(x, str):
         return None
     t = re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f\x7f]+", " ", x)).strip()
-    if not t or len(t) > limit or BANNED.search(t) or re.search(r"[<>{}`]|https?://|www\.", t):
+    t = PAGE_MARK.sub("", t).strip()
+    if not t:
+        return None
+    if len(t) > 160 and (BANNED.search(t) or MARKUP.search(t)):
+        parts = re.split(r"(?<=[.!?])\s+", t)
+        kept = [q for q in parts if not (BANNED.search(q) or MARKUP.search(q))]
+        if kept and len(parts) > 1:
+            t = " ".join(kept)
+    if not t or len(t) > limit or BANNED.search(t) or MARKUP.search(t):
         return None
     return t
 
@@ -837,6 +850,7 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None) -> Scan:
             return {}
         nums = printed_numbers(nums_text)
         blocks = obj.get("blocks") if isinstance(obj.get("blocks"), dict) else {}
+        diag[name + "_ids"] = sorted(blocks)[:14] if blocks else sorted(str(k) for k in obj)[:8]
         for bid, raw in blocks.items():
             if bid in BLOCKS and bid not in ("peer_matrix", "questions"):
                 raw_blocks[bid] = raw
@@ -900,6 +914,9 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None) -> Scan:
 
     letter = "R" if doc.stage == "RHP" else "D"
     blocks = [b for bid in ORDER if bid in raw_blocks and (b := build_block(bid, raw_blocks[bid], doc, grounds.get(bid)))]
+    lost = sorted(set(raw_blocks) - {b["id"] for b in blocks})
+    if lost:
+        diag["lost"] = lost[:12]                    # the model wrote these, but they did not pass the checks
     btag = f"[{letter} p.{doc.span['basis'][0] + 1}]" if "basis" in doc.span else f"[{letter}]"
     peers = clean_peers(peers_raw, basis_text, btag)
     if verify:

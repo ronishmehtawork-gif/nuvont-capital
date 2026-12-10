@@ -484,3 +484,21 @@ def test_peers_and_valuation_are_found_inside_the_blocks_of_the_reply_too(doc):
     out, _ = run_scan(doc, offer=nested)
     assert len(out.pack["peers"]) == 3 and out.pack["valuation"].get("fresh_issue_cr") == 184.0
     assert out.diag["offer_peers_raw"] == 3 and out.diag["offer_val_keys"] >= 3 and "peers" in out.diag["offer_keys"]
+
+
+def test_a_paragraph_loses_only_the_offending_sentence_and_a_page_marker_is_taken_out():
+    para = ("The company makes forged and machined components for defence, energy and rail customers from two plants. [R p.112] "
+            "Strong buy: the shares are undervalued. It sells through a direct sales team and a small distributor network across the country and abroad. See https://x.example for more.")
+    out = sc.clean_text(para, 900)
+    assert out and "[R p.112]" not in out and "undervalued" not in out and "https" not in out
+    assert out.startswith("The company makes forged") and "direct sales team" in out
+    assert sc.clean_text("Strong buy: the shares are undervalued.") is None, "a short line with advice is dropped whole"
+    assert sc.clean_text("Rs 5,000 lakh") is None and sc.clean_text("<b>bold</b> text") is None
+    assert sc.clean_text("Buy now.  " * 40) is None, "nothing is left once every sentence is refused"
+
+
+def test_a_pass_that_returns_blocks_the_checks_refuse_says_which_ones_in_the_diagnostics(doc):
+    bad = copy.deepcopy(fx.GOOD_STORY)
+    bad["blocks"]["process"] = {"steps": [{"t": "Cut", "d": "Bars are cut."}]}          # fewer than three steps: not a process
+    out, _ = run_scan(doc, story=bad)
+    assert "process" in out.diag["lost"] and "business" in out.diag["story_ids"] and "process" in out.diag["story_ids"]
