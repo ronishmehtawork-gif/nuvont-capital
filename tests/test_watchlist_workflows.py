@@ -274,3 +274,34 @@ def test_the_research_backfill_is_started_by_hand_has_its_own_queue_and_a_budget
     assert "inputs." not in holder["run"] and "git push" not in text and "echo ${{ secrets" not in text and "set -x" not in text
     assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}", text)
     assert "pip install -r requirements.txt" in [s.get("run") for s in job["steps"]]
+
+
+def test_the_research_drain_runs_by_itself_every_few_hours_sharing_the_backfills_queue_and_stops_inside_the_job():
+    from radar import research_worker as rw
+    text = (WF / "research-drain.yml").read_text(encoding="utf-8")
+    wf = load("research-drain.yml")
+    (job,) = wf["jobs"].values()
+    on = wf.get(True) or wf.get("on")
+    assert set(on) == {"schedule", "workflow_dispatch"}
+    (cron,) = [c["cron"] for c in on["schedule"]]
+    minute, hour = cron.split()[:2]
+    assert minute not in ("0", "30") and hour.startswith("*/") and 4 <= int(hour[2:]) <= 12, "a few times a day, off the busy marks"
+    assert wf["concurrency"] == {"group": "research-backfill", "cancel-in-progress": False}, "one research run at a time, whoever started it"
+    assert wf["permissions"] == {"contents": "read"} and job["if"] == "vars.SUPABASE_URL != ''"
+    pinned(job)
+    (holder,) = [s for s in job["steps"] if "env" in s]
+    assert holder["run"] == "python -m radar.research_worker"
+    env = holder["env"]
+    assert set(env) == {"SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "GEMINI_MODEL", "RESEARCH_MAX_NEW", "RESEARCH_BUDGET_MINUTES"}
+    assert env["RESEARCH_MAX_NEW"] == "${{ inputs.max_new || '25' }}" and 1 <= int(on["workflow_dispatch"]["inputs"]["max_new"]["default"]) <= rw.CEILING_NEW
+    assert int(env["RESEARCH_BUDGET_MINUTES"]) <= rw.CEILING_MINUTES and job["timeout-minutes"] > int(env["RESEARCH_BUDGET_MINUTES"]) + 15 and job["timeout-minutes"] <= 360
+    assert "inputs." not in holder["run"] and "git push" not in text and "set -x" not in text
+    assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}", text)
+
+
+def test_the_daily_research_step_has_its_own_time_budget_inside_its_step_limit():
+    from radar import research_worker as rw
+    wf = load("watchlist-daily.yml")
+    (job,) = wf["jobs"].values()
+    (step,) = [s for s in job["steps"] if s.get("run") == "python -m radar.research_worker"]
+    assert 0 < int(step["env"]["RESEARCH_BUDGET_MINUTES"]) < step["timeout-minutes"] <= 25 and int(step["env"]["RESEARCH_BUDGET_MINUTES"]) <= rw.CEILING_MINUTES

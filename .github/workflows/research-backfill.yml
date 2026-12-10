@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       max_new:
-        description: "Documents to dissect in this run (1 to 60; each costs two Gemini calls)"
+        description: "Documents to dissect in this run (1 to 60; each costs about six Gemini calls)"
         type: number
         default: 40
 

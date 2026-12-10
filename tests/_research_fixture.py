@@ -1,0 +1,215 @@
+"""Shared test material for the Research Desk scanner and worker: a small real PDF built with reportlab, what a well-behaved model would answer for each pass, and fakes
+for the store and the network. No network, no key, no database."""
+from __future__ import annotations
+
+import copy
+import io
+import json
+import textwrap
+from pathlib import Path
+
+import pytest
+
+from radar import research_scan as sc
+from radar import research_worker as w
+
+KEY = "AIzaSyFAKEFAKEFAKEFAKEFAKEFAKEFAKE12345"
+ENV = {"GEMINI_API_KEY": KEY, "SUPABASE_URL": "https://abcdefghijkl.supabase.co", "SUPABASE_SECRET_KEY": "sb_secret_FAKEFAKEFAKEFAKEFAKE"}
+FILLER = ("The company manufactures precision forged and machined components for defence, energy and industrial customers at its facilities. " * 3)
+
+
+def make_pdf(pages: list[list[str]]) -> bytes:
+    pytest.importorskip("reportlab")
+    from reportlab.lib.pagesizes import A4
+    from reportlab.pdfgen import canvas
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=A4)
+    for lines in pages:
+        y = 800
+        for line in lines:
+            for part in textwrap.wrap(line, 95) or [""]:
+                c.setFont("Helvetica", 9)
+                c.drawString(40, y, part)
+                y -= 12
+        c.showPage()
+    c.save()
+    return buf.getvalue()
+
+
+def body(n: int = 6) -> list[str]:
+    return [FILLER] * n
+
+
+PL = ["RESTATED STATEMENT OF PROFIT AND LOSS", "(Rs. in lakhs)", "Particulars FY26 FY25 FY24",
+      "Revenue from operations 22,952.70 18,996.10 20,482.40", "Other income 310.20 250.15 190.60", "Total income 23,262.90 19,246.25 20,673.00",
+      "Cost of materials consumed 11,000.50 9,100.25 10,200.30", "Employee benefits expense 2,100.10 1,900.20 1,800.30", "Finance costs 450.40 520.60 610.70",
+      "Depreciation and amortisation 700.80 650.90 600.15", "Other expenses 3,200.45 2,900.55 2,700.65", "Total expenses 17,452.25 15,072.50 15,912.10",
+      "Profit before tax 5,810.65 4,173.75 4,760.90", "Total tax expense 1,500.10 1,100.20 1,250.30", "Profit after tax 4,310.55 3,073.55 3,510.60", "Earnings per share 12.10 9.50 8.10"]
+BS = ["RESTATED STATEMENT OF ASSETS AND LIABILITIES", "(Rs. in lakhs)", "Particulars FY26 FY25 FY24",
+      "Property, plant and equipment 8,000.50 7,000.40 6,500.30", "Inventories 5,100.35 4,300.45 3,900.55", "Trade receivables 6,200.65 5,100.75 4,800.85",
+      "Total assets 25,000.75 21,000.60 19,000.45", "Equity share capital 500.00 400.00 300.00", "Total equity 14,000.20 10,500.15 8,000.10",
+      "Total equity and liabilities 25,000.75 21,000.60 19,000.45"]
+CF = ["RESTATED STATEMENT OF CASH FLOWS", "(Rs. in lakhs)", "Particulars FY26 FY25 FY24",
+      "Net cash from operating activities 3,500.20 2,800.30 3,100.40", "Net cash used in investing activities (4,200.50) (3,000.60) (1,500.70)",
+      "Net cash from financing activities 900.15 400.25 (1,200.35)", "Cash and cash equivalents at the end of the year 1,100.10 900.20 700.30"]
+BUSINESS = [["OUR BUSINESS", "Overview of the company and its end-markets.", *body(2)],
+            ["Our products: forged shafts and machined housings for defence, energy and railways. Raw materials: alloy steel billets and stainless steel bars from approved suppliers.",
+             "Manufacturing process: heating, closed-die forging, heat treatment, machining and testing.", *body(2)],
+            ["Our facilities and installed capacity", "Unit I Pune installed capacity 12,000 MT utilisation 62.5% area 10,000 sq. m", "Unit II Nashik installed capacity 9,000 MT utilisation 58.1% area 8,500 sq. m",
+             "Customers: total customers 63 87 91. Top ten customers contributed 61.2% of revenue. Repeat customers 74.5%.", *body(2)]]
+BASIS = ["BASIS FOR OFFER PRICE", "Comparison with listed industry peers", "Name of the company Revenue from operations (Rs. crore) EPS P/E RoNW",
+         "Bharat Forge Limited 15,678.20 18.4 62.5 14.1", "RK Forge Limited 2,345.60 21.2 28.4 17.9", "Azad Engineering Limited 482.30 12.9 71.8 11.2", *body(4)]
+PAGES = [["VINIRTEST ENGINEERING LIMITED", "DRAFT RED HERRING PROSPECTUS", *body(6)],
+         ["TABLE OF CONTENTS", "OUR BUSINESS ........ 3", "INDUSTRY OVERVIEW ........ 8", "BASIS FOR OFFER PRICE ........ 10"],
+         *BUSINESS,
+         ["OUR HISTORY AND CERTAIN CORPORATE MATTERS", "Key events: 1983 incorporation of the company; 2005 Unit I commissioned; 2019 Unit II commissioned.", *body(3)],
+         ["INDUSTRY OVERVIEW", "The Indian forgings market was USD 12 billion in 2025 and is forecast at USD 18 billion by 2031, a CAGR of 6.5%, according to the cited report.", *body(4)],
+         ["OBJECTS OF THE OFFER", "Capital expenditure Rs. 95.00 crore. Working capital Rs. 50.00 crore.", *body(3)],
+         BASIS,
+         ["GOVERNMENT AND OTHER APPROVALS", "The company holds ISO 9001 and AS9100 certificates and a factory licence.", *body(3)],
+         ["THE OFFER", "Equity shares outstanding prior to the offer 21,36,00,000. Equity shares outstanding after the offer 28,36,30,000. Fresh issue Rs. 184.00 crore.", *body(2)],
+         ["MANAGEMENT'S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS", "Revenue by geography (Rs. crore) India sales 185.44 173.88 198.27 Export sales 40.08 16.08 6.55",
+          "Revenue by industry Oil and gas 94.01 104.00 114.40 share 45.9% Defence 60.50 40.20 30.10 share 29.5%", *body(2)],
+         ["FINANCIAL INFORMATION", *body(3)], PL, BS, CF, ["LEGAL AND OTHER INFORMATION", *body(3)]]
+
+GOOD_FIN = {"entity": "corporate", "unit": "lakh", "periods": ["FY26", "FY25", "FY24"],
+            "pl": {"rev_ops": [22952.70, 18996.10, 20482.40], "other_income": [310.20, 250.15, 190.60], "total_income": [23262.90, 19246.25, 20673.00],
+                   "employee": [2100.10, 1900.20, 1800.30], "fin": [450.40, 520.60, 610.70], "dep": [700.80, 650.90, 600.15], "total_exp": [17452.25, 15072.50, 15912.10],
+                   "pbt": [5810.65, 4173.75, 4760.90], "tax": [1500.10, 1100.20, 1250.30], "pat": [4310.55, 3073.55, 3510.60]},
+            "bs": {"ppe": [8000.50, 7000.40, 6500.30], "inventories": [5100.35, 4300.45, 3900.55], "receivables": [6200.65, 5100.75, 4800.85],
+                   "total_assets": [25000.75, 21000.60, 19000.45], "share_cap": [500.00, 400.00, 300.00], "total_equity": [14000.20, 10500.15, 8000.10],
+                   "total_el": [25000.75, 21000.60, 19000.45]},
+            "cf": {"cfo": [3500.20, 2800.30, 3100.40], "cfi": [-4200.50, -3000.60, -1500.70], "cff": [900.15, 400.25, -1200.35]}}
+GOOD_STORY = {"sector": "Forgings and precision engineering", "blocks": {
+    "business": {"paras": ["The company makes forged and machined components for defence, energy and railway customers.", "It operates two manufacturing units."]},
+    "journey": {"items": [{"y": "1983", "t": "Incorporation", "d": "The company was incorporated."}, {"y": "2005", "t": "Unit I", "d": "Unit I was commissioned."},
+                          {"y": "2019", "t": "Unit II", "d": "Unit II was commissioned."}]},
+    "products": {"cols": ["End-market", "Products or components", "What they do"], "rows": [["Defence", "Forged shafts", "Transmit torque"], ["Energy", "Machined housings", "Enclose rotating parts"],
+                                                                                          ["Railways", "Forged shafts", "Transmit torque"]]},
+    "raw_materials": {"items": ["Alloy steel billets from approved suppliers", "Stainless steel bars"]},
+    "process": {"paras": ["Billets are heated and forged in closed dies, heat treated, machined and tested."]},
+    "technologies": {"cols": ["Technology", "What it is", "Disclosed capability"], "rows": [["Closed-die forging", "Metal is pressed into a shaped die", "Up to 1,400 kg"]]},
+    "model": {"steps": [{"t": "Customer requirement", "d": "A customer specifies the part."}, {"t": "Forging", "d": "The part is forged."}, {"t": "Machining and testing", "d": "The part is machined and tested."},
+                        {"t": "Delivery", "d": "The part is shipped."}]}}}
+GOOD_FOOTPRINT = {"blocks": {
+    "facilities": {"cols": ["Unit", "Location", "Installed capacity (MT)", "Area (sq. m)", "Processes"],
+                   "rows": [["Unit I", "Pune", "12,000", "10,000", "Forging and machining"], ["Unit II", "Nashik", "9,000", "8,500", "Forging"]]},
+    "capacity": {"cols": ["Unit", "Utilisation"], "rows": [["Unit I", "62.5%"], ["Unit II", "58.1%"]]},
+    "customers": {"cols": ["Particulars", "FY24", "FY25", "FY26"], "rows": [["Total customers", "63", "87", "91"], ["Top ten customers share of revenue", "–", "–", "61.2%"]]},
+    "geography": {"cols": ["Particulars (Rs Cr)", "FY24", "FY25", "FY26"], "rows": [["India sales", "198.27", "173.88", "185.44"], ["Export sales", "6.55", "16.08", "40.08"]]},
+    "segments": {"cols": ["Industry (Rs Cr)", "FY24", "FY25", "FY26", "Latest share"], "rows": [["Oil and gas", "114.40", "104.00", "94.01", "45.9%"], ["Defence", "30.10", "40.20", "60.50", "29.5%"]]}}}
+GOOD_MARKET = {"blocks": {
+    "industry": {"cols": ["Market", "Latest size", "Forecast size", "Forecast CAGR"], "rows": [["Indian forgings", "USD 12 billion (2025)", "USD 18 billion by 2031", "6.5%"]]},
+    "value_chain": {"stages": [{"t": "Steel suppliers", "d": "Bars and billets."}, {"t": "Forgers and machinists", "d": "The company makes and finishes parts.", "you": True}, {"t": "Equipment makers", "d": "Assemble the parts."},
+                               {"t": "End users", "d": "Defence, energy and rail operators."}]},
+    "certifications": {"cols": ["Certification or licence", "Relevance"], "rows": [["ISO 9001", "Quality management"], ["AS9100", "Aerospace quality"]]}}}
+GOOD_OFFER = {"blocks": {"objects": {"cols": ["Item", "Vendor or head", "Rs Cr", "Condition or note"], "rows": [["Capital expenditure", "Plant and machinery", "95.00", "As per quotations"], ["Working capital", "General", "50.00", "–"]]}},
+              "valuation": {"shares_pre": 213600000, "shares_post": 283630000, "fresh_issue": 184.0, "fresh_unit": "crore", "price_floor": None, "price_cap": None},
+              "peers": [
+                  {"name": "Bharat Forge Limited", "ticker": "BHARATFORG", "products": "Forged and machined components for vehicles and industry.", "end_markets": ["defence", "railways"],
+                   "figures": {"revenue": 15678.2, "pat_pct": None, "roe_pct": 14.1, "pe": 62.5}, "unit": "crore", "asof": "FY25"},
+                  {"name": "RK Forge Limited", "ticker": "RKFORGE", "products": "Forgings and rolled rings.", "end_markets": ["railways"], "figures": {"revenue": 2345.6, "pe": 28.4}, "unit": "crore", "asof": "FY25"},
+                  {"name": "Azad Engineering Limited", "ticker": "AZAD", "products": "Turbine and aerospace components.", "end_markets": ["energy"], "figures": {"revenue": 999.9, "pe": 71.8}, "unit": "crore", "asof": "FY25"}]}
+GOOD_QUESTIONS = {"blocks": {"questions": {"groups": [{"theme": "Capacity", "items": ["When will Unit II reach full utilisation?", "What limits utilisation at Unit I today?"]},
+                                                       {"theme": "Customers", "items": ["How is the top ten customer share expected to move?"]}]}}}
+STOCKS = [{"ticker": "BHARATFORG", "name": "Bharat Forge Limited"}, {"ticker": "RKFORGE", "name": "RK Forge Limited"}]
+ANSWERS = {"story": GOOD_STORY, "footprint": GOOD_FOOTPRINT, "market": GOOD_MARKET, "offer": GOOD_OFFER, "fin": GOOD_FIN, "questions": GOOD_QUESTIONS}
+
+
+def which(body: dict) -> str:
+    system = body["systemInstruction"]["parts"][0]["text"]
+    if system.startswith("You read the restated"):
+        return "fin"
+    if system.startswith("You write diligence"):
+        return "questions"
+    return next(n for n in ("story", "footprint", "market", "offer") if sc.SHAPES[n] in system)
+
+
+def model(calls: list, **over):
+    """A stand-in for call_model: answers each pass from ANSWERS (override any by name; None means the call fails; a callable decides per call)."""
+    answers = {**ANSWERS, **over}
+
+    def call(net, key, name, body):
+        calls.append(body)
+        obj = answers[which(body)]
+        if callable(obj):
+            return obj(body)
+        return (copy.deepcopy(obj), "ok") if obj is not None else (None, "failed")
+    return call
+
+
+class FakeStore:
+    def __init__(self, existing=None, stocks=STOCKS, full=None):
+        self.rows = {r["slug"]: r for r in existing or []}
+        self.full = full or {}
+        self.stocks, self.upserts, self.updates, self.selects = stocks, [], [], 0
+
+    def select(self, table, params=None):
+        self.selects += 1
+        if table != "research_dossiers":
+            return []
+        slug = ((params or {}).get("slug") or "").removeprefix("eq.")
+        if slug:
+            return [self.full[slug]] if slug in self.full else []
+        return list(self.rows.values())
+
+    def select_in(self, table, column, values, params=None, size=100):
+        return [r for r in self.stocks if r[column] in set(values)]
+
+    def upsert(self, table, rows, on_conflict, ignore_duplicates=False):
+        self.upserts.append((table, rows, on_conflict))
+        return len(rows)
+
+    def update(self, table, params, values):
+        self.updates.append((table, params, values))
+
+
+class FakeNet(w.PdfNet):
+    def __init__(self, pdfs: dict, head_off: int = 0):
+        super().__init__(sleep=lambda s: None)
+        self.pdfs, self.head_off, self.opened, self.heads = pdfs, head_off, 0, 0
+
+    def get_document(self, url):
+        self.opened += 1
+        return self.pdfs.get(url)
+
+    def head_length(self, url):
+        self.heads += 1
+        return len(self.pdfs[url]) + self.head_off if url in self.pdfs and self.pdfs[url] else None
+
+
+def url(i: int = 0) -> str:
+    return f"https://nsearchives.nseindia.com/emerge/corporates/content/co{i}.pdf"
+
+
+def state(tmp_path: Path, n: int = 1, **extra) -> Path:
+    seen = {f"co{i}|drhp_filed": {"event": "drhp_filed", "company": f"Test Company {i} Limited", "filed_on": f"2026-11-{i + 1:02d}",
+                                  "documents": [{"label": "DRHP file on NSE", "url": url(i)}], "info": {"sector": "Engineering"}, **extra} for i in range(n)}
+    p = tmp_path / "state.json"
+    p.write_text(json.dumps({"seen": seen}), encoding="utf-8")
+    return p
+
+
+def go(tmp_path, pdf, monkeypatch, n=1, store=None, env=None, net=None, head_off=0, **over):
+    calls: list = []
+    monkeypatch.setattr(sc, "call_model", model(calls, **over))
+    store = store if store is not None else FakeStore()
+    net = net or FakeNet({url(i): pdf for i in range(n)}, head_off)
+    report = w.run(env={**ENV, **(env or {})}, state_path=state(tmp_path, n), net=net, store=store)
+    return report, store, net, calls
+
+
+def texts(node, key=""):
+    """Every string a reader would see: values only, and not the page tags such as [D p.3], which are ours."""
+    if isinstance(node, str):
+        if key != "tag":
+            yield node
+    elif isinstance(node, dict):
+        for k, v in node.items():
+            yield from texts(v, k)
+    elif isinstance(node, list):
+        for v in node:
+            yield from texts(v, key)
+
+
+ROOT = Path(__file__).resolve().parent.parent
