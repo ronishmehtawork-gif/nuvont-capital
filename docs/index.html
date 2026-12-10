@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zpqwl49UWhTNREdHdAqGBVKPYOF8M8/kcU6XcjKPVQM='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tISyvrxVw3l/bnrFYhddPxkeHai+3QxI3Vvd5vQ3amw='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Indian IPO filings, DRHP radar, grey market premiums, FII/DII flows, and Nifty 500 sector outlook.">
@@ -787,6 +787,31 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-row-top b{font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand);overflow-wrap:anywhere}
 .rd-row-s{color:var(--muted);font-size:var(--t-sm)}
 #rd-listed{margin-top:26px}
+/* Research Desk home: at-a-glance tiles, filters and the richer company cards */
+.rd-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:0 0 18px}
+.rd-stat{display:flex;flex-direction:column;gap:2px;padding:14px 16px 13px;background:var(--brand);color:var(--cream);border-radius:var(--r);min-width:0}
+.rd-stat-l{font-size:var(--t-sm);color:rgba(244,238,230,.78)}
+.rd-stat-v{font:400 clamp(30px,4.4vw,42px)/1.05 var(--serif);font-variant-numeric:tabular-nums;color:var(--cream)}
+.rd-stat-s{font-size:var(--t-xs);color:rgba(244,238,230,.7)}
+.rd-chips{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:12px 0 2px}
+.rd-chipset{display:flex;flex-wrap:wrap;gap:6px}
+.rd-chip{padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:inherit;font-size:var(--t-sm);cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
+.rd-chip:hover{border-color:var(--g3)}
+.rd-chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.rd-chip:focus-visible,.rd-sort:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
+.rd-sort{padding:6px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink);font:inherit;font-size:var(--t-sm)}
+.rd-figrow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
+.rd-figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px 14px;flex:1;min-width:0}
+.rd-fig{display:flex;flex-direction:column;min-width:0}
+.rd-fig span{font-size:var(--t-xs);color:var(--muted)}
+.rd-fig b{font:500 var(--t-md)/1.25 var(--sans);font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.rd-figrow .rh-spark{flex:none;width:72px;height:24px;margin:0}
+.rd-figrow .rh-sp-line{stroke:var(--g3)}
+.rd-figrow .rh-sp-dot{fill:var(--brand)}
+.rd-foot-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:2px;font-size:var(--t-xs);color:var(--faint)}
+.rd-chip-rev{display:inline-block;padding:1px 8px;border-radius:999px;background:#e5efec;color:var(--brand);font-weight:500}
+.rd-upd{margin-left:auto}
+@media (prefers-reduced-motion:reduce){.rd-chip{transition:none}}
 .rd-sh{margin:26px 0 10px;font:400 var(--t-lg)/1.2 var(--serif);color:var(--brand)}
 .rd-sh2{margin:18px 0 8px;font-size:var(--t-md);font-weight:500;color:var(--brand)}
 .rd-intro{margin:6px 0 12px;color:var(--muted);max-width:760px}
@@ -1383,7 +1408,9 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 <main class="wrap rd-main">
   <p class="rd-msg" id="rd-msg" role="status" hidden></p>
   <div id="rd-home">
+    <div class="rd-stats" id="rd-stats" role="group" aria-label="The Research Desk at a glance" hidden></div>
     <div class="rd-search" id="rd-find"><label class="sr" for="rd-q">Search companies</label><input id="rd-q" type="search" maxlength="40" autocomplete="off" placeholder="Search a company, ticker or sector" aria-describedby="rd-count"></div>
+    <div class="rd-chips" id="rd-chips" hidden></div>
     <p class="rd-count" id="rd-count" role="status"></p>
     <div class="rd-list" id="rd-list"></div>
     <div id="rd-prev"></div>
@@ -1736,6 +1763,8 @@ const RV = (() => {
   const hostOf = u => { const m = /^https:\/\/([^/:?#]+)/i.exec(u || ""); return m ? m[1].toLowerCase() : ""; };
   const isPdf = u => { const m = /^https:\/\/[^?#]*/i.exec(u || ""); return Boolean(m) && /\.pdf$/i.test(m[0]); };
   const workerHost = u => { const h = hostOf(u); return HOSTS.some(x => h === x || h.endsWith("." + x)); };
+  /* what the automatic reader can open (radar/research_worker.py doc_kind): a PDF or a ZIP on an exchange or SEBI host, or a SEBI filing page that links to the PDF */
+  const readable = u => { const m = /^https:\/\/([^/:?#]+)(\/[^?#]*)?/i.exec(u || ""); if (!m || !workerHost(u)) return false; const path = (m[2] || "").toLowerCase(), sebi = m[1].toLowerCase() === "sebi.gov.in" || m[1].toLowerCase().endsWith(".sebi.gov.in"); return /\.(pdf|zip)$/.test(path) || (sebi && /^\/filings\/.*\.html?$/.test(path)); };
 
   /* the first usable official link: documents in the order the radar lists them (RHP first), then its filing page; https only */
   function docOf(docs, page) {
@@ -1809,7 +1838,7 @@ const RV = (() => {
       const e = bySlug.get(d.slug) || byKey.get(key(d.name));
       if (e && !e.dossier) e.dossier = d; else if (!e && d.stage !== "LISTED") orphans.push(d);
     }
-    for (const e of list) { const doc = docOf(e.docs, e.page); e.doc = doc; e.queued = Boolean(doc && doc.pdf && workerHost(doc.url)); e.hay = [e.name, e.sector, e.industry, e.city, e.ticker, e.exchange, e.seg, e.stage, e.primary, e.lms.join(" ")].join(" ").toLowerCase(); }
+    for (const e of list) { const doc = docOf(e.docs, e.page); e.doc = doc; e.queued = (e.docs || []).concat(Array.isArray(e.page) && e.page.length ? [e.page] : []).some(d => readable(httpsUrl(d && d[1]))); e.hay = [e.name, e.sector, e.industry, e.city, e.ticker, e.exchange, e.seg, e.stage, e.primary, e.lms.join(" ")].join(" ").toLowerCase(); }
     list.sort((a, b) => (b.date || "").localeCompare(a.date || "") || a.name.localeCompare(b.name));
     return { list, byKey, bySlug, orphans };
   }
@@ -1927,7 +1956,7 @@ const RV = (() => {
     const out = []; for (let t = Math.floor(a / step) * step; ; t += step) { out.push(Math.round(t / step) * step); if (t >= b - step * 0.001) break; }   // the top tick is the first at or above the largest value, so no bar leaves the chart
     return { min: out[0], max: out[out.length - 1], step, ticks: out };
   }
-  return { HOSTS, clean, slugify, key, httpsUrl, isPdf, workerHost, docOf, primaryOf, STAGE_WORDS, build, find, num, mix, geo, concentration, capacity, capex, overlap, cards, phrases, ticks };
+  return { HOSTS, clean, slugify, key, httpsUrl, isPdf, workerHost, readable, docOf, primaryOf, STAGE_WORDS, build, find, num, mix, geo, concentration, capacity, capex, overlap, cards, phrases, ticks };
 })();
 
 
@@ -4551,7 +4580,7 @@ function rvPeerBars(c, subj, peers) {
 /* ---------- Research Desk ----------
    Reads company dossiers from the database through the signed-in session, draws them with DOM calls only (no markup is ever parsed from data),
    and builds a Listed Coverage view on demand for any listed company from tables that already exist. Nothing here is embedded in the page. */
-const RS = { idx: null, fil: null, have: new Map(), admin: null, cur: null, tab: "r", sub: "s", q: "", c: "", t: "", live: {}, err: "", found: null, token: 0, shown: 48 };
+const RS = { idx: null, fil: null, have: new Map(), admin: null, cur: null, tab: "r", sub: "s", q: "", c: "", t: "", live: {}, err: "", found: null, token: 0, shown: 48, stubs: [], fs: "", fst: "", fo: "recent" };
 const TIER = { COMPLETE_DOSSIER: ["Complete Dossier", "t-complete"], DRHP_DISSECTION: ["DRHP Dissection", "t-dissect"], LISTED_COVERAGE: ["Listed Coverage", "t-listed"] };
 const RSUBS = [["s", "Summary & Ratios"], ["pl", "P&L Statement"], ["bs", "Balance Sheet"], ["cf", "Cash Flow"], ["pc", "Peer Comps & Valuation"]];
 const rdOn = () => MODE !== "open" && Boolean(CFG.url);
@@ -4952,6 +4981,59 @@ async function rdListed(ticker, token) {
 const rdClean = s => String(s || "").replace(/[*,()%\\"]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
 let rdTimer = 0;
 const rdIndex = () => (RS.fil || (RS.fil = RV.build(C, IPOS, RS.idx || [])));
+/* ---- the list: one small card per company, built from what the scanner stored beside each dossier (source.card), so no whole dossier is loaded ---- */
+const rdCardOf = d => d.card || (d.source && d.source.card) || null;
+const rdVersOf = d => (Array.isArray(d.vers) ? d.vers : (d.source && Array.isArray(d.source.versions) ? d.source.versions : []));
+const rdLastNum = (arr, upto) => { if (!Array.isArray(arr)) return null; for (let i = Math.min(arr.length, upto) - 1; i >= 0; i--) if (RM.isN(arr[i])) return [i, arr[i]]; return null; };
+function rdFigures(d) {
+  const k = rdCardOf(d); if (!k) return null;
+  const n = Array.isArray(k.p) ? k.p.length : 0, rev = rdLastNum(k.rev, n), pat = rdLastNum(k.pat, n), ebd = rdLastNum(k.ebitda, n);
+  const out = [];
+  if (RM.isN(k.issue)) out.push(["Fresh issue", "₹" + rdN(k.issue, 2) + " Cr"]);
+  if (rev) out.push(["Revenue " + k.p[rev[0]], "₹" + rdN(rev[1], 2) + " Cr"]);
+  if (ebd && rev && RM.isN(rev[1]) && rev[1] > 0 && ebd[0] === rev[0]) out.push(["EBITDA margin", rdN(100 * ebd[1] / rev[1], 1) + "%"]);
+  else if (pat && rev && rev[1] > 0 && pat[0] === rev[0]) out.push(["PAT margin", rdN(100 * pat[1] / rev[1], 1) + "%"]);
+  return { items: out.slice(0, 3), spark: Array.isArray(k.rev) && k.rev.filter(RM.isN).length > 1 ? rvSpark(k.rev, "Revenue trend") : null, blocks: k.blocks || 0, stmts: k.stmts || 0, peers: k.peers || 0 };
+}
+const rdAgo = iso => { const t = Date.parse(iso || ""); if (!t) return ""; const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? "today" : d === 1 ? "yesterday" : d < 30 ? d + " days ago" : fmt(String(iso).slice(0, 10)); };
+const rdIsStub = r => Boolean(r) && (r.pl === 0 || (r.source && r.source.pipeline === 0 && !(r.source.card && r.source.card.blocks)));
+function rdStats(dossiers, previews) {
+  const host = $("#rd-stats"); host.textContent = "";
+  if (RS.err) { host.hidden = true; return; }
+  host.hidden = false;
+  const complete = dossiers.filter(x => x.d.dossier_tier === "COMPLETE_DOSSIER").length, queued = previews.filter(e => e.queued).length;
+  const revised = dossiers.filter(x => rdVersOf(x.d).length > 1).length, week = dossiers.filter(x => Date.now() - Date.parse(x.d.updated_at || "") < 7 * 864e5).length;
+  const tile = (label, big, sub) => { const t = el("div", "rd-stat"); t.appendChild(el("span", "rd-stat-l", label)); t.appendChild(el("b", "rd-stat-v", big)); t.appendChild(el("span", "rd-stat-s", sub)); return t; };
+  host.appendChild(tile("Dossiers ready", rdN(dossiers.length, 0), complete + " complete, " + (dossiers.length - complete) + " dissections"));
+  host.appendChild(tile("Filings waiting", rdN(previews.length, 0), queued + " queued for the automatic reader"));
+  host.appendChild(tile("Revised filings", rdN(revised, 0), "refiled or updated, same company"));
+  host.appendChild(tile("Read this week", rdN(week, 0), "new or refreshed dossiers"));
+}
+function rdChips() {
+  const host = $("#rd-chips"); host.textContent = "";
+  if (RS.err) { host.hidden = true; return; }
+  host.hidden = false;
+  const group = (key, label, opts) => {
+    const g = el("div", "rd-chipset"); g.setAttribute("role", "group"); g.setAttribute("aria-label", label);
+    for (const [v, t] of opts) {
+      const b = el("button", "rd-chip", t); b.type = "button"; b.setAttribute("aria-pressed", String(RS[key] === v));
+      b.addEventListener("click", () => { RS[key] = v; RS.shown = 48; rdPaintHome(); });
+      g.appendChild(b);
+    }
+    host.appendChild(g);
+  };
+  group("fs", "Stage", [["", "All stages"], ["DRHP", "DRHP"], ["RHP", "RHP"]]);
+  group("fst", "Status", [["", "All"], ["ready", "Dossier ready"], ["waiting", "Waiting to be read"]]);
+  const sel = el("select", "rd-sort"); sel.setAttribute("aria-label", "Sort companies");
+  for (const [v, t] of [["recent", "Newest filing first"], ["name", "Name, A to Z"], ["issue", "Largest fresh issue"], ["revenue", "Largest revenue"]]) { const o = el("option", null, t); o.value = v; sel.appendChild(o); }
+  sel.value = RS.fo; sel.addEventListener("change", () => { RS.fo = sel.value; rdPaintHome(); }); host.appendChild(sel);
+}
+const rdSortKey = { recent: x => (x.f && x.f.date) || String(x.d.updated_at || "").slice(0, 10), name: x => x.d.name.toLowerCase(), issue: x => { const k = rdCardOf(x.d); return k && RM.isN(k.issue) ? k.issue : -1; }, revenue: x => { const k = rdCardOf(x.d), r = k && rdLastNum(k.rev, (k.p || []).length); return r ? r[1] : -1; } };
+function rdSorted(list) {
+  const key = rdSortKey[RS.fo] || rdSortKey.recent, asc = RS.fo === "name";
+  return list.slice().sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * (asc ? 1 : -1); });
+}
+
 function rdResult(c, listed, fil) {
   const a = el("a", "rd-row"); a.href = listed ? "#v=research&t=" + encodeURIComponent(c.ticker) : rdLink(c.slug);
   a.addEventListener("click", e => { e.preventDefault(); if (listed) { RS.t = c.ticker; RS.c = ""; } else { RS.c = c.slug; RS.t = ""; } RS.tab = "r"; RS.sub = "s"; RS.q = ""; rdPush(); renderResearch(); window.scrollTo(0, 0); });
@@ -4965,21 +5047,39 @@ function rdResult(c, listed, fil) {
     if (fil.dossier == null && c.preview) a.appendChild(el("span", "rd-row-q", fil.queued ? "Queued for automated dissection" : "Awaiting a direct PDF"));
     else a.appendChild(el("span", "rd-row-v", fil.stage + " filing verified"));
   } else a.appendChild(el("span", "rd-row-s", [c.stage, c.sector || c.industry].filter(Boolean).join(" · ") + " · filing record not matched"));
+  if (!listed && !c.preview) {
+    const f = rdFigures(c);
+    if (f && f.items.length) {
+      const row = el("div", "rd-figrow"), figs = el("div", "rd-figs");
+      for (const [l, v] of f.items) { const x = el("div", "rd-fig"); x.appendChild(el("span", null, l)); x.appendChild(el("b", null, v)); figs.appendChild(x); }
+      row.appendChild(figs); if (f.spark) row.appendChild(f.spark); a.appendChild(row);
+    }
+    const bits = [f && f.blocks ? f.blocks + " sections" : "", f && f.stmts ? f.stmts + " statements" : "", f && f.peers ? f.peers + " peers" : ""].filter(Boolean);
+    const vs = rdVersOf(c), foot = el("div", "rd-foot-row");
+    if (bits.length) foot.appendChild(el("span", null, bits.join(" · ")));
+    if (vs.length > 1) { const chip = el("span", "rd-chip-rev", "Revised · " + vs.length + " versions"); chip.title = "This company's offer document was refiled or updated; the dossier was refreshed from the newest one."; foot.appendChild(chip); }
+    if (c.updated_at) foot.appendChild(el("span", "rd-upd", "Updated " + rdAgo(c.updated_at)));
+    if (foot.childNodes.length) a.appendChild(foot);
+  }
   return a;
 }
 function rdPaintHome() {
   const list = $("#rd-list"), prev = $("#rd-prev"), toks = RS.q.trim().toLowerCase().split(/\s+/).filter(Boolean); list.textContent = ""; prev.textContent = "";
   const idx = rdIndex(), has = (hay) => toks.every(t => hay.includes(t));
-  const dossiers = (RS.idx || []).map(d => ({ d, f: RV.find(idx, d) })).filter(x => !toks.length || has((x.d.name + " " + (x.d.ticker || "") + " " + (x.d.sector || "") + " " + (x.f ? x.f.hay : "")).toLowerCase()));
-  const previews = idx.list.filter(e => !e.dossier && (!toks.length || has(e.hay)));
+  const stageOk = st => !RS.fs || st === RS.fs;
+  const all = (RS.idx || []).map(d => ({ d, f: RV.find(idx, d) }));
+  const allPrev = idx.list.filter(e => !e.dossier);
+  rdStats(all, allPrev); rdChips();
+  const dossiers = rdSorted(all.filter(x => stageOk(x.d.stage) && RS.fst !== "waiting" && (!toks.length || has((x.d.name + " " + (x.d.ticker || "") + " " + (x.d.sector || "") + " " + (x.f ? x.f.hay : "")).toLowerCase()))));
+  const previews = RS.fst === "ready" ? [] : allPrev.filter(e => stageOk(e.stage) && (!toks.length || has(e.hay)));
   if (toks.length) previews.sort((a, b) => Number(b.name.toLowerCase().includes(toks[0])) - Number(a.name.toLowerCase().includes(toks[0])));
   const h = $("#rd-count");
-  const parts = [dossiers.length ? plural(dossiers.length, "dossier") + (toks.length ? " match" : " published") : (toks.length ? "" : "No dossiers are published yet"), previews.length ? plural(previews.length, "filing-linked preview") + (toks.length ? " match" : " from the live Filings record") : ""].filter(Boolean);
-  h.textContent = RS.err === "setup" ? "" : (parts.length ? parts.join(" · ") : (toks.length ? "No stored dossier or filing matches" : "No dossiers are published yet"));
+  const parts = [dossiers.length ? plural(dossiers.length, "dossier") + (toks.length ? " match" : " published") : (toks.length ? "" : (RS.fs || RS.fst ? "" : "No dossiers are published yet")), previews.length ? plural(previews.length, "filing-linked preview") + (toks.length ? " match" : " from the live Filings record") : ""].filter(Boolean);
+  h.textContent = RS.err === "setup" ? "" : (parts.length ? parts.join(" · ") : (toks.length ? "No stored dossier or filing matches" : (RS.fs || RS.fst ? "Nothing matches these filters" : "No dossiers are published yet")));
   for (const x of dossiers) list.appendChild(rdResult(x.d, false, x.f));
   if (previews.length) {
-    prev.appendChild(el("h3", "rd-sh", "Filings without a dossier yet"));
-    prev.appendChild(el("p", "rd-intro", "Every DRHP and RHP on the Filings record opens as a live, filing-linked preview with its lead managers, status and official document. A full dossier replaces it once the offer document has been read."));
+    prev.appendChild(el("h3", "rd-sh", "Filings waiting to be read"));
+    prev.appendChild(el("p", "rd-intro", "Every DRHP and RHP on the Filings record opens as a live, filing-linked preview with its lead managers, status and official document. The automatic reader works through them newest first; a full dossier replaces the preview as soon as its offer document has been read."));
     const g = el("div", "rd-list"); for (const e of previews.slice(0, RS.shown)) g.appendChild(rdResult(rvPreviewEntry(e), false, e)); prev.appendChild(g);
     if (previews.length > RS.shown) { const m = el("button", "btn rd-more", "Show " + Math.min(48, previews.length - RS.shown) + " more of " + rdN(previews.length - RS.shown, 0) + " remaining"); m.type = "button"; m.addEventListener("click", () => { RS.shown += 48; rdPaintHome(); }); prev.appendChild(m); }
   }
@@ -5045,8 +5145,10 @@ async function renderResearch() {
   rdPaintHome(); if (RS.q) rdSearch();
 }
 async function rdLoadIndex() {
-  const rows = await api("GET", "/rest/v1/research_dossiers?select=slug,name,stage,dossier_tier,sector,ticker,model_path,updated_at&order=name.asc&limit=500");
-  RS.idx = Array.isArray(rows) ? rows : []; RS.fil = null; RS.have = new Map(RS.idx.map(r => [r.slug, r])); RS.err = "";
+  const rows = await api("GET", "/rest/v1/research_dossiers?select=slug,name,stage,dossier_tier,sector,ticker,model_path,updated_at,card:source->card,vers:source->versions,pl:source->pipeline&order=name.asc&limit=1000");
+  const all = Array.isArray(rows) ? rows : [];
+  RS.stubs = all.filter(rdIsStub);                       /* a filing the reader tried but could not finish: no dossier yet, so it stays in the "waiting" list */
+  RS.idx = all.filter(r => !rdIsStub(r)); RS.fil = null; RS.have = new Map(RS.idx.map(r => [r.slug, r])); RS.err = "";
   return RS.idx;
 }
 async function rdAdmin() {
