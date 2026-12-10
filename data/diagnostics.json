@@ -56,13 +56,13 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 6,
+    "official": 5,
     "ok": true,
     "priced": 9,
     "tracked": 11
   },
   "market": {
-    "asof": "2026-12-09",
+    "asof": "2026-12-10",
     "bars_per_date": {
       "2026-12-04": 496,
       "2026-12-07": 496,
@@ -87,7 +87,7 @@
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "gaps": [],
-    "live": false,
+    "live": true,
     "note": "saved",
     "ok": true,
     "priced": 494,
@@ -134,22 +134,22 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 891,
+      "failures": 892,
       "last_ok": "2026-11-26",
       "note": "0 of 9 feed items are about a DRHP or an approval",
       "ok": false
     },
     "sebi": {
-      "failures": 5,
+      "failures": 0,
       "last_ok": "2026-12-10",
-      "note": "HTTP 404",
-      "ok": false
+      "note": "24 entries parsed",
+      "ok": true
     },
     "sebi_rhp": {
-      "failures": 5,
+      "failures": 0,
       "last_ok": "2026-12-10",
-      "note": "HTTP 404",
-      "ok": false
+      "note": "25 entries parsed",
+      "ok": true
     }
   },
   "whatsapp": {
