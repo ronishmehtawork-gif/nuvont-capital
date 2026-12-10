@@ -17,8 +17,7 @@
       "A": 857,
       "M": 118,
       "S": 110
-    },
-    "skipped": true
+    }
   },
   "filings_quality": {
     "all_caps_names": 0,
@@ -30,7 +29,8 @@
   "flows": {
     "asof": "2026-12-09",
     "days": 11,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -86,7 +86,7 @@
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "gaps": [],
-    "live": true,
+    "live": false,
     "note": "saved",
     "ok": true,
     "priced": 494,
@@ -131,7 +131,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 932,
+      "failures": 933,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
