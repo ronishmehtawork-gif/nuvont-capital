@@ -549,6 +549,27 @@ def _fy_key(p: str) -> tuple[int, int]:
     return (int(m.group(1)) if m else 0, part)
 
 
+def repair_total(fin: dict) -> None:
+    """If total equity and liabilities does not equal total assets but equity + non-current + current liabilities does, the printed total was picked from the wrong line: use the sum."""
+    bs = {r["k"]: r for r in fin.get("bs", []) if r.get("k")}
+    ta, tel = bs.get("total_assets"), bs.get("total_el")
+    parts = [bs.get(k) for k in ("total_equity", "total_ncl", "total_cl")]
+    if not ta or not all(parts):
+        return
+    n = len(ta["v"])
+    sums = []
+    for i in range(n):
+        vals = [p["v"][i] if i < len(p["v"]) else None for p in parts]
+        sums.append(round(sum(vals), 3) if all(isinstance(v, (int, float)) for v in vals) else None)
+    pairs = [(a, b) for a, b in zip(ta["v"], sums) if isinstance(a, (int, float)) and b is not None]
+    if not pairs or not all(abs(a - b) <= max(0.005 * abs(a), 0.02) for a, b in pairs):
+        return
+    if tel and all(isinstance(a, (int, float)) and isinstance(b, (int, float)) and abs(a - b) <= max(0.005 * abs(a), 0.02) for a, b in zip(ta["v"], tel["v"])):
+        return                                  # already balanced
+    row = {"k": "total_el", "label": "Total equity and liabilities", "v": sums, "kind": "total", "tag": ta.get("tag")}
+    fin["bs"] = [r for r in fin["bs"] if r.get("k") != "total_el"] + [row]
+
+
 def identities(fin: dict) -> tuple[int, int]:
     """(periods whose arithmetic holds, periods where it clearly does not): the balance sheet balances; profit before tax less tax is profit after tax."""
     ok = bad = 0
@@ -567,7 +588,7 @@ def identities(fin: dict) -> tuple[int, int]:
     return ok, bad
 
 
-def build_statements(raw, text: str, tag: str) -> tuple[dict | None, str]:
+def build_statements(raw, text: str, tag: str, info: dict | None = None) -> tuple[dict | None, str]:
     """(statements as rows in rupees crore or None, a short word for the log). Every figure must be matched to the document text, or the arithmetic of the statements must hold."""
     if not isinstance(raw, dict):
         return None, "unreadable"
@@ -600,8 +621,15 @@ def build_statements(raw, text: str, tag: str) -> tuple[dict | None, str]:
         out[stmt] = rows
     if not seen:
         return None, "empty"
+    repair_total(out)
     ok, bad = identities(out)
     share = matched / seen
+    if info is not None:
+        ta = next((r["v"] for r in out.get("bs", []) if r["k"] == "total_assets"), None)
+        tl = next((r["v"] for r in out.get("bs", []) if r["k"] == "total_el"), None)
+        info.update(share=round(share, 2), ok=ok, bad=bad, rows=sum(len(out.get(k) or []) for k in ("pl", "bs", "cf")), periods=len(labels), unit=unit_word or claimed or "?")
+        if ta and tl and isinstance(ta[-1], (int, float)) and isinstance(tl[-1], (int, float)) and ta[-1]:
+            info["el_over_ta"] = round(tl[-1] / ta[-1], 3)
     # accepted when the text confirms the figures, or when the text layer is partly unreadable (some matches, or hardly any numbers at all) and the statements' own arithmetic holds
     if share < 0.9 and not (ok >= 2 and bad == 0 and (share >= 0.4 or len(nums) < 40)):
         return None, "unmatched"
@@ -805,6 +833,8 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None) -> Scan:
     offer_extract = f"[objects of the offer]{obj_text}\n[basis for offer price]{basis_text}\n[the offer]{offer_text}"
     offer = run("offer", offer_extract, offer_extract, ("objects", "basis", "offer"), {"company_end_markets": own})
     peers_raw, val_raw = offer.get("peers"), offer.get("valuation")
+    diag["offer_peers_raw"] = len(peers_raw) if isinstance(peers_raw, list) else 0
+    diag["offer_val_keys"] = len([k for k, v in (val_raw or {}).items() if v]) if isinstance(val_raw, dict) else 0
 
     # statements: the text path first, then the same pages handed over as a PDF excerpt
     stext, found = statements_text(doc)
@@ -812,8 +842,11 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None) -> Scan:
     tag = doc.tag("finfo")
     if stext.strip():
         obj = ask(net, pacer, key, model, request(SYSTEM_FINANCIALS, {**base, "statements": stext}, 16_000), diag, "statements", tally)
-        fin, why = build_statements(obj, stext, tag) if obj else (None, "no-answer")
+        info: dict = {}
+        fin, why = build_statements(obj, stext, tag, info) if obj else (None, "no-answer")
         diag["statements_check"] = why
+        if info:
+            diag["statements_info"] = info
         if fin is None and doc.data and not tally["refused"]:
             idxs = [i for k in ("pl", "bs", "cf") for i in doc.stmt.get(k, [])]
             part = pdf_excerpt(doc.data, idxs)
@@ -821,8 +854,11 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None) -> Scan:
                 body = request(SYSTEM_FINANCIALS, {**base, "note": "The statements are in the attached PDF pages."}, 16_000)
                 body["contents"][0]["parts"].append({"inlineData": {"mimeType": "application/pdf", "data": base64.b64encode(part).decode("ascii")}})
                 obj = ask(net, pacer, key, model, body, diag, "statements_pdf", tally)
-                fin, why = build_statements(obj, stext, tag) if obj else (None, "no-answer")
+                info2: dict = {}
+                fin, why = build_statements(obj, stext, tag, info2) if obj else (None, "no-answer")
                 diag["statements_pdf_check"] = why
+                if info2:
+                    diag["statements_pdf_info"] = info2
     else:
         diag["statements"] = "no-pages"
     diag["found"] = {k: bool(v) for k, v in doc.stmt.items()}

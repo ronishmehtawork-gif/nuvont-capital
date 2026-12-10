@@ -70,7 +70,7 @@ def test_vinir_dossier_attaches_to_its_live_filing_despite_the_noisy_row():
     assert e["name"] == "VINIR Engineering Limited" and e["noisy"] is False
     assert e["stage"] == "DRHP" and e["primary"] == "DRHP filed" and e["seg"] == "Mainboard"
     assert e["date"] == "2026-10-04" and e["lms"] == ["Pantomath Capital", "Beeline"]
-    assert e["doc"]["url"] == PAGE and e["doc"]["pdf"] is False and e["queued"] is False, "a SEBI page is not a PDF, so it is not queued"
+    assert e["doc"]["url"] == PAGE and e["doc"]["pdf"] is False and e["queued"] is True, "a SEBI filing page is not a PDF, but the reader follows it to the PDF, so it is queued"
 
 
 def test_status_primary_follows_the_latest_stage():
@@ -97,10 +97,15 @@ def test_official_link_is_https_only_and_prefers_a_direct_pdf():
     assert js("return RV.docOf([['A', 'http://x.com/a.pdf']], [])") is None
 
 
-def test_queue_flag_needs_a_direct_pdf_on_a_host_the_worker_reads():
+def test_queue_flag_needs_a_document_the_worker_can_open_on_a_host_it_reads():
     q = js("const i = RV.build(input.c, input.i, []); return Object.fromEntries(i.list.map(e => [e.name, e.queued]))", {"c": COMPANIES, "i": IPOS})
     assert q["Social Worth Technologies Limited"] is True and q["Atomberg Technologies Limited"] is True
-    assert q["VINIR Engineering Limited"] is False
+    assert q["VINIR Engineering Limited"] is True, "its SEBI filing page is followed by the reader to the PDF"
+    from radar import research_worker as w
+    urls = ["https://nsearchives.nseindia.com/a.pdf", "https://nsearchives.nseindia.com/a.ZIP", "https://www.bsesme.com/x/y.zip", "https://www.sebi.gov.in/filings/public-issues/feb-2025/a_1.html",
+            "https://www.sebi.gov.in/enforcement/x.html", "https://www.chittorgarh.com/ipo/x/1/", "https://evil.example.com/a.pdf", "https://nseindia.com.evil.io/a.zip", "http://nsearchives.nseindia.com/a.pdf",
+            "https://nsearchives.nseindia.com/a.exe", "https://nsearchives.nseindia.com/a.pdf?x=1", ""]
+    assert js("return input.map(u => RV.readable(u))", urls) == [w.doc_kind(u) is not None for u in urls], "the page and the worker must agree on which links can be read"
     assert js("return [RV.workerHost('https://evil.com/nseindia.com/a.pdf'), RV.workerHost('https://www.bseindia.com/a.pdf')]") == [False, True]
     from radar import research_worker as w
     assert list(js("return RV.HOSTS")) == list(w.HOSTS), "the page and the worker must agree on which hosts count"

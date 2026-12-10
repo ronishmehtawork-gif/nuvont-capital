@@ -787,6 +787,31 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-row-top b{font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand);overflow-wrap:anywhere}
 .rd-row-s{color:var(--muted);font-size:var(--t-sm)}
 #rd-listed{margin-top:26px}
+/* Research Desk home: at-a-glance tiles, filters and the richer company cards */
+.rd-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:0 0 18px}
+.rd-stat{display:flex;flex-direction:column;gap:2px;padding:14px 16px 13px;background:var(--brand);color:var(--cream);border-radius:var(--r);min-width:0}
+.rd-stat-l{font-size:var(--t-sm);color:rgba(244,238,230,.78)}
+.rd-stat-v{font:400 clamp(30px,4.4vw,42px)/1.05 var(--serif);font-variant-numeric:tabular-nums;color:var(--cream)}
+.rd-stat-s{font-size:var(--t-xs);color:rgba(244,238,230,.7)}
+.rd-chips{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:12px 0 2px}
+.rd-chipset{display:flex;flex-wrap:wrap;gap:6px}
+.rd-chip{padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:inherit;font-size:var(--t-sm);cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
+.rd-chip:hover{border-color:var(--g3)}
+.rd-chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.rd-chip:focus-visible,.rd-sort:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
+.rd-sort{padding:6px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink);font:inherit;font-size:var(--t-sm)}
+.rd-figrow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
+.rd-figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px 14px;flex:1;min-width:0}
+.rd-fig{display:flex;flex-direction:column;min-width:0}
+.rd-fig span{font-size:var(--t-xs);color:var(--muted)}
+.rd-fig b{font:500 var(--t-md)/1.25 var(--sans);font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.rd-figrow .rh-spark{flex:none;width:72px;height:24px;margin:0}
+.rd-figrow .rh-sp-line{stroke:var(--g3)}
+.rd-figrow .rh-sp-dot{fill:var(--brand)}
+.rd-foot-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:2px;font-size:var(--t-xs);color:var(--faint)}
+.rd-chip-rev{display:inline-block;padding:1px 8px;border-radius:999px;background:#e5efec;color:var(--brand);font-weight:500}
+.rd-upd{margin-left:auto}
+@media (prefers-reduced-motion:reduce){.rd-chip{transition:none}}
 .rd-sh{margin:26px 0 10px;font:400 var(--t-lg)/1.2 var(--serif);color:var(--brand)}
 .rd-sh2{margin:18px 0 8px;font-size:var(--t-md);font-weight:500;color:var(--brand)}
 .rd-intro{margin:6px 0 12px;color:var(--muted);max-width:760px}
@@ -1383,7 +1408,9 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 <main class="wrap rd-main">
   <p class="rd-msg" id="rd-msg" role="status" hidden></p>
   <div id="rd-home">
+    <div class="rd-stats" id="rd-stats" role="group" aria-label="The Research Desk at a glance" hidden></div>
     <div class="rd-search" id="rd-find"><label class="sr" for="rd-q">Search companies</label><input id="rd-q" type="search" maxlength="40" autocomplete="off" placeholder="Search a company, ticker or sector" aria-describedby="rd-count"></div>
+    <div class="rd-chips" id="rd-chips" hidden></div>
     <p class="rd-count" id="rd-count" role="status"></p>
     <div class="rd-list" id="rd-list"></div>
     <div id="rd-prev"></div>

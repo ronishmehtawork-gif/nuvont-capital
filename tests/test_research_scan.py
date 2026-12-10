@@ -441,3 +441,29 @@ def test_pdf_excerpt_makes_a_small_valid_pdf(pdf):
     part = sc.pdf_excerpt(pdf, [13, 14, 15])
     assert part[:5] == b"%PDF-" and len(part) < len(pdf) and len(w.page_texts(part)) == 3
     assert sc.pdf_excerpt(b"not a pdf", [0]) is None
+
+
+def _bs(**rows):
+    return {"bs": [{"k": k, "label": k, "v": v, "kind": "line", "tag": "[D]"} for k, v in rows.items()]}
+
+
+def test_a_total_picked_from_the_wrong_line_is_replaced_by_the_sum_that_balances_the_sheet():
+    fin = _bs(total_assets=[100.0, 120.0], total_equity=[60.0, 70.0], total_ncl=[10.0, 15.0], total_cl=[30.0, 35.0], total_el=[60.0, 70.0])
+    sc.repair_total(fin)
+    assert next(r["v"] for r in fin["bs"] if r["k"] == "total_el") == [100.0, 120.0] and sc.identities(fin)[1] == 0
+
+
+def test_a_balance_sheet_that_does_not_add_up_either_way_is_left_alone_and_a_balanced_one_is_untouched():
+    odd = _bs(total_assets=[100.0], total_equity=[10.0], total_ncl=[10.0], total_cl=[10.0], total_el=[55.0])
+    sc.repair_total(odd)
+    assert next(r["v"] for r in odd["bs"] if r["k"] == "total_el") == [55.0] and sc.identities(odd)[1] == 1
+    fine = _bs(total_assets=[100.0], total_equity=[60.0], total_ncl=[10.0], total_cl=[30.0], total_el=[100.0])
+    sc.repair_total(fine)
+    assert next(r["v"] for r in fine["bs"] if r["k"] == "total_el") == [100.0]
+    assert sc.repair_total({"bs": []}) is None and sc.repair_total({}) is None
+
+
+def test_the_statements_pass_leaves_a_short_note_of_how_close_it_came():
+    info: dict = {}
+    fin, why = sc.build_statements(fx.GOOD_FIN, "\n".join(["(Rs. in lakhs)", *fx.PL, *fx.BS, *fx.CF]), "[D]", info)
+    assert why == "ok" and info["share"] >= 0.9 and info["bad"] == 0 and info["periods"] == 3 and info["unit"] and info["rows"] > 10 and len(json.dumps(info)) < 200

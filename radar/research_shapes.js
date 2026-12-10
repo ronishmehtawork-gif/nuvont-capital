@@ -20,6 +20,8 @@ const RV = (() => {
   const hostOf = u => { const m = /^https:\/\/([^/:?#]+)/i.exec(u || ""); return m ? m[1].toLowerCase() : ""; };
   const isPdf = u => { const m = /^https:\/\/[^?#]*/i.exec(u || ""); return Boolean(m) && /\.pdf$/i.test(m[0]); };
   const workerHost = u => { const h = hostOf(u); return HOSTS.some(x => h === x || h.endsWith("." + x)); };
+  /* what the automatic reader can open (radar/research_worker.py doc_kind): a PDF or a ZIP on an exchange or SEBI host, or a SEBI filing page that links to the PDF */
+  const readable = u => { const m = /^https:\/\/([^/:?#]+)(\/[^?#]*)?/i.exec(u || ""); if (!m || !workerHost(u)) return false; const path = (m[2] || "").toLowerCase(), sebi = m[1].toLowerCase() === "sebi.gov.in" || m[1].toLowerCase().endsWith(".sebi.gov.in"); return /\.(pdf|zip)$/.test(path) || (sebi && /^\/filings\/.*\.html?$/.test(path)); };
 
   /* the first usable official link: documents in the order the radar lists them (RHP first), then its filing page; https only */
   function docOf(docs, page) {
@@ -93,7 +95,7 @@ const RV = (() => {
       const e = bySlug.get(d.slug) || byKey.get(key(d.name));
       if (e && !e.dossier) e.dossier = d; else if (!e && d.stage !== "LISTED") orphans.push(d);
     }
-    for (const e of list) { const doc = docOf(e.docs, e.page); e.doc = doc; e.queued = Boolean(doc && doc.pdf && workerHost(doc.url)); e.hay = [e.name, e.sector, e.industry, e.city, e.ticker, e.exchange, e.seg, e.stage, e.primary, e.lms.join(" ")].join(" ").toLowerCase(); }
+    for (const e of list) { const doc = docOf(e.docs, e.page); e.doc = doc; e.queued = (e.docs || []).concat(Array.isArray(e.page) && e.page.length ? [e.page] : []).some(d => readable(httpsUrl(d && d[1]))); e.hay = [e.name, e.sector, e.industry, e.city, e.ticker, e.exchange, e.seg, e.stage, e.primary, e.lms.join(" ")].join(" ").toLowerCase(); }
     list.sort((a, b) => (b.date || "").localeCompare(a.date || "") || a.name.localeCompare(b.name));
     return { list, byKey, bySlug, orphans };
   }
@@ -211,5 +213,5 @@ const RV = (() => {
     const out = []; for (let t = Math.floor(a / step) * step; ; t += step) { out.push(Math.round(t / step) * step); if (t >= b - step * 0.001) break; }   // the top tick is the first at or above the largest value, so no bar leaves the chart
     return { min: out[0], max: out[out.length - 1], step, ticks: out };
   }
-  return { HOSTS, clean, slugify, key, httpsUrl, isPdf, workerHost, docOf, primaryOf, STAGE_WORDS, build, find, num, mix, geo, concentration, capacity, capex, overlap, cards, phrases, ticks };
+  return { HOSTS, clean, slugify, key, httpsUrl, isPdf, workerHost, readable, docOf, primaryOf, STAGE_WORDS, build, find, num, mix, geo, concentration, capacity, capex, overlap, cards, phrases, ticks };
 })();

@@ -1,7 +1,7 @@
 /* ---------- Research Desk ----------
    Reads company dossiers from the database through the signed-in session, draws them with DOM calls only (no markup is ever parsed from data),
    and builds a Listed Coverage view on demand for any listed company from tables that already exist. Nothing here is embedded in the page. */
-const RS = { idx: null, fil: null, have: new Map(), admin: null, cur: null, tab: "r", sub: "s", q: "", c: "", t: "", live: {}, err: "", found: null, token: 0, shown: 48 };
+const RS = { idx: null, fil: null, have: new Map(), admin: null, cur: null, tab: "r", sub: "s", q: "", c: "", t: "", live: {}, err: "", found: null, token: 0, shown: 48, stubs: [], fs: "", fst: "", fo: "recent" };
 const TIER = { COMPLETE_DOSSIER: ["Complete Dossier", "t-complete"], DRHP_DISSECTION: ["DRHP Dissection", "t-dissect"], LISTED_COVERAGE: ["Listed Coverage", "t-listed"] };
 const RSUBS = [["s", "Summary & Ratios"], ["pl", "P&L Statement"], ["bs", "Balance Sheet"], ["cf", "Cash Flow"], ["pc", "Peer Comps & Valuation"]];
 const rdOn = () => MODE !== "open" && Boolean(CFG.url);
@@ -402,6 +402,59 @@ async function rdListed(ticker, token) {
 const rdClean = s => String(s || "").replace(/[*,()%\\"]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
 let rdTimer = 0;
 const rdIndex = () => (RS.fil || (RS.fil = RV.build(C, IPOS, RS.idx || [])));
+/* ---- the list: one small card per company, built from what the scanner stored beside each dossier (source.card), so no whole dossier is loaded ---- */
+const rdCardOf = d => d.card || (d.source && d.source.card) || null;
+const rdVersOf = d => (Array.isArray(d.vers) ? d.vers : (d.source && Array.isArray(d.source.versions) ? d.source.versions : []));
+const rdLastNum = (arr, upto) => { if (!Array.isArray(arr)) return null; for (let i = Math.min(arr.length, upto) - 1; i >= 0; i--) if (RM.isN(arr[i])) return [i, arr[i]]; return null; };
+function rdFigures(d) {
+  const k = rdCardOf(d); if (!k) return null;
+  const n = Array.isArray(k.p) ? k.p.length : 0, rev = rdLastNum(k.rev, n), pat = rdLastNum(k.pat, n), ebd = rdLastNum(k.ebitda, n);
+  const out = [];
+  if (RM.isN(k.issue)) out.push(["Fresh issue", "₹" + rdN(k.issue, 2) + " Cr"]);
+  if (rev) out.push(["Revenue " + k.p[rev[0]], "₹" + rdN(rev[1], 2) + " Cr"]);
+  if (ebd && rev && RM.isN(rev[1]) && rev[1] > 0 && ebd[0] === rev[0]) out.push(["EBITDA margin", rdN(100 * ebd[1] / rev[1], 1) + "%"]);
+  else if (pat && rev && rev[1] > 0 && pat[0] === rev[0]) out.push(["PAT margin", rdN(100 * pat[1] / rev[1], 1) + "%"]);
+  return { items: out.slice(0, 3), spark: Array.isArray(k.rev) && k.rev.filter(RM.isN).length > 1 ? rvSpark(k.rev, "Revenue trend") : null, blocks: k.blocks || 0, stmts: k.stmts || 0, peers: k.peers || 0 };
+}
+const rdAgo = iso => { const t = Date.parse(iso || ""); if (!t) return ""; const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? "today" : d === 1 ? "yesterday" : d < 30 ? d + " days ago" : fmt(String(iso).slice(0, 10)); };
+const rdIsStub = r => Boolean(r) && (r.pl === 0 || (r.source && r.source.pipeline === 0 && !(r.source.card && r.source.card.blocks)));
+function rdStats(dossiers, previews) {
+  const host = $("#rd-stats"); host.textContent = "";
+  if (RS.err) { host.hidden = true; return; }
+  host.hidden = false;
+  const complete = dossiers.filter(x => x.d.dossier_tier === "COMPLETE_DOSSIER").length, queued = previews.filter(e => e.queued).length;
+  const revised = dossiers.filter(x => rdVersOf(x.d).length > 1).length, week = dossiers.filter(x => Date.now() - Date.parse(x.d.updated_at || "") < 7 * 864e5).length;
+  const tile = (label, big, sub) => { const t = el("div", "rd-stat"); t.appendChild(el("span", "rd-stat-l", label)); t.appendChild(el("b", "rd-stat-v", big)); t.appendChild(el("span", "rd-stat-s", sub)); return t; };
+  host.appendChild(tile("Dossiers ready", rdN(dossiers.length, 0), complete + " complete, " + (dossiers.length - complete) + " dissections"));
+  host.appendChild(tile("Filings waiting", rdN(previews.length, 0), queued + " queued for the automatic reader"));
+  host.appendChild(tile("Revised filings", rdN(revised, 0), "refiled or updated, same company"));
+  host.appendChild(tile("Read this week", rdN(week, 0), "new or refreshed dossiers"));
+}
+function rdChips() {
+  const host = $("#rd-chips"); host.textContent = "";
+  if (RS.err) { host.hidden = true; return; }
+  host.hidden = false;
+  const group = (key, label, opts) => {
+    const g = el("div", "rd-chipset"); g.setAttribute("role", "group"); g.setAttribute("aria-label", label);
+    for (const [v, t] of opts) {
+      const b = el("button", "rd-chip", t); b.type = "button"; b.setAttribute("aria-pressed", String(RS[key] === v));
+      b.addEventListener("click", () => { RS[key] = v; RS.shown = 48; rdPaintHome(); });
+      g.appendChild(b);
+    }
+    host.appendChild(g);
+  };
+  group("fs", "Stage", [["", "All stages"], ["DRHP", "DRHP"], ["RHP", "RHP"]]);
+  group("fst", "Status", [["", "All"], ["ready", "Dossier ready"], ["waiting", "Waiting to be read"]]);
+  const sel = el("select", "rd-sort"); sel.setAttribute("aria-label", "Sort companies");
+  for (const [v, t] of [["recent", "Newest filing first"], ["name", "Name, A to Z"], ["issue", "Largest fresh issue"], ["revenue", "Largest revenue"]]) { const o = el("option", null, t); o.value = v; sel.appendChild(o); }
+  sel.value = RS.fo; sel.addEventListener("change", () => { RS.fo = sel.value; rdPaintHome(); }); host.appendChild(sel);
+}
+const rdSortKey = { recent: x => (x.f && x.f.date) || String(x.d.updated_at || "").slice(0, 10), name: x => x.d.name.toLowerCase(), issue: x => { const k = rdCardOf(x.d); return k && RM.isN(k.issue) ? k.issue : -1; }, revenue: x => { const k = rdCardOf(x.d), r = k && rdLastNum(k.rev, (k.p || []).length); return r ? r[1] : -1; } };
+function rdSorted(list) {
+  const key = rdSortKey[RS.fo] || rdSortKey.recent, asc = RS.fo === "name";
+  return list.slice().sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * (asc ? 1 : -1); });
+}
+
 function rdResult(c, listed, fil) {
   const a = el("a", "rd-row"); a.href = listed ? "#v=research&t=" + encodeURIComponent(c.ticker) : rdLink(c.slug);
   a.addEventListener("click", e => { e.preventDefault(); if (listed) { RS.t = c.ticker; RS.c = ""; } else { RS.c = c.slug; RS.t = ""; } RS.tab = "r"; RS.sub = "s"; RS.q = ""; rdPush(); renderResearch(); window.scrollTo(0, 0); });
@@ -415,21 +468,39 @@ function rdResult(c, listed, fil) {
     if (fil.dossier == null && c.preview) a.appendChild(el("span", "rd-row-q", fil.queued ? "Queued for automated dissection" : "Awaiting a direct PDF"));
     else a.appendChild(el("span", "rd-row-v", fil.stage + " filing verified"));
   } else a.appendChild(el("span", "rd-row-s", [c.stage, c.sector || c.industry].filter(Boolean).join(" · ") + " · filing record not matched"));
+  if (!listed && !c.preview) {
+    const f = rdFigures(c);
+    if (f && f.items.length) {
+      const row = el("div", "rd-figrow"), figs = el("div", "rd-figs");
+      for (const [l, v] of f.items) { const x = el("div", "rd-fig"); x.appendChild(el("span", null, l)); x.appendChild(el("b", null, v)); figs.appendChild(x); }
+      row.appendChild(figs); if (f.spark) row.appendChild(f.spark); a.appendChild(row);
+    }
+    const bits = [f && f.blocks ? f.blocks + " sections" : "", f && f.stmts ? f.stmts + " statements" : "", f && f.peers ? f.peers + " peers" : ""].filter(Boolean);
+    const vs = rdVersOf(c), foot = el("div", "rd-foot-row");
+    if (bits.length) foot.appendChild(el("span", null, bits.join(" · ")));
+    if (vs.length > 1) { const chip = el("span", "rd-chip-rev", "Revised · " + vs.length + " versions"); chip.title = "This company's offer document was refiled or updated; the dossier was refreshed from the newest one."; foot.appendChild(chip); }
+    if (c.updated_at) foot.appendChild(el("span", "rd-upd", "Updated " + rdAgo(c.updated_at)));
+    if (foot.childNodes.length) a.appendChild(foot);
+  }
   return a;
 }
 function rdPaintHome() {
   const list = $("#rd-list"), prev = $("#rd-prev"), toks = RS.q.trim().toLowerCase().split(/\s+/).filter(Boolean); list.textContent = ""; prev.textContent = "";
   const idx = rdIndex(), has = (hay) => toks.every(t => hay.includes(t));
-  const dossiers = (RS.idx || []).map(d => ({ d, f: RV.find(idx, d) })).filter(x => !toks.length || has((x.d.name + " " + (x.d.ticker || "") + " " + (x.d.sector || "") + " " + (x.f ? x.f.hay : "")).toLowerCase()));
-  const previews = idx.list.filter(e => !e.dossier && (!toks.length || has(e.hay)));
+  const stageOk = st => !RS.fs || st === RS.fs;
+  const all = (RS.idx || []).map(d => ({ d, f: RV.find(idx, d) }));
+  const allPrev = idx.list.filter(e => !e.dossier);
+  rdStats(all, allPrev); rdChips();
+  const dossiers = rdSorted(all.filter(x => stageOk(x.d.stage) && RS.fst !== "waiting" && (!toks.length || has((x.d.name + " " + (x.d.ticker || "") + " " + (x.d.sector || "") + " " + (x.f ? x.f.hay : "")).toLowerCase()))));
+  const previews = RS.fst === "ready" ? [] : allPrev.filter(e => stageOk(e.stage) && (!toks.length || has(e.hay)));
   if (toks.length) previews.sort((a, b) => Number(b.name.toLowerCase().includes(toks[0])) - Number(a.name.toLowerCase().includes(toks[0])));
   const h = $("#rd-count");
-  const parts = [dossiers.length ? plural(dossiers.length, "dossier") + (toks.length ? " match" : " published") : (toks.length ? "" : "No dossiers are published yet"), previews.length ? plural(previews.length, "filing-linked preview") + (toks.length ? " match" : " from the live Filings record") : ""].filter(Boolean);
-  h.textContent = RS.err === "setup" ? "" : (parts.length ? parts.join(" · ") : (toks.length ? "No stored dossier or filing matches" : "No dossiers are published yet"));
+  const parts = [dossiers.length ? plural(dossiers.length, "dossier") + (toks.length ? " match" : " published") : (toks.length ? "" : (RS.fs || RS.fst ? "" : "No dossiers are published yet")), previews.length ? plural(previews.length, "filing-linked preview") + (toks.length ? " match" : " from the live Filings record") : ""].filter(Boolean);
+  h.textContent = RS.err === "setup" ? "" : (parts.length ? parts.join(" · ") : (toks.length ? "No stored dossier or filing matches" : (RS.fs || RS.fst ? "Nothing matches these filters" : "No dossiers are published yet")));
   for (const x of dossiers) list.appendChild(rdResult(x.d, false, x.f));
   if (previews.length) {
-    prev.appendChild(el("h3", "rd-sh", "Filings without a dossier yet"));
-    prev.appendChild(el("p", "rd-intro", "Every DRHP and RHP on the Filings record opens as a live, filing-linked preview with its lead managers, status and official document. A full dossier replaces it once the offer document has been read."));
+    prev.appendChild(el("h3", "rd-sh", "Filings waiting to be read"));
+    prev.appendChild(el("p", "rd-intro", "Every DRHP and RHP on the Filings record opens as a live, filing-linked preview with its lead managers, status and official document. The automatic reader works through them newest first; a full dossier replaces the preview as soon as its offer document has been read."));
     const g = el("div", "rd-list"); for (const e of previews.slice(0, RS.shown)) g.appendChild(rdResult(rvPreviewEntry(e), false, e)); prev.appendChild(g);
     if (previews.length > RS.shown) { const m = el("button", "btn rd-more", "Show " + Math.min(48, previews.length - RS.shown) + " more of " + rdN(previews.length - RS.shown, 0) + " remaining"); m.type = "button"; m.addEventListener("click", () => { RS.shown += 48; rdPaintHome(); }); prev.appendChild(m); }
   }
@@ -495,8 +566,10 @@ async function renderResearch() {
   rdPaintHome(); if (RS.q) rdSearch();
 }
 async function rdLoadIndex() {
-  const rows = await api("GET", "/rest/v1/research_dossiers?select=slug,name,stage,dossier_tier,sector,ticker,model_path,updated_at&order=name.asc&limit=500");
-  RS.idx = Array.isArray(rows) ? rows : []; RS.fil = null; RS.have = new Map(RS.idx.map(r => [r.slug, r])); RS.err = "";
+  const rows = await api("GET", "/rest/v1/research_dossiers?select=slug,name,stage,dossier_tier,sector,ticker,model_path,updated_at,card:source->card,vers:source->versions,pl:source->pipeline&order=name.asc&limit=1000");
+  const all = Array.isArray(rows) ? rows : [];
+  RS.stubs = all.filter(rdIsStub);                       /* a filing the reader tried but could not finish: no dossier yet, so it stays in the "waiting" list */
+  RS.idx = all.filter(r => !rdIsStub(r)); RS.fil = null; RS.have = new Map(RS.idx.map(r => [r.slug, r])); RS.err = "";
   return RS.idx;
 }
 async function rdAdmin() {
