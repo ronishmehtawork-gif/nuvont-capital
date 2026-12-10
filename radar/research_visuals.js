@@ -135,13 +135,26 @@ function rvStepper(fil) {
   steps.forEach(([t, on], i) => { const li = el("li", on ? "is-on" : ""); li.appendChild(el("i", null, on ? "✓" : String(i + 1))); li.appendChild(el("span", null, t)); ol.appendChild(li); });
   return ol;
 }
-function rvPreview(fil) {
+/* a filing the reader tried and could not finish: what happened, in plain words, and what happens next */
+function rvAttemptNote(a) {
+  if (!a || !(Number(a.n) >= 1)) return null;
+  const n = Number(a.n), code = String(a.code || "").replace(/[^\w .:-]/g, "").slice(0, 30);
+  const why = ({ download: "the stored link did not open" + (code ? " (" + code + ")" : ""), unreadable: "the PDF has no text layer the reader can use" })[a.why] || "the reader could not finish the sections";
+  const q = el("section", "rv-queue is-wait");
+  q.appendChild(el("b", null, "Could not be read yet"));
+  q.appendChild(el("p", null, "The desk tried " + (n === 1 ? "once" : n + " times") + (a.last ? ", last on " + fmt(String(a.last).slice(0, 10)) : "") + ", and " + why + ". It tries again on its own when a new link is filed or after two weeks. Nothing is estimated in the meantime."));
+  return q;
+}
+function rvPreview(fil, attempts) {
   const wrap = el("div", "rv-preview");
-  const q = el("section", "rv-queue " + (fil.queued ? "is-queued" : "is-wait"));
-  q.appendChild(el("b", null, fil.queued ? "Queued for automated dissection" : "Awaiting a direct PDF"));
-  q.appendChild(el("p", null, fil.queued
-    ? "The desk reads the offer document PDF, drafts the business, industry, capacity, objects and financial sections, and publishes a dossier (a few filings per daily run, newest first). Until then this page shows what the Filings record already holds."
-    : "The Filings record holds only a filing page for this company, so there is no PDF for the desk to read yet. It joins the queue once a direct SEBI, NSE or BSE PDF link is stored."));
+  const failed = rvAttemptNote(attempts);
+  const q = failed || el("section", "rv-queue " + (fil.queued ? "is-queued" : "is-wait"));
+  if (!failed) {
+    q.appendChild(el("b", null, fil.queued ? "Queued for automated dissection" : "Awaiting a direct PDF"));
+    q.appendChild(el("p", null, fil.queued
+      ? "The desk reads the offer document PDF, drafts the business, industry, capacity, objects and financial sections, and publishes a dossier (a few filings per daily run, newest first). Until then this page shows what the Filings record already holds."
+      : "The Filings record holds only a filing page for this company, so there is no PDF for the desk to read yet. It joins the queue once a direct SEBI, NSE or BSE PDF link is stored."));
+  }
   wrap.appendChild(q);
   wrap.appendChild(el("h3", "rd-sh", "Where the filing stands")); wrap.appendChild(rvStepper(fil));
   wrap.appendChild(el("h3", "rd-sh", "Filing at a glance"));

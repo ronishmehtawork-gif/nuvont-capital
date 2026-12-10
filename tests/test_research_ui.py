@@ -695,3 +695,51 @@ def test_filings_and_ipo_desk_rows_link_to_a_dossier_only_for_a_company_that_has
     page.go_back()
     page.wait_for_selector("#v-desk:not([hidden])")
     assert page.problems == []
+
+
+# ------------------------------------------------ a revised filing, and a filing the reader could not finish ---------------------------------------
+def _revised_row():
+    src = dict(SEED["source"], auto=True, pipeline=3, card={"blocks": 18, "peers": 3, "stmts": 3, "p": ["FY24", "FY25", "FY26"], "rev": [200.0, 240.0, 300.0], "pat": [10.0, 14.0, 20.0], "ebitda": [30.0, 40.0, 55.0], "issue": 184.0},
+               versions=[{"stage": "DRHP", "date": "2026-10-02", "sha": "aaaaaaaaaaaa", "bytes": 1000, "scanned": "2026-10-05", "periods": ["FY24", "FY25"], "blocks": 14},
+                         {"stage": "RHP", "date": "2026-12-01", "sha": "bbbbbbbbbbbb", "bytes": 1200, "scanned": "2026-12-03", "periods": ["FY24", "FY25", "FY26"], "blocks": 18}],
+               changes={"added_periods": ["FY26"], "dropped_periods": [], "items": [{"line": "Revenue from operations", "period": "FY25", "old": 236.4, "new": 240.0}], "since": "2026-10-02", "stage": "RHP"})
+    return _vinir_row(source=src)
+
+
+def _stub_row():
+    return {"id": 2, "slug": "stub-co-limited", "name": "Stub Co Limited", "stage": "DRHP", "dossier_tier": "DRHP_DISSECTION", "sector": None, "ticker": None, "model_path": None,
+            "updated_at": "2026-12-09T10:00:00+00:00", "created_at": "2026-12-09T10:00:00+00:00", "research": {}, "financials": {}, "peers": [], "valuation": {},
+            "source": {"auto": True, "doc": "https://www.sebi.gov.in/x.pdf", "label": "DRHP found, not yet scanned", "pipeline": 0, "attempts": {"n": 3, "last": "2026-12-09", "why": "download", "url": "https://www.sebi.gov.in/x.pdf", "code": "HTTP 404"}}}
+
+
+@pytest.mark.parametrize("viewport", VIEWPORTS)
+def test_a_revised_filing_shows_its_document_history_and_what_moved(gate, gate_site, viewport):
+    be = _backend(gate_site, [_revised_row()])
+    ctx, be = gate.context(viewport, be)
+    page = gate.page_in(ctx, be)
+    _open_vinir(page)
+    hist = page.locator(".rd-hist")
+    assert hist.count() == 1
+    text = hist.inner_text()
+    assert "DRHP" in text and "RHP" in text and "Filed" in text and "read" in text
+    assert "Revenue from operations FY25" in text and "236.40" in text and "240.00" in text and "Periods added: FY26" in text
+    assert not re.search(r"\b(buy|sell|subscribe|avoid|target)\b", text, re.I)
+    assert page.locator(".rd-hist-line li").count() == 2 and page.locator(".rd-hist-line li.is-now").count() == 1
+    assert _no_overflow(page)
+    _shoot(page, f"research-history-{viewport[0]}")
+
+
+def test_a_filing_the_reader_could_not_finish_says_what_happened_and_never_claims_a_dossier(gate, gate_site):
+    be = _backend(gate_site, [_vinir_row(), _stub_row()])
+    ctx, be = gate.context(VIEWPORTS[0], be)
+    page = gate.page_in(ctx, be)
+    _open_research(page, "#v=research&c=stub-co-limited")
+    page.wait_for_selector("#rd-title")
+    body = page.locator("#v-research").inner_text()
+    assert "Stub Co Limited" in body and "Could not be read yet" in body and "3 times" in body and "404" in body
+    assert "No research sections are stored" not in body and page.locator(".rd-tabs").count() == 0
+    assert _no_overflow(page)
+    # it is not counted among the dossiers on the home list
+    page.evaluate("location.hash = '#v=research'")
+    page.wait_for_selector("#rd-list .rd-row")
+    assert page.locator("#rd-list .rd-row").count() == 1

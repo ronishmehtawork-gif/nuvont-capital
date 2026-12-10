@@ -327,12 +327,44 @@ function rdHeader(c, fil) {
   return rvHero(c, fil, M && M.n ? M : null, rdActions(c));
 }
 
+/* the offer documents the desk has read for this company, newest last, and what moved between the last two reads */
+function rdHistory(c) {
+  const s = c.source || {}, vs = rdVersOf(c), ch = s.changes && typeof s.changes === "object" ? s.changes : null;
+  const items = ch && Array.isArray(ch.items) ? ch.items.slice(0, 10) : [], added = ch && Array.isArray(ch.added_periods) ? ch.added_periods : [], dropped = ch && Array.isArray(ch.dropped_periods) ? ch.dropped_periods : [];
+  if (vs.length < 2 && !items.length && !added.length && !dropped.length) return null;
+  const box = el("section", "rd-hist"); box.setAttribute("aria-label", "Offer document history");
+  box.appendChild(el("h3", "rd-sh", "Offer document history"));
+  const ol = el("ol", "rd-hist-line");
+  vs.forEach((v, i) => {
+    const li = el("li", i === vs.length - 1 ? "is-now" : "");
+    li.appendChild(el("b", null, String(v.stage || "Offer document")));
+    li.appendChild(el("span", null, (v.date ? "Filed " + fmt(String(v.date).slice(0, 10)) : "Filing date not stated") + (v.scanned ? " · read " + fmt(String(v.scanned).slice(0, 10)) : "")));
+    const ps = Array.isArray(v.periods) ? v.periods.slice(-3).join(", ") : "";
+    if (ps) li.appendChild(el("span", "rd-hist-p", "Figures to " + ps.split(", ").pop()));
+    ol.appendChild(li);
+  });
+  if (vs.length) box.appendChild(ol);
+  if (items.length || added.length || dropped.length) {
+    box.appendChild(el("h4", "rd-theme", "What moved since the earlier version" + (ch.since ? " (" + fmt(String(ch.since).slice(0, 10)) + ")" : "")));
+    const ul = el("ul", "rd-hist-moves");
+    items.forEach(x => { if (!RM.isN(x.old) || !RM.isN(x.new)) return; ul.appendChild(el("li", null, String(x.line) + " " + String(x.period) + ": ₹ " + rdN(x.old, 2) + " Cr earlier, ₹ " + rdN(x.new, 2) + " Cr now")); });
+    if (added.length) ul.appendChild(el("li", null, "Periods added: " + added.join(", ")));
+    if (dropped.length) ul.appendChild(el("li", null, "Periods no longer shown: " + dropped.join(", ")));
+    box.appendChild(ul);
+  }
+  return box;
+}
+
 function rdCompany(c) {
   const host = $("#rd-co"); host.textContent = ""; host.hidden = false; $("#rd-home").hidden = true;
   const fil = c.stage === "LISTED" ? null : rvFiling(c);
   host.appendChild(rdHeader(c, fil));
   const body = el("div", "rd-body");
-  if (c.preview) { body.appendChild(rvPreview(fil)); host.appendChild(body); }
+  if (c.preview) {
+    if (fil) body.appendChild(rvPreview(fil, c.attempts));
+    else body.appendChild(rvAttemptNote(c.attempts) || el("p", "rd-empty", "This filing is waiting to be read."));
+    host.appendChild(body);
+  }
   else {
     const tabs = el("div", "rd-tabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Dossier sections");
     body.setAttribute("role", "tabpanel");
@@ -346,6 +378,7 @@ function rdCompany(c) {
       b.addEventListener("click", () => { RS.tab = k; writeHash(); paint(); });
       tabs.appendChild(b);
     }
+    const hist = rdHistory(c); if (hist) host.appendChild(hist);
     host.appendChild(tabs); host.appendChild(body); paint();
   }
   document.title = c.name + " | Research Desk | Nuvont Capital";
@@ -551,6 +584,11 @@ async function renderResearch() {
   if (RS.c) {
     let row = (RS.cur && RS.cur.slug === RS.c) ? RS.cur : null;
     if (!row) { try { const r = await api("GET", "/rest/v1/research_dossiers?select=*&slug=eq." + encodeURIComponent(RS.c) + "&limit=1"); row = (r || [])[0] || null; } catch (e) { row = null; } if (my !== RS.token) return; }
+    if (row && rdIsStub(row)) {                /* the reader tried and left only a placeholder: show the filing with a note on what happened */
+      const f = rdIndex().bySlug.get(RS.c), at = (row.source || {}).attempts || null;
+      row = f ? rvPreviewEntry(f) : Object.assign({}, row, { preview: true, research: { blocks: [] }, source: {} });
+      row.attempts = at;
+    }
     if (!row) { const f = rdIndex().bySlug.get(RS.c); if (f && !f.dossier) row = rvPreviewEntry(f); }
     if (row) { RS.cur = row; rdCompany(row); return; }
     rdMessage("No dossier or filing is stored for “" + RS.c.replace(/-/g, " ") + "” yet. Search below, or ask a desk admin to publish one.");

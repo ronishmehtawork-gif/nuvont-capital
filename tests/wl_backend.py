@@ -570,7 +570,14 @@ class Backend:
             rows = rows[: int(q["limit"])]
         if q.get("select") and q["select"] != "*":
             cols = q["select"].split(",")
-            rows = [{c: r.get(c) for c in cols} for r in rows]
+
+            def pick(r, c):             # PostgREST: "alias:column->key" reads one key of a JSON column under that alias
+                m = re.fullmatch(r"(\w+):(\w+)->(\w+)", c)
+                if m:
+                    inner = r.get(m.group(2))
+                    return m.group(1), (inner.get(m.group(3)) if isinstance(inner, dict) else None)
+                return c, r.get(c)
+            rows = [dict(pick(r, c) for c in cols) for r in rows]
         return 200, rows
 
     # ----- writing (with the row-level rules the page relies on) --------------------------------------------------
