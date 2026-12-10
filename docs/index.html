@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KKZMGYBoMctRmnLPf3StaGRNBNb22qhV1CZvuPonNXg='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EFJCREIpeVidNTNSuyr5qD5EqD13POGiH97b8AYjTYo='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Indian IPO filings, DRHP radar, grey market premiums, FII/DII flows, and Nifty 500 sector outlook.">
@@ -866,6 +866,10 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-q-line{margin:6px 0 8px;color:var(--faint);font-style:italic;font-size:var(--t-sm)}
 .rd-p{margin:8px 0;max-width:760px;line-height:1.65;font-size:var(--t-md)}
 .rd-ul{margin:8px 0;padding-left:20px;max-width:760px}.rd-ul li{margin:6px 0;line-height:1.6}
+.rd-read{margin:14px 0 4px;padding:12px 16px;max-width:780px;border-left:3px solid var(--g3);background:#fbf8f3;border-radius:0 10px 10px 0;display:grid;gap:8px}
+.rd-read-row{margin:0;display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 14px;font-size:var(--t-sm);line-height:1.55;color:var(--ink)}
+.rd-read-row b{font-family:var(--serif);font-weight:400;font-size:var(--t-md);color:var(--brand)}
+@media(max-width:640px){.rd-read-row{grid-template-columns:1fr}}
 .rd-foot{margin:10px 0 4px;max-width:780px;color:var(--muted);font-size:var(--t-sm);line-height:1.6}
 .rd-steps,.rd-chain,.rd-mile,.rd-qs{margin:10px 0;padding:0;list-style:none}
 .rd-steps{counter-reset:s}
@@ -4499,6 +4503,7 @@ function rvList(b) {
 function rvText(b) {
   const ps = (b.paras || []).filter(Boolean); if (ps.length < 2) return null;
   const box = el("div", "rv-text"); box.appendChild(el("p", "rv-lead", ps[0]));
+  if (b.id === "company") { ps.slice(1).forEach(p => box.appendChild(el("p", "rd-p", p))); return { node: box }; }   /* the plain-words block, with its "what it is not", is read in full */
   const d = el("details", "rv-fold"); d.appendChild(el("summary", null, "Read the rest (" + plural(ps.length - 1, "more paragraph") + ")")); ps.slice(1).forEach(p => d.appendChild(el("p", "rd-p", p))); box.appendChild(d);
   return { node: box };
 }
@@ -4676,6 +4681,12 @@ function rdBlock(b, blocks) {
     else if (b.kind === "table") K.table();
   } else (K[b.kind] || (() => {}))();
   if (b.foot) sec.appendChild(el("p", "rd-foot", b.foot));
+  const rt = [["Why it is this way", b.why], ["What it means", b.sowhat], ["What would settle it", b.verify]].filter(x => x[1]);
+  if (rt.length) {   // the analyst's read-through: cause, consequence, and the document or question that would confirm it
+    const box = el("div", "rd-read"); box.setAttribute("role", "note");
+    rt.forEach(([k, v]) => { const row = el("p", "rd-read-row"); row.appendChild(el("b", null, k)); row.appendChild(el("span", null, v)); box.appendChild(row); });
+    sec.appendChild(box);
+  }
   return sec;
 }
 
