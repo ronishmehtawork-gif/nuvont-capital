@@ -188,7 +188,9 @@
    "seen": "2026-12-10",
    "gmp": 229.0,
    "ip": 657.0,
-   "gmp_pct": 34.86
+   "gmp_pct": 34.86,
+   "lp": 950.0,
+   "lps": "feed"
   },
   {
    "n": "Vishwas Refoils & Consumer",
@@ -202,7 +204,9 @@
    "ip": 90.0,
    "gmp": 1.0,
    "gmp_pct": 1.11,
-   "sz": 25.78
+   "sz": 25.78,
+   "lp": 96.0,
+   "lps": "feed"
   },
   {
    "n": "Integris Medtech",
