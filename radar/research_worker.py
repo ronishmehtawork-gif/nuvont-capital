@@ -52,7 +52,7 @@ RECHECK_DAYS = 30             # a scanned document is re-measured at the exchang
 MAX_ZIP_RATIO = 200
 MAX_ATTEMPTS = 3
 MAX_PARTIAL = 3                 # a dossier with a pass the model could not answer is read again, up to this many times in all
-CORE_PASSES = ("story", "story2", "core", "sites", "footprint", "market", "offer", "statements", "questions")               # a document that fails this many times is parked for PARK_DAYS so it cannot hold up the queue or spend the model's quota again and again
+CORE_PASSES = ("story", "story2", "core", "profile", "sites", "footprint", "market", "offer", "statements", "questions")               # a document that fails this many times is parked for PARK_DAYS so it cannot hold up the queue or spend the model's quota again and again
 PARK_DAYS = 14
 WATCH_LINES = (("rev_ops", "Revenue from operations", "pl"), ("pat", "Profit after tax", "pl"), ("total_assets", "Total assets", "bs"),
                ("total_equity", "Total equity", "bs"), ("cfo", "Cash from operations", "cf"))

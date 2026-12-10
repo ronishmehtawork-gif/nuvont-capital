@@ -73,6 +73,12 @@ function rdBlock(b, blocks) {
     else if (b.kind === "table") K.table();
   } else (K[b.kind] || (() => {}))();
   if (b.foot) sec.appendChild(el("p", "rd-foot", b.foot));
+  const rt = [["Why it is this way", b.why], ["What it means", b.sowhat], ["What would settle it", b.verify]].filter(x => x[1]);
+  if (rt.length) {   // the analyst's read-through: cause, consequence, and the document or question that would confirm it
+    const box = el("div", "rd-read"); box.setAttribute("role", "note");
+    rt.forEach(([k, v]) => { const row = el("p", "rd-read-row"); row.appendChild(el("b", null, k)); row.appendChild(el("span", null, v)); box.appendChild(row); });
+    sec.appendChild(box);
+  }
   return sec;
 }
 

@@ -780,3 +780,48 @@ def test_a_long_facilities_table_with_many_measures_shows_every_row_and_never_ov
     assert "Plot 24" in block.inner_text() and "120 metres" in block.inner_text()
     assert _no_overflow(page)
     _shoot(page, f"research-facilities-{viewport[0]}")
+
+
+def _scanned_row():
+    """A dossier exactly as the automatic reader writes it: the scanner run over the fixture offer document with the stand-in model."""
+    import _research_fixture as fx
+    from radar import research_scan as sc, research_worker as w
+    pdf = fx.make_pdf(fx.PAGES)
+    doc = sc.outline(w.page_texts(pdf), "DRHP", pdf)
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(sc, "call_model", fx.model([]))
+        cand = w.Candidate("test-co-limited", "Test Co Limited", "DRHP", "https://nsearchives.nseindia.com/t.pdf", "2026-11-01", "Engineering")
+        out = sc.scan(cand, doc, w.PdfNet(sleep=lambda s: None), "k", "m", verify=lambda peers: w.verify_tickers(fx.FakeStore(), peers))
+    finally:
+        mp.undo()
+    p = out.pack
+    row = {k: p[k] for k in ("slug", "name", "stage", "sector", "ticker", "research", "financials", "peers", "valuation", "source")}
+    row.update(dossier_tier="DRHP_DISSECTION", id=7, model_path=None, updated_at="2026-12-10T10:00:00+00:00", created_at="2026-12-10T10:00:00+00:00")
+    return row
+
+
+@pytest.mark.parametrize("viewport", VIEWPORTS)
+def test_an_automatic_dossier_follows_the_analyst_skeleton_with_a_read_through_under_each_block(gate, gate_site, viewport):
+    row = _scanned_row()
+    assert len(row["research"]["blocks"]) == 26
+    be = _backend(gate_site, [row])
+    ctx, be = gate.context(viewport, be)
+    page = gate.page_in(ctx, be)
+    _open_research(page, "#v=research&c=test-co-limited")
+    page.wait_for_selector("#rd-title")
+    ids = page.evaluate("[...document.querySelectorAll('.rd-block')].map(e => e.id.replace('rb-', ''))")
+    assert ids[:4] == ["company", "business", "journey", "how_money"] and ids[-2:] == ["questions", "summary"] and "risks" in ids and "governance" in ids and "management" in ids
+    company = page.locator("#rb-company")
+    said = company.inner_text()
+    assert "The question: What is this company, in one breath" in said
+    assert "does not sell finished vehicles" in said, said
+    read = company.locator(".rd-read")
+    assert read.count() == 1 and "Why it is this way" in read.inner_text() and "What would settle it" in read.inner_text()
+    assert "buy" not in page.locator("#v-research").inner_text().lower().split() and _no_overflow(page)
+    company.scroll_into_view_if_needed()
+    _shoot(page, f"research-skeleton-company-{viewport[0]}")
+    page.locator("#rb-risks").scroll_into_view_if_needed()
+    _shoot(page, f"research-skeleton-risks-{viewport[0]}")
+    page.locator("#rb-summary").scroll_into_view_if_needed()
+    _shoot(page, f"research-skeleton-summary-{viewport[0]}")

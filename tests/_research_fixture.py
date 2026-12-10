@@ -70,7 +70,10 @@ PAGES = [["VINIRTEST ENGINEERING LIMITED", "DRAFT RED HERRING PROSPECTUS", *body
          ["THE OFFER", "Equity shares outstanding prior to the offer 21,36,00,000. Equity shares outstanding after the offer 28,36,30,000. Fresh issue Rs. 184.00 crore.", *body(2)],
          ["MANAGEMENT'S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS", "Revenue by geography (Rs. crore) India sales 185.44 173.88 198.27 Export sales 40.08 16.08 6.55",
           "Revenue by industry Oil and gas 94.01 104.00 114.40 share 45.9% Defence 60.50 40.20 30.10 share 29.5%", *body(2)],
-         ["FINANCIAL INFORMATION", *body(3)], PL, BS, CF, ["LEGAL AND OTHER INFORMATION", *body(3)]]
+         ["FINANCIAL INFORMATION", *body(3)], PL, BS, CF, ["LEGAL AND OTHER INFORMATION", *body(3)],
+         ["OUR MANAGEMENT", "The chairman founded the company and has thirty years of experience in forging operations.", *body(2)],
+         ["RISK FACTORS", "The top ten customers account for 61.2% of revenue. Steel prices move with the market and the company has no long-term supply contract.", *body(2)],
+         ["OUTSTANDING LITIGATION AND MATERIAL DEVELOPMENTS", "The statutory auditor is a peer-reviewed firm. Related-party purchases from a group company are disclosed.", *body(2)]]
 
 GOOD_FIN = {"entity": "corporate", "unit": "lakh", "periods": ["FY26", "FY25", "FY24"],
             "pl": {"rev_ops": [22952.70, 18996.10, 20482.40], "other_income": [310.20, 250.15, 190.60], "total_income": [23262.90, 19246.25, 20673.00],
@@ -111,14 +114,28 @@ GOOD_OFFER = {"blocks": {"objects": {"cols": ["Item", "Vendor or head", "Rs Cr",
                   {"name": "RK Forge Limited", "ticker": "RKFORGE", "products": "Forgings and rolled rings.", "end_markets": ["railways"], "figures": {"revenue": 2345.6, "pe": 28.4}, "unit": "crore", "asof": "FY25"},
                   {"name": "Azad Engineering Limited", "ticker": "AZAD", "products": "Turbine and aerospace components.", "end_markets": ["energy"], "figures": {"revenue": 999.9, "pe": 71.8}, "unit": "crore", "asof": "FY25"}]}
 GOOD_QUESTIONS = {"blocks": {"questions": {"groups": [{"theme": "Capacity", "items": ["When will Unit II reach full utilisation?", "What limits utilisation at Unit I today?"]},
-                                                       {"theme": "Customers", "items": ["How is the top ten customer share expected to move?"]}]}}}
+                                                       {"theme": "Customers", "items": ["How is the top ten customer share expected to move?"]}]},
+                                    "summary": {"intro": "The company forges and machines components for industrial customers and offers fresh shares.", "cols": ["Question", "Where it stands", "Block"],
+                                                "rows": [["How concentrated is revenue?", "The top ten customers are 61.2% of revenue", "Where the business is concentrated"], ["What does the offer fund?", "Capital expenditure and working capital", "Objects of the offer"]]}}}
+GOOD_PROFILE = {"blocks": {
+    "company": {"paras": ["The company is a forgings and precision machining business serving defence, energy and rail customers.", "It does not sell finished vehicles or complete valves.",
+                          "It was founded by two promoters and has one subsidiary.", "No restructuring changes the perimeter of the offer."], "why": "The document describes it as a build-to-print supplier.", "verify": "Ask for the list of group companies."},
+    "how_money": {"steps": [{"t": "Customer drawing", "d": "A customer sends a drawing and a purchase order."}, {"t": "Make", "d": "The company forges and machines the part."},
+                            {"t": "Deliver", "d": "The part is shipped against the order."}, {"t": "Payment", "d": "The customer pays on credit terms."}], "foot": "Does most revenue come from repeat orders or one-time supply?"},
+    "management": {"cols": ["Person", "Role", "Experience", "Relevant expertise", "Gap or open point"], "rows": [["A Promoter", "Chairman", "Founded the company", "Forging operations", "Succession is not described"]]},
+    "strategy": {"cols": ["Strategy the document states", "What it says", "The question it raises", "Funded by the offer?"], "rows": [["Add forging capacity", "A new unit is planned", "When will it reach full utilisation?", "Yes, in part"]]},
+    "concentration": {"cols": ["Dependence", "Latest", "Earlier", "What one event could stop"], "rows": [["Top ten customers share of revenue", "61.2%", "–", "A loss of orders would cut revenue"]]}}}
+GOOD_RISK = {"blocks": {"risks": {"cols": ["Risk", "Category", "What the document says", "Early-warning signal"],
+                                  "rows": [["Dependence on few customers", "Customer", "The top ten customers account for most revenue", "Order book from the top customers"], ["Raw material prices", "Supplier", "Steel prices move with the market", "Steel price index"]],
+                                  "why": "The company sells to a small set of industrial buyers."}}}
+GOOD_GOV = {"blocks": {"governance": {"cols": ["Item", "What the document discloses", "Amount (Rs Cr)", "Why it matters"], "rows": [["Statutory auditor", "A peer-reviewed firm", "–", "Opinion and tenure"], ["Related-party transactions", "Purchases from a group company", "–", "Pricing between related parties"]]}}}
 STOCKS = [{"ticker": "BHARATFORG", "name": "Bharat Forge Limited"}, {"ticker": "RKFORGE", "name": "RK Forge Limited"}]
 GOOD_STORY2 = {"blocks": {k: v for k, v in GOOD_STORY["blocks"].items() if k in ("raw_materials", "process", "technologies", "model")}}
 GOOD_CORE = {"sector": GOOD_STORY["sector"], "blocks": {k: v for k, v in GOOD_STORY["blocks"].items() if k in ("business", "products")}}
 GOOD_STORY1 = {"sector": GOOD_STORY["sector"], "blocks": {k: v for k, v in GOOD_STORY["blocks"].items() if k in ("business", "journey", "products")}}
 GOOD_SITES = {"blocks": {k: v for k, v in GOOD_FOOTPRINT["blocks"].items() if k in ("facilities", "capacity")}}
 GOOD_FOOTPRINT = {"blocks": {k: v for k, v in GOOD_FOOTPRINT["blocks"].items() if k in ("customers", "geography", "segments")}}
-ANSWERS = {"sites": GOOD_SITES, "story": GOOD_STORY1, "story2": GOOD_STORY2, "core": GOOD_CORE, "footprint": GOOD_FOOTPRINT, "market": GOOD_MARKET, "offer": GOOD_OFFER, "fin": GOOD_FIN, "questions": GOOD_QUESTIONS}
+ANSWERS = {"profile": GOOD_PROFILE, "risk": GOOD_RISK, "gov": GOOD_GOV, "sites": GOOD_SITES, "story": GOOD_STORY1, "story2": GOOD_STORY2, "core": GOOD_CORE, "footprint": GOOD_FOOTPRINT, "market": GOOD_MARKET, "offer": GOOD_OFFER, "fin": GOOD_FIN, "questions": GOOD_QUESTIONS}
 
 
 def which(body: dict) -> str:
@@ -127,7 +144,7 @@ def which(body: dict) -> str:
         return "fin"
     if system.startswith("You write diligence"):
         return "questions"
-    return next(n for n in ("story", "story2", "core", "sites", "footprint", "market", "offer") if sc.SHAPES[n] in system)
+    return next(n for n in ("story", "story2", "core", "profile", "risk", "gov", "sites", "footprint", "market", "offer") if sc.SHAPES[n] in system)
 
 
 def model(calls: list, **over):

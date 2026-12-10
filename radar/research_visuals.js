@@ -405,6 +405,7 @@ function rvList(b) {
 function rvText(b) {
   const ps = (b.paras || []).filter(Boolean); if (ps.length < 2) return null;
   const box = el("div", "rv-text"); box.appendChild(el("p", "rv-lead", ps[0]));
+  if (b.id === "company") { ps.slice(1).forEach(p => box.appendChild(el("p", "rd-p", p))); return { node: box }; }   /* the plain-words block, with its "what it is not", is read in full */
   const d = el("details", "rv-fold"); d.appendChild(el("summary", null, "Read the rest (" + plural(ps.length - 1, "more paragraph") + ")")); ps.slice(1).forEach(p => d.appendChild(el("p", "rd-p", p))); box.appendChild(d);
   return { node: box };
 }
