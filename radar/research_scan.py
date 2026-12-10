@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from . import research_pack as rp
 from .watchlist_ai import ADVICE, call_model
 
-PIPELINE = 4
+PIPELINE = 5
 MAX_PAGES = 1200
 GEMINI_HOST = "generativelanguage.googleapis.com"
 PACE_CHARS, PACE_SECONDS = 700_000, 60       # at most this much text a minute to the model, so a quota is not burnt in one burst
@@ -850,6 +850,8 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None) -> Scan:
             return {}
         nums = printed_numbers(nums_text)
         blocks = obj.get("blocks") if isinstance(obj.get("blocks"), dict) else {}
+        if not blocks:                      # the model sometimes leaves out the "blocks" wrapper and answers {id: content} at the top
+            blocks = {k: v for k, v in obj.items() if k in BLOCKS and isinstance(v, dict)}
         diag[name + "_ids"] = sorted(blocks)[:14] if blocks else sorted(str(k) for k in obj)[:8]
         for bid, raw in blocks.items():
             if bid in BLOCKS and bid not in ("peer_matrix", "questions"):
@@ -915,8 +917,9 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None) -> Scan:
     letter = "R" if doc.stage == "RHP" else "D"
     blocks = [b for bid in ORDER if bid in raw_blocks and (b := build_block(bid, raw_blocks[bid], doc, grounds.get(bid)))]
     lost = sorted(set(raw_blocks) - {b["id"] for b in blocks})
-    if lost:
-        diag["lost"] = lost[:12]                    # the model wrote these, but they did not pass the checks
+    if lost:                                        # the model wrote these, but they did not pass the checks: id -> how many rows, stages or items it had
+        diag["lost"] = {bid: len((raw_blocks[bid].get("rows") or raw_blocks[bid].get("stages") or raw_blocks[bid].get("steps") or raw_blocks[bid].get("items") or raw_blocks[bid].get("paras") or [])
+                               if isinstance(raw_blocks[bid], dict) else []) for bid in lost[:12]}
     btag = f"[{letter} p.{doc.span['basis'][0] + 1}]" if "basis" in doc.span else f"[{letter}]"
     peers = clean_peers(peers_raw, basis_text, btag)
     if verify:
@@ -934,7 +937,7 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None) -> Scan:
                  "periods": (fin or {}).get("periods", []),
                  "key_lines": {r["k"]: r["v"] for s in ("pl", "bs", "cf") for r in (fin or {}).get(s, []) if r.get("k") in ("rev_ops", "pat", "total_assets", "total_equity", "cfo", "bor_nc", "bor_c")}}
         q = ask(net, pacer, key, model, request(SYSTEM_QUESTIONS, {**base, "fact_sheet": facts}, 6_000), diag, "questions", tally)
-        qb = build_block("questions", (q or {}).get("blocks", {}).get("questions") if isinstance((q or {}).get("blocks"), dict) else None, doc)
+        qb = build_block("questions", (q or {}).get("blocks", {}).get("questions") if isinstance((q or {}).get("blocks"), dict) else (q or {}).get("questions"), doc)
         if qb:
             blocks.append(qb)
 

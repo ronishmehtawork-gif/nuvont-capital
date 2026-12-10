@@ -501,4 +501,15 @@ def test_a_pass_that_returns_blocks_the_checks_refuse_says_which_ones_in_the_dia
     bad = copy.deepcopy(fx.GOOD_STORY)
     bad["blocks"]["process"] = {"steps": [{"t": "Cut", "d": "Bars are cut."}]}          # fewer than three steps: not a process
     out, _ = run_scan(doc, story=bad)
-    assert "process" in out.diag["lost"] and "business" in out.diag["story_ids"] and "process" in out.diag["story_ids"]
+    assert "process" in out.diag["lost"] and out.diag["lost"]["process"] == 1 and "business" in out.diag["story_ids"] and "process" in out.diag["story_ids"]
+
+
+def test_a_reply_without_the_blocks_wrapper_is_read_too(doc):
+    flat = copy.deepcopy(fx.GOOD_STORY)
+    flat = dict(flat["blocks"], sector="Forgings")
+    out, _ = run_scan(doc, story=flat)
+    ids = [b["id"] for b in out.pack["research"]["blocks"]]
+    assert "business" in ids and "products" in ids and out.pack["sector"] == "Forgings"
+    q = copy.deepcopy(fx.GOOD_QUESTIONS)["blocks"]
+    out, _ = run_scan(doc, questions=q)
+    assert "questions" in [b["id"] for b in out.pack["research"]["blocks"]]
