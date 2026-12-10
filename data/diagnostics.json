@@ -130,11 +130,11 @@
     "ipoplatform": {
       "failures": 0,
       "last_ok": "2026-12-10",
-      "note": "sme: 294 read by the layout-free reader (the cards changed shape); mainboard: 247 read by the layout-free reader (the cards changed shape)",
+      "note": "sme: 293 read by the layout-free reader (the cards changed shape); mainboard: 246 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 903,
+      "failures": 904,
       "last_ok": "2026-11-26",
       "note": "0 of 9 feed items are about a DRHP or an approval",
       "ok": false
