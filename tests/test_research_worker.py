@@ -85,7 +85,7 @@ def test_a_document_with_no_readable_text_is_unreadable_not_a_crash(monkeypatch,
 
 def test_a_clean_document_becomes_a_complete_dossier_automatically(pdf, monkeypatch, tmp_path):
     report, store, net, calls = go(tmp_path, pdf, monkeypatch)
-    assert (report.dissected, report.complete, report.dissection, report.calls) == (1, 1, 0, 7)
+    assert (report.dissected, report.complete, report.dissection, report.calls) == (1, 1, 0, 8)
     ((table, rows, conflict),) = store.upserts
     assert (table, conflict) == ("research_dossiers", "slug")
     (row,) = rows
@@ -113,7 +113,7 @@ def test_a_failed_statements_call_still_stores_a_dissection(pdf, monkeypatch, tm
 
 
 def test_when_every_pass_fails_nothing_is_written(pdf, monkeypatch, tmp_path):
-    report, store, _, calls = go(tmp_path, pdf, monkeypatch, story=None, story2=None, core=None, footprint=None, market=None, offer=None, fin=None, questions=None)
+    report, store, _, calls = go(tmp_path, pdf, monkeypatch, story=None, story2=None, core=None, sites=None, footprint=None, market=None, offer=None, fin=None, questions=None)
     assert (report.failed, report.dissected) == (1, 0)
     (row,) = store.upserts[0][1]       # only a placeholder (no research, no numbers) so the desk can list the filing as queued
     assert row["research"] == {} and row["financials"] == {} and row["peers"] == [] and row["source_hash"] is None and row["source"]["attempts"]["why"] == "failed"
@@ -137,7 +137,7 @@ def test_a_balance_sheet_that_does_not_balance_is_not_stored_as_financials(pdf, 
 
 
 def test_a_document_that_keeps_failing_is_parked_so_it_cannot_hold_up_the_queue_or_spend_the_quota(pdf, monkeypatch, tmp_path):
-    fail = dict(story=None, story2=None, core=None, footprint=None, market=None, offer=None, fin=None, questions=None)
+    fail = dict(story=None, story2=None, core=None, sites=None, footprint=None, market=None, offer=None, fin=None, questions=None)
     store = FakeStore()
     seen_calls = []
     for run_no in range(1, 5):
@@ -151,7 +151,7 @@ def test_a_document_that_keeps_failing_is_parked_so_it_cannot_hold_up_the_queue_
         store.updates.clear()
         if run_no <= w.MAX_ATTEMPTS:
             assert report.failed == 1 and report.parked == 0 and store.rows[SLUG]["source"]["attempts"]["n"] == run_no
-    assert seen_calls[:3] == [32, 32, 32] and seen_calls[3] == 0 and report.parked == 1 and net.opened == 0, "the fourth run does not even open the document"
+    assert seen_calls[:3] == [36, 36, 36] and seen_calls[3] == 0 and report.parked == 1 and net.opened == 0, "the fourth run does not even open the document"
 
 
 def test_a_parked_document_is_tried_again_after_two_weeks_and_a_new_link_is_a_fresh_start(pdf, monkeypatch, tmp_path):
@@ -272,7 +272,7 @@ def test_a_dossier_a_person_published_is_never_overwritten(pdf, monkeypatch, tmp
 
 def test_at_most_ten_documents_are_scanned_per_run(pdf, monkeypatch, tmp_path):
     report, store, net, calls = go(tmp_path, pdf, monkeypatch, n=14)
-    assert report.candidates == 14 and report.dissected == 10 and len(store.upserts) == 10 and net.opened == 10 and len(calls) == 70
+    assert report.candidates == 14 and report.dissected == 10 and len(store.upserts) == 10 and net.opened == 10 and len(calls) == 80
     assert len({r[1][0]["slug"] for r in store.upserts}) == 10
 
 
@@ -286,7 +286,7 @@ def test_the_cap_can_be_lowered_and_an_unreadable_ask_keeps_the_daily_ten(pdf, m
 def test_the_backfill_can_raise_the_cap_but_never_above_the_ceiling(pdf, monkeypatch, tmp_path, asked, expected):
     assert w.MAX_NEW == 10 and w.CEILING_NEW == 60, "the daily pass stays at ten; the ceiling is a deliberate number"
     report, store, net, calls = go(tmp_path, pdf, monkeypatch, n=70, env={"RESEARCH_MAX_NEW": asked})
-    assert report.candidates == 70 and report.dissected == expected == len(store.upserts) == net.opened and len(calls) == 7 * expected
+    assert report.candidates == 70 and report.dissected == expected == len(store.upserts) == net.opened and len(calls) == 8 * expected
     assert report.out_of_time is False and "stopped at its time budget" not in report.line()
 
 

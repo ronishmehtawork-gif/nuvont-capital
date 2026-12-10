@@ -300,9 +300,10 @@ def test_merchant_bankers_replace_lead_managers_and_join_ipo_platform_to_the_fil
     assert "withFilings = rows.filter(r => r.t > 0).length" in code   # firms with no filings are not counted as active filers
 
 
-def test_the_page_never_speaks_in_lakhs_and_shows_the_two_crore_figures_for_anchor_investors(tmp_path):
+def test_the_page_speaks_in_crore_and_in_lakh_only_for_amounts_under_one_crore_and_shows_the_two_crore_figures_for_anchor_investors(tmp_path):
     html, code = _page_code(tmp_path)
-    assert "lakh" not in html.lower()
+    lakh_lines = [ln for ln in html.splitlines() if "lakh" in ln.lower()]
+    assert all("under one crore" in ln or "too small to read in crore" in ln or "< 1" in ln or "small(" in ln for ln in lakh_lines), "lakh appears only where an amount under one crore is shown"
     assert '"Invested (₹ Cr)"' in code and '"Current value (₹ Cr)"' in code and '"Gain (₹ Cr)"' in code
     assert "a.v > 0 ? (a.cv / a.v - 1) * 100 : null" in code          # nothing invested: no return is shown, never a division by zero
     assert "safeUrl(r.u)" in code and "safeUrl(r.ipr.u)" in code        # IPO Platform links are only followed when they are web links
@@ -343,7 +344,7 @@ def test_the_fii_dii_panel_has_an_all_time_view_built_from_the_saved_months_and_
     code = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
     assert "nothing earlier is included or estimated" in code            # the start date is stated, never implied away
     assert '"Sessions"' in code and "plural(d.n, \"session\")" in code    # a part-covered month shows how many sessions it holds
-    assert "lakh" not in html.lower()
+    assert all("under one crore" in ln or "too small to read in crore" in ln or "< 1" in ln or "small(" in ln for ln in html.splitlines() if "lakh" in ln.lower()), "lakh appears only for an amount under one crore"
     digest = base64.b64encode(hashlib.sha256(code.encode("utf-8")).digest()).decode()
     assert f"'sha256-{digest}'" in html
     flows.pop("all")                                                      # an older saved file without the roll-up still renders

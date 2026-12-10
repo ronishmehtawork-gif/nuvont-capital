@@ -3,6 +3,7 @@ the Bank/NBFC guard, the admin uploader, and the 'Research' links on Filings. Ev
 the stand-in in tests/wl_backend.py."""
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
@@ -743,3 +744,39 @@ def test_a_filing_the_reader_could_not_finish_says_what_happened_and_never_claim
     page.evaluate("location.hash = '#v=research'")
     page.wait_for_selector("#rd-list .rd-row")
     assert page.locator("#rd-list .rd-row").count() == 1
+
+
+def test_an_amount_under_one_crore_is_shown_in_lakh_on_the_home_cards_and_everything_else_stays_in_crore(gate, gate_site):
+    small = copy.deepcopy(_vinir_row())
+    small.update(slug="tiny-co-limited", name="Tiny Co Limited", dossier_tier="DRHP_DISSECTION")
+    small["source"] = {"auto": True, "pipeline": 8, "label": "DRHP scanned automatically", "card": {"blocks": 12, "peers": 2, "stmts": 3, "p": ["FY24", "FY25", "FY26"],
+                                                                                                    "rev": [0.2, 0.3, 0.45], "pat": [0.01, 0.02, 0.03], "issue": 0.5}}
+    be = _backend(gate_site, [_vinir_row(), small])
+    ctx, be = gate.context(VIEWPORTS[0], be)
+    page = gate.page_in(ctx, be)
+    _open_research(page)
+    page.wait_for_selector("#rd-list .rd-row")
+    cards = page.locator("#rd-list .rd-row")
+    tiny = next(cards.nth(i).inner_text() for i in range(cards.count()) if "Tiny Co" in cards.nth(i).inner_text())
+    assert "₹50.00 lakh" in tiny and "₹45.00 lakh" in tiny and "0.45 Cr" not in tiny and "0.50 Cr" not in tiny
+    assert " Cr" not in tiny, "the card is entirely in lakh because every figure is under one crore"
+
+
+@pytest.mark.parametrize("viewport", VIEWPORTS)
+def test_a_long_facilities_table_with_many_measures_shows_every_row_and_never_overflows_the_page(gate, gate_site, viewport):
+    row = copy.deepcopy(_vinir_row())
+    cols = ["Facility", "Location and address", "Owned or leased", "Land or built-up area", "Dimensions or length", "Installed capacity", "Processes or use", "Utilisation", "Machines"]
+    rows = [[f"Unit {i}", f"Plot {i}, MIDC, Pune, Maharashtra", "Owned", f"{9000 + i} sq. m", "120 metres", "12,000 MT per annum", "Forging, machining and heat treatment", "62.5%", "14"] for i in range(1, 25)]
+    for b in row["research"]["blocks"]:
+        if b["id"] == "facilities":
+            b.update(cols=cols, rows=rows)
+    be = _backend(gate_site, [row])
+    ctx, be = gate.context(viewport, be)
+    page = gate.page_in(ctx, be)
+    _open_vinir(page)
+    block = page.locator("#rb-facilities")
+    block.scroll_into_view_if_needed()
+    assert block.locator("tbody tr").count() == 24 and block.locator("thead th").count() == 9
+    assert "Plot 24" in block.inner_text() and "120 metres" in block.inner_text()
+    assert _no_overflow(page)
+    _shoot(page, f"research-facilities-{viewport[0]}")
