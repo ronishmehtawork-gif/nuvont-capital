@@ -20,7 +20,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 974,
+   "failures": 975,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -49,13 +49,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": 0.74,
-      "1M": -0.28,
-      "1W": 1.75,
-      "1Y": 1.61,
-      "3M": 2.41,
-      "3Y": 75.35,
-      "6M": 10.1
+      "1D": 1.01,
+      "1M": -0.0,
+      "1W": 2.03,
+      "1Y": 1.89,
+      "3M": 2.69,
+      "3Y": 75.84,
+      "6M": 10.41
      },
      "symbol": "^CNXAUTO"
     }
@@ -64,26 +64,26 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -0.24,
-      "1M": 4.81,
-      "1W": -0.63,
-      "1Y": 7.49,
-      "3M": 12.22,
-      "3Y": 44.14,
-      "6M": 15.63
+      "1D": -0.28,
+      "1M": 4.77,
+      "1W": -0.67,
+      "1Y": 7.45,
+      "3M": 12.18,
+      "3Y": 44.09,
+      "6M": 15.59
      },
      "symbol": "^NSEBANK"
     },
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": -0.67,
-      "1M": 6.08,
-      "1W": 1.33,
-      "1Y": 13.93,
-      "3M": 15.6,
-      "3Y": 93.64,
-      "6M": 16.06
+      "1D": -0.76,
+      "1M": 5.99,
+      "1W": 1.24,
+      "1Y": 13.83,
+      "3M": 15.5,
+      "3Y": 93.47,
+      "6M": 15.96
      },
      "symbol": "^CNXPSUBANK"
     },
@@ -103,13 +103,13 @@
     {
      "name": "Financial Services",
      "returns": {
-      "1D": -0.17,
-      "1M": 2.94,
-      "1W": -0.89,
-      "1Y": 2.38,
-      "3M": 10.82,
-      "3Y": 45.95,
-      "6M": 12.97
+      "1D": -0.16,
+      "1M": 2.95,
+      "1W": -0.88,
+      "1Y": 2.39,
+      "3M": 10.83,
+      "3Y": 45.97,
+      "6M": 12.99
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -118,13 +118,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": 0.57,
-      "1M": 4.51,
-      "1W": 0.22,
-      "1Y": -11.14,
-      "3M": 7.8,
-      "3Y": -5.98,
-      "6M": 0.73
+      "1D": 0.38,
+      "1M": 4.31,
+      "1W": 0.03,
+      "1Y": -11.31,
+      "3M": 7.59,
+      "3Y": -6.16,
+      "6M": 0.54
      },
      "symbol": "^CNXFMCG"
     },
@@ -144,13 +144,13 @@
     {
      "name": "India Consumption",
      "returns": {
-      "1D": 0.41,
-      "1M": 2.38,
-      "1W": 1.16,
-      "1Y": -0.74,
-      "3M": 6.92,
-      "3Y": 44.28,
-      "6M": 11.38
+      "1D": 0.46,
+      "1M": 2.43,
+      "1W": 1.22,
+      "1Y": -0.69,
+      "3M": 6.98,
+      "3Y": 44.36,
+      "6M": 11.44
      },
      "symbol": "^CNXCONSUM"
     }
@@ -159,13 +159,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": 0.23,
-      "1M": 5.4,
-      "1W": 1.64,
-      "1Y": 32.51,
-      "3M": 12.83,
-      "3Y": 95.71,
-      "6M": 25.53
+      "1D": 0.31,
+      "1M": 5.48,
+      "1W": 1.72,
+      "1Y": 32.62,
+      "3M": 12.92,
+      "3Y": 95.87,
+      "6M": 25.63
      },
      "symbol": "^CNXPHARMA"
     },
@@ -187,13 +187,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -1.06,
-      "1M": -9.12,
-      "1W": -1.53,
-      "1Y": 12.24,
-      "3M": -11.67,
-      "3Y": 75.37,
-      "6M": -8.98
+      "1D": -0.94,
+      "1M": -9.01,
+      "1W": -1.42,
+      "1Y": 12.37,
+      "3M": -11.57,
+      "3Y": 75.57,
+      "6M": -8.87
      },
      "symbol": "^CNXMETAL"
     },
@@ -215,13 +215,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": -0.23,
-      "1M": -2.39,
-      "1W": -1.02,
-      "1Y": 3.12,
-      "3M": -3.79,
-      "3Y": 32.68,
-      "6M": -5.9
+      "1D": -0.09,
+      "1M": -2.25,
+      "1W": -0.88,
+      "1Y": 3.27,
+      "3M": -3.65,
+      "3Y": 32.87,
+      "6M": -5.77
      },
      "symbol": "^CNXENERGY"
     },
@@ -243,13 +243,13 @@
     {
      "name": "Nifty PSE",
      "returns": {
-      "1D": 0.24,
-      "1M": -1.08,
-      "1W": 0.07,
-      "1Y": -2.11,
-      "3M": -1.61,
-      "3Y": 54.61,
-      "6M": -3.35
+      "1D": 0.34,
+      "1M": -0.99,
+      "1W": 0.16,
+      "1Y": -2.02,
+      "3M": -1.52,
+      "3Y": 54.75,
+      "6M": -3.26
      },
      "symbol": "^CNXPSE"
     },
@@ -269,13 +269,13 @@
     {
      "name": "Nifty MNC",
      "returns": {
-      "1D": -0.22,
-      "1M": 0.81,
-      "1W": -0.53,
-      "1Y": 1.76,
-      "3M": -3.2,
-      "3Y": 39.62,
-      "6M": -1.11
+      "1D": -0.13,
+      "1M": 0.89,
+      "1W": -0.45,
+      "1Y": 1.84,
+      "3M": -3.12,
+      "3Y": 39.73,
+      "6M": -1.03
      },
      "symbol": "^CNXMNC"
     }
@@ -284,26 +284,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": -0.51,
-      "1M": 4.17,
-      "1W": -2.48,
-      "1Y": 4.17,
-      "3M": 4.39,
-      "3Y": 42.7,
-      "6M": 24.47
+      "1D": -0.45,
+      "1M": 4.23,
+      "1W": -2.42,
+      "1Y": 4.23,
+      "3M": 4.45,
+      "3Y": 42.79,
+      "6M": 24.54
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": 0.3,
-      "1M": -2.21,
-      "1W": -0.9,
-      "1Y": -3.02,
-      "3M": 2.14,
-      "3Y": 48.44,
-      "6M": 3.07
+      "1D": 0.37,
+      "1M": -2.14,
+      "1W": -0.83,
+      "1Y": -2.95,
+      "3M": 2.21,
+      "3Y": 48.55,
+      "6M": 3.15
      },
      "symbol": "^CNXINFRA"
     }
@@ -312,13 +312,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": -0.75,
-      "1M": 6.01,
-      "1W": 3.99,
-      "1Y": -8.8,
-      "3M": 14.57,
-      "3Y": 8.94,
-      "6M": 21.07
+      "1D": -0.55,
+      "1M": 6.22,
+      "1W": 4.2,
+      "1Y": -8.62,
+      "3M": 14.8,
+      "3Y": 9.15,
+      "6M": 21.31
      },
      "symbol": "^CNXIT"
     },
@@ -337,7 +337,7 @@
     }
    ]
   },
-  "updated": "11 Dec 2026, 09:48 AM IST"
+  "updated": "11 Dec 2026, 09:58 AM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -41615,6 +41615,27 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/veritas-finance-ipo/3970"
+   }
+  },
+  "veritas finance|rhp_filed": {
+   "alerted": false,
+   "baseline": false,
+   "company": "Veritas Finance Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796963161800.pdf"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-12-11",
+   "first_seen": "2026-12-11T09:58:00+05:30",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/veritas-finance-limited-rhp_106210.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/dec-2026/veritas-finance-limited-rhp_106210.html"
    }
   },
   "vetrivel explosives|drhp_filed": {
