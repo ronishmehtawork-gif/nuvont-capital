@@ -20,7 +20,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1025,
+   "failures": 1026,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -337,7 +337,7 @@
     }
    ]
   },
-  "updated": "11 Dec 2026, 09:27 PM IST"
+  "updated": "11 Dec 2026, 09:58 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -32048,6 +32048,20 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/natrinai-ventures-ipo/4265"
+   }
+  },
+  "navi|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Navi Ltd.",
+   "event": "drhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "",
+   "first_seen": "2026-12-11T21:58:16+05:30",
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "chittorgarh": "https://www.chittorgarh.com/news-detail/ipo/upcoming-ipo/navi-ipo/31572/"
    }
   },
   "navjeet india|drhp_filed": {
