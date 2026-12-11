@@ -24,14 +24,13 @@
     "all_caps_names": 0,
     "companies": 607,
     "duplicate_names": 0,
-    "no_official_link": 48,
-    "no_venue": 75
+    "no_official_link": 47,
+    "no_venue": 74
   },
   "flows": {
     "asof": "2026-12-10",
     "days": 12,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -110,8 +109,8 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 333,
-    "on_a_tile": 319,
+    "active_drhps": 334,
+    "on_a_tile": 320,
     "top_unmatched": {
       "Paper and Stationery": 9,
       "no sector stated": 5
@@ -128,11 +127,11 @@
     "ipoplatform": {
       "failures": 0,
       "last_ok": "2026-12-11",
-      "note": "sme: 292 read by the layout-free reader (the cards changed shape); mainboard: 243 read by the layout-free reader (the cards changed shape)",
+      "note": "sme: 292 read by the layout-free reader (the cards changed shape); mainboard: 244 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1012,
+      "failures": 1013,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false

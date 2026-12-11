@@ -13,14 +13,14 @@
    "empty_streak": 0,
    "ever_parsed": true,
    "failures": 0,
-   "last_note": "sme: 292 read by the layout-free reader (the cards changed shape); mainboard: 243 read by the layout-free reader (the cards changed shape)",
+   "last_note": "sme: 292 read by the layout-free reader (the cards changed shape); mainboard: 244 read by the layout-free reader (the cards changed shape)",
    "last_ok": "2026-12-11"
   },
   "rss_ipocentral": {
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1012,
+   "failures": 1013,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -337,7 +337,7 @@
     }
    ]
   },
-  "updated": "11 Dec 2026, 03:47 PM IST"
+  "updated": "11 Dec 2026, 03:56 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -5868,6 +5868,54 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/anil-fashions-ipo/4923"
    }
   },
+  "detailed review anjali labtech|approval": {
+   "alerted": false,
+   "backfill": true,
+   "baseline": false,
+   "company": "Detailed Review Anjali Labtech Limited",
+   "documents": [
+    {
+     "label": "DRHP file on BSE",
+     "url": "https://www.bseindia.com/corporates/download/318848/IPO%20Prior/AnjaliUpdatedDraftRedHerringProspectusI_20261002123938.pdf"
+    }
+   ],
+   "event": "approval",
+   "exchange": "BSE",
+   "filed_on": "2026-09-24",
+   "first_seen": "2026-12-11T15:56:53+05:30",
+   "info": {
+    "bankers": "Axis Capital Limited, IIFL..."
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/anjali-labtech-ipo/4515"
+   }
+  },
+  "detailed review anjali labtech|drhp_filed": {
+   "alerted": false,
+   "backfill": true,
+   "baseline": false,
+   "company": "Detailed Review Anjali Labtech Limited",
+   "documents": [
+    {
+     "label": "DRHP file on BSE",
+     "url": "https://www.bseindia.com/corporates/download/318848/IPO%20Prior/AnjaliUpdatedDraftRedHerringProspectusI_20261002123938.pdf"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "BSE",
+   "filed_on": "2026-09-24",
+   "first_seen": "2026-12-11T15:56:53+05:30",
+   "info": {
+    "bankers": "Axis Capital Limited, IIFL..."
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/anjali-labtech-ipo/4515"
+   }
+  },
   "detailed review ankit gold|drhp_filed": {
    "alerted": false,
    "backfill": true,
@@ -7210,6 +7258,29 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/boat-imagine-marketing-ipo/4098"
+   }
+  },
+  "detailed review bon bon ventures|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Bon Bon Ventures Limited",
+   "documents": [
+    {
+     "label": "DRHP file on BSE",
+     "url": "https://www.bsesme.com/download/312523/SME_IPO%20InPrinciple/FinalDPBonBon300926_20260930192426.pdf"
+    }
+   ],
+   "event": "approval",
+   "exchange": "BSE SME",
+   "filed_on": "2026-09-30",
+   "first_seen": "2026-12-11T15:56:53+05:30",
+   "info": {
+    "bankers": "Sobhagya Capital Options L..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/bon-bon-ipo/4885"
    }
   },
   "detailed review bon bon ventures|drhp_filed": {
@@ -21173,6 +21244,29 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/siscol-steel-infra-solutions-company-ipo/4249"
+   }
+  },
+  "detailed review steelbuild infra projects|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Steelbuild Infra Projects Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.com/emerge/corporates/content/Registration_25092026234132_SteelbuildInfraProjectsLimited_DRHP.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE Emerge",
+   "filed_on": "2026-09-25",
+   "first_seen": "2026-12-11T15:56:53+05:30",
+   "info": {
+    "bankers": "Hem Securities Limited"
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/steelbuild-infra-projects-ipo/4841"
    }
   },
   "detailed review steelbuild infra projects|drhp_filed": {
