@@ -226,7 +226,9 @@
    "ip": 473.0,
    "gmp_pct": 2.75,
    "sz": 1112.6,
-   "ls": "2026-12-11"
+   "ls": "2026-12-11",
+   "lp": 473.0,
+   "lps": "feed"
   },
   {
    "n": "Shree Balajee Tapes & Packaging",
@@ -255,7 +257,9 @@
    "gmp": 13.0,
    "seen": "2026-12-11",
    "ip": 642.0,
-   "gmp_pct": 2.02
+   "gmp_pct": 2.02,
+   "lp": 700.0,
+   "lps": "feed"
   },
   {
    "n": "Travelstack Tech",
@@ -271,7 +275,9 @@
    "o": "2026-12-04",
    "gmp": 0.0,
    "gmp_pct": 0.0,
-   "seen": "2026-12-11"
+   "seen": "2026-12-11",
+   "lp": 175.0,
+   "lps": "feed"
   },
   {
    "n": "Cloud Interiors",
