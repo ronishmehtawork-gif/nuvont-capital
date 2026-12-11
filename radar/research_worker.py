@@ -47,6 +47,7 @@ MAX_PAGES = sc.MAX_PAGES
 HOSTS = ("nseindia.com", "nseindia.in", "sebi.gov.in", "bseindia.com", "bsesme.com")
 EVENTS = {"drhp_filed": "DRHP", "drhp_refiled": "DRHP", "rhp_filed": "RHP", "rhp_addendum": "RHP"}
 GAP = 2.0
+DOWNLOAD_TRIES = 4
 MAX_VERSIONS = 5
 RECHECK_DAYS = 30             # a scanned document is re-measured at the exchange only this often; a refiling arrives as a new link and is seen at once
 MAX_ZIP_RATIO = 200
@@ -151,6 +152,21 @@ def candidates(state: dict) -> list[Candidate]:
 
 # ------------------------------------------------------------------------------------------------------------------ downloading ----
 
+def _total_length(r) -> int | None:
+    """The whole file's size from a response: Content-Range on a partial answer, Content-Length on a full one."""
+    h = getattr(r, "headers", None) or {}
+    rng = str(h.get("Content-Range", ""))
+    if "/" in rng:
+        tail = rng.rsplit("/", 1)[1].strip()
+        if tail.isdigit():
+            return int(tail)
+    try:
+        n = int(h.get("Content-Length", ""))
+    except (TypeError, ValueError):
+        return None
+    return n if n > 0 and r.status_code == 200 else None
+
+
 class PdfNet(Net):
     """Net plus an in-memory PDF download. Same rules: a gap between requests to one host, and a 403 or 429 means no for the rest of the run."""
 
@@ -179,35 +195,55 @@ class PdfNet(Net):
         return n if r.status_code < 300 and n > 0 else None
 
     def _download(self, url: str, limit: int) -> bytes | None:
+        """The document in memory. A stream cut part-way (the SEBI and exchange servers drop long transfers) is asked for again from the byte it stopped at, up to
+        DOWNLOAD_TRIES times with a growing pause; a refusal (403, 429), a missing file (4xx) or a file over the limit is final."""
         host = (urlparse(url).hostname or "").lower()
         if host in self.refused:
             self.last = {"status": None, "error": "host-refused-earlier"}
             return None
-        self._pace(host, GAP)
-        try:
-            r = self.s.get(url, timeout=90, stream=True, allow_redirects=True)
-        except Exception as e:
-            self.last = {"status": None, "error": type(e).__name__}
-            return None
-        try:
-            self.last = {"status": r.status_code, "error": ""}
-            if r.status_code in (403, 429):
-                self.refused.add(host)
-                return None
-            if r.status_code >= 300:
-                return None
-            buf = bytearray()
-            for chunk in r.iter_content(1 << 20):
-                buf.extend(chunk)
-                if len(buf) > limit:
-                    self.last["error"] = "too-large"
+        buf = bytearray()
+        expected: int | None = None
+        for attempt in range(DOWNLOAD_TRIES):
+            if attempt:
+                self.sleep(min(30.0, 4.0 * attempt * attempt))
+            self._pace(host, GAP)
+            extra = {"headers": {"Range": f"bytes={len(buf)}-"}} if buf else {}
+            try:
+                r = self.s.get(url, timeout=90, stream=True, allow_redirects=True, **extra)
+            except Exception as e:
+                self.last = {"status": None, "error": type(e).__name__}
+                continue
+            try:
+                self.last = {"status": r.status_code, "error": ""}
+                if r.status_code in (403, 429):
+                    self.refused.add(host)
                     return None
-        except Exception as e:
-            self.last = {"status": None, "error": type(e).__name__}
-            return None
-        finally:
-            r.close()
-        return bytes(buf)
+                if r.status_code == 416 and buf:   # asked for a range past the end: what is held is the whole file
+                    expected = len(buf)
+                elif r.status_code >= 300:
+                    if r.status_code >= 500 or r.status_code == 408:
+                        continue
+                    return None
+                else:
+                    if buf and r.status_code != 206:   # the server ignored the range and sent the whole file again
+                        buf = bytearray()
+                    total = _total_length(r)
+                    expected = total if total else expected
+                    for chunk in r.iter_content(1 << 20):
+                        buf.extend(chunk)
+                        if len(buf) > limit:
+                            self.last["error"] = "too-large"
+                            return None
+            except Exception as e:
+                self.last = {"status": None, "error": type(e).__name__}
+                continue
+            finally:
+                r.close()
+            if expected is None or len(buf) >= expected:
+                self.last = {"status": 200, "error": ""} if self.last.get("status") in (206, 416) else self.last
+                return bytes(buf)
+            self.last = {"status": self.last.get("status"), "error": "short-read"}
+        return None
 
     def get_pdf(self, url: str, limit: int = MAX_PDF_BYTES) -> bytes | None:
         data = self._download(url, limit)

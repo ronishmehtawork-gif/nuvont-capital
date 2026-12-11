@@ -648,3 +648,55 @@ def test_a_dossier_that_stays_incomplete_is_read_only_a_few_times(pdf, monkeypat
         store.upserts.clear()
     assert counts[:w.MAX_PARTIAL] == [1] * w.MAX_PARTIAL and counts[w.MAX_PARTIAL:] == [0, 0]
     assert store.rows[SLUG]["source"]["partial"]["n"] == w.MAX_PARTIAL
+
+
+class _Cut(_Resp):
+    """A stream that delivers part of the file and then drops, as the SEBI servers do on long transfers."""
+    def __init__(self, part, total, **kw):
+        super().__init__(chunks=(part,), headers={"Content-Length": str(total)}, **kw)
+
+    def iter_content(self, n):
+        yield from self._chunks
+        raise ConnectionError("ChunkedEncodingError")
+
+
+class _Many:
+    def __init__(self, *answers):
+        self.answers, self.headers, self.calls, self.ranges = list(answers), {}, [], []
+
+    def get(self, url, **kw):
+        self.calls.append(url)
+        self.ranges.append((kw.get("headers") or {}).get("Range"))
+        return self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+
+    head = get
+
+
+def test_a_transfer_cut_part_way_is_resumed_from_the_byte_it_stopped_at():
+    body = b"%PDF-1.4 " + b"x" * 50
+    session = _Many(_Cut(body[:20], len(body)), _Resp(status=206, chunks=(body[20:],), headers={"Content-Range": f"bytes 20-{len(body) - 1}/{len(body)}"}))
+    naps: list = []
+    net = w.PdfNet(session=session, sleep=naps.append)
+    assert net.get_pdf(url()) == body and session.ranges == [None, "bytes=20-"] and any(n >= 4 for n in naps)
+
+
+def test_a_server_that_ignores_the_range_sends_the_whole_file_once_more_and_it_is_not_doubled():
+    body = b"%PDF-1.4 " + b"y" * 50
+    session = _Many(_Cut(body[:30], len(body)), _Resp(status=200, chunks=(body,), headers={"Content-Length": str(len(body))}))
+    assert w.PdfNet(session=session, sleep=lambda s: None).get_pdf(url()) == body
+
+
+def test_a_dropped_connection_is_tried_again_but_a_missing_file_or_a_refusal_is_not():
+    body = b"%PDF-1.4 ok"
+    session = _Many(_Resp(status=503), _Resp(status=502), _Resp(chunks=(body,)))
+    assert w.PdfNet(session=session, sleep=lambda s: None).get_pdf(url()) == body and len(session.calls) == 3
+    gone = _Many(_Resp(status=404))
+    net = w.PdfNet(session=gone, sleep=lambda s: None)
+    assert net.get_pdf(url()) is None and len(gone.calls) == 1 and net.last["status"] == 404
+
+
+def test_a_transfer_that_never_completes_gives_up_after_the_tries_and_says_short_read():
+    body = b"%PDF-1.4 " + b"z" * 50
+    session = _Many(_Cut(body[:10], len(body)))
+    net = w.PdfNet(session=session, sleep=lambda s: None)
+    assert net.get_pdf(url()) is None and len(session.calls) == w.DOWNLOAD_TRIES
