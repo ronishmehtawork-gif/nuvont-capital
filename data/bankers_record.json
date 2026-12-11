@@ -594,6 +594,66 @@
    "gmp": 0.0,
    "gmp_pct": 0.0,
    "seen": "2026-12-11"
+  },
+  {
+   "n": "Sillverton Industries",
+   "sg": "M",
+   "bk": [
+    "Pantomath Capital Advisors"
+   ],
+   "sz": 425.0,
+   "ip": 72.0,
+   "ls": "2026-12-23",
+   "o": "2026-12-16",
+   "gmp": 0.0,
+   "gmp_pct": 0.0,
+   "seen": "2026-12-11"
+  },
+  {
+   "n": "Svatantra Microfin",
+   "sg": "M",
+   "bk": [
+    "Avendus Capital",
+    "Axis Capital",
+    "IIFL Capital Services",
+    "Kotak Mahindra Capital",
+    "SBI Capital Markets"
+   ],
+   "sz": 2116.21,
+   "ip": 110.0,
+   "ls": "2026-12-23",
+   "o": "2026-12-16",
+   "gmp": 0.0,
+   "gmp_pct": 0.0,
+   "seen": "2026-12-11"
+  },
+  {
+   "n": "Appl Containers",
+   "sg": "M",
+   "bk": [
+    "Cumulative Capital",
+    "Shannon Advisors"
+   ],
+   "sz": 306.72,
+   "ip": 819.0,
+   "ls": "2026-12-24",
+   "o": "2026-12-17",
+   "gmp": 0.0,
+   "gmp_pct": 0.0,
+   "seen": "2026-12-11"
+  },
+  {
+   "n": "Anjali Labtech",
+   "sg": "M",
+   "bk": [
+    "Axis Capital",
+    "IIFL Capital Services"
+   ],
+   "sz": 1225.0,
+   "ls": "2026-12-25",
+   "o": "2026-12-18",
+   "gmp": 0.0,
+   "seen": "2026-12-11"
   }
  ]
 }
