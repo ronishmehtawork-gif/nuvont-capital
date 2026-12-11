@@ -625,7 +625,10 @@ def test_a_filing_without_a_business_heading_is_read_from_its_best_pages_instead
 @pytest.mark.parametrize("text,expected", [
     ("Capex of Rs 5,000 lakh", "Capex of ₹50.00 crore"), ("Raised INR 250 million", "Raised ₹25.00 crore"), ("Rs. 45 lakh paid", "₹45 lakh paid"),
     ("Fee of ₹ 5 million", "Fee of ₹50 lakh"), ("Rs 12,500 thousand", "₹1.25 crore"), ("a market of US$ 12 billion", "a market of US$ 12 billion"),
-    ("1,50,000 lakh equity shares", "1,50,000 lakh equity shares")])
+    ("1,50,000 lakh equity shares", "1,50,000 lakh equity shares"),
+    ("₹1,052.8–1,164.5 billion (Fiscal Year 2031P)", "₹105,280.00–116,450.00 crore (Fiscal Year 2031P)"),
+    ("Rs 388.7 to 408.2 billion by 2031", "₹38,870.00–40,820.00 crore by 2031"), ("INR 20-45 lakh", "₹20–45 lakh"),
+    ("Rs 45 lakh to Rs 2.5 crore", "₹45 lakh to Rs 2.5 crore"), ("Rs 40 – 150 lakh", "₹40 lakh–₹1.50 crore")])
 def test_rupee_amounts_become_crore_and_only_an_amount_under_one_crore_is_written_in_lakh(text, expected):
     assert sc.crorise(text) == expected
 
