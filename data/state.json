@@ -20,7 +20,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1013,
+   "failures": 1014,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -127,32 +127,6 @@
       "6M": 0.39
      },
      "symbol": "^CNXFMCG"
-    },
-    {
-     "name": "Consumer Durables",
-     "returns": {
-      "1D": null,
-      "1M": null,
-      "1W": null,
-      "1Y": null,
-      "3M": null,
-      "3Y": null,
-      "6M": null
-     },
-     "symbol": "NIFTY_CONSR_DURBL.NS"
-    },
-    {
-     "name": "India Consumption",
-     "returns": {
-      "1D": 0.93,
-      "1M": 2.91,
-      "1W": 1.69,
-      "1Y": -0.22,
-      "3M": 7.48,
-      "3Y": 45.04,
-      "6M": 11.96
-     },
-     "symbol": "^CNXCONSUM"
     }
    ],
    "HEALTHCARE": [
@@ -337,7 +311,7 @@
     }
    ]
   },
-  "updated": "11 Dec 2026, 03:56 PM IST"
+  "updated": "11 Dec 2026, 04:05 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {

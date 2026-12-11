@@ -30,7 +30,8 @@
   "flows": {
     "asof": "2026-12-10",
     "days": 12,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -104,9 +105,12 @@
     "universe_note": "universe fetched from nsearchives.nseindia.com"
   },
   "sector_indices": {
-    "answered": 21,
+    "answered": 19,
     "asked": 21,
-    "missing": []
+    "missing": [
+      "Consumer Durables",
+      "India Consumption"
+    ]
   },
   "sector_match": {
     "active_drhps": 334,
@@ -131,7 +135,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1013,
+      "failures": 1014,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
