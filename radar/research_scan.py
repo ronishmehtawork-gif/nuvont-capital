@@ -930,6 +930,7 @@ def why_failed(net) -> str:
 def ask(net, pacer: Pacer, key: str, model: str, body: dict, diag: dict, name: str, tally: dict, fallback: str = "") -> dict | None:
     """One model call with patience: a busy server ("high demand" can last minutes) is asked again after 15 s, then (on a second model when one is set) after 30 s and 45 s;
     a rate limit waits 30 s and tries once more before the run gives up on the model."""
+    model = tally.get("use") or model          # once the first model's daily quota is spent the rest of the run stays on the second one
     pacer.wait(len(json.dumps(body)))
     second = fallback if fallback and fallback != model else model
     plan = [(model, 0), (model, 15), (second, 30), (second, 45)]
@@ -946,6 +947,10 @@ def ask(net, pacer: Pacer, key: str, model: str, body: dict, diag: dict, name: s
             kind, wait_s = quota_of((getattr(net, "last", None) or {}).get("note", ""))
             diag["quota"] = kind or "unknown"
             refused += 1
+            if kind == "day" and fallback and fallback != m:   # each model has its own daily quota: carry on with the other one
+                tally["use"] = fallback
+                diag["quota_switch"] = fallback
+                return ask(net, pacer, key, fallback, body, diag, name, tally, "")
             if kind == "day" or refused >= 3:
                 tally["refused"] = True
                 break

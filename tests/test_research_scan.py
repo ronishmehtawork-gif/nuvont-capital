@@ -734,3 +734,34 @@ def test_a_spent_daily_quota_ends_the_run_at_once_without_waiting_and_a_minute_l
         assert tally2["refused"] is True and tally2["calls"] == 3 and naps.count(22) == 2
     finally:
         mp.undo()
+
+
+def test_when_one_models_daily_quota_is_spent_the_run_carries_on_with_the_second_model(doc):
+    seen: list = []
+    mp = pytest.MonkeyPatch()
+    net = w.PdfNet(sleep=lambda s: None)
+    day = '{"error":{"code":429,"details":[{"violations":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}'
+
+    def fake(n, key, model, body, timeout=60):
+        seen.append(model)
+        if model == "lite":
+            n.last = {"status": 429, "note": day}
+            return None, "refused"
+        return copy.deepcopy(fx.GOOD_STORY), "ok"
+
+    try:
+        mp.setattr(sc, "call_model", fake)
+        tally = {"calls": 0}
+        diag: dict = {}
+        out = sc.ask(net, sc.Pacer(net), "k", "lite", {}, diag, "story", tally, "bigger")
+        assert out and tally.get("refused") is not True and tally["use"] == "bigger" and diag["quota_switch"] == "bigger" and diag["story"] == "ok"
+        seen.clear()
+        sc.ask(net, sc.Pacer(net), "k", "lite", {}, {}, "story2", tally, "bigger")
+        assert seen == ["bigger"], "the first model is not asked again once its day is spent"
+        # both models spent: the run ends
+        t2 = {"calls": 0}
+        mp.setattr(sc, "call_model", lambda n, key, model, body, timeout=60: (setattr(n, "last", {"status": 429, "note": day}), (None, "refused"))[1])
+        sc.ask(net, sc.Pacer(net), "k", "lite", {}, {}, "story", t2, "bigger")
+        assert t2["refused"] is True
+    finally:
+        mp.undo()
