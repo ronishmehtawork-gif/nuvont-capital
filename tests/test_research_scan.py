@@ -703,3 +703,34 @@ def test_the_risk_factors_are_found_by_their_opening_sentence_when_the_heading_i
     pages.append(["Some running header", "An investment in the Equity Shares involves a high degree of risk. You should read the risk factors below with care.", *fx.body(2)])
     d = sc.outline(w.page_texts(fx.make_pdf(pages)), "DRHP", fx.make_pdf(pages))
     assert "risk" in d.span
+
+
+@pytest.mark.parametrize("note,kind,wait", [
+    ('{"error":{"code":429,"message":"You exceeded your current quota","details":[{"violations":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}', "day", 30),
+    ('{"error":{"code":429,"details":[{"violations":[{"quotaId":"GenerateContentInputTokensPerModelPerMinute-FreeTier"}]},{"retryDelay":"22s"}]}}', "minute", 24),
+    ('"quotaId": "RequestsPerMinute", "retryDelay": "300s"', "minute", 90),
+    ("rate limited, retry in 7.4s", "", 9),
+    ("", "", 30),
+])
+def test_a_rate_limit_answer_says_whether_the_day_is_spent_and_how_long_to_wait(note, kind, wait):
+    assert sc.quota_of(note) == (kind, wait)
+
+
+def test_a_spent_daily_quota_ends_the_run_at_once_without_waiting_and_a_minute_limit_waits_the_servers_delay():
+    naps: list = []
+    net = w.PdfNet(sleep=naps.append)
+    net.last = {"status": 429, "note": '{"error":{"code":429,"details":[{"violations":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}'}
+    tally = {"calls": 0}
+    diag: dict = {}
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(sc, "call_model", lambda *a, **k: (None, "refused"))
+        sc.ask(net, sc.Pacer(net), "k", "m", {}, diag, "story", tally)
+        assert tally["refused"] is True and tally["calls"] == 1 and diag["quota"] == "day" and 30 not in naps
+        naps.clear()
+        net.last = {"status": 429, "note": '{"error":{"details":[{"violations":[{"quotaId":"InputTokensPerMinute"}]},{"retryDelay":"20s"}]}}'}
+        tally2 = {"calls": 0}
+        sc.ask(net, sc.Pacer(net), "k", "m", {}, {}, "story", tally2)
+        assert tally2["refused"] is True and tally2["calls"] == 3 and naps.count(22) == 2
+    finally:
+        mp.undo()

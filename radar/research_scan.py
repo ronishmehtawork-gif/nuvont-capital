@@ -903,6 +903,16 @@ TRANSIENT = (None, 500, 502, 503, 504)
 BUSY = (500, 502, 503, 504)                     # the server itself is overloaded or down: not the document's fault
 
 
+def quota_of(note: str) -> tuple[str, int]:
+    """(kind, seconds to wait) from a rate-limit answer: "day" when the daily quota is spent (waiting an hour or two does not help), "minute" for a per-minute limit, "" when the
+    answer does not say. The wait is the server's own retry delay, kept between 5 and 90 seconds."""
+    n = str(note or "")
+    kind = "day" if re.search(r"PerDay|per day|daily", n, re.I) else "minute" if re.search(r"PerMinute|per minute|PerSecond", n, re.I) else ""
+    m = re.search(r'"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"', n) or re.search(r"retry in (\d+(?:\.\d+)?)s", n)
+    wait = max(5, min(90, int(float(m.group(1))) + 2)) if m else 30
+    return kind, wait
+
+
 def why_failed(net) -> str:
     """A short, safe note on the last failed call for the log: the status and the server's own error message (never the request, so never the key)."""
     last = getattr(net, "last", None) or {}
@@ -910,7 +920,8 @@ def why_failed(net) -> str:
     try:
         note = str(json.loads(last.get("note") or "{}").get("error", {}).get("message") or "")
     except (ValueError, AttributeError):
-        note = ""
+        m = re.search(r'"message"\s*:\s*"([^"]{0,200})', str(last.get("note") or ""))     # the answer was cut before it closed: take the message as far as it goes
+        note = m.group(1) if m else ""
     note = re.sub(r"AIza[0-9A-Za-z_-]{20,}|https?://\S+", "", note)[:110]
     finish = re.sub(r"[^A-Za-z_]", "", str(last.get("finish") or ""))[:24]
     return f"{last.get('status') or last.get('error') or 'none'}: {finish + ' ' if finish else ''}{note}".strip(": ")[:130]
@@ -931,12 +942,14 @@ def ask(net, pacer: Pacer, key: str, model: str, body: dict, diag: dict, name: s
         tally["calls"] += 1
         obj, outcome = call_model(net, key, m, body, timeout=MODEL_TIMEOUT)
         if outcome == "refused":
-            net.refused.discard(GEMINI_HOST)     # a rate limit is not a ban: wait and try once more before giving up for the run
-            net.sleep(30)
+            net.refused.discard(GEMINI_HOST)     # a rate limit is not a ban: wait as long as the server says and try again; a spent daily quota ends the run at once
+            kind, wait_s = quota_of((getattr(net, "last", None) or {}).get("note", ""))
+            diag["quota"] = kind or "unknown"
             refused += 1
-            if refused >= 2:
+            if kind == "day" or refused >= 3:
                 tally["refused"] = True
                 break
+            net.sleep(wait_s)
             skip_wait = True
             continue
         if outcome == "failed" and (getattr(net, "last", None) or {}).get("status") in TRANSIENT and i < len(plan) - 1:

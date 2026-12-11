@@ -83,7 +83,7 @@ class Net:
             if r.status_code < 500:
                 break
             self.sleep(2)
-        self.last = {"status": result.status, "error": result.error, "note": (result.text or "")[:300] if (result.status or 0) >= 400 else ""}
+        self.last = {"status": result.status, "error": result.error, "note": (result.text or "")[:1500] if (result.status or 0) >= 400 else ""}
         return self._note(host, result)
 
     def _note(self, host: str, r: Resp) -> Resp:
