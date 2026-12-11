@@ -700,3 +700,62 @@ def test_a_transfer_that_never_completes_gives_up_after_the_tries_and_says_short
     session = _Many(_Cut(body[:10], len(body)))
     net = w.PdfNet(session=session, sleep=lambda s: None)
     assert net.get_pdf(url()) is None and len(session.calls) == w.DOWNLOAD_TRIES
+
+
+# ---------------------------------------------------------------------------------------------------------- the daily quota preflight ----
+
+def _spent_net(pdf, notes):
+    """A net whose model calls are all refused with the given server notes, one per model asked; documents are counted when opened."""
+    net = fx.FakeNet({fx.url(0): pdf})
+    net.refused = set()
+    net.last = {}
+    net.notes = list(notes)
+    return net
+
+
+def test_a_run_that_starts_with_every_models_daily_quota_spent_downloads_nothing(pdf, monkeypatch, tmp_path):
+    day = '{"error": {"code": 429, "message": "You exceeded your current quota", "details": [{"violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}'
+    net = _spent_net(pdf, [day, day])
+
+    def refuse(n, key, name, body, timeout=60):
+        n.last = {"status": 429, "note": net.notes.pop(0)}
+        return None, "refused"
+    monkeypatch.setattr(w.sc, "call_model", refuse)
+    report = w.run(env={**fx.ENV}, state_path=fx.state(tmp_path, 1), net=net, store=fx.FakeStore())
+    assert net.opened == 0 and report.downloaded == 0 and report.quota_spent and report.model_refused
+    assert "already spent" in report.line() and report.failed == 0
+
+
+def test_a_spent_first_model_still_lets_the_second_one_work(pdf, monkeypatch, tmp_path):
+    day = '{"error": {"code": 429, "details": [{"violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}'
+    asked = []
+    net = fx.FakeNet({fx.url(0): pdf})
+    net.refused = set()
+    answers = fx.model([])
+
+    def call(n, key, name, body, timeout=60):
+        if body is w.PING:
+            asked.append(name)
+            if len(asked) == 1:
+                n.last = {"status": 429, "note": day}
+                return None, "refused"
+            return {}, "ok"
+        return answers(n, key, name, body, timeout)
+    monkeypatch.setattr(w.sc, "call_model", call)
+    report = w.run(env={**fx.ENV}, state_path=fx.state(tmp_path, 1), net=net, store=fx.FakeStore())
+    assert len(asked) == 2 and asked[0] != asked[1] and net.opened == 1 and not report.quota_spent
+
+
+def test_a_per_minute_limit_or_a_busy_server_at_the_start_does_not_stop_the_run(pdf, monkeypatch, tmp_path):
+    net = fx.FakeNet({fx.url(0): pdf})
+    net.refused = set()
+    answers = fx.model([])
+
+    def call(n, key, name, body, timeout=60):
+        if body is w.PING:
+            n.last = {"status": 429, "note": '{"error": {"details": [{"violations": [{"quotaId": "GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}]}]}}'}
+            return None, "refused"
+        return answers(n, key, name, body, timeout)
+    monkeypatch.setattr(w.sc, "call_model", call)
+    report = w.run(env={**fx.ENV}, state_path=fx.state(tmp_path, 1), net=net, store=fx.FakeStore())
+    assert net.opened == 1 and not report.quota_spent

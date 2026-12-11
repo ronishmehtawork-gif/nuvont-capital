@@ -919,6 +919,7 @@ class Scan:
 
 
 MODEL_TIMEOUT = 170           # seconds a single model call may take (a long answer from a big extract)
+NO_REREAD = ("RECITATION", "SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "IMAGE_SAFETY", "OTHER")     # the model will not write this text however often it is asked
 TRANSIENT = (None, 500, 502, 503, 504)
 BUSY = (500, 502, 503, 504)                     # the server itself is overloaded or down: not the document's fault
 
@@ -954,7 +955,7 @@ def ask(net, pacer: Pacer, key: str, model: str, body: dict, diag: dict, name: s
     pacer.wait(len(json.dumps(body)))
     second = fallback if fallback and fallback != model else model
     plan = [(model, 0), (model, 15), (second, 30), (second, 45)]
-    refused, skip_wait = 0, True
+    refused, skip_wait, reread = 0, True, False
     outcome, obj = "failed", None
     for i, (m, wait) in enumerate(plan):
         if wait and not skip_wait:
@@ -978,6 +979,10 @@ def ask(net, pacer: Pacer, key: str, model: str, body: dict, diag: dict, name: s
             skip_wait = True
             continue
         if outcome == "failed" and (getattr(net, "last", None) or {}).get("status") in TRANSIENT and i < len(plan) - 1:
+            continue
+        if outcome == "unreadable" and not reread and i < len(plan) - 1 and (getattr(net, "last", None) or {}).get("finish") not in NO_REREAD:
+            reread = True                    # the server answered but the answer was not usable JSON: one more try (a block or a stop reason would not change on a second look)
+            skip_wait = True
             continue
         break
     if outcome == "failed" and (getattr(net, "last", None) or {}).get("status") in BUSY:

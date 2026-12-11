@@ -768,3 +768,83 @@ def test_when_one_models_daily_quota_is_spent_the_run_carries_on_with_the_second
         assert t2["refused"] is True
     finally:
         mp.undo()
+
+
+# ------------------------------------------------------------------------------------------- answers that arrive unusable ----
+
+def _answer_net(texts, finish="STOP"):
+    class R:
+        status, ok, error = 200, True, ""
+
+        def __init__(self, text):
+            self.text = json.dumps({"candidates": [{"content": {"parts": [{"text": text}]}, "finishReason": finish}]})
+
+    class N:
+        last: dict = {}
+        refused: set = set()
+
+        def __init__(self):
+            self.queue, self.posts, self.slept = list(texts), 0, []
+
+        def post_json(self, *a, **k):
+            self.posts += 1
+            return R(self.queue.pop(0) if len(self.queue) > 1 else self.queue[0])
+
+        def sleep(self, s):
+            self.slept.append(s)
+
+        def clock(self):
+            return 0.0
+    return N()
+
+
+def test_an_answer_cut_at_the_token_limit_keeps_the_rows_that_were_written_whole():
+    from radar import watchlist_ai as ai
+    cut = '{"blocks": {"risks": {"cols": ["Risk", "Category"], "rows": [["Asset quality", "customer"], ["Cyber attack", "supplier"], ["Auditor remark", "le'
+    net = _answer_net([cut], finish="MAX_TOKENS")
+    net.last = {}
+    obj, outcome = ai.call_model(net, "k", "gemini-3.5-flash-lite", {})
+    assert outcome == "ok" and obj["blocks"]["risks"]["rows"] == [["Asset quality", "customer"], ["Cyber attack", "supplier"]]
+
+
+@pytest.mark.parametrize("text,expected", [
+    ('{"blocks": {"x": {"items": ["one", "two",', {"blocks": {"x": {"items": ["one", "two"]}}}),
+    ('{"blocks": {"x": {"items": ["one", "tw', {"blocks": {"x": {"items": ["one"]}}}),
+    ('{"blocks": {"x": {"title": "T", "rows"', {"blocks": {"x": {"title": "T"}}}),
+    ('{"blocks": {"m": {"steps": [{"t": "A", "d": "one"}, {"t": "B", "d": "tw', {"blocks": {"m": {"steps": [{"t": "A", "d": "one"}]}}}),
+    ('{"blocks": {"x": {"items": ["a \\"q\\" b", "c', {"blocks": {"x": {"items": ['a "q" b']}}}),
+    ('{"a": 1} and a sentence after it', {"a": 1})])
+def test_a_cut_reply_is_closed_without_inventing_text(text, expected):
+    from radar import watchlist_ai as ai
+    assert ai._json_from(ai._close_json(text)) == expected
+
+
+def test_a_sentence_around_the_json_is_not_part_of_the_answer():
+    from radar import watchlist_ai as ai
+    assert ai._json_from('Here is the JSON you asked for: {"blocks": {}} Hope that helps.') == {"blocks": {}}
+    assert ai._json_from("no braces at all") is None
+
+
+def test_an_unusable_answer_is_asked_once_more_and_the_second_answer_is_used():
+    net = _answer_net(["I am sorry, here are the blocks", '{"blocks": {"business": {"paras": ["x"]}}}'])
+    diag, tally = {}, {"calls": 0}
+    obj = sc.ask(net, sc.Pacer(net), "k", "gemini-3.5-flash-lite", {}, diag, "story", tally)
+    assert obj == {"blocks": {"business": {"paras": ["x"]}}} and net.posts == 2 and tally["calls"] == 2 and diag["story"] == "ok"
+
+
+def test_an_unusable_answer_that_stays_unusable_is_asked_only_twice_and_says_why():
+    net = _answer_net(["not json at all"], finish="STOP")
+    diag, tally = {}, {"calls": 0}
+    assert sc.ask(net, sc.Pacer(net), "k", "gemini-3.5-flash-lite", {}, diag, "story", tally) is None
+    assert net.posts == 2 and diag["story"] == "unreadable" and "STOP" in diag["story_err"]
+
+
+def test_a_blocked_answer_is_not_asked_again():
+    net = _answer_net(["x"], finish="RECITATION")
+    net.queue = ["x"]
+
+    class R:
+        status, ok, error, text = 200, True, "", json.dumps({"candidates": [{"finishReason": "RECITATION"}]})
+    net.post_json = lambda *a, **k: (setattr(net, "posts", net.posts + 1), R())[1]
+    diag = {}
+    assert sc.ask(net, sc.Pacer(net), "k", "gemini-3.5-flash-lite", {}, diag, "story", {"calls": 0}) is None and net.posts == 1

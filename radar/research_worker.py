@@ -86,12 +86,14 @@ class Report:
     calls: int = 0
     out_of_time: bool = False
     model_refused: bool = False
+    quota_spent: bool = False
 
     def line(self) -> str:
         if not self.configured:
             return "research worker: not configured (needs GEMINI_API_KEY, SUPABASE_URL and SUPABASE_SECRET_KEY); nothing done"
         tail = "; stopped at its time budget, the next run carries on" if self.out_of_time else ""
         tail += "; the model refused further calls or stayed too busy (rate limit, key or overload), the next run carries on" if self.model_refused else ""
+        tail += "; the free daily quota of every model was already spent before the first document was opened, so nothing was downloaded" if self.quota_spent else ""
         return (f"research worker: {self.candidates} filings with a document, {self.unchanged} unchanged, {self.curated} left to their editors, {self.downloaded} opened, "
                 f"{self.dissected} scanned ({self.complete} complete, {self.dissection} dissection, {self.kept} kept the richer earlier scan), {self.unreadable} unreadable, "
                 f"{self.failed} failed, {self.parked} parked after repeated failures, {self.calls} model calls{tail}")
@@ -506,6 +508,26 @@ def process(c: Candidate, data: bytes, net: Net, key: str, model: str, store: St
     return {"pack": pack, "tier": tier, "pages": len(doc.pages)}
 
 
+PING = {"contents": [{"role": "user", "parts": [{"text": "Reply with the JSON object {}"}]}], "generationConfig": {"maxOutputTokens": 8, "responseMimeType": "application/json"}}
+
+
+def quota_available(net, key: str, models: list[str]) -> bool:
+    """One tiny call per model before the first download: False only when every model says its daily quota is spent. A busy server, a per-minute limit or any other answer
+    counts as open, so a bad moment never keeps a good day from being used; the ping costs one request and saves downloading a large PDF for nothing."""
+    for m in dict.fromkeys(models):
+        try:
+            _obj, outcome = sc.call_model(net, key, m, PING, timeout=30)
+        except Exception:                                   # a network error here must not stop the run
+            return True
+        if outcome != "refused":
+            return True
+        net.refused.discard("generativelanguage.googleapis.com")
+        kind, _wait = sc.quota_of((getattr(net, "last", None) or {}).get("note", ""))
+        if kind != "day":
+            return True
+    return False
+
+
 def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None = None, store: Store | None = None, today: date | None = None) -> Report:
     env = os.environ if env is None else env
     report = Report()
@@ -541,7 +563,7 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
         report.failed += 1
         return report
     net = net or PdfNet()
-    opened = 0
+    opened, pinged = 0, False
     for c in cands:
         if report.dissected >= max_new or opened >= max_downloads or report.model_refused:
             break
@@ -564,6 +586,11 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
         if parked(src, c, day):
             report.parked += 1
             continue
+        if not opened and not pinged:
+            pinged = True
+            if not quota_available(net, key, [model, fallback] if fallback else [model]):
+                report.model_refused = report.quota_spent = True
+                break
         opened += 1
         data = net.get_document(c.url)
         if data is None:

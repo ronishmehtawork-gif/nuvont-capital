@@ -154,6 +154,8 @@ def model(calls: list, **over):
         answers["story2"] = {"blocks": {}}
 
     def call(net, key, name, body, timeout=60):
+        if body is w.PING:                     # the worker's one-request check that the day's quota is not spent: not a pass, not counted
+            return {}, "ok"
         calls.append(body)
         obj = answers[which(body)]
         if callable(obj):

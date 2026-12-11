@@ -504,7 +504,67 @@ def _json_from(text: str):
     try:
         return json.loads(t)
     except ValueError:
-        return None
+        pass
+    a, b = t.find("{"), t.rfind("}")            # a sentence before or after the object ("Here is the JSON: {...}") is not part of the answer
+    if 0 <= a < b:
+        try:
+            return json.loads(t[a:b + 1])
+        except ValueError:
+            return None
+    return None
+
+
+def _scan_json(t: str) -> tuple[list[tuple[str, int]], int | None, int | None, int | None]:
+    """(open containers as (closer, start index), index just past the object when it closed, start of the string left open, start of the last string)."""
+    stack: list[tuple[str, int]] = []
+    in_str = esc = False
+    open_at = last_at = None
+    for i, ch in enumerate(t):
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str, last_at = False, open_at
+                open_at = None
+        elif ch == '"':
+            in_str, open_at = True, i
+        elif ch in "{[":
+            stack.append(("}" if ch == "{" else "]", i))
+        elif ch in "}]" and stack:
+            stack.pop()
+            if not stack:
+                return stack, i + 1, None, last_at
+    return stack, None, open_at, last_at
+
+
+def _close_json(text: str) -> str:
+    """A reply cut off at the token limit, closed so that what was written whole can still be read. The list item that was being written (a table row, a step) is
+    dropped whole, a dangling key, comma or half-written string goes with it, and every open list and object is closed."""
+    t = re.sub(r"^```(?:json)?\s*", "", (text or "").strip())
+    a = t.find("{")
+    if a < 0:
+        return ""
+    t = t[a:]
+    stack, done, open_str, _ = _scan_json(t)
+    if done is not None:
+        return t[:done]
+    for k in range(len(stack) - 2, -1, -1):          # the deepest list that has an unfinished object or list inside it: cut that element out
+        if stack[k][0] == "]":
+            t = t[:stack[k + 1][1]]
+            break
+    else:
+        if open_str is not None:                     # only a string was cut: end the text where it began
+            t = t[:open_str]
+    t = re.sub(r"[,:\s]+$", "", t)
+    stack, _, _, last = _scan_json(t)
+    if stack and stack[-1][0] == "}" and last is not None and t.endswith('"'):     # `{"a": 1, "b"`: a key with no value yet goes too
+        before = t[:last].rstrip()
+        if before.endswith((",", "{")):
+            t = re.sub(r",$", "", before)
+    stack, _, _, _ = _scan_json(t)
+    return t + "".join(c for c, _ in reversed(stack))
 
 
 def call_model(net: Net, key: str, model: str, body: dict, timeout: int = 60) -> tuple[dict | None, str]:
@@ -529,6 +589,15 @@ def call_model(net: Net, key: str, model: str, body: dict, timeout: int = 60) ->
             pass
         return None, "unreadable"
     obj = _json_from(text)
+    if obj is None:
+        try:
+            why = str((data["candidates"][0] or {}).get("finishReason") or "")[:30]
+        except (KeyError, IndexError, TypeError, AttributeError):
+            why = ""
+        if why and hasattr(net, "last") and isinstance(net.last, dict):
+            net.last["finish"] = why
+        if why == "MAX_TOKENS":                         # cut off at the token limit: keep what was written whole
+            obj = _json_from(_close_json(text))
     return (obj, "ok") if obj is not None else (None, "unreadable")
 
 
