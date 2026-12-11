@@ -30,12 +30,13 @@
   "flows": {
     "asof": "2026-12-11",
     "days": 13,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
-    "detail_skipped": 0,
+    "detail_fetched": 14,
+    "detail_skipped": 6,
     "note": "saved",
     "ok": true,
     "rows": 20,
@@ -52,13 +53,15 @@
     "with_subscription": 16
   },
   "listings": {
-    "awaiting_price": [],
+    "awaiting_price": [
+      "Shree Balajee Tapes & Packaging"
+    ],
     "day1_missing": [],
     "note": "saved",
     "official": 11,
     "ok": true,
-    "priced": 14,
-    "tracked": 15
+    "priced": 12,
+    "tracked": 13
   },
   "market": {
     "asof": "2026-12-11",
@@ -109,8 +112,8 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 334,
-    "on_a_tile": 320,
+    "active_drhps": 332,
+    "on_a_tile": 318,
     "top_unmatched": {
       "Paper and Stationery": 8,
       "no sector stated": 6
@@ -120,31 +123,31 @@
   "sources": {
     "chittorgarh": {
       "failures": 0,
-      "last_ok": "2026-12-11",
+      "last_ok": "2026-12-12",
       "note": "12 headlines matched",
       "ok": true
     },
     "ipoplatform": {
       "failures": 0,
-      "last_ok": "2026-12-11",
+      "last_ok": "2026-12-12",
       "note": "sme: 292 read by the layout-free reader (the cards changed shape); mainboard: 244 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1029,
+      "failures": 1030,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
     },
     "sebi": {
       "failures": 0,
-      "last_ok": "2026-12-11",
+      "last_ok": "2026-12-12",
       "note": "24 entries parsed",
       "ok": true
     },
     "sebi_rhp": {
       "failures": 0,
-      "last_ok": "2026-12-11",
+      "last_ok": "2026-12-12",
       "note": "24 entries parsed",
       "ok": true
     }
