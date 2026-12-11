@@ -19,8 +19,8 @@
    "lp": 134.0,
    "lps": "nse",
    "ns": "MAHACOAL",
-   "cp": 134.75,
-   "cpd": "2026-12-10"
+   "cp": 135.33,
+   "cpd": "2026-12-11"
   },
   {
    "n": "Watrana Rentals",
@@ -36,8 +36,8 @@
    "lp": 243.0,
    "lps": "nse",
    "ns": "WATRANA",
-   "cp": 249.8,
-   "cpd": "2026-12-10"
+   "cp": 241.25,
+   "cpd": "2026-12-11"
   },
   {
    "n": "Shree Siddhivinayak Greentech Industries",
@@ -55,8 +55,8 @@
    "lp": 141.0,
    "lps": "nse",
    "ns": "SHREESIDHI",
-   "cp": 98.65,
-   "cpd": "2026-12-10"
+   "cp": 93.75,
+   "cpd": "2026-12-11"
   },
   {
    "n": "Foodlink F&B Holdings",
@@ -75,8 +75,8 @@
    "lp": 192.0,
    "lps": "nse",
    "ns": "FOODLINK",
-   "cp": 188.38,
-   "cpd": "2026-12-10"
+   "cp": 191.35,
+   "cpd": "2026-12-11"
   },
   {
    "n": "Airpro Technology",
@@ -94,8 +94,8 @@
    "lp": 99.9,
    "lps": "nse",
    "ns": "AIRPRO",
-   "cp": 94.1,
-   "cpd": "2026-12-10"
+   "cp": 90.9,
+   "cpd": "2026-12-11"
   },
   {
    "n": "A J Packaging",
@@ -113,8 +113,8 @@
    "lp": 200.0,
    "lps": "nse",
    "ns": "AJPACK",
-   "cp": 231.5,
-   "cpd": "2026-12-10"
+   "cp": 227.95,
+   "cpd": "2026-12-11"
   },
   {
    "n": "Matangi Rubber",
@@ -132,8 +132,8 @@
    "lp": 172.0,
    "lps": "nse",
    "ns": "MATANGI",
-   "cp": 180.15,
-   "cpd": "2026-12-10"
+   "cp": 171.15,
+   "cpd": "2026-12-11"
   },
   {
    "n": "Monomark Engineering",
@@ -151,8 +151,8 @@
    "lp": 77.0,
    "lps": "nse",
    "ns": "MONOMARK",
-   "cp": 77.59,
-   "cpd": "2026-12-10"
+   "cp": 81.46,
+   "cpd": "2026-12-11"
   },
   {
    "n": "Swara Baby Products",
@@ -192,8 +192,8 @@
    "lp": 945.0,
    "lps": "nse",
    "ns": "ENCUBE",
-   "cp": 996.75,
-   "cpd": "2026-12-10"
+   "cp": 979.7,
+   "cpd": "2026-12-11"
   },
   {
    "n": "Vishwas Refoils & Consumer",
@@ -259,7 +259,7 @@
    "ip": 642.0,
    "gmp_pct": 2.02,
    "lp": 700.0,
-   "lps": "feed"
+   "lps": "nse"
   },
   {
    "n": "Travelstack Tech",
