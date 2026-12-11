@@ -1,13 +1,13 @@
 name: research-drain
 
-# Keeps the Research Desk database complete without anyone pressing a button. Every six hours it dissects the next batch of
+# Keeps the Research Desk database complete without anyone pressing a button. Every four hours (the free Gemini quota resets at 08:00 UTC, so one run lands just after it) it dissects the next batch of
 # DRHP and RHP filings that have no up-to-date dossier yet (newest first), through the same worker the daily pass and the manual
 # backfill use. A filing that was already scanned by the current pipeline is skipped, a dossier a person published is never
 # overwritten, and a refiled or updated DRHP refreshes the same company's row. When nothing is left to scan the run ends in
 # a few seconds and costs nothing. It does nothing unless GEMINI_API_KEY and SUPABASE_SECRET_KEY exist. PDFs are held in memory only.
 on:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 */4 * * *"
   workflow_dispatch:
     inputs:
       max_new:
