@@ -67,7 +67,7 @@
       "2026-12-07": 496,
       "2026-12-08": 496,
       "2026-12-09": 496,
-      "2026-12-10": 496,
+      "2026-12-10": 325,
       "2026-12-11": 496
     },
     "dropped": {
@@ -85,26 +85,34 @@
       "listed": 218,
       "stocks": 216
     },
-    "fno_note": "F&O list fetched from nsearchives.nseindia.com",
-    "gaps": [],
+    "fno_note": "F&O list from cache dated 2026-12-11 (nsearchives.nseindia.com: HTTP 403; archives.nseindia.com: HTTP 403)",
+    "gaps": [
+      "2026-12-10"
+    ],
     "live": true,
+    "missing_prev_examples": [
+      "360ONE: no bar on 2026-12-10, last bars 2026-12-08, 2026-12-09, 2026-12-11",
+      "ACMESOLAR: no bar on 2026-12-10, last bars 2026-12-08, 2026-12-09, 2026-12-11",
+      "ACC: no bar on 2026-12-10, last bars 2026-12-08, 2026-12-09, 2026-12-11",
+      "AWL: no bar on 2026-12-10, last bars 2026-12-08, 2026-12-09, 2026-12-11"
+    ],
     "note": "saved",
     "ok": true,
     "priced": 494,
     "repair": {
-      "repaired": {
-        "2026-12-10": 171
-      },
-      "unfilled": []
+      "repaired": {},
+      "unfilled": [
+        "2026-12-10"
+      ]
     },
     "stock_last_sessions": [
+      "2026-12-08",
       "2026-12-09",
-      "2026-12-10",
       "2026-12-11"
     ],
     "stocks_with_prices": 496,
     "universe": 496,
-    "universe_note": "universe fetched from nsearchives.nseindia.com"
+    "universe_note": "universe from cache dated 2026-12-11 (nsearchives.nseindia.com: HTTP 403; archives.nseindia.com: HTTP 403; niftyindices.com: HTTP 403)"
   },
   "sector_indices": {
     "answered": 21,
