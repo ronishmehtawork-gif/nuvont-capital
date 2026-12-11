@@ -20,7 +20,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1016,
+   "failures": 1017,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -337,7 +337,7 @@
     }
    ]
   },
-  "updated": "11 Dec 2026, 04:49 PM IST"
+  "updated": "11 Dec 2026, 05:20 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -38291,6 +38291,31 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/sillverton-industries-ipo/4181"
+   }
+  },
+  "sillverton industries|rhp_filed": {
+   "alerted": false,
+   "baseline": false,
+   "company": "Sillverton Industries Limited",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796988474377.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Sillverton%20Industries%20Limited-p_p.pdf"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-12-11",
+   "first_seen": "2026-12-11T17:20:01+05:30",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/sillverton-industries-limited-rhp_106247.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/dec-2026/sillverton-industries-limited-rhp_106247.html"
    }
   },
   "silver consumer electricals|drhp_filed": {

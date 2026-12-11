@@ -109,13 +109,13 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 334,
+    "active_drhps": 333,
     "on_a_tile": 320,
     "top_unmatched": {
-      "Paper and Stationery": 9,
+      "Paper and Stationery": 8,
       "no sector stated": 5
     },
-    "unmatched": 14
+    "unmatched": 13
   },
   "sources": {
     "chittorgarh": {
@@ -131,7 +131,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1016,
+      "failures": 1017,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
