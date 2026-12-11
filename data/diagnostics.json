@@ -41,8 +41,8 @@
     "ok": true,
     "rows": 20,
     "shown": 20,
-    "subscription_read": 12,
-    "subscription_unreadable": 0,
+    "subscription_read": 11,
+    "subscription_unreadable": 1,
     "with_allotment": 20,
     "with_bankers": 20,
     "with_gmp": 20,
@@ -132,7 +132,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1005,
+      "failures": 1006,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
