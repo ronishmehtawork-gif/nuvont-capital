@@ -30,8 +30,7 @@
   "flows": {
     "asof": "2026-12-10",
     "days": 12,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -110,8 +109,8 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 334,
-    "on_a_tile": 320,
+    "active_drhps": 333,
+    "on_a_tile": 319,
     "top_unmatched": {
       "Paper and Stationery": 9,
       "no sector stated": 5
@@ -120,10 +119,10 @@
   },
   "sources": {
     "chittorgarh": {
-      "failures": 0,
+      "failures": 1,
       "last_ok": "2026-12-11",
-      "note": "12 headlines matched",
-      "ok": true
+      "note": "ConnectionError",
+      "ok": false
     },
     "ipoplatform": {
       "failures": 0,
@@ -132,7 +131,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1006,
+      "failures": 1007,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
