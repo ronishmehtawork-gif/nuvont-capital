@@ -292,16 +292,17 @@ def test_text_the_model_writes_must_be_plain_neutral_and_in_crore(text, ok):
 
 
 def test_advice_markup_and_wrong_units_are_dropped_from_every_block(doc):
-    dirty = copy.deepcopy(fx.GOOD_STORY)
+    dirty = copy.deepcopy(fx.GOOD_STORY1)
     dirty["blocks"]["business"]["paras"] = ["Strong buy: the shares are undervalued.", "The company makes forged components."]
-    dirty["blocks"]["raw_materials"]["items"] = ["<script>alert(1)</script>", "Alloy steel"]
+    dirty2 = copy.deepcopy(fx.GOOD_STORY2)
+    dirty2["blocks"]["raw_materials"]["items"] = ["<script>alert(1)</script>", "Alloy steel"]
     dirty["blocks"]["unknown_block"] = {"paras": ["nothing"]}
     dirty["blocks"]["peer_matrix"] = {"cols": ["a", "b"], "rows": [["x", "y"]]}
     offer = copy.deepcopy(fx.GOOD_OFFER)
     offer["blocks"]["objects"]["rows"] = [["Capital expenditure", "Plant", "Rs 5,000 lakh", "x"], ["Working capital", "General", "50.00", "–"]]
     offer["peers"][0]["products"] = "Visit https://x.example for a target price"
     q = {"blocks": {"questions": {"groups": [{"theme": "Capacity", "items": ["Is this a buy?", "This is a statement.", "When will the unit start?"]}]}}}
-    out, _ = run_scan(doc, story=dirty, offer=offer, questions=q)
+    out, _ = run_scan(doc, story=dirty, story2=dirty2, offer=offer, questions=q)
     by = {b["id"]: b for b in out.pack["research"]["blocks"]}
     assert by["business"]["paras"] == ["The company makes forged components."] and by["raw_materials"]["items"] == ["Alloy steel"]
     assert [r[2] for r in by["objects"]["rows"]] == ["₹50.00 crore", "50.00"], "5,000 lakh is written as crore"
@@ -498,10 +499,10 @@ def test_a_paragraph_loses_only_the_offending_sentence_and_a_page_marker_is_take
 
 
 def test_a_pass_that_returns_blocks_the_checks_refuse_says_which_ones_in_the_diagnostics(doc):
-    bad = copy.deepcopy(fx.GOOD_STORY)
+    bad = copy.deepcopy(fx.GOOD_STORY2)
     bad["blocks"]["process"] = {"steps": [{"t": "Cut", "d": "Bars are cut."}]}          # fewer than three steps: not a process
-    out, _ = run_scan(doc, story=bad)
-    assert "process" in out.diag["lost"] and out.diag["lost"]["process"] == 1 and "business" in out.diag["story_ids"] and "process" in out.diag["story_ids"]
+    out, _ = run_scan(doc, story2=bad)
+    assert "process" in out.diag["lost"] and out.diag["lost"]["process"] == 1 and "model" in out.diag["story2_ids"] and "process" in out.diag["story2_ids"]
 
 
 def test_a_reply_without_the_blocks_wrapper_is_read_too(doc):
@@ -680,3 +681,25 @@ def test_a_document_without_management_risk_or_litigation_pages_still_scans(doc)
     assert not {"management", "risk", "legal"} & set(d.span) and not {"management", "risk", "legal"} & set(d.missing)
     out, _ = run_scan(d)
     assert out.pack["research"]["blocks"] and out.diag["story"] == "ok"
+
+
+def test_a_pass_keeps_only_its_own_blocks_so_a_stray_one_cannot_replace_the_real_business_block(doc):
+    stray = copy.deepcopy(fx.GOOD_FOOTPRINT)
+    stray["blocks"]["business"] = {"paras": []}
+    stray["blocks"]["products"] = {"cols": ["a"], "rows": []}
+    stray["blocks"]["risks"] = {"cols": ["a"], "rows": []}
+    out, _ = run_scan(doc, footprint=stray)
+    by = {b["id"]: b for b in out.pack["research"]["blocks"]}
+    assert by["business"]["paras"] and by["products"]["rows"] and by["risks"]["rows"] and "business" not in out.diag.get("lost", {})
+
+
+@pytest.mark.parametrize("head", ["SECTION II - RISK FACTORS", "SECTION II: RISK FACTORS", "Section II \u2013 Risk Factors", "RISK FACTORS"])
+def test_a_section_heading_may_carry_the_section_number(head):
+    assert sc.heading_of(head + "\nAn investment in the Equity Shares involves a high degree of risk.") == "RISK FACTORS"
+
+
+def test_the_risk_factors_are_found_by_their_opening_sentence_when_the_heading_is_lost():
+    pages = [p for p in fx.PAGES if p[0] != "RISK FACTORS"]
+    pages.append(["Some running header", "An investment in the Equity Shares involves a high degree of risk. You should read the risk factors below with care.", *fx.body(2)])
+    d = sc.outline(w.page_texts(fx.make_pdf(pages)), "DRHP", fx.make_pdf(pages))
+    assert "risk" in d.span

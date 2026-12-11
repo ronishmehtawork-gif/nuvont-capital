@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from . import research_pack as rp
 from .watchlist_ai import ADVICE, call_model
 
-PIPELINE = 9
+PIPELINE = 10
 FALLBACK_MODEL = "gemini-3.5-flash"          # asked only after the main model has been busy twice; GEMINI_FALLBACK_MODEL overrides it
 MAX_PAGES = 1200
 GEMINI_HOST = "generativelanguage.googleapis.com"
@@ -53,6 +53,16 @@ OTHER_HEADS = ("RISK FACTORS", "SUMMARY OF THE OFFER DOCUMENT", "SUMMARY OF THE 
                "LEGAL AND OTHER INFORMATION", "OUTSTANDING LITIGATION AND MATERIAL DEVELOPMENTS", "OFFER STRUCTURE", "OFFER PROCEDURE", "STATEMENT OF SPECIAL TAX BENEFITS",
                "GENERAL INFORMATION", "DEFINITIONS AND ABBREVIATIONS", "FORWARD-LOOKING STATEMENTS", "TERMS OF THE OFFER", "MAIN PROVISIONS OF THE ARTICLES OF ASSOCIATION",
                "MATERIAL CONTRACTS AND DOCUMENTS FOR INSPECTION", "DECLARATION", "OTHER REGULATORY AND STATUTORY DISCLOSURES")
+OWNS = {   # the blocks each pass may write; whatever else the model adds to its answer is ignored
+    "story": ("business", "journey", "products"), "core": ("business", "products"),
+    "story2": ("raw_materials", "process", "technologies", "model"),
+    "sites": ("facilities", "capacity"),
+    "profile": ("company", "how_money", "management", "strategy", "concentration"),
+    "risk": ("risks",), "gov": ("governance",),
+    "footprint": ("customers", "geography", "segments"),
+    "market": ("industry", "value_chain", "certifications"),
+    "offer": ("objects",),
+}
 EXTRA_SECTIONS = {   # read when the document has them; a missing one is not a failure
     "management": ("OUR MANAGEMENT",),
     "risk": ("RISK FACTORS",),
@@ -259,9 +269,13 @@ def _norm(line: str) -> str:
     return re.sub(r"\s+", " ", line.replace("’", "'")).strip().upper()
 
 
+SECTION_PREFIX = re.compile(r"^SECTION\s+[IVXLC0-9]+\s*[:.\-–—]*\s*")
+
+
 def heading_of(text: str, loose: bool = False) -> str | None:
     """The section a page opens, judged from its first lines (a heading stands alone at the top of its page)."""
     lines = [_norm(x) for x in text.splitlines() if x.strip()][: 8 if loose else 3]
+    lines = [y for x in lines for y in ((x, SECTION_PREFIX.sub("", x)) if SECTION_PREFIX.match(x) else (x,))]   # "SECTION II - RISK FACTORS" opens the same section as "RISK FACTORS"
     for line in lines:
         for h in sorted(ALL_HEADS, key=len, reverse=True):
             if line == h or (line.startswith(h) and len(line) <= len(h) + 10 and not re.search(r"[a-z]{4,}", line.lower().replace(h.lower(), ""))):
@@ -325,6 +339,10 @@ def outline(pages: list[str], stage: str = "DRHP", data: bytes | None = None) ->
         doc.span[key] = (first, nxt)
     for key, names in EXTRA_SECTIONS.items():
         first = next((i for i in opens if heads[i] in names), None)
+        if first is None:
+            first = next((i for i in range(toc_end + 1, n) if heading_of(pages[i], True) in names), None)
+        if first is None and key == "risk":   # nearly every offer document opens its risk factors with the same sentence
+            first = next((i for i in range(toc_end + 1, n) if re.search(r"high\s+degree\s+of\s+risk", pages[i][:2_500], re.I) and re.search(r"risk\s+factors", pages[i][:2_500], re.I)), None)
         if first is not None:
             doc.span[key] = (first, next((i for i in opens if i > first and heads.get(i) not in names), n))
     for key in TITLES:
@@ -962,7 +980,7 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None, fallback: str = FA
             blocks = {k: v for k, v in obj.items() if k in BLOCKS and isinstance(v, dict)}
         diag[name + "_ids"] = sorted(blocks)[:14] if blocks else sorted(str(k) for k in obj)[:8]
         for bid, raw in blocks.items():
-            if bid in BLOCKS and bid not in ("peer_matrix", "questions"):
+            if bid in BLOCKS and bid not in ("peer_matrix", "questions") and bid in OWNS.get(name, ()):   # a pass keeps only its own blocks: a stray "business" from a later pass must not replace the real one
                 raw_blocks[bid] = raw
                 grounds[bid] = nums
         return obj
