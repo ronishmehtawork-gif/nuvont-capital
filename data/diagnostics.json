@@ -52,14 +52,12 @@
     "with_subscription": 16
   },
   "listings": {
-    "awaiting_price": [
-      "Shree Balajee Tapes & Packaging"
-    ],
+    "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 11,
+    "official": 10,
     "ok": true,
-    "priced": 12,
+    "priced": 13,
     "tracked": 13
   },
   "market": {
@@ -120,7 +118,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1044,
+      "failures": 1045,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
