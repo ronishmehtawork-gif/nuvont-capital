@@ -13,14 +13,14 @@
    "empty_streak": 0,
    "ever_parsed": true,
    "failures": 0,
-   "last_note": "sme: 292 read by the layout-free reader (the cards changed shape); mainboard: 244 read by the layout-free reader (the cards changed shape)",
+   "last_note": "sme: 292 read by the layout-free reader (the cards changed shape); mainboard: 245 read by the layout-free reader (the cards changed shape)",
    "last_ok": "2026-12-12"
   },
   "rss_ipocentral": {
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1043,
+   "failures": 1044,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -337,7 +337,7 @@
     }
    ]
   },
-  "updated": "12 Dec 2026, 12:16 PM IST"
+  "updated": "12 Dec 2026, 01:17 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -15128,6 +15128,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/natrinai-ventures-ipo/4265"
+   }
+  },
+  "detailed review navi technologies|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Navi Technologies Limited",
+   "documents": [
+    {
+     "label": "DRHP file on BSE",
+     "url": "https://www.bseindia.com/corporates/download/383160/IPO%20Prior/DRHPFilingVersion_20261211083223.pdf"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "BSE",
+   "filed_on": "2026-12-10",
+   "first_seen": "2026-12-12T13:17:23+05:30",
+   "info": {
+    "bankers": "Axis Capital Limited, Gold..."
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/navi-technologies-ipo/4955"
    }
   },
   "detailed review navjeet india|drhp_filed": {
