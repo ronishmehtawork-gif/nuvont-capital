@@ -34,8 +34,8 @@
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 14,
-    "detail_skipped": 6,
+    "detail_fetched": 6,
+    "detail_skipped": 0,
     "note": "saved",
     "ok": true,
     "rows": 20,
@@ -118,7 +118,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1056,
+      "failures": 1057,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
