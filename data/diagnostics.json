@@ -34,8 +34,8 @@
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
-    "detail_skipped": 0,
+    "detail_fetched": 14,
+    "detail_skipped": 6,
     "note": "saved",
     "ok": true,
     "rows": 20,
@@ -96,8 +96,8 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 333,
-    "on_a_tile": 318,
+    "active_drhps": 331,
+    "on_a_tile": 316,
     "top_unmatched": {
       "Paper and Stationery": 8,
       "no sector stated": 7
@@ -107,31 +107,31 @@
   "sources": {
     "chittorgarh": {
       "failures": 0,
-      "last_ok": "2026-12-12",
+      "last_ok": "2026-12-13",
       "note": "12 headlines matched",
       "ok": true
     },
     "ipoplatform": {
       "failures": 0,
-      "last_ok": "2026-12-12",
+      "last_ok": "2026-12-13",
       "note": "sme: 292 read by the layout-free reader (the cards changed shape); mainboard: 245 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1055,
+      "failures": 1056,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
     },
     "sebi": {
       "failures": 0,
-      "last_ok": "2026-12-12",
+      "last_ok": "2026-12-13",
       "note": "24 entries parsed",
       "ok": true
     },
     "sebi_rhp": {
       "failures": 0,
-      "last_ok": "2026-12-12",
+      "last_ok": "2026-12-13",
       "note": "24 entries parsed",
       "ok": true
     }
