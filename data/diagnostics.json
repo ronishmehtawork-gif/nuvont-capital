@@ -30,7 +30,8 @@
   "flows": {
     "asof": "2026-12-11",
     "days": 13,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
