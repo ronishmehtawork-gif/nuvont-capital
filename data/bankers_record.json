@@ -550,20 +550,6 @@
    "seen": "2026-12-14"
   },
   {
-   "n": "Carlsberg India",
-   "sg": "M",
-   "bk": [
-    "Citigroup Global Markets India",
-    "J.P. Morgan India",
-    "Kotak Mahindra Capital"
-   ],
-   "sz": 6500.0,
-   "ls": "2026-12-21",
-   "o": "2026-12-14",
-   "gmp": 0.0,
-   "seen": "2026-12-11"
-  },
-  {
    "n": "Alps Digital Devices",
    "sg": "S",
    "bk": [
@@ -616,9 +602,9 @@
    "ip": 72.0,
    "ls": "2026-12-23",
    "o": "2026-12-16",
-   "gmp": 0.0,
-   "gmp_pct": 0.0,
-   "seen": "2026-12-11"
+   "gmp": 8.0,
+   "gmp_pct": 11.11,
+   "seen": "2026-12-14"
   },
   {
    "n": "Svatantra Microfin",
@@ -634,9 +620,9 @@
    "ip": 110.0,
    "ls": "2026-12-23",
    "o": "2026-12-16",
-   "gmp": 0.0,
-   "gmp_pct": 0.0,
-   "seen": "2026-12-11"
+   "gmp": 6.0,
+   "gmp_pct": 5.45,
+   "seen": "2026-12-14"
   },
   {
    "n": "Appl Containers",
@@ -651,7 +637,21 @@
    "o": "2026-12-17",
    "gmp": 0.0,
    "gmp_pct": 0.0,
-   "seen": "2026-12-12"
+   "seen": "2026-12-14"
+  },
+  {
+   "n": "Carlsberg India",
+   "sg": "M",
+   "bk": [
+    "Citigroup Global Markets India",
+    "J.P. Morgan India",
+    "Kotak Mahindra Capital"
+   ],
+   "sz": 6500.0,
+   "ls": "2026-12-24",
+   "o": "2026-12-17",
+   "gmp": 125.0,
+   "seen": "2026-12-14"
   },
   {
    "n": "Hotel Polo Towers",
