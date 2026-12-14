@@ -1,8 +1,9 @@
-"""The Research Desk home in three lanes (Note complete, Being read, In line), the objects of the offer drawn as a structure, the balance-sheet, cash-flow and valuation-range
+"""The Research Desk home in three lanes (Note complete, Being read, In line), shown as full-width rows whose cards run left to right, the objects of the offer drawn as a structure, the balance-sheet, cash-flow and valuation-range
 charts, the icons and arrows, and saving a chart as a picture. Real browser, invented companies, the stand-in database."""
 from __future__ import annotations
 
 import copy
+import os
 import re
 import struct
 
@@ -67,23 +68,36 @@ def test_the_home_lines_every_company_up_in_three_labelled_lanes(gate, gate_site
     assert page.locator("#rd-lane-line .rd-lane-n").inner_text().strip().isdigit()
     box = lambda i: page.locator(".rd-lane").nth(i).bounding_box()
     a, b, c = box(0), box(1), box(2)
-    if viewport[0] >= 1200:
-        assert a["x"] < b["x"] < c["x"] and abs(a["y"] - b["y"]) < 2 and abs(b["y"] - c["y"]) < 2, "side by side"
-    else:
-        assert abs(a["x"] - b["x"]) < 1 and a["y"] < b["y"] < c["y"] and a["width"] > viewport[0] * 0.8, "stacked, each the full width"
-    over = page.evaluate("""() => [...document.querySelectorAll('.rd-lane *')].filter(e => { const l = e.closest('.rd-lane').getBoundingClientRect(), r = e.getBoundingClientRect(); return r.width > 0 && r.right > l.right + 1; }).map(e => e.className + ' ' + e.tagName + ' ' + Math.round(e.getBoundingClientRect().right) + '>' + Math.round(e.closest('.rd-lane').getBoundingClientRect().right)).slice(0, 8)""")
+    assert abs(a["x"] - b["x"]) < 1 and abs(b["x"] - c["x"]) < 1 and a["y"] < b["y"] < c["y"], "the lanes are rows, one under another"
+    assert a["width"] > min(viewport[0], 1320) * 0.8 and abs(a["width"] - c["width"]) < 1, "each row takes the full width"
+    cards = page.locator("#rd-lane-line .rd-lane-b > .rd-row")
+    if cards.count() > 1:
+        p, q = cards.nth(0).bounding_box(), cards.nth(1).bounding_box()
+        assert abs(p["y"] - q["y"]) < 2 and q["x"] > p["x"] + p["width"] - 1, "a row's cards run left to right"
+        strip = page.locator("#rd-lane-line .rd-lane-b")
+        assert strip.get_attribute("role") == "region" and strip.get_attribute("tabindex") == "0"
+        assert page.evaluate("getComputedStyle(document.querySelector('#rd-lane-line .rd-lane-b')).overflowX") == "auto"
+    # nothing pokes out of a row, except the cards inside the sideways scroller, which scroll
+    over = page.evaluate("""() => [...document.querySelectorAll('.rd-lane *')].filter(e => !e.closest('.rd-lane-b > *')).filter(e => { const l = e.closest('.rd-lane').getBoundingClientRect(), r = e.getBoundingClientRect(); return r.width > 0 && r.right > l.right + 1; }).map(e => e.className + ' ' + e.tagName + ' ' + Math.round(e.getBoundingClientRect().right) + '>' + Math.round(e.closest('.rd-lane').getBoundingClientRect().right)).slice(0, 8)""")
     assert over == [], over
+    bar = page.locator("#rd-stats").bounding_box()
+    assert bar["height"] < (200 if viewport[0] < 600 else 110), "the summary is one slim bar, not big tiles"
+    assert page.locator('.rd-chipset[aria-label="Show"]').count() == 0 and page.locator("#rd-find #rd-chips").count() == 1, "stage and sort share the search toolbar"
     assert _no_overflow(page) and page.problems == [] and be.foreign == []
     _shoot(page, f"research-lanes-{viewport[0]}")
+    if os.environ.get("WL_SHOTS"):
+        page.screenshot(path=os.path.join(os.environ["WL_SHOTS"], f"research-lanes-{viewport[0]}-full.png"), full_page=True)
 
 
 def test_a_lane_can_be_shown_alone_and_search_works_across_the_lanes(gate, gate_site):
     page, be = _home(gate, gate_site, (1440, 900), [_vinir_row(), _reading_row()])
-    page.click('.rd-chipset[aria-label="Show"] button:has-text("Being read")')
+    page.click('#rd-lane-reading .rd-lane-all:has-text("See all 1")')
     _wait(page, "document.querySelectorAll('.rd-lane').length === 1")
     assert page.locator("#rd-lane-reading .rd-row").count() == 1 and page.locator("#rd-lanes").get_attribute("class").endswith("is-one")
-    page.click('.rd-chipset[aria-label="Show"] button:has-text("All three lanes")')
+    page.click('#rd-lane-reading .rd-lane-all:has-text("Back to all rows")')
     _wait(page, "document.querySelectorAll('.rd-lane').length === 3")
+    page.click('#rd-stats .rd-stat:has-text("In line")')
+    _wait(page, "document.activeElement && document.activeElement.id === 'rd-lane-line-h'")
     page.fill("#rd-q", "half read")
     _wait(page, "document.querySelectorAll('#rd-lanes .rd-row').length === 1")
     assert "Half Read Co" in _rows(page)[0]
@@ -97,10 +111,21 @@ def test_a_long_queue_shows_twelve_at_a_time(gate, gate_site):
     extra = [{"n": f"Queue Co {i:02d} Limited", "g": "M", "x": "BSE", "d": f"2026-11-{i + 1:02d}", "st": ["filed"], "sec": "Textiles", "docs": [["DRHP (PDF)", f"https://www.bseindia.com/q{i}.pdf"]], "p": []} for i in range(20)]
     page, be = _home(gate, gate_site, (1440, 900), [_vinir_row()], extra)
     assert page.locator("#rd-lane-line .rd-row").count() == 12
-    more = page.locator("#rd-lane-line .rd-more")
-    assert more.count() == 1 and more.inner_text().startswith("Show 12 more of ")
-    more.click()
-    _wait(page, "document.querySelectorAll('#rd-lane-line .rd-row').length === 24")
+    total = int(page.locator("#rd-lane-line .rd-lane-n").inner_text().strip())
+    end = page.locator("#rd-lane-line .rd-lane-end")
+    assert end.count() == 1 and end.inner_text().startswith("See all " + str(total)) and str(total - 12) + " more" in end.inner_text()
+    nxt = page.locator('#rd-lane-line .rd-lane-go[data-d="1"]')
+    assert page.locator('#rd-lane-line .rd-lane-go[data-d="-1"]').is_disabled() and not nxt.is_disabled()
+    nxt.click()
+    _wait(page, "document.querySelector('#rd-lane-line .rd-lane-b').scrollLeft > 0")
+    end.click()
+    _wait(page, "document.querySelectorAll('#rd-lane-line .rd-row').length === Math.min(24, " + str(total) + ")")
+    assert page.locator("#rd-lanes").get_attribute("class").endswith("is-one") and page.locator(".rd-lane").count() == 1
+    if total > 24:
+        more = page.locator("#rd-lane-line .rd-more")
+        assert more.count() == 1 and more.inner_text().startswith("Show ")
+        more.click()
+        _wait(page, "document.querySelectorAll('#rd-lane-line .rd-row').length === Math.min(36, " + str(total) + ")")
     assert page.problems == []
 
 
@@ -275,4 +300,27 @@ def test_a_picture_can_also_be_drawn_for_the_offer_bars_and_peer_bars(gate, gate
     dl2.value.save_as(str(p2))
     w2, h2 = _png_size(p2.read_bytes())
     assert dl2.value.suggested_filename == "peers-vinir-engineering-limited.png" and w2 >= 600 and h2 >= 200
+    assert page.problems == []
+
+
+def test_a_card_reread_more_than_three_times_says_so_plainly(gate, gate_site):
+    row = _reading_row(name="Many Tries Co Limited", blocks=17)
+    row["source"]["partial"]["n"] = 4
+    page, be = _home(gate, gate_site, (1440, 900), [_vinir_row(), row])
+    prog = page.locator("#rd-lane-reading .rd-row .rd-prog").first.inner_text()
+    assert "Reread 4 times so far" in prog and "of 3" not in prog, prog
+    assert page.problems == []
+
+
+@pytest.mark.skipif(not os.environ.get("WL_SHOTS"), reason="preview pictures only, when WL_SHOTS names a folder")
+@pytest.mark.parametrize("viewport", [(1440, 900), (390, 844)])
+def test_preview_pictures_of_a_fuller_home(gate, gate_site, viewport):
+    names = ["Harbour Polymers Limited", "Kestrel Logistics Limited", "Saffron Agro Foods Limited", "Northgate Cables Limited", "Lotus Diagnostics Limited", "Pinewood Textiles Limited"]
+    done = [_vinir_row()]
+    for i, n in enumerate(names):
+        r = copy.deepcopy(_vinir_row()); r.update(slug=n.lower().replace(" ", "-"), name=n, ticker=None)
+        done.append(r)
+    reading = [_reading_row(n, b) for n, b in [("Half Read Co Limited", 14), ("Copper Ridge Limited", 24), ("Bluebell Foods Limited", 9)]]
+    page, be = _home(gate, gate_site, viewport, done + reading)
+    page.screenshot(path=os.path.join(os.environ["WL_SHOTS"], f"preview-home-{viewport[0]}.png"), full_page=True)
     assert page.problems == []
