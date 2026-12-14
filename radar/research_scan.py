@@ -1529,7 +1529,8 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None, fallback: str = FA
     obj_text = section_text(doc, "objects", 18_000)
     basis_text = section_text(doc, "basis", 40_000)
     offer_text = section_text(doc, "offer", 9_000)
-    own = [r[0] for r in (raw_blocks.get("products") or {}).get("rows", []) if isinstance(r, list) and r and isinstance(r[0], str)][:10]
+    prod = raw_blocks.get("products") if isinstance(raw_blocks.get("products"), dict) else {}      # the model sometimes answers a block as a bare list
+    own = [r[0] for r in (prod.get("rows") if isinstance(prod.get("rows"), list) else []) if isinstance(r, list) and r and isinstance(r[0], str)][:10]
     offer_extract = f"[objects of the offer]{obj_text[:6_000]}\n[basis for offer price]{basis_text}\n[the offer]{offer_text}"
     offer = run("offer", offer_extract, offer_extract, ("objects", "basis", "offer"), {"company_end_markets": own})
     objects_text = objects_extract(doc)

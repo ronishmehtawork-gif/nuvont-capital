@@ -744,7 +744,16 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
                 report.late_failed += int(bool(late_missing(src)))
                 continue
             report.downloaded += 1
-            refresh_extras(c, data, net, key, model, store, report, src, fallback)
+            try:
+                refresh_extras(c, data, net, key, model, store, report, src, fallback)
+            except Exception:                       # one odd answer must not end the whole run: count a try, so a document that keeps failing is parked
+                report.late_failed += 1
+                bumped = dict(src, late_try=int(src.get("late_try") or 0) + 1, objects_try=int(src.get("objects_try") or 0) + 1)
+                try:
+                    store.update("research_dossiers", {"slug": f"eq.{c.slug}"}, {"source": bumped})
+                    existing[c.slug] = {**(have or {}), "source": bumped}
+                except StoreError:
+                    pass
             del data
             continue
         if have and current and src.get("doc") == c.url and not recheck_due(src, day):
@@ -776,7 +785,11 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
             report.unchanged += 1
             continue
         before = (report.unreadable, report.failed)
-        done = process(c, data, net, key, model, store, report, fallback)
+        try:
+            done = process(c, data, net, key, model, store, report, fallback)
+        except Exception:                           # one odd model answer used to end the whole batch (13 Dec run); now it counts as a failed read and the run goes on
+            report.failed += 1
+            done = None
         size = len(data)
         del data
         if not done:

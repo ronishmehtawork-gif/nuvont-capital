@@ -92,6 +92,33 @@ jobs:
             gh workflow run tick.yml --ref "$GITHUB_REF_NAME" -f minutes="$(python -m radar.cadence)"
           fi
 
+      # Starts the Research Desk drain (research-drain.yml) when due: every four hours and once just after the daily Gemini
+      # quota reset (radar/cadence.py research_due). GitHub's own schedule for that workflow fires only now and then, so the
+      # radar starts it, as it does the watchlist sync. Never while a drain or a manual backfill is queued or running. Set the
+      # repository variable RESEARCH_DRAIN to off to pause it. It reads no secrets.
+      - name: Start the research drain when due
+        if: always() && vars.SUPABASE_URL != '' && vars.RESEARCH_DRAIN != 'off'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          busy=0
+          for wf in research-drain.yml research-backfill.yml; do
+            for st in in_progress queued; do
+              n=$(gh run list --workflow "$wf" --status "$st" --json databaseId --jq length)
+              busy=$((busy + n))
+            done
+          done
+          last=$(gh run list --workflow research-drain.yml --limit 1 --json createdAt --jq '.[0].createdAt // ""')
+          running=0
+          [ "$busy" -gt 0 ] && running=1
+          if [ "$(python -m radar.cadence research "$last" "$running")" = "yes" ]; then
+            gh workflow run research-drain.yml --ref "$GITHUB_REF_NAME"
+          else
+            echo "The research drain is not due yet"
+          fi
+
       # Starts the live-quotes job (watchlist-live.yml: Upstox prices every five minutes) on weekdays from just before the open to just
       # after the close, but only when the optional UPSTOX_ANALYTICS_TOKEN secret exists. The radar learns only whether the secret is set
       # (true or false) and never reads its value. Without it the watchlist keeps its usual 15-minute pace with Yahoo prices.

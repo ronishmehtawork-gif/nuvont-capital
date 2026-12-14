@@ -305,3 +305,13 @@ def test_the_daily_research_step_has_its_own_time_budget_inside_its_step_limit()
     (job,) = wf["jobs"].values()
     (step,) = [s for s in job["steps"] if s.get("run") == "python -m radar.research_worker"]
     assert 0 < int(step["env"]["RESEARCH_BUDGET_MINUTES"]) < step["timeout-minutes"] <= 25 and int(step["env"]["RESEARCH_BUDGET_MINUTES"]) <= rw.CEILING_MINUTES
+
+
+def test_the_radar_starts_the_research_drain_when_due_and_reads_no_secrets():
+    steps = load("radar.yml")["jobs"]["run"]["steps"]
+    names = [s.get("name") for s in steps]
+    step = steps[names.index("Start the research drain when due")]
+    assert names.index("Start the next run") < names.index("Start the research drain when due") < names.index("Start the watchlist sync when due")
+    assert step["continue-on-error"] is True and "vars.RESEARCH_DRAIN != 'off'" in step["if"] and "vars.SUPABASE_URL != ''" in step["if"]
+    assert "secrets." not in step["run"] and "secrets." not in str(step.get("env"))
+    assert "radar.cadence research" in step["run"] and "gh workflow run research-drain.yml" in step["run"] and "research-backfill.yml" in step["run"]

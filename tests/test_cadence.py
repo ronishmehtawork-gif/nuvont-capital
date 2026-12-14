@@ -96,3 +96,21 @@ def test_the_cadence_command_answers_yes_or_no_and_still_prints_the_radar_delay(
     assert c.main(["watchlist", "", "0"]) == 0 and capsys.readouterr().out.strip() == "yes"
     assert c.main(["watchlist", "", "1"]) == 0 and capsys.readouterr().out.strip() == "no"
     assert c.main([]) == 0 and capsys.readouterr().out.strip().isdigit()
+
+
+def test_the_research_drain_runs_every_four_hours_and_once_after_the_quota_reset():
+    def due(now, minutes_since, running=False):
+        return c.research_due(now, (now - timedelta(minutes=minutes_since)).isoformat(), running)
+    assert due(at(26, 11), 241) and not due(at(26, 11), 200)                   # every four hours
+    assert due(at(26, 13, 45), 60), "last run started 12:45, before the 13:30 reset: start one now"
+    assert not due(at(26, 13, 35), 60), "ten minutes' grace after the reset"
+    assert not due(at(26, 15), 60), "the run after the reset has already started (14:00)"
+    assert not due(at(26, 11), 999, running=True), "never while a drain or a backfill is queued or running"
+    for last in ("", None, "not a date"):
+        assert c.research_due(at(26, 11), last, False) is True
+    assert c.main(["research", "", "1"]) == 0
+
+
+def test_the_research_command_answers_yes_or_no(capsys):
+    assert c.main(["research", "", "0"]) == 0 and capsys.readouterr().out.strip() == "yes"
+    assert c.main(["research", "", "1"]) == 0 and capsys.readouterr().out.strip() == "no"

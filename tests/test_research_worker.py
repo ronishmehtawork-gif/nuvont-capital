@@ -825,3 +825,29 @@ def test_the_catch_up_is_capped_per_run(pdf, monkeypatch, tmp_path):
         rows += r; full.update(f)
     report, store, net, calls = go(tmp_path, pdf, monkeypatch, n=n, store=FakeStore(rows, full=full), env={"RESEARCH_MAX_OBJECTS": "2"})
     assert report.objects_added == 2 and net.opened == 2 and len(calls) == 2
+
+
+# ------------------------------------------------------------------------------------- one odd answer must not end the run ----
+
+def test_a_block_answered_as_a_bare_list_does_not_crash_the_scan(pdf, monkeypatch, tmp_path):
+    # 13 Dec: the model answered "products" as a list, the offer pass read it as a dict and the whole drain run stopped
+    report, store, net, calls = go(tmp_path, pdf, monkeypatch, story={"blocks": {"products": [["Pumps", "Industrial"]]}, "sector": "Engineering"})
+    assert report.calls > 0 and report.dissected + report.failed == 1
+
+
+def test_a_document_that_crashes_the_scan_is_counted_as_failed_and_the_run_goes_on(pdf, monkeypatch, tmp_path):
+    real, seen = sc.scan, []
+
+    def flaky(c, *a, **k):
+        seen.append(c.slug)
+        if len(seen) == 1:
+            raise AttributeError("'list' object has no attribute 'get'")
+        return real(c, *a, **k)
+
+    monkeypatch.setattr(sc, "scan", flaky)
+    report, store, net, calls = go(tmp_path, pdf, monkeypatch, n=2)
+    assert len(seen) == 2, "the second document is still read"
+    assert report.failed == 1 and report.dissected == 1
+    first = seen[0]
+    attempts = [vals["source"].get("attempts") for _p, _f, vals in store.updates] + [r["source"].get("attempts") for _t, rows, _c in store.upserts for r in rows if r["slug"] == first]
+    assert any(a and a.get("why") == "failed" for a in attempts), "the failure is remembered, so a document that keeps failing is parked"

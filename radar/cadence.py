@@ -108,6 +108,27 @@ def live_due(now: datetime, running: bool) -> bool:
     return t.weekday() < 5 and LIVE_START_FROM <= t.time() < LIVE_START_TO
 
 
+RESEARCH_EVERY = 240                 # minutes between Research Desk drain runs (research-drain.yml)
+RESEARCH_RESET = time(13, 30)        # the free Gemini quota resets at 08:00 UTC; one run is started just after it
+
+
+def research_due(now: datetime, last_started: object, running: bool) -> bool:
+    """Should the radar start the Research Desk drain now? GitHub's own schedule for research-drain.yml fires only now and
+    then (one scheduled run on 14 Dec instead of six), so the radar starts it, like the watchlist sync. Never while a
+    research run (drain or manual backfill) is queued or running; otherwise every four hours, plus once just after the
+    daily quota reset when the last run started before it. A run with the quota spent ends in seconds."""
+    if running:
+        return False
+    last = _parse(last_started)
+    if last is None:
+        return True
+    t, l = _ist(now), _ist(last)
+    reset = datetime.combine(t.date(), RESEARCH_RESET, IST)
+    if t >= reset + timedelta(minutes=10) and l < reset:
+        return True
+    return (now - last).total_seconds() / 60 >= RESEARCH_EVERY
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     now = datetime.now(IST)
@@ -116,6 +137,12 @@ def main(argv: list[str] | None = None) -> int:
         last = argv[1] if len(argv) > 1 else ""
         running = len(argv) > 2 and argv[2] == "1"
         print("yes" if watchlist_due(now, last, running) else "no")
+        return 0
+    if argv[:1] == ["research"]:
+        # python -m radar.cadence research "<when the last drain started, ISO or empty>" <1 if a research run is queued or running, else 0>
+        last = argv[1] if len(argv) > 1 else ""
+        running = len(argv) > 2 and argv[2] == "1"
+        print("yes" if research_due(now, last, running) else "no")
         return 0
     if argv[:1] == ["live"]:
         # python -m radar.cadence live <1 if the live job is queued or running, else 0>
