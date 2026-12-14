@@ -13,14 +13,14 @@
    "empty_streak": 0,
    "ever_parsed": true,
    "failures": 0,
-   "last_note": "sme: 289 read by the layout-free reader (the cards changed shape); mainboard: 244 read by the layout-free reader (the cards changed shape)",
+   "last_note": "sme: 290 read by the layout-free reader (the cards changed shape); mainboard: 244 read by the layout-free reader (the cards changed shape)",
    "last_ok": "2026-12-14"
   },
   "rss_ipocentral": {
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1150,
+   "failures": 1151,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -337,7 +337,7 @@
     }
    ]
   },
-  "updated": "14 Dec 2026, 05:54 PM IST"
+  "updated": "14 Dec 2026, 06:25 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -6416,6 +6416,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/ashoka-cattle-and-poultry-feeds-ipo/4714"
+   }
+  },
+  "detailed review ask food and beverages|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Ask Food And Beverages Limited",
+   "documents": [
+    {
+     "label": "DRHP file on NSE",
+     "url": "https://nsearchives.nseindia.in/emerge/corporates/content/Registration_12122026002702_DRHP.pdf"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "NSE Emerge",
+   "filed_on": "2026-12-11",
+   "first_seen": "2026-12-14T18:25:20+05:30",
+   "info": {
+    "bankers": "Affinity Global Capital Ma..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/ask-food-and-beverages-ipo/4957"
    }
   },
   "detailed review aspri spirits|approval": {
