@@ -56,24 +56,31 @@ BUSINESS = [["OUR BUSINESS", "Overview of the company and its end-markets.", *bo
             ["Our products: forged shafts and machined housings for defence, energy and railways. Raw materials: alloy steel billets and stainless steel bars from approved suppliers.",
              "Manufacturing process: heating, closed-die forging, heat treatment, machining and testing.", *body(2)],
             ["Our facilities and installed capacity", "Unit I Pune installed capacity 12,000 MT utilisation 62.5% area 10,000 sq. m", "Unit II Nashik installed capacity 9,000 MT utilisation 58.1% area 8,500 sq. m",
-             "Customers: total customers 63 87 91. Top ten customers contributed 61.2% of revenue. Repeat customers 74.5%.", *body(2)]]
-BASIS = ["BASIS FOR OFFER PRICE", "Comparison with listed industry peers", "Name of the company Revenue from operations (Rs. crore) EPS P/E RoNW",
+             "Customers: total customers 63 87 91. Top ten customers contributed 61.2% of revenue. Repeat customers 74.5%.",
+             "Our people: 410 permanent employees and 120 contract workers; attrition 12.5%. Order book as on 31 March: 310.40 crore. Unexecuted orders 255.60 crore.", *body(2)]]
+BASIS = ["BASIS FOR OFFER PRICE", "Comparison with listed industry peers", "Return on net worth 17.9% 14.1% 11.2%. EBITDA margin 26.4%.", "Name of the company Revenue from operations (Rs. crore) EPS P/E RoNW",
          "Bharat Forge Limited 15,678.20 18.4 62.5 14.1", "RK Forge Limited 2,345.60 21.2 28.4 17.9", "Azad Engineering Limited 482.30 12.9 71.8 11.2", *body(4)]
 PAGES = [["VINIRTEST ENGINEERING LIMITED", "DRAFT RED HERRING PROSPECTUS", *body(6)],
          ["TABLE OF CONTENTS", "OUR BUSINESS ........ 3", "INDUSTRY OVERVIEW ........ 8", "BASIS FOR OFFER PRICE ........ 10"],
          *BUSINESS,
          ["OUR HISTORY AND CERTAIN CORPORATE MATTERS", "Key events: 1983 incorporation of the company; 2005 Unit I commissioned; 2019 Unit II commissioned.", *body(3)],
-         ["INDUSTRY OVERVIEW", "The Indian forgings market was USD 12 billion in 2025 and is forecast at USD 18 billion by 2031, a CAGR of 6.5%, according to the cited report.", *body(4)],
+         ["INDUSTRY OVERVIEW", "The Indian forgings market was USD 12 billion in 2025 and is forecast at USD 18 billion by 2031, a CAGR of 6.5%, according to the cited report.",
+         "Growth drivers: defence indigenisation and railway capacity addition. Restraints: volatile steel prices and power cost.", *body(4)],
          ["OBJECTS OF THE OFFER", "Capital expenditure Rs. 95.00 crore of which Rs. 10.00 crore was already deployed. Working capital Rs. 50.00 crore. General corporate purposes Rs. 39.00 crore. Fresh issue Rs. 184.00 crore. Offer for sale Rs. 60.00 crore. Total offer Rs. 244.00 crore. FY27 Rs. 70.00 crore FY28 Rs. 25.00 crore. General corporate purposes shall not exceed 25% of the gross proceeds. Qualified institutional buyers 50% Retail 35%. Lot size 100 shares.", *body(3)],
          BASIS,
          ["GOVERNMENT AND OTHER APPROVALS", "The company holds ISO 9001 and AS9100 certificates and a factory licence.", *body(3)],
          ["THE OFFER", "Equity shares outstanding prior to the offer 21,36,00,000. Equity shares outstanding after the offer 28,36,30,000. Fresh issue Rs. 184.00 crore.", *body(2)],
          ["MANAGEMENT'S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS", "Revenue by geography (Rs. crore) India sales 185.44 173.88 198.27 Export sales 40.08 16.08 6.55",
-          "Revenue by industry Oil and gas 94.01 104.00 114.40 share 45.9% Defence 60.50 40.20 30.10 share 29.5%", *body(2)],
-         ["FINANCIAL INFORMATION", *body(3)], PL, BS, CF, ["LEGAL AND OTHER INFORMATION", *body(3)],
+          "Revenue by industry Oil and gas 94.01 104.00 114.40 share 45.9% Defence 60.50 40.20 30.10 share 29.5%",
+          "Cost of materials consumed 120.40 105.20 98.60 (58.8% of income). Revenue rose on higher defence volumes and fell back on lower export sales of 6.55 crore.", *body(2)],
+         ["FINANCIAL INFORMATION", "Related party transactions: purchases from Founder Steels Private Limited Rs. 4.10 crore in FY26.", *body(3)], PL, BS, CF, ["LEGAL AND OTHER INFORMATION", *body(3)],
          ["OUR MANAGEMENT", "The chairman founded the company and has thirty years of experience in forging operations.", *body(2)],
+         ["OUR PROMOTERS AND PROMOTER GROUP", "Mr A Founder, aged 58, is the promoter and chairman. He is also a director of Founder Steels Private Limited, a group company.", *body(1)],
+         ["CAPITAL STRUCTURE", "Pre-offer shareholding: Promoters 15,00,00,000 shares 70.2%. Public 6,36,00,000 shares 29.8%. Post-offer promoters 52.9%.",
+          "On 12 March 2025 the company allotted 1,20,000 equity shares to an investor at Rs. 125.00 per share.", *body(1)],
          ["RISK FACTORS", "The top ten customers account for 61.2% of revenue. Steel prices move with the market and the company has no long-term supply contract.", *body(2)],
-         ["OUTSTANDING LITIGATION AND MATERIAL DEVELOPMENTS", "The statutory auditor is a peer-reviewed firm. Related-party purchases from a group company are disclosed.", *body(2)]]
+         ["OUTSTANDING LITIGATION AND MATERIAL DEVELOPMENTS", "The statutory auditor is a peer-reviewed firm. Related-party purchases from a group company are disclosed.",
+          "Outstanding tax proceedings against the company: 4 cases involving Rs. 2.40 crore.", *body(2)]]
 
 GOOD_FIN = {"entity": "corporate", "unit": "lakh", "periods": ["FY26", "FY25", "FY24"],
             "pl": {"rev_ops": [22952.70, 18996.10, 20482.40], "other_income": [310.20, 250.15, 190.60], "total_income": [23262.90, 19246.25, 20673.00],
@@ -140,12 +147,28 @@ GOOD_RISK = {"blocks": {"risks": {"cols": ["Risk", "Category", "What the documen
                                   "why": "The company sells to a small set of industrial buyers."}}}
 GOOD_GOV = {"blocks": {"governance": {"cols": ["Item", "What the document discloses", "Amount (Rs Cr)", "Why it matters"], "rows": [["Statutory auditor", "A peer-reviewed firm", "–", "Opinion and tenure"], ["Related-party transactions", "Purchases from a group company", "–", "Pricing between related parties"]]}}}
 STOCKS = [{"ticker": "BHARATFORG", "name": "Bharat Forge Limited"}, {"ticker": "RKFORGE", "name": "RK Forge Limited"}]
+GOOD_GLOSSARY = {"blocks": {"glossary": {"items": [
+    {"t": "Closed-die forging", "k": "Process", "d": "Shaping heated steel inside a shaped die so the part comes out close to its final form."},
+    {"t": "Unit I", "k": "Facility", "d": "The company's plant at Pune."}, {"t": "Unit II", "k": "Facility", "d": "The company's plant at Nashik."},
+    {"t": "Made-up Brand", "k": "Brand", "d": "A term the document never uses."}, {"t": "IPO", "k": "Other", "d": "Generic."}]}}}
+GOOD_DEEP_A = {"blocks": {"claims": {"cols": ["Strength claimed", "Evidence the document gives", "Open point"], "rows": [["Long operating experience", "The chairman has thirty years in forging", "How much of it is in defence?"]]},
+                          "people": {"cols": ["Function or category", "Headcount", "Note"], "rows": [["Permanent employees", "410", "–"], ["Contract workers", "120", "Attrition 12.5%"]]},
+                          "order_book": {"cols": ["Particulars", "FY24", "FY25", "FY26"], "rows": [["Order book as on 31 March (Rs Cr)", "–", "–", "310.40"], ["Unexecuted orders (Rs Cr)", "–", "–", "255.60"]]},
+                          "cost_structure": {"cols": ["Cost line", "FY24", "FY25", "FY26"], "rows": [["Materials consumed (Rs Cr)", "98.60", "105.20", "120.40"]]},
+                          "results_drivers": {"items": ["Revenue rose on higher defence volumes", "Export sales fell to Rs 6.55 crore"]}}}
+GOOD_DEEP_B = {"blocks": {"shareholding": {"cols": ["Holder", "Shares before the offer", "% before", "% after"], "rows": [["Promoters", "15,00,00,000", "70.2%", "52.9%"], ["Public", "6,36,00,000", "29.8%", "–"]]},
+                          "capital_history": {"cols": ["Date", "Event", "Shares", "Price per share (Rs)", "Allottee or transferor"], "rows": [["12 March 2025", "Allotment", "1,20,000", "125.00", "An investor"]]},
+                          "kpis": {"cols": ["Indicator", "FY24", "FY25", "FY26"], "rows": [["Return on net worth (%)", "11.2", "14.1", "17.9"], ["EBITDA margin (%)", "–", "–", "26.4"]]},
+                          "promoters": {"cols": ["Promoter", "Background", "Other ventures or interests", "Open point"], "rows": [["Mr A Founder", "Chairman, aged 58", "Director of Founder Steels Private Limited", "Related business dealings"]]}}}
+GOOD_DEEP_C = {"blocks": {"litigation": {"cols": ["Type", "Against", "Cases", "Amount involved (Rs Cr)", "Note"], "rows": [["Tax", "Company", "4", "2.40", "–"]]},
+                          "related_party": {"cols": ["Party and relationship", "Nature of transaction", "FY24", "FY25", "FY26"], "rows": [["Founder Steels Private Limited, group company", "Purchases", "–", "–", "4.10"]]},
+                          "industry_drivers": {"cols": ["Driver or constraint", "What the industry section says", "Figure given"], "rows": [["Defence indigenisation", "Demand driver named in the industry section", "–"], ["Steel prices", "Restraint named in the industry section", "–"]]}}}
 GOOD_STORY2 = {"blocks": {k: v for k, v in GOOD_STORY["blocks"].items() if k in ("raw_materials", "process", "technologies", "model")}}
 GOOD_CORE = {"sector": GOOD_STORY["sector"], "blocks": {k: v for k, v in GOOD_STORY["blocks"].items() if k in ("business", "products")}}
 GOOD_STORY1 = {"sector": GOOD_STORY["sector"], "blocks": {k: v for k, v in GOOD_STORY["blocks"].items() if k in ("business", "journey", "products")}}
 GOOD_SITES = {"blocks": {k: v for k, v in GOOD_FOOTPRINT["blocks"].items() if k in ("facilities", "capacity")}}
 GOOD_FOOTPRINT = {"blocks": {k: v for k, v in GOOD_FOOTPRINT["blocks"].items() if k in ("customers", "geography", "segments")}}
-ANSWERS = {"profile": GOOD_PROFILE, "risk": GOOD_RISK, "gov": GOOD_GOV, "sites": GOOD_SITES, "story": GOOD_STORY1, "story2": GOOD_STORY2, "core": GOOD_CORE, "footprint": GOOD_FOOTPRINT, "market": GOOD_MARKET, "offer": GOOD_OFFER, "objects": GOOD_OBJECTS, "fin": GOOD_FIN, "questions": GOOD_QUESTIONS}
+ANSWERS = {"profile": GOOD_PROFILE, "risk": GOOD_RISK, "gov": GOOD_GOV, "sites": GOOD_SITES, "story": GOOD_STORY1, "story2": GOOD_STORY2, "core": GOOD_CORE, "footprint": GOOD_FOOTPRINT, "market": GOOD_MARKET, "offer": GOOD_OFFER, "objects": GOOD_OBJECTS, "glossary": GOOD_GLOSSARY, "deep_a": GOOD_DEEP_A, "deep_b": GOOD_DEEP_B, "deep_c": GOOD_DEEP_C, "fin": GOOD_FIN, "questions": GOOD_QUESTIONS}
 
 
 def which(body: dict) -> str:
@@ -154,7 +177,7 @@ def which(body: dict) -> str:
         return "fin"
     if system.startswith("You write diligence"):
         return "questions"
-    return next(n for n in ("story", "story2", "core", "profile", "risk", "gov", "sites", "footprint", "market", "offer", "objects") if sc.SHAPES[n] in system)
+    return next(n for n in ("story", "story2", "core", "profile", "risk", "gov", "sites", "footprint", "market", "offer", "objects", "glossary", "deep_a", "deep_b", "deep_c") if sc.SHAPES[n] in system)
 
 
 def model(calls: list, **over):
@@ -178,7 +201,7 @@ class FakeStore:
     def __init__(self, existing=None, stocks=STOCKS, full=None):
         self.rows = {r["slug"]: r for r in existing or []}
         self.full = full or {}
-        self.stocks, self.upserts, self.updates, self.selects = stocks, [], [], 0
+        self.stocks, self.upserts, self.updates, self.selects, self.deletes = stocks, [], [], 0, []
 
     def select(self, table, params=None):
         self.selects += 1
@@ -198,6 +221,9 @@ class FakeStore:
 
     def update(self, table, params, values):
         self.updates.append((table, params, values))
+
+    def delete(self, table, params):
+        self.deletes.append((table, params))
 
 
 class FakeNet(w.PdfNet):

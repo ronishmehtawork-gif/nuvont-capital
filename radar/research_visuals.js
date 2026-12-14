@@ -403,12 +403,102 @@ function rvList(b) {
   if (it.some(x => x.length > 90)) return null;
   const box = el("div", "rv-pills rv-pills-l"); it.forEach(x => box.appendChild(rvPill(x))); return { node: box };
 }
+/* ---- point-wise text: a paragraph is read as points, one fact each; the lead point stands out and the rest sit in a short list ---- */
+const RV_ABBR = /^(?:rs|no|nos|pvt|ltd|mr|mrs|ms|dr|co|inc|vs|approx|incl|etc|sr|jr|st|fy|ca|cs|m\/s|e\.g|i\.e|viz|ref|dt|est|govt|corp)\.$/i;
+function rvSentences(text) {
+  const words = String(text == null ? "" : text).replace(/\s+/g, " ").trim().split(" ").filter(Boolean), out = [];
+  let cur = "";
+  words.forEach((w, i) => {
+    cur = cur ? cur + " " + w : w;
+    const end = /[.!?]["')\]”’]*$/.test(w) && !RV_ABBR.test(w) && !/^\(?\d+\.$/.test(w) && !/^[A-Z]\.$/.test(w), next = words[i + 1];
+    if (end && (next === undefined || /^["'“‘(\[]?[A-Z0-9₹]/.test(next))) { out.push(cur); cur = ""; }
+  });
+  if (cur) out.push(cur);
+  const joined = [];
+  for (const x of out) { if (joined.length && x.length < 24) joined[joined.length - 1] += " " + x; else joined.push(x); }   /* a stub such as "See page 4." stays with the point before it */
+  return joined;
+}
+const rvBullets = pts => { const ul = el("ul", "rv-points"); pts.forEach(x => ul.appendChild(el("li", null, x))); return ul; };
 function rvText(b) {
-  const ps = (b.paras || []).filter(Boolean); if (ps.length < 2) return null;
-  const box = el("div", "rv-text"); box.appendChild(el("p", "rv-lead", ps[0]));
-  if (b.id === "company") { ps.slice(1).forEach(p => box.appendChild(el("p", "rd-p", p))); return { node: box }; }   /* the plain-words block, with its "what it is not", is read in full */
-  const d = el("details", "rv-fold"); d.appendChild(el("summary", null, "Read the rest (" + plural(ps.length - 1, "more paragraph") + ")")); ps.slice(1).forEach(p => d.appendChild(el("p", "rd-p", p))); box.appendChild(d);
+  const pts = (b.paras || []).filter(Boolean).flatMap(rvSentences); if (pts.length < 2) return null;
+  const box = el("div", "rv-text"); box.appendChild(el("p", "rv-lead", pts[0]));
+  const rest = pts.slice(1), show = b.id === "company" ? rest : rest.slice(0, 5), more = b.id === "company" ? [] : rest.slice(5);   /* the plain-words block, with its "what it is not", is read in full */
+  box.appendChild(rvBullets(show));
+  if (more.length) { const d = el("details", "rv-fold"); d.appendChild(el("summary", null, "Read the rest (" + plural(more.length, "more point") + ")")); d.appendChild(rvBullets(more)); box.appendChild(d); }
   return { node: box };
+}
+/* ---- the glossary: only terms this company's own document uses, as small white cards that can be filtered by what kind of term they are ---- */
+function rvTerms(b) {
+  const it = (b.items || []).filter(x => x && typeof x.t === "string" && typeof x.d === "string" && x.t && x.d); if (it.length < 3) return null;
+  const sorted = it.slice().sort((a, c) => a.t.localeCompare(c.t, "en", { sensitivity: "base" })), kinds = [...new Set(sorted.map(x => x.k || "Other"))];
+  const box = el("div", "rv-terms"), grid = el("div", "rv-termgrid"), cards = [];
+  sorted.forEach(x => {
+    const card = el("article", "rv-term"), h = el("div", "rv-term-h"); h.appendChild(el("h4", null, x.t)); h.appendChild(el("span", "rv-pill is-soft", x.k || "Other"));
+    card.appendChild(h); card.appendChild(el("p", "rv-term-d", x.d)); card.dataset.k = x.k || "Other"; cards.push(card); grid.appendChild(card);
+  });
+  if (kinds.length > 1) {
+    const bar = el("div", "rv-gl-bar"); bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Show terms of one kind");
+    const set = k => { cards.forEach(c => { c.hidden = k !== "" && c.dataset.k !== k; }); for (const bt of bar.children) bt.setAttribute("aria-pressed", String(bt.dataset.k === k)); };
+    [["", "All " + sorted.length], ...kinds.map(k => [k, k + " " + sorted.filter(x => (x.k || "Other") === k).length])].forEach(([k, label]) => {
+      const bt = el("button", "rv-gl-f", label); bt.type = "button"; bt.dataset.k = k; bt.setAttribute("aria-pressed", String(k === "")); bt.addEventListener("click", () => set(k)); bar.appendChild(bt);
+    });
+    box.appendChild(bar);
+  }
+  box.appendChild(grid); return { node: box };
+}
+/* ---- arrows for the research tables: the change from the previous period, worked out here from the figures printed in the table ---- */
+const rvYear = h => {
+  const m = /^(?:(?:FY|F\.Y\.|Mar(?:ch)?)\s*['’]?\s*((?:20)?\d{2})(?:\s*[-–/]\s*((?:20)?\d{2}))?|((?:19|20)\d{2})(?:\s*[-–/]\s*(\d{2,4}))?)$/i.exec(String(h == null ? "" : h).trim());
+  if (!m) return null;
+  const y = m[2] || m[1] || m[4] || m[3], n = parseInt(y, 10); return y.length === 2 ? 2000 + n : n;
+};
+function rvNum(s) {
+  const t = String(s == null ? "" : s).trim().replace(/[−–]/g, "-");
+  const m = /^(\()?\s*(-)?\s*(?:₹|Rs\.?)?\s*(\d[\d,]*(?:\.\d+)?)\s*(%|x|[a-z]{1,8})?\s*(\))?$/i.exec(t); if (!m) return null;
+  const v = parseFloat(m[3].replace(/,/g, "")); return isFinite(v) ? { v: m[1] || m[2] ? -v : v, u: (m[4] || "").toLowerCase().replace("crore", "cr") } : null;
+}
+function rvChip(v, unit, title) {
+  const up = v > 0.05, down = v < -0.05, s = el("span", "rv-delta rv-chip-t " + (up ? "is-up" : down ? "is-down" : "is-flat"));
+  s.appendChild(el("i", null, up ? "▲" : down ? "▼" : "▬")); s.appendChild(document.createTextNode(" " + (up ? "+" : "") + rdN(v, 1) + (unit === "pp" ? " pp" : "%"))); if (title) s.title = title; return s;
+}
+/* returns how many arrows were drawn: on the latest period of a row that has two periods side by side, and in every column headed growth, change or CAGR */
+function rvTrends(tb, head, rows) {
+  const per = head.map((h, i) => [i, rvYear(h)]).filter(x => x[1] != null).sort((a, c) => a[1] - c[1]), chg = head.map((h, i) => (i > 0 && /growth|cagr|change|y-?o-?y|variation/i.test(String(h)) ? i : -1)).filter(i => i > 0);
+  let n = 0; if (per.length < 2 && !chg.length) return 0;
+  rows.forEach((r, ri) => {
+    const tr = tb.children[ri]; if (!tr || !Array.isArray(r.cells) || r.cells.some(c => c instanceof Node)) return;
+    if (per.length >= 2) {
+      const pi = per[per.length - 2][0], li = per[per.length - 1][0], a = rvNum(r.cells[pi]), c = rvNum(r.cells[li]), td = tr.children[li];
+      if (a && c && a.u === c.u && td && Math.abs(li - pi) === 1) {
+        const chip = a.u === "%" ? rvChip(c.v - a.v, "pp", "Change from " + head[pi]) : a.v > 0 ? rvChip((c.v / a.v - 1) * 100, "%", "Change from " + head[pi]) : null;
+        if (chip) { td.appendChild(document.createTextNode(" ")); td.appendChild(chip); n++; }
+      }
+    }
+    chg.forEach(ci => { const x = rvNum(r.cells[ci]), td = tr.children[ci]; if (x && x.u === "%" && td) { td.textContent = ""; td.appendChild(rvChip(x.v, "%")); n++; } });
+  });
+  return n;
+}
+/* ---- pictures copied from the offer document: shown as printed, never described; a click opens one larger ---- */
+function rvZoom(src, cap) {
+  const back = el("div", "rv-zoom"); back.setAttribute("role", "dialog"); back.setAttribute("aria-modal", "true"); back.setAttribute("aria-label", cap || "Picture");
+  const keep = document.activeElement, fig = el("figure", "rv-zoom-f"), img = el("img"); img.src = src; img.alt = cap || "";
+  const x = el("button", "rv-zoom-x", "Close"); x.type = "button";
+  const close = () => { document.removeEventListener("keydown", onKey, true); back.remove(); if (keep && keep.focus) keep.focus(); };
+  const onKey = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+  back.addEventListener("click", e => { if (e.target !== img) close(); }); x.addEventListener("click", close); document.addEventListener("keydown", onKey, true);
+  fig.appendChild(img); if (cap) fig.appendChild(el("figcaption", null, cap)); fig.appendChild(x); back.appendChild(fig); document.body.appendChild(back); x.focus();
+}
+function rvPictures(pics) {
+  const sec = el("section", "rd-block rv-gal"); sec.id = "rb-pictures";
+  const h = el("div", "rd-bh"); h.appendChild(el("h3", null, "Pictures from the offer document")); sec.appendChild(h);
+  sec.appendChild(el("p", "rd-intro", "Photographs printed in the business and history pages of the offer document, copied as printed. They are not described or checked here, and a picture may show names or marks of other companies."));
+  const grid = el("div", "rv-gal-grid");
+  pics.forEach(p => {
+    const src = "data:image/jpeg;base64," + p.b64, cap = p.caption || "Offer document, page " + p.page, f = el("figure", "rv-gal-fig"), bt = el("button", "rv-gal-btn"); bt.type = "button"; bt.setAttribute("aria-label", "Enlarge: " + cap);
+    const img = el("img"); img.src = src; img.alt = cap; img.width = p.width; img.height = p.height; img.loading = "lazy"; bt.appendChild(img); bt.addEventListener("click", () => rvZoom(src, cap));
+    f.appendChild(bt); f.appendChild(el("figcaption", null, cap)); grid.appendChild(f);
+  });
+  sec.appendChild(grid); return sec;
 }
 function rvKv(b) {
   const pr = (b.pairs || []).filter(p => Array.isArray(p) && p[0] && p[1] != null && p[1] !== ""); if (pr.length < 3) return null;
@@ -422,7 +512,7 @@ function rvVisual(b, blocks) {
     objects: () => (b.kind === "offer" ? rvOffer(b) : t && rvCapex(b)), peer_matrix: () => t && rvOverlap(b), products: () => t && rvCardsFrom(b, { pills: true, fold: 2, tag: true }), technologies: () => t && rvCardsFrom(b, { cls: "rv-cards-4" }),
     industry: () => t && rvCardsFrom(b, { cls: "rv-cards-stat" }), certifications: () => t && rvCardsFrom(b, { cls: "rv-cards-cert", tag: false }),
   };
-  const byKind = { chain: () => rvChain(b), milestones: () => rvJourney(b), questions: () => rvQuestions(b), steps: () => rvSteps(b), list: () => rvList(b), text: () => rvText(b), kv: () => rvKv(b), offer: () => rvOffer(b) };
+  const byKind = { chain: () => rvChain(b), milestones: () => rvJourney(b), questions: () => rvQuestions(b), steps: () => rvSteps(b), list: () => rvList(b), text: () => rvText(b), kv: () => rvKv(b), offer: () => rvOffer(b), terms: () => rvTerms(b) };
   try { return (by[b.id] && by[b.id]()) || (byKind[b.kind] && byKind[b.kind]()) || null; } catch (e) { return null; }
 }
 

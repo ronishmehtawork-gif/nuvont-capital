@@ -26,7 +26,7 @@ def pdf() -> bytes:
 
 def have(pdf, **src):
     """A stored auto dossier for the first test company, scanned by the current pipeline from this document."""
-    return [{"slug": SLUG, "source_hash": hashlib.sha256(pdf).hexdigest(), "source": {"auto": True, "doc": url(0), "bytes": len(pdf), "pipeline": sc.PIPELINE, "objects_v": sc.OBJECTS_V, **src}}]
+    return [{"slug": SLUG, "source_hash": hashlib.sha256(pdf).hexdigest(), "source": {"auto": True, "doc": url(0), "bytes": len(pdf), "pipeline": sc.PIPELINE, "objects_v": sc.OBJECTS_V, "late": list(sc.LATE), "pics_v": sc.PICS_V, **src}}]
 
 
 # ------------------------------------------------------------------------------------------------------------------ choosing files ----
@@ -85,7 +85,7 @@ def test_a_document_with_no_readable_text_is_unreadable_not_a_crash(monkeypatch,
 
 def test_a_clean_document_becomes_a_complete_dossier_automatically(pdf, monkeypatch, tmp_path):
     report, store, net, calls = go(tmp_path, pdf, monkeypatch)
-    assert (report.dissected, report.complete, report.dissection, report.calls) == (1, 1, 0, 12)
+    assert (report.dissected, report.complete, report.dissection, report.calls) == (1, 1, 0, 16)
     ((table, rows, conflict),) = store.upserts
     assert (table, conflict) == ("research_dossiers", "slug")
     (row,) = rows
@@ -93,7 +93,7 @@ def test_a_clean_document_becomes_a_complete_dossier_automatically(pdf, monkeypa
     assert rp.validate(row) == [] and rp.classify(row) == ("COMPLETE_DOSSIER", [])
     assert [b["id"] for b in row["research"]["blocks"]] == list(sc.ORDER)
     assert row["source_hash"] == hashlib.sha256(pdf).hexdigest() and row["source"]["auto"] is True and row["source"]["doc"] == url(0) and row["source"]["pipeline"] == sc.PIPELINE
-    assert row["source"]["pages"] == len(fx.PAGES) and row["source"]["bytes"] == len(pdf) and row["source"]["diag"]["blocks"] == 26
+    assert row["source"]["pages"] == len(fx.PAGES) and row["source"]["bytes"] == len(pdf) and row["source"]["diag"]["blocks"] == 39
     assert set(row) == {"slug", "name", "stage", "dossier_tier", "sector", "ticker", "research", "financials", "peers", "valuation", "source", "source_hash"}
     assert w.fits(row) and len(json.dumps(row["source"])) < 9_000
 
@@ -102,7 +102,7 @@ def test_the_first_scan_records_one_version_and_no_changes(pdf, monkeypatch, tmp
     _, store, _, _ = go(tmp_path, pdf, monkeypatch)
     src = store.upserts[0][1][0]["source"]
     (v,) = src["versions"]
-    assert v["stage"] == "DRHP" and v["sha"] == hashlib.sha256(pdf).hexdigest()[:12] and v["bytes"] == len(pdf) and v["periods"] == ["FY24", "FY25", "FY26"] and v["blocks"] == 26
+    assert v["stage"] == "DRHP" and v["sha"] == hashlib.sha256(pdf).hexdigest()[:12] and v["bytes"] == len(pdf) and v["periods"] == ["FY24", "FY25", "FY26"] and v["blocks"] == 39
     assert "changes" not in src
 
 
@@ -113,7 +113,7 @@ def test_a_failed_statements_call_still_stores_a_dissection(pdf, monkeypatch, tm
 
 
 def test_when_every_pass_fails_nothing_is_written(pdf, monkeypatch, tmp_path):
-    report, store, _, calls = go(tmp_path, pdf, monkeypatch, story=None, story2=None, core=None, profile=None, risk=None, gov=None, sites=None, footprint=None, market=None, offer=None, objects=None, fin=None, questions=None)
+    report, store, _, calls = go(tmp_path, pdf, monkeypatch, story=None, story2=None, core=None, profile=None, risk=None, gov=None, sites=None, footprint=None, market=None, offer=None, objects=None, glossary=None, deep_a=None, deep_b=None, deep_c=None, fin=None, questions=None)
     assert (report.failed, report.dissected) == (1, 0)
     (row,) = store.upserts[0][1]       # only a placeholder (no research, no numbers) so the desk can list the filing as queued
     assert row["research"] == {} and row["financials"] == {} and row["peers"] == [] and row["source_hash"] is None and row["source"]["attempts"]["why"] == "failed"
@@ -137,7 +137,7 @@ def test_a_balance_sheet_that_does_not_balance_is_not_stored_as_financials(pdf, 
 
 
 def test_a_document_that_keeps_failing_is_parked_so_it_cannot_hold_up_the_queue_or_spend_the_quota(pdf, monkeypatch, tmp_path):
-    fail = dict(story=None, story2=None, core=None, profile=None, risk=None, gov=None, sites=None, footprint=None, market=None, offer=None, objects=None, fin=None, questions=None)
+    fail = dict(story=None, story2=None, core=None, profile=None, risk=None, gov=None, sites=None, footprint=None, market=None, offer=None, objects=None, glossary=None, deep_a=None, deep_b=None, deep_c=None, fin=None, questions=None)
     store = FakeStore()
     seen_calls = []
     for run_no in range(1, 5):
@@ -151,7 +151,7 @@ def test_a_document_that_keeps_failing_is_parked_so_it_cannot_hold_up_the_queue_
         store.updates.clear()
         if run_no <= w.MAX_ATTEMPTS:
             assert report.failed == 1 and report.parked == 0 and store.rows[SLUG]["source"]["attempts"]["n"] == run_no
-    assert seen_calls[:3] == [52, 52, 52] and seen_calls[3] == 0 and report.parked == 1 and net.opened == 0, "the fourth run does not even open the document"
+    assert seen_calls[:3] == [68, 68, 68] and seen_calls[3] == 0 and report.parked == 1 and net.opened == 0, "the fourth run does not even open the document"
 
 
 def test_a_parked_document_is_tried_again_after_two_weeks_and_a_new_link_is_a_fresh_start(pdf, monkeypatch, tmp_path):
@@ -178,7 +178,7 @@ def test_every_scanned_row_carries_a_small_card_for_the_desks_list(pdf, monkeypa
     src = store.upserts[0][1][0]["source"]
     card = src["card"]
     assert card["p"] == ["FY24", "FY25", "FY26"] and sorted(card["rev"]) == [189.96, 204.82, 229.53]
-    assert card["blocks"] == 26 and card["stmts"] == 3 and card["peers"] >= 3 and card["issue"] == 184.0
+    assert card["blocks"] == 39 and card["stmts"] == 3 and card["peers"] >= 3 and card["issue"] == 184.0
     assert len(card["pat"]) == len(card["ebitda"]) == 3 and len(json.dumps(card)) < 700
 
 
@@ -272,7 +272,7 @@ def test_a_dossier_a_person_published_is_never_overwritten(pdf, monkeypatch, tmp
 
 def test_at_most_ten_documents_are_scanned_per_run(pdf, monkeypatch, tmp_path):
     report, store, net, calls = go(tmp_path, pdf, monkeypatch, n=14)
-    assert report.candidates == 14 and report.dissected == 10 and len(store.upserts) == 10 and net.opened == 10 and len(calls) == 120
+    assert report.candidates == 14 and report.dissected == 10 and len(store.upserts) == 10 and net.opened == 10 and len(calls) == 160
     assert len({r[1][0]["slug"] for r in store.upserts}) == 10
 
 
@@ -286,7 +286,7 @@ def test_the_cap_can_be_lowered_and_an_unreadable_ask_keeps_the_daily_ten(pdf, m
 def test_the_backfill_can_raise_the_cap_but_never_above_the_ceiling(pdf, monkeypatch, tmp_path, asked, expected):
     assert w.MAX_NEW == 10 and w.CEILING_NEW == 60, "the daily pass stays at ten; the ceiling is a deliberate number"
     report, store, net, calls = go(tmp_path, pdf, monkeypatch, n=70, env={"RESEARCH_MAX_NEW": asked})
-    assert report.candidates == 70 and report.dissected == expected == len(store.upserts) == net.opened and len(calls) == 12 * expected
+    assert report.candidates == 70 and report.dissected == expected == len(store.upserts) == net.opened and len(calls) == 16 * expected
     assert report.out_of_time is False and "stopped at its time budget" not in report.line()
 
 

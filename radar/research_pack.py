@@ -22,7 +22,7 @@ from typing import Any
 TIERS = ("COMPLETE_DOSSIER", "DRHP_DISSECTION", "LISTED_COVERAGE")
 STAGES = ("DRHP", "RHP", "LISTED")
 ENTITIES = ("corporate", "bank", "nbfc")
-BLOCK_KINDS = ("text", "list", "table", "steps", "milestones", "chain", "questions", "kv", "offer")
+BLOCK_KINDS = ("text", "list", "table", "steps", "milestones", "chain", "questions", "kv", "offer", "terms")
 
 SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 TICKER = re.compile(r"^[A-Z0-9&.-]{1,30}$")
@@ -38,7 +38,7 @@ KEY_BLOCKS = ("business", "industry")
 ANY_OF = (("capacity", "objects", "facilities"), ("certifications", "risks"))
 MIN_BLOCKS = 8
 MIN_PEERS = 3
-LIMITS = {"blocks": 40, "rows": 90, "peers": 16, "periods": 8, "text": 4000, "cells": 400}
+LIMITS = {"blocks": 56, "rows": 90, "peers": 16, "periods": 8, "text": 4000, "cells": 400}
 
 
 def _num(x: Any) -> bool:

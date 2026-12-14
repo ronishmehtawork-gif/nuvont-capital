@@ -38,7 +38,9 @@ function rdTable(head, rows, o = {}) {
     });
     tb.appendChild(tr);
   }
-  t.appendChild(tb); wrap.appendChild(t); return wrap;
+  t.appendChild(tb); wrap.appendChild(t);
+  if (o.trend) { const n = rvTrends(tb, head, rows); if (n) wrap.dataset.arrows = String(n); }
+  return wrap;
 }
 
 /* ---- Research Side: one renderer per block kind ---- */
@@ -54,11 +56,16 @@ function rdBlock(b, blocks) {
   const K = {
     text: () => (b.paras || []).forEach(p => sec.appendChild(el("p", "rd-p", p))),
     list: () => { const ul = el("ul", "rd-ul"); (b.items || []).forEach(x => ul.appendChild(el("li", null, x))); sec.appendChild(ul); },
-    table: (into) => (into || sec).appendChild(rdTable(b.cols || [], (b.rows || []).map((r, i, a) => ({ cells: r, cls: /^total/i.test(String(r[0])) && i === a.length - 1 ? "rd-sumrow" : "" })), { num: b.num, cap: b.title })),
+    table: (into) => {
+      const t = rdTable(b.cols || [], (b.rows || []).map((r, i, a) => ({ cells: r, cls: /^total/i.test(String(r[0])) && i === a.length - 1 ? "rd-sumrow" : "" })), { num: b.num, cap: b.title, trend: true });
+      (into || sec).appendChild(t);
+      if (t.dataset.arrows) (into || sec).appendChild(el("p", "rd-foot rv-arrow-note", "▲ ▼ ▬ show the change from the previous period in the table, worked out from the figures printed in it. They show direction only; a fall in a cost line is not a warning by itself."));
+    },
     steps: () => { const ol = el("ol", "rd-steps"); (b.steps || []).forEach(s => { const li = el("li"); li.appendChild(el("b", null, s.t)); li.appendChild(el("span", null, s.d)); ol.appendChild(li); }); sec.appendChild(ol); },
     milestones: () => { const ol = el("ol", "rd-mile"); (b.items || []).forEach(m => { const li = el("li"); li.appendChild(el("span", "rd-yr", m.y)); const d = el("div"); d.appendChild(el("b", null, m.t)); d.appendChild(el("span", null, m.d)); li.appendChild(d); ol.appendChild(li); }); sec.appendChild(ol); },
     chain: () => { const ol = el("ol", "rd-chain"); (b.stages || []).forEach(s => { const li = el("li", s.you ? "rd-you" : ""); li.appendChild(el("b", null, s.t)); li.appendChild(el("span", null, s.d)); ol.appendChild(li); }); sec.appendChild(ol); },
     offer: () => { sec.appendChild(rdTable(b.cols || [], (b.rows || []).map(r => ({ cells: r })), { num: b.num, cap: b.title })); if (Array.isArray(b.checks) && b.checks.length) { const ul = el("ul", "rd-ul"); b.checks.forEach(x => ul.appendChild(el("li", null, x))); sec.appendChild(ul); } },
+    terms: () => { const dl = el("dl", "rd-kv"); (b.items || []).forEach(x => { if (x && x.t && x.d) { dl.appendChild(el("dt", null, x.t)); dl.appendChild(el("dd", null, x.d)); } }); sec.appendChild(dl); },
     kv: () => { const dl = el("dl", "rd-kv"); (b.pairs || []).forEach(([k, v]) => { dl.appendChild(el("dt", null, k)); dl.appendChild(el("dd", null, v == null ? "–" : String(v))); }); sec.appendChild(dl); },
     questions: () => (b.groups || []).forEach(g => {
       sec.appendChild(el("h4", "rd-theme", g.theme));
@@ -89,11 +96,13 @@ function rdResearch(c) {
   const nav = el("nav", "rd-index"); nav.setAttribute("aria-label", "Sections of this dossier");
   nav.appendChild(el("span", "rd-index-h", "In this dossier"));
   const body = el("div", "rd-blocks"); let grp = null;
+  const link = (id, label) => { const a = el("a", null, label); a.href = "#rb-" + id; a.addEventListener("click", e => { e.preventDefault(); const t = $("#rb-" + id); if (t) t.scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); }); nav.appendChild(a); };
+  const src = c.source || {}, late = Array.isArray(src.late) ? src.late : [];
+  if (src.auto === true && RD_LATE.some(n => !late.includes(n))) body.appendChild(el("p", "rd-deepnote", "More sections for this company (a glossary of its own terms, people, order book, shareholding, litigation, related parties and more) are still being read and will appear here when they are ready."));
   for (const b of blocks) {
     if (b.group && b.group !== grp) { grp = b.group; body.appendChild(el("h2", "rd-group", grp)); }
-    const a = el("a", null, (b.no != null ? b.no + ". " : "") + b.title); a.href = "#rb-" + b.id;
-    a.addEventListener("click", e => { e.preventDefault(); const t = $("#rb-" + b.id); if (t) t.scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); });
-    nav.appendChild(a); body.appendChild(rdBlock(b, blocks));
+    link(b.id, (b.no != null ? b.no + ". " : "") + b.title); body.appendChild(rdBlock(b, blocks));
+    if (b.id === "business" && Array.isArray(c.pics) && c.pics.length) { link("pictures", "Pictures from the offer document"); body.appendChild(rvPictures(c.pics)); }
   }
   wrap.appendChild(nav); wrap.appendChild(body); return wrap;
 }
@@ -392,9 +401,22 @@ function rdCompany(c) {
     }
     const hist = rdHistory(c); if (hist) host.appendChild(hist);
     host.appendChild(tabs); host.appendChild(body); paint();
+    rdPics(c, () => { if (RS.cur === c && RS.tab === "r") paint(); });
   }
   document.title = c.name + " | Research Desk | Nuvont Capital";
   const t = $("#rd-title"); if (t) t.focus({ preventScroll: true });
+}
+
+/* the pictures copied from the offer document are read once per company, after the dossier is on screen; a failed read simply leaves them out */
+const rdPicOk = p => p && Number.isInteger(p.page) && Number.isInteger(p.width) && Number.isInteger(p.height) && p.width > 0 && p.height > 0 && typeof p.b64 === "string" && p.b64.length >= 100 && p.b64.length <= 340000 && /^[A-Za-z0-9+/]+={0,2}$/.test(p.b64);
+async function rdPics(c, again) {
+  if (c.pics !== undefined || c.stage === "LISTED" || !rdSlug(c.slug) || (c.source || {}).auto !== true) return;
+  c.pics = [];
+  try {
+    const rows = await api("GET", "/rest/v1/research_images?select=idx,page,width,height,caption,b64&slug=eq." + encodeURIComponent(c.slug) + "&order=idx.asc&limit=12");
+    c.pics = (Array.isArray(rows) ? rows : []).filter(rdPicOk).map(p => ({ page: p.page, width: Math.min(p.width, 4000), height: Math.min(p.height, 4000), b64: p.b64, caption: typeof p.caption === "string" ? p.caption.slice(0, 200) : "" }));
+  } catch (e) { c.pics = []; }
+  if (c.pics.length) again();
 }
 
 /* ---- Listed Coverage: synthesised in the browser, stored nowhere ---- */
@@ -464,7 +486,8 @@ function rdFigures(d) {
 const rdAgo = iso => { const t = Date.parse(iso || ""); if (!t) return ""; const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? "today" : d === 1 ? "yesterday" : d < 30 ? d + " days ago" : fmt(String(iso).slice(0, 10)); };
 const rdIsStub = r => Boolean(r) && (r.pl === 0 || (r.source && r.source.pipeline === 0 && !(r.source.card && r.source.card.blocks)));
 /* ---- the three lanes: a dossier is Note complete (every section read), Being read (read in part, the reader is still at it) or In line (filed, not opened yet) ---- */
-const RD_SECTIONS = 26;   /* the full analyst skeleton: radar/research_scan.py BLOCKS */
+const RD_SECTIONS = 39;   /* the full analyst skeleton: radar/research_scan.py BLOCKS */
+const RD_LATE = ["glossary", "deep_a", "deep_b", "deep_c"];   /* the deeper passes the reader runs after the first scan: radar/research_scan.py LATE */
 function rdLane(d) {
   const k = rdCardOf(d), n = k && k.blocks ? k.blocks : 0, part = d.part && typeof d.part === "object" ? d.part : null;
   if (!part && (d.dossier_tier === "COMPLETE_DOSSIER" || n >= 20)) return "done";

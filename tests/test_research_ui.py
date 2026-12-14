@@ -814,14 +814,14 @@ def _scanned_row():
 @pytest.mark.parametrize("viewport", VIEWPORTS)
 def test_an_automatic_dossier_follows_the_analyst_skeleton_with_a_read_through_under_each_block(gate, gate_site, viewport):
     row = _scanned_row()
-    assert len(row["research"]["blocks"]) == 26
+    assert len(row["research"]["blocks"]) == 39
     be = _backend(gate_site, [row])
     ctx, be = gate.context(viewport, be)
     page = gate.page_in(ctx, be)
     _open_research(page, "#v=research&c=test-co-limited")
     page.wait_for_selector("#rd-title")
     ids = page.evaluate("[...document.querySelectorAll('.rd-block')].map(e => e.id.replace('rb-', ''))")
-    assert ids[:4] == ["company", "business", "journey", "how_money"] and ids[-2:] == ["questions", "summary"] and "risks" in ids and "governance" in ids and "management" in ids
+    assert ids[:4] == ["company", "business", "journey", "how_money"] and ids[-3:] == ["questions", "summary", "glossary"] and "risks" in ids and "governance" in ids and "management" in ids
     company = page.locator("#rb-company")
     said = company.inner_text()
     assert "The question: What is this company, in one breath" in said

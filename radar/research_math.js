@@ -174,7 +174,7 @@ const RM = (() => {
 
   /* ---- the pack contract, mirrored from radar/research_pack.py (a test runs both on the same packs and compares) ---- */
   const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/, TICKER = /^[A-Z0-9&.-]{1,30}$/, PERIOD = /^(FY|H1 FY|H2 FY|Q[1-4] FY)\d{2}$|^[A-Za-z]{3} \d{4}$/;
-  const KINDS = ["text", "list", "table", "steps", "milestones", "chain", "questions", "kv", "offer"];
+  const KINDS = ["text", "list", "table", "steps", "milestones", "chain", "questions", "kv", "offer", "terms"];
   const REQUIRED = { pl: ["rev_ops", "pbt", "tax", "pat"], bs: ["total_assets", "total_equity", "total_el"], cf: ["cfo", "cfi", "cff"] };
   const rowProblems = (fin, key, periods) => {
     const rows = fin[key], out = [];
@@ -197,7 +197,7 @@ const RM = (() => {
     if (!["DRHP", "RHP", "LISTED"].includes(pack.stage)) p.push("stage must be DRHP, RHP or LISTED");
     if (pack.ticker != null && !(typeof pack.ticker === "string" && TICKER.test(pack.ticker))) p.push("ticker is not a valid NSE/BSE symbol");
     let blocks = pack.research && pack.research.blocks !== undefined ? pack.research.blocks : [];
-    if (!Array.isArray(blocks) || blocks.length > 40) { p.push("research.blocks must be a list of at most 40 blocks"); blocks = []; }
+    if (!Array.isArray(blocks) || blocks.length > 56) { p.push("research.blocks must be a list of at most 56 blocks"); blocks = []; }
     const ids = new Set();
     for (const b of blocks) {
       if (!b || !KINDS.includes(b.kind) || typeof b.title !== "string" || typeof b.id !== "string") { p.push("a research block lacks id, title or a known kind"); continue; }

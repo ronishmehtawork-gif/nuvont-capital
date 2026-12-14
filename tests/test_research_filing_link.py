@@ -228,8 +228,9 @@ def test_research_side_blocks_draw_as_charts_gauges_pipelines_and_cards(gate, ga
     assert re.search(r"\[R p\.\d+", page.locator("#rb-products").inner_text()) or re.search(r"\[R p\.\d+", page.locator("#rb-certifications").inner_text())
     assert n("#rb-peer_matrix .rv-ov") == 7 and n("#rb-peer_matrix table") == 1
     assert n("#rb-model .rv-stepgrid li") == 8 and n("#rb-raw_materials .rv-card") == 4 and "Steel grades" in page.locator("#rb-raw_materials .rv-card h4").first.inner_text()
-    # long paragraphs lead with one and fold the rest
-    assert n("#rb-business .rv-lead") == 1 and n("#rb-business details.rv-fold") == 1
+    # long paragraphs are read as points: one lead point, the rest as a short list, and a fold only when there are more than six points
+    assert n("#rb-business .rv-lead") == 1 and n("#rb-business .rv-points li") >= 2 and n("#rb-business details.rv-fold") <= 1
+    assert n("#rb-business .rd-p") == 0, "no long paragraph is left in the business block"
     assert _no_overflow(page), "nothing spills sideways"
     for sel in ("#rb-segments", "#rb-capacity", "#rb-objects", "#rb-value_chain", "#rb-journey", "#rb-peer_matrix"):
         assert page.evaluate("s => { const e = document.querySelector(s); return e.scrollWidth <= e.clientWidth + 1 || [...e.querySelectorAll('*')].every(x => { const r = x.getBoundingClientRect(), p = x.closest('.rv-time, .rd-tablewrap, .rd-scroll, details'); return r.right <= document.documentElement.clientWidth + 1 || p; }); }", sel), sel

@@ -397,6 +397,7 @@ class Backend:
         self.signals: list[dict] = []   # the optional read-only view (public.watchlist_signals); empty until a test fills it
         # public.research_dossiers (sql/research_desk.sql) and its private bucket research-models. A signed-in member reads; only a desk admin writes.
         self.research: list[dict] = []
+        self.research_images: list[dict] = []        # public.research_images (sql/research_images.sql): pictures copied from an offer document; members read
         self.model_files: dict[str, bytes] = {}
         self.items = demo_items()
         self.users = {u["email"]: u for u in (ANALYST, ADMIN)}
@@ -528,6 +529,8 @@ class Backend:
             return [{"id": k, "payload": v, "updated_at": self.snapshot_at} for k, v in self.snapshots.items()]
         if table == "research_dossiers":
             return [dict(r) for r in self.research]
+        if table == "research_images":
+            return sorted((dict(r) for r in self.research_images), key=lambda r: r.get("idx", 0))
         return {"stocks": list(self.stocks.values()), "announcements": self.anns, "news_items": self.news, "stock_briefs": self.briefs,
                 "stock_history": list(self.history.values()), "stock_financials": list(self.financials.values()),
                 "stock_activity": list(self.activity.values()), "block_deals": self.blocks, "watchlist_signals": self.signals}.get(table, [])

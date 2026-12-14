@@ -57,6 +57,8 @@ CORE_PASSES = ("story", "story2", "core", "profile", "sites", "footprint", "mark
 PARK_DAYS = 14
 MAX_OBJECTS = 30                # dossiers stored before the objects reader existed that one run brings up to date (one download and one model call each)
 OBJECTS_TRIES = 3
+LATE_TRIES = 3                  # the deeper passes (glossary, ownership, compliance, business reads) a dossier is brought up to date with: tries before it is left as it is
+PICS_TRIES = 2
 WATCH_LINES = (("rev_ops", "Revenue from operations", "pl"), ("pat", "Profit after tax", "pl"), ("total_assets", "Total assets", "bs"),
                ("total_equity", "Total equity", "bs"), ("cfo", "Cash from operations", "cf"))
 
@@ -92,6 +94,9 @@ class Report:
     objects_added: int = 0
     objects_none: int = 0
     objects_failed: int = 0
+    late_added: int = 0           # earlier dossiers that gained deeper sections this run
+    late_failed: int = 0
+    pics_added: int = 0           # dossiers that gained pictures from their offer document this run
 
     def line(self) -> str:
         if not self.configured:
@@ -101,6 +106,8 @@ class Report:
         tail += "; the free daily quota of every model was already spent before the first document was opened, so nothing was downloaded" if self.quota_spent else ""
         if self.objects_added or self.objects_none or self.objects_failed:
             tail += f"; objects of the offer brought up to date on {self.objects_added} earlier dossiers ({self.objects_none} have no such section, {self.objects_failed} could not be read this time)"
+        if self.late_added or self.late_failed or self.pics_added:
+            tail += f"; deeper sections added to {self.late_added} earlier dossiers ({self.late_failed} could not be read this time), pictures stored for {self.pics_added}"
         return (f"research worker: {self.candidates} filings with a document, {self.unchanged} unchanged, {self.curated} left to their editors, {self.downloaded} opened, "
                 f"{self.dissected} scanned ({self.complete} complete, {self.dissection} dissection, {self.kept} kept the richer earlier scan), {self.unreadable} unreadable, "
                 f"{self.failed} failed, {self.parked} parked after repeated failures, {self.calls} model calls{tail}")
@@ -512,7 +519,7 @@ def process(c: Candidate, data: bytes, net: Net, key: str, model: str, store: St
         return None
     pack["source"]["diag"] = result.diag
     tier, _why = rp.classify(pack)
-    return {"pack": pack, "tier": tier, "pages": len(doc.pages)}
+    return {"pack": pack, "tier": tier, "pages": len(doc.pages), "pics": result.pics}
 
 
 def objects_due(src: dict) -> bool:
@@ -520,23 +527,96 @@ def objects_due(src: dict) -> bool:
     return src.get("auto") is True and src.get("pipeline") == sc.PIPELINE and src.get("objects_v") != sc.OBJECTS_V and int(src.get("objects_try") or 0) < OBJECTS_TRIES
 
 
-def refresh_objects(c: Candidate, data: bytes, net: Net, key: str, model: str, store: Store, report: Report, src: dict, fallback: str = "") -> None:
-    """Bring one earlier dossier up to date with the objects-of-the-offer block: one pass over the document, merged into the stored blocks, nothing else touched."""
-    def bump(why: str) -> None:
+def late_missing(src: dict) -> list[str]:
+    """The deeper passes this scanned dossier has not had yet (all of them for one stored before they existed), while it is within its tries."""
+    if src.get("auto") is not True or src.get("pipeline") != sc.PIPELINE or int(src.get("late_try") or 0) >= LATE_TRIES:
+        return []
+    done = set(src.get("late") or [])
+    return [n for n in sc.LATE if n not in done]
+
+
+def pics_due(src: dict) -> bool:
+    return src.get("auto") is True and src.get("pipeline") == sc.PIPELINE and src.get("pics_v") != sc.PICS_V and int(src.get("pics_try") or 0) < PICS_TRIES
+
+
+def extras_due(src: dict) -> bool:
+    return objects_due(src) or bool(late_missing(src)) or pics_due(src)
+
+
+def store_pictures(store: Store, slug: str, pics: list[dict], report: Report) -> bool:
+    """Replace a company's pictures (the table holds only what the latest document printed)."""
+    try:
+        store.delete("research_images", {"slug": f"eq.{slug}"})
+        if pics:
+            store.upsert("research_images", [{"slug": slug, "idx": i, "page": p["page"], "width": p["w"], "height": p["h"], "mime": "image/jpeg",
+                                              "caption": f"Offer document, page {p['page']}", "b64": p["b64"]} for i, p in enumerate(pics)], on_conflict="slug,idx")
+    except StoreError:
+        return False
+    if pics:
+        report.pics_added += 1
+    return True
+
+
+def refresh_extras(c: Candidate, data: bytes, net: Net, key: str, model: str, store: Store, report: Report, src: dict, fallback: str = "") -> None:
+    """Bring one earlier dossier up to date: the objects-of-the-offer block, the deeper sections and the pictures, whichever it lacks. One download, one pass over the document for each missing
+    reader, the new blocks merged into the stored ones and nothing else touched."""
+    want_obj, want_late, want_pics = objects_due(src), late_missing(src), pics_due(src)
+
+    def bump(patch: dict) -> None:
         try:
-            store.update("research_dossiers", {"slug": f"eq.{c.slug}"}, {"source": dict(src, objects_try=int(src.get("objects_try") or 0) + 1)})
+            store.update("research_dossiers", {"slug": f"eq.{c.slug}"}, {"source": dict(src, **patch)})
         except StoreError:
             pass
-        report.objects_failed += 1
     pages = page_texts(data)
     if len(pages) < 5 or sum(len(p) for p in pages) < 5_000:
-        return bump("unreadable")
+        report.objects_failed += int(want_obj)
+        report.late_failed += int(bool(want_late))
+        bump({k: int(src.get(k) or 0) + 1 for k, w in (("objects_try", want_obj), ("late_try", bool(want_late)), ("pics_try", want_pics)) if w})
+        return
     doc = sc.outline(pages, c.stage, data)
     del pages
-    res = sc.scan_objects(c, doc, net, key, model, fallback)
-    report.calls += res.calls
-    if res.model_refused:
-        report.model_refused = True            # a rate limit is not the document's fault: no try is used up
+    new_blocks: list[dict] = []
+    patch: dict = {}
+    refused = False
+    if want_obj:
+        res = sc.scan_objects(c, doc, net, key, model, fallback)
+        report.calls += res.calls
+        if res.model_refused:
+            refused = report.model_refused = True            # a rate limit is not the document's fault: no try is used up
+        elif res.block:
+            new_blocks.append(res.block)
+            patch["objects_v"] = sc.OBJECTS_V
+            report.objects_added += 1
+        elif res.diag.get("objects") == "no-text":
+            patch["objects_v"] = sc.OBJECTS_V                 # the document has no such section: nothing more to ask of it
+            report.objects_none += 1
+        else:
+            patch["objects_try"] = int(src.get("objects_try") or 0) + 1
+            report.objects_failed += 1
+    if want_late and not refused:
+        late = sc.scan_late(c, doc, net, key, model, want_late, fallback)
+        report.calls += late.calls
+        if late.model_refused:
+            refused = report.model_refused = True
+        new_blocks += late.blocks
+        patch["late"] = sorted(set(src.get("late") or []) | set(late.done))
+        if len(late.done) < len(want_late) and not late.model_refused:
+            patch["late_try"] = int(src.get("late_try") or 0) + 1
+            report.late_failed += 1
+        elif late.blocks:
+            report.late_added += 1
+        if late.model_refused and not late.done:
+            patch.pop("late", None)
+    if want_pics:
+        try:
+            pics = sc.pictures(doc)
+        except Exception:
+            pics = None
+        if pics is not None and store_pictures(store, c.slug, pics, report):
+            patch["pics_v"] = sc.PICS_V                       # a document with no picture to keep is also finished: it is not read again for pictures
+        else:
+            patch["pics_try"] = int(src.get("pics_try") or 0) + 1
+    if not patch:
         return
     try:
         prior = store.select("research_dossiers", {"select": "research,source", "slug": f"eq.{c.slug}"})
@@ -546,24 +626,29 @@ def refresh_objects(c: Candidate, data: bytes, net: Net, key: str, model: str, s
     if not prior:
         return
     research, old_src = dict(prior[0].get("research") or {}), dict(prior[0].get("source") or src)
-    if res.block:
-        blocks = [b for b in research.get("blocks") or [] if isinstance(b, dict) and b.get("id") != "objects"] + [res.block]
+    new_src = dict(old_src, **patch)
+    if patch.get("objects_v") == sc.OBJECTS_V:
+        new_src.pop("objects_try", None)
+    if "late" in patch and len(patch["late"]) == len(sc.LATE):
+        new_src.pop("late_try", None)
+    if "pics_v" in patch:
+        new_src.pop("pics_try", None)
+    values: dict = {"source": new_src}
+    if new_blocks:
+        have_ids = {b["id"] for b in new_blocks}
+        blocks = [b for b in research.get("blocks") or [] if isinstance(b, dict) and b.get("id") not in have_ids] + new_blocks
         blocks.sort(key=lambda b: sc.ORDER.index(b["id"]) if b.get("id") in sc.ORDER else 99)
         for i, b in enumerate(blocks, 1):
             b["no"] = i
         research["blocks"] = blocks
-        new_src = dict(old_src, objects_v=sc.OBJECTS_V)
-        new_src.pop("objects_try", None)
         new_src["card"] = dict(new_src.get("card") or {}, blocks=len(blocks))
         if len(json.dumps(research, ensure_ascii=False).encode("utf-8")) > LIMITS["research"] * 0.9:
-            return bump("too large")
-        values = {"research": research, "source": new_src}
-        report.objects_added += 1
-    elif res.diag.get("objects") == "no-text":
-        values = {"source": dict(old_src, objects_v=sc.OBJECTS_V)}        # the document has no such section: nothing more to ask of it
-        report.objects_none += 1
-    else:
-        return bump("unanswered")
+            for k in ("objects_try", "late_try"):                 # too large to hold: the dossier keeps what it has, and is not asked again
+                new_src[k] = LATE_TRIES
+            values = {"source": new_src}
+            report.failed += 1
+        else:
+            values["research"] = research
     try:
         store.update("research_dossiers", {"slug": f"eq.{c.slug}"}, values)
     except StoreError:
@@ -643,7 +728,7 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
             continue
         part = src.get("partial") if isinstance(src.get("partial"), dict) else None
         current = src.get("pipeline") == sc.PIPELINE and not (part and int(part.get("n") or 0) < MAX_PARTIAL)
-        if have and current and src.get("doc") == c.url and objects_due(src) and refreshed < max_objects and not report.model_refused:
+        if have and current and src.get("doc") == c.url and extras_due(src) and refreshed < max_objects and not report.model_refused:
             if not pinged:
                 pinged = True
                 if not quota_available(net, key, [model, fallback] if fallback else [model]):
@@ -653,10 +738,11 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
             refreshed += 1
             data = net.get_document(c.url)
             if data is None:
-                report.objects_failed += 1
+                report.objects_failed += int(objects_due(src))
+                report.late_failed += int(bool(late_missing(src)))
                 continue
             report.downloaded += 1
-            refresh_objects(c, data, net, key, model, store, report, src, fallback)
+            refresh_extras(c, data, net, key, model, store, report, src, fallback)
             del data
             continue
         if have and current and src.get("doc") == c.url and not recheck_due(src, day):
@@ -736,6 +822,7 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
         except StoreError:
             report.failed += 1
             continue
+        store_pictures(store, c.slug, done.get("pics") or [], report)
         report.dissected += 1
         if done["tier"] == "COMPLETE_DOSSIER":
             report.complete += 1

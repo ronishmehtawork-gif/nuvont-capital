@@ -57,8 +57,8 @@ def test_the_home_lines_every_company_up_in_three_labelled_lanes(gate, gate_site
     reading = page.locator("#rd-lane-reading .rd-row")
     assert reading.count() == 1 and "Half Read Co Limited" in reading.first.inner_text()
     prog = reading.first.locator(".rd-prog")
-    assert "14 of 26 sections read" in prog.inner_text() and "54%" in prog.inner_text() and "Reread 1 of 3 times so far" in prog.inner_text()
-    assert prog.locator(".rv-track").get_attribute("aria-label") == "14 of 26 sections read"
+    assert "14 of 39 sections read" in prog.inner_text() and "36%" in prog.inner_text() and "Reread 1 of 3 times so far" in prog.inner_text()
+    assert prog.locator(".rv-track").get_attribute("aria-label") == "14 of 39 sections read"
     chips = page.evaluate("[...document.querySelectorAll('#rd-lane-line .rd-pos')].map(e => e.textContent.trim())")
     assert chips and chips[0] == "Next up" and all(c == "Next up" or c.startswith("No. ") for c in chips)
     nums = [int(c.split()[1]) for c in chips[1:]]
