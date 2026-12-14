@@ -20,7 +20,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1146,
+   "failures": 1147,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -337,7 +337,7 @@
     }
    ]
   },
-  "updated": "14 Dec 2026, 04:13 PM IST"
+  "updated": "14 Dec 2026, 04:21 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -41561,6 +41561,31 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/ujin-pharma-ipo/4706"
+   }
+  },
+  "ujin pharma|rhp_filed": {
+   "alerted": false,
+   "baseline": false,
+   "company": "UJIN PHARMA LIMITED",
+   "documents": [
+    {
+     "label": "RHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797245465831.pdf"
+    },
+    {
+     "label": "Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/UJIN%20PHARMA%20LIMITED%20-%20AP_p.pdf"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2026-12-11",
+   "first_seen": "2026-12-14T16:21:51+05:30",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/ujin-pharma-limited-rhp_106261.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi_rhp": "https://www.sebi.gov.in/filings/public-issues/dec-2026/ujin-pharma-limited-rhp_106261.html"
    }
   },
   "ukb electronics|approval": {
