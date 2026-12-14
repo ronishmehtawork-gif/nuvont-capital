@@ -1269,6 +1269,9 @@ def scan_objects(c, doc: Doc, net, key: str, model: str, fallback: str = FALLBAC
     if block:
         block["no"] = 0
     diag["objects_ok"] = bool(block)
+    # a short reason for a pass that gave nothing (no company text, no ticker, no amount): kept with the record so the next look knows where it stopped
+    diag["objects_why"] = ("ok" if block else f"model-{diag.get('objects')}" if diag.get("objects") != "ok" else "no-json" if not isinstance(obj, dict) else "no-objects-key" if raw is None
+                           else "no-use-of-proceeds-grounded")
     return ObjectsScan(block, diag, tally["calls"], tally["refused"])
 
 

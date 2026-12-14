@@ -592,6 +592,7 @@ def refresh_extras(c: Candidate, data: bytes, net: Net, key: str, model: str, st
             report.objects_none += 1
         else:
             patch["objects_try"] = int(src.get("objects_try") or 0) + 1
+            patch["objects_why"] = str(res.diag.get("objects_why") or "unknown")[:40]
             report.objects_failed += 1
     if want_late and not refused:
         late = sc.scan_late(c, doc, net, key, model, want_late, fallback)
@@ -629,6 +630,7 @@ def refresh_extras(c: Candidate, data: bytes, net: Net, key: str, model: str, st
     new_src = dict(old_src, **patch)
     if patch.get("objects_v") == sc.OBJECTS_V:
         new_src.pop("objects_try", None)
+        new_src.pop("objects_why", None)
     if "late" in patch and len(patch["late"]) == len(sc.LATE):
         new_src.pop("late_try", None)
     if "pics_v" in patch:
