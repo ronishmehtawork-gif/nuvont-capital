@@ -647,7 +647,7 @@ UNIT_CR = {"crore": 1.0, "cr": 1.0, "lakh": 0.01, "lac": 0.01, "million": 0.1, "
 USE_CLASSES = {"capex": "Capital expenditure", "working_capital": "Working capital", "debt": "Repayment or prepayment of borrowings", "acquisition": "Acquisition or investment",
                "marketing": "Marketing and brand building", "general": "General corporate purposes", "expenses": "Offer expenses", "other": "Other"}
 CLASS_WORDS = (("expenses", r"offer(?:\s+related)?\s+expenses|issue\s+(?:related\s+)?expenses|issue\s+expenses"), ("general", r"general\s+corporate"), ("debt", r"repay|prepay|pre-payment|re-payment"),
-               ("working_capital", r"working\s+capital"), ("acquisition", r"acqui"), ("marketing", r"marketing|brand|advertis"),
+               ("working_capital", r"working\s+capital"), ("acquisition", r"acqui|invest(?:ment)?\s+in\s+(?:our\s+|its\s+|the\s+)?(?:material\s+|wholly[- ]owned\s+)?subsidiar|capital\s+base|tier\s*(?:i|1)\b|onward\s+lending"), ("marketing", r"marketing|brand|advertis"),
                ("capex", r"capital\s+expenditure|purchase\s+of|construction|machinery|plant\s+and|civil\s+work|setting\s+up|expansion|equipment|installation|new\s+(?:unit|facility|plant)"))
 SELLER_KINDS = {"promoter": "Promoter", "promoter group": "Promoter group", "investor": "Investor", "other": "Other"}
 

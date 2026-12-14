@@ -900,6 +900,12 @@ def test_lakh_and_million_amounts_become_crore_and_a_split_that_does_not_add_up_
     assert any("₹100.00 crore" in c for c in b["checks"]) and not any("lakh" in c or "million" in c for c in b["checks"])
 
 
+def test_lenders_objects_are_not_called_capital_expenditure():
+    for item in ("Investment in our Material Subsidiary for augmenting its capital base, to meet its onward lending requirement", "Augmenting our Company's Tier I capital base to meet future capital requirements"):
+        assert sc._class_of(item, "capex") == "acquisition", item
+    assert sc._class_of("Capital expenditure for a new forging line", "other") == "capex" and sc._class_of("Funding working capital requirements", "capex") == "working_capital"
+
+
 def test_a_unit_copied_from_the_table_heading_is_understood_and_an_unknown_unit_is_not_trusted():
     for said, k in (("₹ in million", 0.1), ("INR Mn", 0.1), ("Rs. lakhs", 0.01), ("(₹ in crores)", 1.0), ("cr.", 1.0), ("Crore", 1.0), ("", 1.0), (None, 1.0), ("thousands", 1e-4), ("BILLION", 100.0)):
         assert sc.unit_cr(said) == k, said
