@@ -122,6 +122,7 @@ function rvHero(c, fil, M, actions) {
   else if (s.label) h.appendChild(el("p", "rd-srcline", "Source: " + s.label + (c.updated_at ? " · updated " + fmt(String(c.updated_at).slice(0, 10)) : "")));
   if (c.stage !== "LISTED") h.appendChild(rvVerify(fil, c));
   const tiles = rvHeroTiles(c, fil, M); if (tiles) h.appendChild(tiles);
+  const pic = el("span", "rh-pic"); pic.appendChild(rvIc(rvSectorName([c.sector, c.industry, c.name].filter(Boolean).join(" ")))); h.appendChild(pic);
   return h;
 }
 
@@ -418,15 +419,174 @@ function rvVisual(b, blocks) {
   const t = b.kind === "table";
   const by = {
     segments: () => t && rvMix(b), geography: () => t && rvGeo(b), customers: () => t && rvConc(b), capacity: () => t && rvCapacity(b, blocks), facilities: () => t && rvCapacity(b, blocks),
-    objects: () => t && rvCapex(b), peer_matrix: () => t && rvOverlap(b), products: () => t && rvCardsFrom(b, { pills: true, fold: 2, tag: true }), technologies: () => t && rvCardsFrom(b, { cls: "rv-cards-4" }),
+    objects: () => (b.kind === "offer" ? rvOffer(b) : t && rvCapex(b)), peer_matrix: () => t && rvOverlap(b), products: () => t && rvCardsFrom(b, { pills: true, fold: 2, tag: true }), technologies: () => t && rvCardsFrom(b, { cls: "rv-cards-4" }),
     industry: () => t && rvCardsFrom(b, { cls: "rv-cards-stat" }), certifications: () => t && rvCardsFrom(b, { cls: "rv-cards-cert", tag: false }),
   };
-  const byKind = { chain: () => rvChain(b), milestones: () => rvJourney(b), questions: () => rvQuestions(b), steps: () => rvSteps(b), list: () => rvList(b), text: () => rvText(b), kv: () => rvKv(b) };
+  const byKind = { chain: () => rvChain(b), milestones: () => rvJourney(b), questions: () => rvQuestions(b), steps: () => rvSteps(b), list: () => rvList(b), text: () => rvText(b), kv: () => rvKv(b), offer: () => rvOffer(b) };
   try { return (by[b.id] && by[b.id]()) || (byKind[b.kind] && byKind[b.kind]()) || null; } catch (e) { return null; }
 }
 
+/* ---- icons: one small outline set, drawn with SVG calls (never parsed from markup); aria-hidden because the words beside them carry the meaning ---- */
+const RV_IC = {
+  rupee: ["M5 4h10", "M5 8h10", "M8 4c4 0 5 2 5 3.5S12 11 8 11H5l7 6"],
+  fresh: ["M10 17V8", "M10 8c0-3 2-5 6-5 0 4-2 6-6 5", "M10 11c0-2-1.5-3.5-5-3.5 0 3 1.5 4.5 5 3.5"],
+  people: ["M7.5 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6", "M2.5 17c0-3 2.2-5 5-5s5 2 5 5", "M13.5 8.5a2.2 2.2 0 1 0 0-4.4", "M14.5 12.2c1.7.4 3 2 3 4.8"],
+  capex: ["M3 17V8l5 3V8l5 3V4h4v13z", "M3 17h14"],
+  working_capital: ["M4 5c0-1.1 2.7-2 6-2s6 .9 6 2-2.7 2-6 2-6-.9-6-2", "M4 5v4c0 1.1 2.7 2 6 2s6-.9 6-2V5", "M4 9v4c0 1.1 2.7 2 6 2s6-.9 6-2V9"],
+  debt: ["M10 3v10", "M6 9l4 4 4-4", "M4 17h12"],
+  acquisition: ["M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14", "M10 6.5v7", "M6.5 10h7"],
+  marketing: ["M3 8v4l9 4V4z", "M12 7.2c2 0 3 1.4 3 2.8s-1 2.8-3 2.8", "M5 12l1 4"],
+  general: ["M3 7h14v9H3z", "M7 7V5h6v2", "M3 11h14"],
+  expenses: ["M5 3h10v14l-2-1.5-2 1.5-2-1.5L5 17z", "M8 7h4", "M8 10h4"],
+  other: ["M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14", "M10 7v3.5", "M10 13v.01"],
+  terms: ["M5 3h7l3 3v11H5z", "M12 3v3h3", "M8 10h4", "M8 13h4"],
+  percent: ["M5 15L15 5", "M6.5 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3", "M13.5 15a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3"],
+  info: ["M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14", "M10 9v4.5", "M10 6.6v.01"],
+  chart: ["M3 17h14", "M5 17V11", "M9 17V6", "M13 17V9"],
+  balance: ["M10 3v14", "M4 6h12", "M4 6l-2 5h4z", "M16 6l-2 5h4z", "M7 17h6"],
+  cash: ["M2.5 6h15v8h-15z", "M10 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4", "M5 9v2", "M15 9v2"],
+  target: ["M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14", "M10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6", "M10 10v.01"],
+  download: ["M10 3v9", "M6.5 8.5L10 12l3.5-3.5", "M4 16h12"],
+  doc: ["M5 3h7l3 3v11H5z", "M12 3v3h3"],
+  clock: ["M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14", "M10 6v4.2l2.8 1.8"],
+  check: ["M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14", "M6.8 10.2l2.2 2.2 4.2-4.6"],
+  dissect: ["M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14", "M10 3v14", "M10 10h7"],
+  gear: ["M10 14.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9", "M10 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4", "M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"],
+  flask: ["M8 3h4", "M9 3v5l-4.5 7.5A1 1 0 0 0 5.4 17h9.2a1 1 0 0 0 .9-1.5L11 8V3", "M6.5 13h7"],
+  health: ["M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14", "M10 6.5v7", "M6.5 10h7"],
+  thread: ["M3 6c2-2 4-2 7 0s5 2 7 0", "M3 10c2-2 4-2 7 0s5 2 7 0", "M3 14c2-2 4-2 7 0s5 2 7 0"],
+  car: ["M3 12l1.5-4.5h11L17 12", "M2.5 12h15v3h-15z", "M5.5 17v-2M14.5 17v-2"],
+  bolt: ["M11 2.5L4.5 11H10l-1 6.5L15.5 9H10z"],
+  chip: ["M6 6h8v8H6z", "M8 3v3M12 3v3M8 14v3M12 14v3M3 8h3M3 12h3M14 8h3M14 12h3"],
+  bank: ["M3 8l7-4 7 4", "M4.5 8v6M8 8v6M12 8v6M15.5 8v6", "M3 16h14"],
+  leaf: ["M4 16c0-7 4-11 12-12 0 8-4 12-11 12", "M4 16c2-4 5-7 8-8"],
+  truck: ["M2.5 6h9v8h-9z", "M11.5 9h3.5l2 2.5V14h-5.5", "M6 16a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3", "M14 16a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3"],
+  bag: ["M4 7h12l-1 10H5z", "M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7"],
+  build: ["M4 17V4h7v13", "M11 9h5v8", "M6.5 7h2M6.5 10h2M6.5 13h2M13 12h1.5", "M3 17h14"],
+};
+/* a sector picture, drawn from the sector's own words; no photo is fetched and nothing is guessed beyond the sector name */
+const RV_SECTOR = [[/pharma|drug|health|medic|hospital|diagnos|biotech/i, "health"], [/chemical|agro|fertili|pesticide|dye|pigment|paint/i, "flask"], [/textile|apparel|garment|yarn|fabric|fibre|cotton/i, "thread"],
+  [/automo|vehicle|tyre|two.?wheel|\bauto\b/i, "car"], [/power|energy|solar|renewable|electric|battery|cable|transformer/i, "bolt"], [/software|\bit\b|digital|technolog|data|semiconductor|electronic/i, "chip"],
+  [/bank|nbfc|financ|insur|lending|broking|asset manage/i, "bank"], [/food|beverage|fmcg|agri|dairy|snack|rice|sugar|edible/i, "leaf"], [/logistic|transport|shipping|aviation|port\b|warehouse/i, "truck"],
+  [/retail|consumer|commerce|jewel|fashion|brand/i, "bag"], [/real estate|construction|infrastructure|cement|housing|building|steel|metal|mining/i, "build"], [/engineer|machin|industrial|equipment|manufactur|forging|casting|defen|explosive|capital goods/i, "gear"]];
+const rvSectorName = txt => { const t = String(txt || ""); for (const [re, n] of RV_SECTOR) if (re.test(t)) return n; return "capex"; };
+function rvIc(name, cls) {
+  const s = rvSv("svg", { viewBox: "0 0 20 20", width: "18", height: "18", "aria-hidden": "true", focusable: "false", class: "rv-ic" + (cls ? " " + cls : "") });
+  for (const d of RV_IC[name] || RV_IC.other) s.appendChild(rvSv("path", { d, fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  return s;
+}
+/* a change arrow that never relies on colour alone: the triangle points the way and the figure is signed */
+function rvDelta(pct, label) {
+  if (!RM.isN(pct)) return null;
+  const up = pct > 0.05, down = pct < -0.05, s = el("span", "rv-delta " + (up ? "is-up" : down ? "is-down" : "is-flat"));
+  s.appendChild(el("i", null, up ? "▲" : down ? "▼" : "▬")); s.appendChild(document.createTextNode(" " + (up ? "+" : "") + rdN(pct, 1) + "%" + (label ? " " + label : "")));
+  return s;
+}
+
+/* ---- Objects of the offer: what the money raised is for, who is selling and on what terms (block kind "offer") ---- */
+const RV_USE_COL = { capex: 0, working_capital: 2, debt: 3, acquisition: 4, marketing: 5, general: 6, expenses: 1, other: 6 };
+const RV_USE_NAME = { capex: "Capital expenditure", working_capital: "Working capital", debt: "Repayment of borrowings", acquisition: "Acquisition or investment", marketing: "Marketing and brand building", general: "General corporate purposes", expenses: "Offer expenses", other: "Other" };
+function rvOffer(b) {
+  const uses = (Array.isArray(b.uses) ? b.uses : []).filter(u => u && u.item && RM.isN(u.cr) && u.cr > 0);
+  if (!uses.length) return null;
+  const root = el("div", "rv-offer"), iss = b.issue || {}, fresh = RM.isN(iss.fresh) ? iss.fresh : null;
+  const sum = uses.reduce((a, u) => a + u.cr, 0), base = fresh || sum, head = fresh ? "% of the fresh issue" : "% of the objects listed";
+  const sec = (title, icon) => { const h = el("h4", "rv-oh"); h.appendChild(rvIc(icon)); h.appendChild(document.createTextNode(title)); return h; };
+
+  /* 1. the issue at a glance */
+  const tiles = [["Total offer", iss.total, "rupee"], ["Fresh issue", iss.fresh, "fresh"], ["Offer for sale", iss.ofs, "people"]].filter(t => RM.isN(t[1]));
+  if (tiles.length) {
+    const g = el("div", "rv-itiles");
+    for (const [l, v, ic] of tiles) {
+      const t = el("div", "rv-itile"), icb = el("span", "rv-itile-ic"); icb.appendChild(rvIc(ic)); t.appendChild(icb);
+      t.appendChild(el("span", "rv-itile-l", l)); t.appendChild(el("b", "rv-itile-v", "₹ " + rvCr(v) + " Cr"));
+      if (RM.isN(iss.total) && l !== "Total offer") t.appendChild(el("small", null, rvPc(v / iss.total * 100) + " of the offer"));
+      g.appendChild(t);
+    }
+    root.appendChild(g);
+    if (RM.isN(iss.fresh) && RM.isN(iss.ofs) && iss.fresh + iss.ofs > 0) {
+      const tot = iss.fresh + iss.ofs, stack = el("div", "rv-stack rv-stack-s"); stack.setAttribute("role", "img");
+      stack.setAttribute("aria-label", "Fresh issue " + rvPc(iss.fresh / tot * 100) + ", offer for sale " + rvPc(iss.ofs / tot * 100));
+      [["Fresh issue", iss.fresh, RAMP[0]], ["Offer for sale", iss.ofs, RAMP[3]]].forEach(([n, v, c]) => { const seg = el("span", "rv-seg"); seg.style.width = (v / tot * 100).toFixed(3) + "%"; seg.style.background = c; seg.title = n + ": ₹ " + rvCr(v) + " Cr"; stack.appendChild(seg); });
+      root.appendChild(stack);
+      const lg = el("div", "rv-legend"); [["Fresh issue: money to the company", RAMP[0]], ["Offer for sale: money to the selling holders", RAMP[3]]].forEach(([n, c]) => { const l = el("span", "rv-lg"), sw = el("i"); sw.style.background = c; l.appendChild(sw); l.appendChild(document.createTextNode(n)); lg.appendChild(l); });
+      root.appendChild(lg);
+    }
+  }
+
+  /* 2. what the money is for: one bar by purpose, then one row per object */
+  root.appendChild(sec("What the fresh issue is for, ₹ crore", "capex"));
+  const byCls = {}; uses.forEach(u => { byCls[u.cls] = (byCls[u.cls] || 0) + u.cr; });
+  const cls = Object.keys(byCls).sort((a, c) => byCls[c] - byCls[a]);
+  const stack = el("div", "rv-stack"); stack.setAttribute("role", "img");
+  stack.setAttribute("aria-label", cls.map(k => (RV_USE_NAME[k] || k) + " " + rvPc(byCls[k] / sum * 100)).join(", "));
+  cls.forEach(k => { const seg = el("span", "rv-seg"); seg.style.width = (byCls[k] / sum * 100).toFixed(3) + "%"; seg.style.background = RAMP[RV_USE_COL[k] != null ? RV_USE_COL[k] : 6]; seg.title = (RV_USE_NAME[k] || k) + ": ₹ " + rvCr(byCls[k]) + " Cr (" + rvPc(byCls[k] / sum * 100) + ")"; stack.appendChild(seg); });
+  root.appendChild(stack);
+  const lg = el("div", "rv-legend");
+  cls.forEach(k => { const l = el("span", "rv-lg"), sw = el("i"); sw.style.background = RAMP[RV_USE_COL[k] != null ? RV_USE_COL[k] : 6]; l.appendChild(sw); l.appendChild(document.createTextNode((RV_USE_NAME[k] || k) + " · ₹ " + rvCr(byCls[k]) + " Cr · " + rvPc(byCls[k] / sum * 100))); lg.appendChild(l); });
+  root.appendChild(lg);
+  const ol = el("ol", "rv-bars rv-uses"), max = Math.max(...uses.map(u => u.cr));
+  uses.slice().sort((a, c) => c.cr - a.cr).forEach(u => {
+    const li = el("li", "rv-bar-i rv-use"), nm = el("span", "rv-b-n"), top = el("span", "rv-use-top");
+    const icb = el("span", "rv-use-ic"); icb.style.color = RAMP[Math.min(RV_USE_COL[u.cls] != null ? RV_USE_COL[u.cls] : 3, 3)]; icb.appendChild(rvIc(RV_IC[u.cls] ? u.cls : "other")); top.appendChild(icb); top.appendChild(el("b", null, u.item)); nm.appendChild(top);
+    nm.appendChild(el("small", null, RV_USE_NAME[u.cls] || "Other"));
+    if (RM.isN(u.spent)) nm.appendChild(rvPill("₹ " + rvCr(u.spent) + " Cr already deployed", "is-soft"));
+    if (u.note) nm.appendChild(el("small", "rv-use-note", u.note));
+    li.appendChild(nm); li.appendChild(rvTrack(u.cr / max * 100, "rv-f"));
+    li.appendChild(el("span", "rv-b-v", "₹ " + rvCr(u.cr) + " Cr · " + rvPc(u.cr / base * 100)));
+    ol.appendChild(li);
+  });
+  root.appendChild(ol);
+  root.appendChild(rvPicTools(() => { const b = rvBarsSvg([{ title: "Use of proceeds, ₹ crore", rows: uses.slice().sort((a, c2) => c2.cr - a.cr).map(u => ({ name: u.item, v: u.cr, me: false, text: rvCr(u.cr) + " · " + rvPc(u.cr / base * 100) })) }]), inner = rvSv("svg", { width: String(b.w), height: String(b.h), viewBox: "0 0 " + b.w + " " + b.h }); inner.appendChild(b.node); return rvFrame(inner, b.w, b.h, "Objects of the offer", "Nuvont Capital · " + head + " · from the offer document"); }, "objects-of-the-offer"));
+  root.appendChild(el("p", "rv-sum", "Percentages are " + head + (fresh ? " (₹ " + rvCr(fresh) + " Cr)" : "") + ". The objects listed add to ₹ " + rvCr(sum) + " Cr."));
+
+  /* 3. year-wise deployment, only where the document gives a schedule */
+  const sch = uses.filter(u => Array.isArray(u.fy) && u.fy.length), yrs = [...new Set(sch.flatMap(u => u.fy.map(x => x[0])))].sort();
+  if (sch.length && yrs.length) {
+    root.appendChild(sec("Year-wise deployment, ₹ crore", "clock"));
+    const rows = sch.map(u => { const m = new Map(u.fy), tot = u.fy.reduce((a, x) => a + x[1], 0); return { cells: [u.item, ...yrs.map(y => (m.has(y) ? rvCr(m.get(y)) : "–")), rvCr(tot)] }; });
+    if (sch.length > 1) rows.push({ cls: "rd-sumrow", cells: ["Total scheduled", ...yrs.map(y => rvCr(sch.reduce((a, u) => a + ((u.fy.find(x => x[0] === y) || [0, 0])[1]), 0))), rvCr(sch.reduce((a, u) => a + u.fy.reduce((q, x) => q + x[1], 0), 0))] });
+    root.appendChild(rdTable(["Object", ...yrs, "Scheduled"], rows, { num: yrs.map((_, i) => i + 1).concat([yrs.length + 1]), cap: "Year-wise deployment of the offer proceeds in rupees crore" }));
+  }
+
+  /* 4. who is selling */
+  if (Array.isArray(b.sellers) && b.sellers.length) {
+    root.appendChild(sec("Who is selling", "people"));
+    const ul = el("ul", "rv-sellers");
+    b.sellers.forEach(x => { const li = el("li"); li.appendChild(el("b", null, x.name)); li.appendChild(rvPill(x.kind || "Other", "is-soft")); li.appendChild(el("span", "rv-b-v", RM.isN(x.cr) ? "₹ " + rvCr(x.cr) + " Cr" : "amount not itemised")); ul.appendChild(li); });
+    root.appendChild(ul);
+  }
+
+  /* 5. how the offer is reserved */
+  if (Array.isArray(b.reservation) && b.reservation.length) {
+    root.appendChild(sec("How the offer is reserved", "percent"));
+    const rs = el("ul", "rv-bars rv-resv");
+    b.reservation.forEach(x => { const li = el("li", "rv-bar-i"); li.appendChild(el("span", "rv-b-n", x.category)); li.appendChild(rvTrack(x.pct, "rv-f")); li.appendChild(el("span", "rv-b-v", rvPc(x.pct))); rs.appendChild(li); });
+    root.appendChild(rs);
+  }
+
+  /* 6. issue terms */
+  if (Array.isArray(b.terms) && b.terms.length) {
+    root.appendChild(sec("Issue terms", "terms"));
+    const dl = el("dl", "rv-kvgrid"); b.terms.forEach(([k, v]) => { const d = el("div"); d.appendChild(el("dt", null, k)); d.appendChild(el("dd", null, String(v))); dl.appendChild(d); }); root.appendChild(dl);
+  }
+
+  /* 7. plain-fact checks, worked out from the figures above; no view is taken */
+  if (Array.isArray(b.checks) && b.checks.length) {
+    root.appendChild(sec("Plain-fact checks", "info"));
+    const ul = el("ul", "rv-facts"); b.checks.forEach(t => { const li = el("li"); li.appendChild(rvIc("info", "rv-fact-ic")); li.appendChild(el("span", null, t)); ul.appendChild(li); }); root.appendChild(ul);
+    root.appendChild(el("p", "rv-sum", "These lines restate the offer document's own figures and the sums above. They are facts to check against the document, not a view on the issue."));
+  }
+
+  /* 8. the table behind it */
+  if (Array.isArray(b.cols) && Array.isArray(b.rows) && b.rows.length) {
+    const d = el("details", "rv-raw"); d.appendChild(el("summary", null, "Show the table")); d.appendChild(rdTable(b.cols, b.rows.map(r => ({ cells: r })), { num: b.num, cap: b.title })); root.appendChild(d);
+  }
+  return { node: root, keepTable: true };
+}
+
 /* ================================= Financials Side: revenue, EBITDA and PAT with margins ================================= */
-function rvFinChart(M) {
+function rvFinChart(M, c) {
   const root = el("section", "rv-fin"); root.setAttribute("aria-label", "Revenue, EBITDA and PAT by year, with margins");
   const P = M.periods, n = P.length;
   const series = [
@@ -487,23 +647,201 @@ function rvFinChart(M) {
   setRead();
   const ro = new ResizeObserver(es => { if (!root.isConnected) { ro.disconnect(); return; } const w = Math.round(es[0].contentRect.width); if (w > 120 && Math.abs(w - lastW) >= 6) draw(w); });
   ro.observe(host);
+  root.appendChild(rvPicTools(() => { const sv = host.querySelector("svg"); return sv ? rvFrame(rvInline(sv), Number(sv.getAttribute("width")), Number(sv.getAttribute("height")), "Revenue, EBITDA and PAT", rvFootLine(c)) : null; }, "growth-and-margins-" + ((c && c.slug) || "company")));
+  return root;
+}
+
+/* ================================= pictures: every chart can be saved or copied as an image =================================
+   A chart is an SVG. To make a picture its computed styles are written into a copy, a title and a source line are added, it is drawn on a canvas at twice the size and
+   saved or copied as a PNG. A data: address is used for the drawing (the page allows data: images) and nothing leaves the page. */
+const RV_PROPS = ["fill", "stroke", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "opacity", "fill-opacity", "font-family", "font-size", "font-weight", "text-anchor"];
+function rvInline(src) {
+  const clone = src.cloneNode(true), a = [src, ...src.querySelectorAll("*")], b = [clone, ...clone.querySelectorAll("*")];
+  a.forEach((n, i) => { const cs = getComputedStyle(n); b[i].setAttribute("style", RV_PROPS.map(k => k + ":" + cs.getPropertyValue(k)).join(";")); });
+  b.forEach(n => { if (n.classList && n.classList.contains("rv-band")) n.remove(); });
+  return clone;
+}
+function rvFrame(inner, w, h, title, foot) {
+  const PAD = 16, head = 40, tail = 30, W = Math.round(w + PAD * 2), H = Math.round(h + head + tail);
+  const out = rvSv("svg", { width: String(W), height: String(H), viewBox: "0 0 " + W + " " + H });
+  out.appendChild(rvSv("rect", { x: "0", y: "0", width: String(W), height: String(H), fill: "#fff" }));
+  out.appendChild(rvSv("text", { x: String(PAD), y: "27", "font-family": "Georgia, serif", "font-size": "19", fill: RAMP[0] }, title));
+  const g = rvSv("g", { transform: "translate(" + PAD + "," + head + ")" }); g.appendChild(inner); out.appendChild(g);
+  out.appendChild(rvSv("text", { x: String(PAD), y: String(H - 10), "font-family": "Arial, sans-serif", "font-size": "11", fill: RAMP[2] }, foot));
+  return out;
+}
+function rvToPng(svgEl, done) {
+  const w = Number(svgEl.getAttribute("width")), h = Number(svgEl.getAttribute("height")), img = new Image();
+  img.onload = () => { try { const c = el("canvas"), k = 2; c.width = w * k; c.height = h * k; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => done(b), "image/png"); } catch (e) { done(null); } };
+  img.onerror = () => done(null);
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svgEl));
+}
+/* the two buttons under a chart; make() returns the framed SVG at the moment of the click, so the picture matches what is on screen */
+function rvPicTools(make, file) {
+  const bar = el("div", "rv-pic"), msg = el("span", "rv-pic-m"); msg.setAttribute("role", "status");
+  const btn = (label, icon, fn) => { const b = el("button", "rv-pic-b"); b.type = "button"; b.appendChild(rvIc(icon)); b.appendChild(document.createTextNode(label)); b.addEventListener("click", () => { msg.textContent = ""; let svgEl = null; try { svgEl = make(); } catch (e) { svgEl = null; } if (!svgEl) { msg.textContent = "This picture could not be drawn here."; return; } rvToPng(svgEl, blob => (blob ? fn(blob) : (msg.textContent = "This picture could not be drawn here."))); }); return b; };
+  bar.appendChild(btn("Save as picture", "download", blob => { const url = URL.createObjectURL(blob), a = el("a"); a.href = url; a.download = file + ".png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); msg.textContent = "Saved as " + file + ".png"; }));
+  if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) bar.appendChild(btn("Copy picture", "doc", blob => { navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(() => { msg.textContent = "Copied. Paste it into a note or slide."; }, () => { msg.textContent = "The browser did not allow copying; use Save as picture."; }); }));
+  bar.appendChild(msg);
+  return bar;
+}
+const rvFootLine = c => "Nuvont Capital · " + (c && c.name ? c.name + " · " : "") + "figures from the offer document, ₹ Cr unless stated";
+/* a plain bar picture drawn from numbers, for the visuals that are made of HTML bars on screen */
+function rvBarsSvg(groups) {
+  const W = 640, RH = 26, LAB = 230, X0 = LAB + 10, X1 = W - 130;
+  let y = 4; const g = rvSv("g", {});
+  for (const grp of groups) {
+    if (grp.title) { g.appendChild(rvSv("text", { x: "0", y: String(y + 14), "font-family": "Arial, sans-serif", "font-size": "13", "font-weight": "700", fill: RAMP[0] }, grp.title)); y += 24; }
+    const max = Math.max(1e-9, ...grp.rows.map(r => Math.abs(r.v)));
+    for (const r of grp.rows) {
+      const nm = r.name.length > 36 ? r.name.slice(0, 35) + "…" : r.name;
+      g.appendChild(rvSv("text", { x: "0", y: String(y + 16), "font-family": "Arial, sans-serif", "font-size": "12", fill: RAMP[0], "font-weight": r.me ? "700" : "400" }, nm));
+      g.appendChild(rvSv("rect", { x: String(X0), y: String(y + 6), width: String(X1 - X0), height: "12", rx: "6", fill: RAMP[6] }));
+      g.appendChild(rvSv("rect", { x: String(X0), y: String(y + 6), width: String(Math.max(3, Math.abs(r.v) / max * (X1 - X0))), height: "12", rx: "6", fill: r.me ? RAMP[0] : RAMP[3] }));
+      g.appendChild(rvSv("text", { x: String(W), y: String(y + 16), "text-anchor": "end", "font-family": "Arial, sans-serif", "font-size": "12", fill: RAMP[0] }, r.text));
+      y += RH;
+    }
+    y += 10;
+  }
+  return { node: g, w: W, h: y };
+}
+/* a chart that redraws itself at the width it is given */
+function rvPanel(title, icon, draw, file, cap) {
+  const root = el("div", "rv-panel"), top = el("div", "rv-panel-t"), host = el("div", "rv-panel-b");
+  const h = el("h4", null); h.appendChild(rvIc(icon)); h.appendChild(document.createTextNode(title)); top.appendChild(h); root.appendChild(top); root.appendChild(host);
+  let last = 0;
+  const paint = W => { last = W; host.textContent = ""; const s = draw(W); if (s) host.appendChild(s); };
+  const ro = new ResizeObserver(es => { if (!root.isConnected) { ro.disconnect(); return; } const w = Math.round(es[0].contentRect.width); if (w > 120 && Math.abs(w - last) >= 6) paint(w); });
+  ro.observe(host);
+  root.appendChild(rvPicTools(() => { const s = host.querySelector("svg"); if (!s) return null; return rvFrame(rvInline(s), Number(s.getAttribute("width")), Number(s.getAttribute("height")), title, cap); }, file));
+  return root;
+}
+function rvAxes(svg, tk, y, x0, x1) {
+  tk.ticks.forEach(t => { svg.appendChild(rvSv("line", { x1: x0, x2: x1, y1: y(t).toFixed(1), y2: y(t).toFixed(1), class: t === 0 ? "rv-axis" : "rv-grid" })); svg.appendChild(rvSv("text", { x: x0 - 6, y: (y(t) + 3.5).toFixed(1), "text-anchor": "end", class: "rv-tick" }, rdN(t, 0))); });
+}
+const rvStSvg = (W, H, label) => rvSv("svg", { viewBox: "0 0 " + W + " " + H, width: String(W), height: String(H), class: "rv-st-chart", role: "img", "aria-label": label });
+
+/* ================================= Financials Side: balance sheet and cash flow ================================= */
+function rvBalanceChart(M, c) {
+  const P = M.periods, n = P.length;
+  const seg = i => { const nw = M.nw[i], d = RM.isN(M.debt[i]) ? M.debt[i] : 0, ta = M.ta[i]; if (!RM.isN(nw) || !RM.isN(ta)) return null; const o = Math.max(0, ta - nw - d); return [["Net worth", nw, RAMP[0], "#fff"], ["Borrowings", d, RAMP[2], "#fff"], ["Other liabilities", o, RAMP[5], RAMP[0]]]; };
+  const rows = P.map((_, i) => seg(i));
+  if (n < 1 || !rows.some(Boolean)) return null;
+  const draw = W => {
+    const compact = W < 520, padL = compact ? 40 : 52, padR = 10, padT = 26, hA = compact ? 190 : 230, padB = 30, H = padT + hA + padB;
+    const svg = rvStSvg(W, H, "Balance sheet funding by year in rupees crore: " + P.map((p, i) => rows[i] ? p + " net worth " + rdCell("cr", M.nw[i]) + ", borrowings " + rdCell("cr", rows[i][1][1]) + ", other liabilities " + rdCell("cr", rows[i][2][1]) : "").filter(Boolean).join("; "));
+    const totals = rows.map(r => (r ? r[0][1] + r[1][1] + r[2][1] : 0)), tk = RV.ticks(0, Math.max(1, ...totals), 4), x0 = padL, x1 = W - padR, bw = (x1 - x0) / n, barW = Math.min(bw * 0.58, 64);
+    const y = v => padT + hA * (1 - (v - tk.min) / (tk.max - tk.min));
+    rvAxes(svg, tk, y, x0, x1); svg.appendChild(rvSv("text", { x: x0, y: padT - 12, class: "rv-axcap" }, "₹ Cr, total assets"));
+    P.forEach((p, i) => {
+      const cx = x0 + bw * (i + 0.5); svg.appendChild(rvSv("text", { x: cx.toFixed(1), y: H - 9, "text-anchor": "middle", class: "rv-tick rv-xt" }, p));
+      if (!rows[i]) return; let acc = 0;
+      rows[i].forEach(([name, v, fill, ink]) => {
+        if (!(v > 0)) return; const yt = y(acc + v), yb = y(acc), r = rvSv("rect", { x: (cx - barW / 2).toFixed(1), y: yt.toFixed(1), width: barW.toFixed(1), height: Math.max(1, yb - yt - 1).toFixed(1), fill, class: "rv-stseg" });
+        r.appendChild(rvSv("title", {}, p + " · " + name + ": ₹ " + rdCell("cr", v) + " Cr")); svg.appendChild(r);
+        if (yb - yt >= 16 && barW >= 34) svg.appendChild(rvSv("text", { x: cx.toFixed(1), y: ((yt + yb) / 2 + 3.5).toFixed(1), "text-anchor": "middle", fill: ink, "font-size": "10.5", class: "rv-stlab" }, rdN(v, 0)));
+        acc += v;
+      });
+      svg.appendChild(rvSv("text", { x: cx.toFixed(1), y: (y(acc) - 6).toFixed(1), "text-anchor": "middle", class: "rv-sttot" }, rdN(acc, 0)));
+    });
+    return svg;
+  };
+  const node = rvPanel("Who funds the balance sheet", "balance", draw, "balance-sheet-" + (c.slug || "company"), rvFootLine(c));
+  const lg = el("div", "rv-legend"); [["Net worth", RAMP[0]], ["Borrowings", RAMP[2]], ["Other liabilities", RAMP[5]]].forEach(([nm, col]) => { const l = el("span", "rv-lg"), sw = el("i"); sw.style.background = col; l.appendChild(sw); l.appendChild(document.createTextNode(nm)); lg.appendChild(l); });
+  node.insertBefore(lg, node.querySelector(".rv-panel-b"));
+  return node;
+}
+function rvCashChart(M, fin, c) {
+  const P = M.periods, n = P.length, get = k => { const r = (fin.cf || []).find(x => x.k === k); return r && Array.isArray(r.v) ? r.v : null; };
+  const defs = [["Operating", get("cfo"), RAMP[0]], ["Investing", get("cfi"), RAMP[2]], ["Financing", get("cff"), RAMP[5]]].filter(d => d[1] && d[1].some(RM.isN));
+  if (!defs.length || n < 1) return null;
+  const draw = W => {
+    const compact = W < 520, padL = compact ? 40 : 52, padR = 10, padT = 26, hA = compact ? 190 : 230, padB = 30, H = padT + hA + padB;
+    const svg = rvStSvg(W, H, "Cash flow by year in rupees crore: " + P.map((p, i) => p + " " + defs.map(d => d[0].toLowerCase() + " " + rdCell("cr", d[1][i])).join(", ")).join("; "));
+    const all = defs.flatMap(d => d[1]).filter(RM.isN), tk = RV.ticks(Math.min(0, ...all), Math.max(0, ...all), 4), x0 = padL, x1 = W - padR, bw = (x1 - x0) / n;
+    const y = v => padT + hA * (1 - (v - tk.min) / (tk.max - tk.min)), gw = Math.min(bw * 0.78, 30 * defs.length + 4 * (defs.length - 1)), barW = Math.max(6, (gw - 4 * (defs.length - 1)) / defs.length);
+    rvAxes(svg, tk, y, x0, x1); svg.appendChild(rvSv("text", { x: x0, y: padT - 12, class: "rv-axcap" }, "₹ Cr, below the line is cash going out"));
+    P.forEach((p, i) => {
+      const cx = x0 + bw * (i + 0.5), left = cx - (barW * defs.length + 4 * (defs.length - 1)) / 2;
+      svg.appendChild(rvSv("text", { x: cx.toFixed(1), y: H - 9, "text-anchor": "middle", class: "rv-tick rv-xt" }, p));
+      defs.forEach(([nm, v, col], j) => {
+        const val = v[i]; if (!RM.isN(val)) return; const y0 = y(0), yv = y(val), r = rvSv("rect", { x: (left + j * (barW + 4)).toFixed(1), y: Math.min(y0, yv).toFixed(1), width: barW.toFixed(1), height: Math.max(1, Math.abs(yv - y0)).toFixed(1), fill: col, class: "rv-stseg" });
+        r.appendChild(rvSv("title", {}, p + " · " + nm + " cash flow: ₹ " + rdCell("cr", val) + " Cr")); svg.appendChild(r);
+        if (!compact && barW >= 22) svg.appendChild(rvSv("text", { x: (left + j * (barW + 4) + barW / 2).toFixed(1), y: (val >= 0 ? yv - 4 : yv + 12).toFixed(1), "text-anchor": "middle", class: "rv-stlab rv-stlab-o" }, (val < 0 ? "▼ " : "▲ ") + rdN(Math.abs(val), 0)));
+      });
+    });
+    return svg;
+  };
+  const node = rvPanel("Where the cash came from and went", "cash", draw, "cash-flow-" + (c.slug || "company"), rvFootLine(c));
+  const lg = el("div", "rv-legend"); defs.forEach(([nm, , col]) => { const l = el("span", "rv-lg"), sw = el("i"); sw.style.background = col; l.appendChild(sw); l.appendChild(document.createTextNode(nm + " activities")); lg.appendChild(l); });
+  node.insertBefore(lg, node.querySelector(".rv-panel-b"));
+  return node;
+}
+function rvStatementCharts(M, fin, c) {
+  const a = rvBalanceChart(M, c), b = rvCashChart(M, fin, c); if (!a && !b) return null;
+  const root = el("section", "rv-fin rv-st"); root.setAttribute("aria-label", "Balance sheet and cash flow charts");
+  const top = el("div", "rv-fin-top"); top.appendChild(el("h3", "rd-sh", "Balance sheet and cash flow")); root.appendChild(top);
+  const g = el("div", "rv-st-grid"); if (a) g.appendChild(a); if (b) g.appendChild(b); root.appendChild(g);
+  const P = M.periods, rows = [];
+  if (a) { rows.push({ cells: ["Net worth"].concat(M.nw.map(v => rdTd(rdCell("cr", v)))) }); rows.push({ cells: ["Borrowings"].concat(M.debt.map(v => rdTd(rdCell("cr", v)))) }); rows.push({ cells: ["Total assets"].concat(M.ta.map(v => rdTd(rdCell("cr", v)))) }); }
+  [["cfo", "Operating cash flow"], ["cfi", "Investing cash flow"], ["cff", "Financing cash flow"]].forEach(([k, l]) => { const r = (fin.cf || []).find(x => x.k === k); if (b && r && Array.isArray(r.v)) rows.push({ cells: [l].concat(r.v.map(v => rdTd(rdCell("cr", v)))) }); });
+  const d = el("details", "rv-raw"); d.appendChild(el("summary", null, "Show the numbers behind both charts")); d.appendChild(rdTable(["₹ Cr"].concat(P), rows, { num: P.map((_, i) => i + 1), cap: "Balance sheet and cash flow figures" })); root.appendChild(d);
+  root.appendChild(el("p", "rd-foot", "Net worth and borrowings are the stored balance-sheet lines; other liabilities are total assets less those two. Cash flows are as printed in the cash-flow statement. Nothing here is projected."));
+  return root;
+}
+
+/* ================================= valuation range: the company's implied multiples against the peer range ================================= */
+function rvValRange(c, subj, peers) {
+  const defs = [["pe", "P/E"], ["ev_ebitda", "EV/EBITDA"], ["pb", "P/B"], ["ps", "P/S"]];
+  const rows = defs.map(([k, label]) => { const vals = peers.map(p => p[k]).filter(v => RM.isN(v) && v > 0).sort((a, b) => a - b); if (vals.length < 2) return null; const med = vals.length % 2 ? vals[(vals.length - 1) / 2] : (vals[vals.length / 2 - 1] + vals[vals.length / 2]) / 2; const me = subj && subj.priced && RM.isN(subj.fig[k]) && subj.fig[k] > 0 ? subj.fig[k] : null; return { k, label, lo: vals[0], hi: vals[vals.length - 1], med, n: vals.length, me }; }).filter(Boolean);
+  if (!rows.length) return null;
+  const x = v => rdN(v, 1) + "x";
+  const draw = W => {
+    const compact = W < 520, LAB = compact ? 74 : 96, RT = 8, RH = 52, padT = 10, H = padT + rows.length * RH + 6, x0 = LAB, x1 = W - RT;
+    const svg = rvStSvg(W, H, "Peer range and median for each multiple, with the company's implied multiple: " + rows.map(r => r.label + " peers " + x(r.lo) + " to " + x(r.hi) + ", median " + x(r.med) + (r.me != null ? ", company " + x(r.me) : "")).join("; "));
+    rows.forEach((r, i) => {
+      const top = padT + i * RH, cy = top + 28, max = Math.max(r.hi, r.me || 0) * 1.08, X = v => x0 + (x1 - x0) * (v / max);
+      svg.appendChild(rvSv("text", { x: "0", y: (cy + 4).toFixed(1), class: "rv-vr-l" }, r.label));
+      svg.appendChild(rvSv("rect", { x: x0, y: cy - 5, width: (x1 - x0).toFixed(1), height: "10", rx: "5", fill: RAMP[6] }));
+      const rg = rvSv("rect", { x: X(r.lo).toFixed(1), y: cy - 5, width: Math.max(4, X(r.hi) - X(r.lo)).toFixed(1), height: "10", rx: "5", fill: RAMP[4] }); rg.appendChild(rvSv("title", {}, "Peers: " + x(r.lo) + " to " + x(r.hi) + " across " + r.n + " peers")); svg.appendChild(rg);
+      svg.appendChild(rvSv("line", { x1: X(r.med).toFixed(1), x2: X(r.med).toFixed(1), y1: cy - 10, y2: cy + 10, stroke: RAMP[0], "stroke-width": "3", "stroke-linecap": "round" }));
+      svg.appendChild(rvSv("text", { x: X(r.lo).toFixed(1), y: (cy + 24).toFixed(1), "text-anchor": "start", class: "rv-tick" }, x(r.lo)));
+      svg.appendChild(rvSv("text", { x: X(r.hi).toFixed(1), y: (cy + 24).toFixed(1), "text-anchor": "end", class: "rv-tick" }, x(r.hi)));
+      svg.appendChild(rvSv("text", { x: X(r.med).toFixed(1), y: (cy - 14).toFixed(1), "text-anchor": "middle", class: "rv-tick rv-tick-med" }, "median " + x(r.med)));
+      if (r.me != null) {
+        const mx = X(r.me), d = rvSv("path", { d: "M" + mx.toFixed(1) + " " + (cy - 10) + " l8 10 l-8 10 l-8 -10 z", fill: RAMP[2], stroke: "#fff", "stroke-width": "2" }); d.appendChild(rvSv("title", {}, "This company, implied: " + x(r.me))); svg.appendChild(d);
+        svg.appendChild(rvSv("text", { x: Math.min(x1 - 2, Math.max(x0 + 2, mx)).toFixed(1), y: (cy + 24).toFixed(1), "text-anchor": mx > x1 - 60 ? "end" : "middle", class: "rv-tick rv-tick-me" }, x(r.me)));
+      }
+    });
+    return svg;
+  };
+  const root = el("section", "rv-fin rv-vr"); root.setAttribute("aria-label", "Valuation range chart");
+  const top = el("div", "rv-fin-top"); top.appendChild(el("h3", "rd-sh", "Valuation range against the peers"));
+  root.appendChild(top);
+  const node = rvPanel("Peer range, median and the company's implied multiple", "target", draw, "valuation-range-" + (c.slug || "company"), "Nuvont Capital · " + (c.name || "") + " · arithmetic on stated inputs, not a view on value");
+  const lg = el("div", "rv-legend"); [["Peer range, lowest to highest", RAMP[4]], ["Peer median", RAMP[0]], ["This company, implied" + (subj && subj.basis ? " (" + subj.basis.toLowerCase() + ")" : ""), RAMP[2]]].forEach(([nm, col]) => { const l = el("span", "rv-lg"), sw = el("i"); sw.style.background = col; l.appendChild(sw); l.appendChild(document.createTextNode(nm)); lg.appendChild(l); });
+  node.insertBefore(lg, node.querySelector(".rv-panel-b")); root.appendChild(node);
+  if (!(subj && subj.priced)) root.appendChild(el("p", "rd-foot", "No price band or market price is stored, so only the peer range and median are drawn."));
+  else root.appendChild(el("p", "rd-foot", "The diamond is the multiple the stated market capitalisation implies on the latest financials. It sits against what the stored peers trade at; it is arithmetic, not a view on value."));
   return root;
 }
 
 /* peers drawn as bars: the company first, then the stored and live peers, for the figures that exist */
 function rvPeerBars(c, subj, peers) {
   const metrics = [["ebitda_pct", "EBITDA margin", "pct"], ["roce_pct", "ROCE", "pct"], ["revenue", "Revenue (₹ Cr)", "cr"]];
-  const root = el("div", "rv-peerbars"); let any = false;
+  const root = el("div", "rv-peerbars"); let any = false; const groups = [];
   const wrap = el("div", "rv-grid3");
   for (const [k, title, kind] of metrics) {
     const rows = [{ name: c.name, v: subj.fig[k], me: true }].concat(peers.map(p => ({ name: p.name, v: p[k], me: false }))).filter(r => RM.isN(r.v));
     if (rows.length < 2) continue; any = true;
     const max = Math.max(1e-9, ...rows.map(r => Math.abs(r.v))), box = el("div", "rv-pb"); box.appendChild(el("h4", null, title));
-    rows.sort((a, b2) => b2.v - a.v).forEach(r => { const row = el("div", "rv-pb-r" + (r.me ? " is-me" : "")); row.appendChild(el("span", "rv-pb-n", r.name)); const tr = rvTrack(Math.abs(r.v) / max * 100, r.v < 0 ? "rv-neg" : "rv-f"); row.appendChild(tr); row.appendChild(el("span", "rv-pb-v", kind === "pct" ? rvPc(r.v) : rvCr(r.v))); box.appendChild(row); });
+    rows.sort((a, b2) => b2.v - a.v); groups.push({ title, rows: rows.map(r => ({ name: r.name, v: r.v, me: r.me, text: rdCell(kind, r.v) })) });
+    rows.forEach(r => { const row = el("div", "rv-pb-r" + (r.me ? " is-me" : "")); row.appendChild(el("span", "rv-pb-n", r.name)); const tr = rvTrack(Math.abs(r.v) / max * 100, r.v < 0 ? "rv-neg" : "rv-f"); row.appendChild(tr); row.appendChild(el("span", "rv-pb-v", kind === "pct" ? rvPc(r.v) : rvCr(r.v))); box.appendChild(row); });
     wrap.appendChild(box);
   }
   if (!any) return null;
-  root.appendChild(el("h3", "rd-sh", "Peers at a glance")); root.appendChild(wrap);
+  root.appendChild(el("h3", "rd-sh", "Peers against the company")); root.appendChild(wrap);
+  root.appendChild(rvPicTools(() => { const b = rvBarsSvg(groups), inner = rvSv("svg", { width: String(b.w), height: String(b.h), viewBox: "0 0 " + b.w + " " + b.h }); inner.appendChild(b.node); return rvFrame(inner, b.w, b.h, "Peers against " + c.name, rvFootLine(c)); }, "peers-" + (c.slug || "company")));
   root.appendChild(el("p", "rd-foot", "Bars show the figures stored or live for the company and each listed peer; a peer without a figure is left out of that bar chart. The company is shaded."));
   return root;
 }

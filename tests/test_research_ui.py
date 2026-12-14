@@ -224,8 +224,8 @@ def test_the_research_desk_lists_a_stored_dossier_and_opens_its_research_side(ga
     ctx, be = gate.context(viewport, be)
     page = gate.page_in(ctx, be)
     _open_research(page)
-    page.wait_for_selector("#rd-list .rd-row")
-    rows = page.locator("#rd-list .rd-row")
+    page.wait_for_selector(".rd-lane-d .rd-row")
+    rows = page.locator(".rd-lane-d .rd-row")
     assert rows.count() == 1
     assert SEED["name"] in rows.first.inner_text() and "Complete Dossier" in rows.first.inner_text()
     assert page.locator("#rd-admin").is_hidden(), "a member is not offered the uploader"
@@ -235,7 +235,7 @@ def test_the_research_desk_lists_a_stored_dossier_and_opens_its_research_side(ga
     page.fill("#rd-q", "zzzz")
     _wait(page, "document.querySelector('#rd-count').textContent.includes('No stored dossier or filing matches')")
     page.fill("#rd-q", "vinir")
-    _wait(page, "document.querySelectorAll('#rd-list .rd-row').length === 1")
+    _wait(page, "document.querySelectorAll('.rd-lane-d .rd-row').length === 1")
     rows.first.click()
     page.wait_for_selector("#rd-title")
     assert page.locator("#rd-title").inner_text() == SEED["name"]
@@ -279,7 +279,7 @@ def test_the_research_desk_lists_a_stored_dossier_and_opens_its_research_side(ga
     page.click('.rd-index a[href="#rb-capacity"]')
     _wait(page, "(() => { const t = document.querySelector('#rb-capacity').getBoundingClientRect().top; return t > 0 && t < window.innerHeight * 0.5; })()", 6000)
     page.go_back()
-    page.wait_for_selector("#rd-list .rd-row")
+    page.wait_for_selector(".rd-lane-d .rd-row")
     assert page.problems == [] and be.foreign == []
 
 
@@ -383,6 +383,16 @@ def test_the_financials_side_draws_the_kpi_strip_and_all_five_tabs_with_the_righ
         assert abs(_num(cells[0]) - e["mcap"]) < 0.06 and abs(_num(cells[8]) - e["pe"]) < 0.06, (tkr, cells)
         assert abs(_num(cells[4]) - e["pat_pct"]) < 0.06 and abs(_num(cells[3]) - e["ebitda_pct"]) < 0.06, (tkr, cells)
     assert page.locator(".rd-peers td.rd-live").count() > 0, "live peer cells are marked"
+    # the Peer median and Peer mean rows are ordinary table rows: not the dark-green tiles of the home page, full width, same cell layout as every other row
+    rows_box = page.evaluate("""() => [...document.querySelectorAll('.rd-peers tbody tr.rd-statrow')].map(tr => {
+      const cs = getComputedStyle(tr), r = tr.getBoundingClientRect(), t = tr.closest('table').getBoundingClientRect(), td = tr.querySelector('td'), tc = getComputedStyle(td);
+      return { display: cs.display, bg: tc.backgroundColor, fg: tc.color, w: Math.round(r.width), tw: Math.round(t.width), cells: tr.children.length };
+    })""")
+    assert len(rows_box) == 2, rows_box
+    for r in rows_box:
+        assert r["display"] == "table-row" and r["w"] >= r["tw"] - 2 and r["cells"] == 1 + 13, r
+        assert r["bg"] != "rgb(6, 54, 49)" and r["fg"] != "rgb(244, 238, 230)", r            # not the green tile with cream text
+    assert page.locator(".rd-peers .rd-stat, #v-research table .rd-stat").count() == 0
     # Part B: sensitivity at the DRHP's hypothetical bands (700 to 1,200 Cr), beside the peer median; arithmetic only
     vb = _table(page, "Multiples at hypothetical market capitalisations")
     assert len(vb["order"]) == 6 + 1 and vb["order"][-1] == "Peer median"
@@ -509,7 +519,7 @@ def test_an_unknown_listed_ticker_and_an_unknown_slug_say_so_and_fall_back_to_th
     _open_research(page, "#v=research&t=NOSUCHCO")
     page.wait_for_selector("#rd-msg:not([hidden])")
     assert "No listed company is stored under NOSUCHCO" in page.locator("#rd-msg").inner_text()
-    assert page.locator("#rd-home").is_visible() and page.locator("#rd-list .rd-row").count() == 1
+    assert page.locator("#rd-home").is_visible() and page.locator(".rd-lane-d .rd-row").count() == 1
     page.evaluate("location.hash = '#v=research&c=no-such-company'")
     _wait(page, "document.querySelector('#rd-msg').textContent.includes('No dossier or filing is stored for')")
     assert page.problems == []
@@ -742,8 +752,8 @@ def test_a_filing_the_reader_could_not_finish_says_what_happened_and_never_claim
     assert _no_overflow(page)
     # it is not counted among the dossiers on the home list
     page.evaluate("location.hash = '#v=research'")
-    page.wait_for_selector("#rd-list .rd-row")
-    assert page.locator("#rd-list .rd-row").count() == 1
+    page.wait_for_selector(".rd-lane-d .rd-row")
+    assert page.locator(".rd-lane-d .rd-row").count() == 1
 
 
 def test_an_amount_under_one_crore_is_shown_in_lakh_on_the_home_cards_and_everything_else_stays_in_crore(gate, gate_site):
@@ -755,8 +765,8 @@ def test_an_amount_under_one_crore_is_shown_in_lakh_on_the_home_cards_and_everyt
     ctx, be = gate.context(VIEWPORTS[0], be)
     page = gate.page_in(ctx, be)
     _open_research(page)
-    page.wait_for_selector("#rd-list .rd-row")
-    cards = page.locator("#rd-list .rd-row")
+    page.wait_for_selector(".rd-lane-d .rd-row")
+    cards = page.locator(".rd-lane-d .rd-row")
     tiny = next(cards.nth(i).inner_text() for i in range(cards.count()) if "Tiny Co" in cards.nth(i).inner_text())
     assert "₹50.00 lakh" in tiny and "₹45.00 lakh" in tiny and "0.45 Cr" not in tiny and "0.50 Cr" not in tiny
     assert " Cr" not in tiny, "the card is entirely in lakh because every figure is under one crore"

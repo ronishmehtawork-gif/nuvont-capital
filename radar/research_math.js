@@ -174,7 +174,7 @@ const RM = (() => {
 
   /* ---- the pack contract, mirrored from radar/research_pack.py (a test runs both on the same packs and compares) ---- */
   const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/, TICKER = /^[A-Z0-9&.-]{1,30}$/, PERIOD = /^(FY|H1 FY|H2 FY|Q[1-4] FY)\d{2}$|^[A-Za-z]{3} \d{4}$/;
-  const KINDS = ["text", "list", "table", "steps", "milestones", "chain", "questions", "kv"];
+  const KINDS = ["text", "list", "table", "steps", "milestones", "chain", "questions", "kv", "offer"];
   const REQUIRED = { pl: ["rev_ops", "pbt", "tax", "pat"], bs: ["total_assets", "total_equity", "total_el"], cf: ["cfo", "cfi", "cff"] };
   const rowProblems = (fin, key, periods) => {
     const rows = fin[key], out = [];

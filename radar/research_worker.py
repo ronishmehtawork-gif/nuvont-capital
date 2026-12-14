@@ -55,6 +55,8 @@ MAX_ATTEMPTS = 3
 MAX_PARTIAL = 3                 # a dossier with a pass the model could not answer is read again, up to this many times in all
 CORE_PASSES = ("story", "story2", "core", "profile", "sites", "footprint", "market", "offer", "statements", "questions")               # a document that fails this many times is parked for PARK_DAYS so it cannot hold up the queue or spend the model's quota again and again
 PARK_DAYS = 14
+MAX_OBJECTS = 30                # dossiers stored before the objects reader existed that one run brings up to date (one download and one model call each)
+OBJECTS_TRIES = 3
 WATCH_LINES = (("rev_ops", "Revenue from operations", "pl"), ("pat", "Profit after tax", "pl"), ("total_assets", "Total assets", "bs"),
                ("total_equity", "Total equity", "bs"), ("cfo", "Cash from operations", "cf"))
 
@@ -87,6 +89,9 @@ class Report:
     out_of_time: bool = False
     model_refused: bool = False
     quota_spent: bool = False
+    objects_added: int = 0
+    objects_none: int = 0
+    objects_failed: int = 0
 
     def line(self) -> str:
         if not self.configured:
@@ -94,6 +99,8 @@ class Report:
         tail = "; stopped at its time budget, the next run carries on" if self.out_of_time else ""
         tail += "; the model refused further calls or stayed too busy (rate limit, key or overload), the next run carries on" if self.model_refused else ""
         tail += "; the free daily quota of every model was already spent before the first document was opened, so nothing was downloaded" if self.quota_spent else ""
+        if self.objects_added or self.objects_none or self.objects_failed:
+            tail += f"; objects of the offer brought up to date on {self.objects_added} earlier dossiers ({self.objects_none} have no such section, {self.objects_failed} could not be read this time)"
         return (f"research worker: {self.candidates} filings with a document, {self.unchanged} unchanged, {self.curated} left to their editors, {self.downloaded} opened, "
                 f"{self.dissected} scanned ({self.complete} complete, {self.dissection} dissection, {self.kept} kept the richer earlier scan), {self.unreadable} unreadable, "
                 f"{self.failed} failed, {self.parked} parked after repeated failures, {self.calls} model calls{tail}")
@@ -508,6 +515,61 @@ def process(c: Candidate, data: bytes, net: Net, key: str, model: str, store: St
     return {"pack": pack, "tier": tier, "pages": len(doc.pages)}
 
 
+def objects_due(src: dict) -> bool:
+    """A scanned dossier stored before the objects reader existed (or whose one pass failed), still within its tries."""
+    return src.get("auto") is True and src.get("pipeline") == sc.PIPELINE and src.get("objects_v") != sc.OBJECTS_V and int(src.get("objects_try") or 0) < OBJECTS_TRIES
+
+
+def refresh_objects(c: Candidate, data: bytes, net: Net, key: str, model: str, store: Store, report: Report, src: dict, fallback: str = "") -> None:
+    """Bring one earlier dossier up to date with the objects-of-the-offer block: one pass over the document, merged into the stored blocks, nothing else touched."""
+    def bump(why: str) -> None:
+        try:
+            store.update("research_dossiers", {"slug": f"eq.{c.slug}"}, {"source": dict(src, objects_try=int(src.get("objects_try") or 0) + 1)})
+        except StoreError:
+            pass
+        report.objects_failed += 1
+    pages = page_texts(data)
+    if len(pages) < 5 or sum(len(p) for p in pages) < 5_000:
+        return bump("unreadable")
+    doc = sc.outline(pages, c.stage, data)
+    del pages
+    res = sc.scan_objects(c, doc, net, key, model, fallback)
+    report.calls += res.calls
+    if res.model_refused:
+        report.model_refused = True            # a rate limit is not the document's fault: no try is used up
+        return
+    try:
+        prior = store.select("research_dossiers", {"select": "research,source", "slug": f"eq.{c.slug}"})
+    except StoreError:
+        report.failed += 1
+        return
+    if not prior:
+        return
+    research, old_src = dict(prior[0].get("research") or {}), dict(prior[0].get("source") or src)
+    if res.block:
+        blocks = [b for b in research.get("blocks") or [] if isinstance(b, dict) and b.get("id") != "objects"] + [res.block]
+        blocks.sort(key=lambda b: sc.ORDER.index(b["id"]) if b.get("id") in sc.ORDER else 99)
+        for i, b in enumerate(blocks, 1):
+            b["no"] = i
+        research["blocks"] = blocks
+        new_src = dict(old_src, objects_v=sc.OBJECTS_V)
+        new_src.pop("objects_try", None)
+        new_src["card"] = dict(new_src.get("card") or {}, blocks=len(blocks))
+        if len(json.dumps(research, ensure_ascii=False).encode("utf-8")) > LIMITS["research"] * 0.9:
+            return bump("too large")
+        values = {"research": research, "source": new_src}
+        report.objects_added += 1
+    elif res.diag.get("objects") == "no-text":
+        values = {"source": dict(old_src, objects_v=sc.OBJECTS_V)}        # the document has no such section: nothing more to ask of it
+        report.objects_none += 1
+    else:
+        return bump("unanswered")
+    try:
+        store.update("research_dossiers", {"slug": f"eq.{c.slug}"}, values)
+    except StoreError:
+        report.failed += 1
+
+
 PING = {"contents": [{"role": "user", "parts": [{"text": "Reply with the JSON object {}"}]}], "generationConfig": {"maxOutputTokens": 8, "responseMimeType": "application/json"}}
 
 
@@ -563,7 +625,11 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
         report.failed += 1
         return report
     net = net or PdfNet()
-    opened, pinged = 0, False
+    opened, pinged, refreshed = 0, False, 0
+    try:
+        max_objects = max(0, min(CEILING_NEW, int(env.get("RESEARCH_MAX_OBJECTS") or MAX_OBJECTS)))
+    except ValueError:
+        max_objects = MAX_OBJECTS
     for c in cands:
         if report.dissected >= max_new or opened >= max_downloads or report.model_refused:
             break
@@ -577,6 +643,22 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
             continue
         part = src.get("partial") if isinstance(src.get("partial"), dict) else None
         current = src.get("pipeline") == sc.PIPELINE and not (part and int(part.get("n") or 0) < MAX_PARTIAL)
+        if have and current and src.get("doc") == c.url and objects_due(src) and refreshed < max_objects and not report.model_refused:
+            if not pinged:
+                pinged = True
+                if not quota_available(net, key, [model, fallback] if fallback else [model]):
+                    report.model_refused = report.quota_spent = True
+                    break
+            opened += 1
+            refreshed += 1
+            data = net.get_document(c.url)
+            if data is None:
+                report.objects_failed += 1
+                continue
+            report.downloaded += 1
+            refresh_objects(c, data, net, key, model, store, report, src, fallback)
+            del data
+            continue
         if have and current and src.get("doc") == c.url and not recheck_due(src, day):
             report.unchanged += 1        # same link, scanned by this pipeline recently: nothing to open (a refiling arrives as a new link)
             continue
@@ -618,6 +700,8 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
             continue
         row = row_for(done["pack"], digest, size, done["pages"], model, done["tier"])
         missed = [k for k in CORE_PASSES if (done["pack"]["source"].get("diag") or {}).get(k) in ("failed", "unreadable", "skipped", "refused")]
+        if (done["pack"]["source"].get("diag") or {}).get("objects") in ("failed", "unreadable", "skipped", "refused"):
+            row["source"].pop("objects_v", None)     # the pass did not answer: the cheap catch-up asks for just this block next run
         if missed:                                  # the model could not answer some passes: say so, and read this document again next run (a few times at most)
             row["source"]["partial"] = {"passes": missed, "n": (int(part.get("n") or 0) if part else 0) + 1}
         old_fin = old_research = None

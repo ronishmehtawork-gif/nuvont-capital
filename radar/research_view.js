@@ -1,7 +1,7 @@
 /* ---------- Research Desk ----------
    Reads company dossiers from the database through the signed-in session, draws them with DOM calls only (no markup is ever parsed from data),
    and builds a Listed Coverage view on demand for any listed company from tables that already exist. Nothing here is embedded in the page. */
-const RS = { idx: null, fil: null, have: new Map(), admin: null, cur: null, tab: "r", sub: "s", q: "", c: "", t: "", live: {}, err: "", found: null, token: 0, shown: 48, stubs: [], fs: "", fst: "", fo: "recent" };
+const RS = { idx: null, fil: null, have: new Map(), admin: null, cur: null, tab: "r", sub: "s", q: "", c: "", t: "", live: {}, err: "", found: null, token: 0, shown: 48, ln: { done: 12, reading: 12, line: 12 }, stubs: [], fs: "", fst: "", fo: "recent" };
 const TIER = { COMPLETE_DOSSIER: ["Complete Dossier", "t-complete"], DRHP_DISSECTION: ["DRHP Dissection", "t-dissect"], LISTED_COVERAGE: ["Listed Coverage", "t-listed"] };
 const RSUBS = [["s", "Summary & Ratios"], ["pl", "P&L Statement"], ["bs", "Balance Sheet"], ["cf", "Cash Flow"], ["pc", "Peer Comps & Valuation"]];
 const rdOn = () => MODE !== "open" && Boolean(CFG.url);
@@ -58,6 +58,7 @@ function rdBlock(b, blocks) {
     steps: () => { const ol = el("ol", "rd-steps"); (b.steps || []).forEach(s => { const li = el("li"); li.appendChild(el("b", null, s.t)); li.appendChild(el("span", null, s.d)); ol.appendChild(li); }); sec.appendChild(ol); },
     milestones: () => { const ol = el("ol", "rd-mile"); (b.items || []).forEach(m => { const li = el("li"); li.appendChild(el("span", "rd-yr", m.y)); const d = el("div"); d.appendChild(el("b", null, m.t)); d.appendChild(el("span", null, m.d)); li.appendChild(d); ol.appendChild(li); }); sec.appendChild(ol); },
     chain: () => { const ol = el("ol", "rd-chain"); (b.stages || []).forEach(s => { const li = el("li", s.you ? "rd-you" : ""); li.appendChild(el("b", null, s.t)); li.appendChild(el("span", null, s.d)); ol.appendChild(li); }); sec.appendChild(ol); },
+    offer: () => { sec.appendChild(rdTable(b.cols || [], (b.rows || []).map(r => ({ cells: r })), { num: b.num, cap: b.title })); if (Array.isArray(b.checks) && b.checks.length) { const ul = el("ul", "rd-ul"); b.checks.forEach(x => ul.appendChild(el("li", null, x))); sec.appendChild(ul); } },
     kv: () => { const dl = el("dl", "rd-kv"); (b.pairs || []).forEach(([k, v]) => { dl.appendChild(el("dt", null, k)); dl.appendChild(el("dd", null, v == null ? "–" : String(v))); }); sec.appendChild(dl); },
     questions: () => (b.groups || []).forEach(g => {
       sec.appendChild(el("h4", "rd-theme", g.theme));
@@ -120,25 +121,26 @@ function rdStatement(fin, key, M) {
   return out;
 }
 
-const rdTile = (label, big, sub, na) => {
-  const t = el("div", "rd-tile"); t.appendChild(el("span", "rd-tl", label));
+const rdTile = (label, big, sub, na, icon, delta) => {
+  const t = el("div", "rd-tile"), l = el("span", "rd-tl"); if (icon) { l.appendChild(rvIc(icon)); l.appendChild(el("span", null, label)); } else l.textContent = label; t.appendChild(l);
   const v = el("span", "rd-tv" + (big === "n.m." || big === "n.a." ? " rd-nm" : ""), big); t.appendChild(v);
-  t.appendChild(el("span", "rd-ts", sub || " ")); return t;
+  const s2 = el("span", "rd-ts", sub || " "); if (delta) { s2.appendChild(document.createTextNode(" ")); s2.appendChild(delta); } t.appendChild(s2); return t;
 };
 function rdKpis(M) {
   const L = M.n - 1, p = M.periods[L] || "", g = (a, k, na) => rdCell(k, a[L], na);
   const strip = el("div", "rd-kpis"); strip.setAttribute("role", "group"); strip.setAttribute("aria-label", "Key figures, " + p);
   const small = (a, na) => !na && RM.isN(a[L]) && a[L] !== 0 && Math.abs(a[L]) < 1;     // an amount under one crore is shown in lakh
   const cr = (a, na) => (small(a, na) ? rdN(a[L] * 100, 2) : na ? "n.a." : rdCell("cr", a[L])), u = (a, na) => (small(a, na) ? "₹ lakh" : "₹ Cr");
-  strip.appendChild(rdTile("Topline", cr(M.rev), u(M.rev) + " · " + p + (RM.isN(M.revYoy[L]) ? " · " + (M.revYoy[L] > 0 ? "+" : "") + FMT.pct(M.revYoy[L]) + " y/y" : "")));
-  strip.appendChild(rdTile("EBITDA", cr(M.ebitda, M.na.ebitda), M.na.ebitda ? "Not applicable" : u(M.ebitda, M.na.ebitda) + " · margin " + g(M.ebitdaM, "pct", M.na.ebitdaM)));
-  strip.appendChild(rdTile("PAT", cr(M.pat), u(M.pat) + " · margin " + g(M.patM, "pct")));
-  strip.appendChild(rdTile("Net worth", cr(M.nw), u(M.nw) + " · total equity"));
-  strip.appendChild(rdTile("Total debt", cr(M.debt), u(M.debt) + " · D/E " + (M.na.de ? "n.a." : RM.isN(M.de[L]) ? rdN(M.de[L], 2) + "x" : "n.m.")));
-  strip.appendChild(rdTile("ROCE", g(M.roce, "pct", M.na.roce), M.na.roce ? "Not applicable" : "on average capital employed"));
-  strip.appendChild(rdTile("ROE", g(M.roe, "pct"), "on average equity"));
-  strip.appendChild(rdTile("Operating cash flow", cr(M.cfo), u(M.cfo) + " · CFO/PAT " + g(M.cfoPat, "pct")));
-  strip.appendChild(rdTile("Cash conversion cycle", M.na.ccc ? "n.a." : rdCell("d", M.ccc[L]), M.na.ccc ? "Needs receivables, inventory, payables" : "days"));
+  const chg = arr => (L > 0 && RM.pos(arr[L - 1]) && RM.isN(arr[L]) ? (arr[L] / arr[L - 1] - 1) * 100 : null);
+  strip.appendChild(rdTile("Topline", cr(M.rev), u(M.rev) + " · " + p, false, "rupee", rvDelta(M.revYoy[L], "y/y")));
+  strip.appendChild(rdTile("EBITDA", cr(M.ebitda, M.na.ebitda), M.na.ebitda ? "Not applicable" : u(M.ebitda, M.na.ebitda) + " · margin " + g(M.ebitdaM, "pct", M.na.ebitdaM), false, "chart", M.na.ebitda ? null : rvDelta(chg(M.ebitda), "y/y")));
+  strip.appendChild(rdTile("PAT", cr(M.pat), u(M.pat) + " · margin " + g(M.patM, "pct"), false, "percent", rvDelta(M.patYoy[L], "y/y")));
+  strip.appendChild(rdTile("Net worth", cr(M.nw), u(M.nw) + " · total equity", false, "balance", rvDelta(chg(M.nw), "y/y")));
+  strip.appendChild(rdTile("Total debt", cr(M.debt), u(M.debt) + " · D/E " + (M.na.de ? "n.a." : RM.isN(M.de[L]) ? rdN(M.de[L], 2) + "x" : "n.m."), false, "debt", null));
+  strip.appendChild(rdTile("ROCE", g(M.roce, "pct", M.na.roce), M.na.roce ? "Not applicable" : "on average capital employed", false, "target"));
+  strip.appendChild(rdTile("ROE", g(M.roe, "pct"), "on average equity", false, "target"));
+  strip.appendChild(rdTile("Operating cash flow", cr(M.cfo), u(M.cfo) + " · CFO/PAT " + g(M.cfoPat, "pct"), false, "cash", null));
+  strip.appendChild(rdTile("Cash conversion cycle", M.na.ccc ? "n.a." : rdCell("d", M.ccc[L]), M.na.ccc ? "Needs receivables, inventory, payables" : "days", false, "clock"));
   return strip;
 }
 
@@ -231,7 +233,7 @@ function rdPeerTable(c, M, peers) {
   })) });
   const rows = [row(c.name, subj.basis, subj.fig, "rd-subject")];
   for (const p of peers) rows.push(row(p.name, [p.ticker, p.asof ? "FY " + p.asof.replace("FY", "") : ""].filter(Boolean).join(" · "), p, "", p.src));
-  const mm = (label, key) => ({ cls: "rd-stat", cells: [(() => { const th = el("th", "rd-rh"); th.scope = "row"; th.appendChild(el("span", "rd-pn", label)); return th; })()].concat(PC_COLS.map(([k, , kind]) => {
+  const mm = (label, key) => ({ cls: "rd-statrow", cells: [(() => { const th = el("th", "rd-rh"); th.scope = "row"; th.appendChild(el("span", "rd-pn", label)); return th; })()].concat(PC_COLS.map(([k, , kind]) => {
     const s = stats[k], v = s[key]; const txt = v == null ? "–" : (kind === "x" ? FMT.x(v) : kind === "r" ? rdN(v, 2) : FMT[kind](v));
     const td = rdTd(txt); if (s.n) td.title = s.n + " of " + peers.length + " peers"; return td;
   })) });
@@ -247,16 +249,17 @@ function rdValRows(titleText, rows, med, withPrice) {
   const head = [withPrice ? "Price (₹)" : "Hypothetical market cap (₹ Cr)"].concat(withPrice ? ["Market cap (₹ Cr)"] : [], ["Implied EV (₹ Cr)", "P/E (x)", "EV/EBITDA (x)", "P/B (x)", "P/S (x)", "PEG (x)"]);
   const mk = r => [withPrice ? rdN(r.price, 2) : rdN(r.label, 0)].concat(withPrice ? [rdN(r.mcap, 1) ?? "n.m."] : [], [rdN(r.ev, 1) ?? "n.m.", rdCell("x", r.pe), rdCell("x", r.evEbitda), rdCell("x", r.pb), rdCell("x", r.ps), rdCell("x", r.peg)]).map(x => x == null ? "n.m." : x);
   const body = rows.map(r => { const cs = mk(r); cs[0] = (withPrice ? r.label + " · " : "") + cs[0]; return { cells: cs.map((t, i) => (i === 0 ? t : rdTd(String(t)))) }; });
-  const m = { cls: "rd-stat", cells: ["Peer median"].concat(withPrice ? ["–"] : [], [med.ev.median, med.pe.median, med.ev_ebitda.median, med.pb.median, med.ps.median, med.peg.median].map((v, i) => rdTd(v == null ? "–" : i === 0 ? rdN(v, 1) : FMT.x(v)))) };
+  const m = { cls: "rd-statrow", cells: ["Peer median"].concat(withPrice ? ["–"] : [], [med.ev.median, med.pe.median, med.ev_ebitda.median, med.pb.median, med.ps.median, med.peg.median].map((v, i) => rdTd(v == null ? "–" : i === 0 ? rdN(v, 1) : FMT.x(v)))) };
   const t = rdTable(head, body.concat([m]), { num: head.map((_, i) => i).slice(1), cap: titleText });
   return t;
 }
 
-function rdValuation(c, M, stats) {
+function rdValuation(c, M, stats, peers) {
   const out = el("div"), v = c.valuation || {}, L = M.n - 1;
   out.appendChild(el("h3", "rd-sh", "Part B. Subject valuation sensitivity"));
   out.appendChild(el("p", "rd-intro", "Arithmetic on stated inputs only. These grids show what multiples a given market capitalisation implies on the latest financials, next to the peer median. They are not forecasts, price targets or views on value."));
   const med = { ev: stats.ev, pe: stats.pe, ev_ebitda: stats.ev_ebitda, pb: stats.pb, ps: stats.ps, peg: stats.peg };
+  const vr = rvValRange(c, rdSubjectFigures(c, M), peers || []); if (vr) out.appendChild(vr);
   const priceRows = c.stage === "LISTED" ? [] : RM.priceRows(M, v);
   if (c.stage === "LISTED" && c.listed && RM.pos(Number(c.listed.market_cap_cr))) {
     const r = Object.assign({ label: "Current price", price: Number(c.listed.ltp) || null }, RM.valuationAt(M, { fresh_issue_cr: 0 }, Number(c.listed.market_cap_cr)));
@@ -297,7 +300,8 @@ function rdFinancials(c, host) {
   if (!M.n || !(fin.pl || []).length) { host.appendChild(el("p", "rd-empty", "No financial statements are stored for this company yet.")); return; }
   host.appendChild(el("p", "rd-unit", "Amounts in ₹ Cr unless stated. " + (fin.entity && fin.entity !== "corporate" ? "Bank or NBFC: EBITDA, ROCE and working-capital days do not apply and show n.a." : "")));
   host.appendChild(rdKpis(M));
-  const chart = rvFinChart(M); if (chart) host.appendChild(chart);
+  const chart = rvFinChart(M, c); if (chart) host.appendChild(chart);
+  const st = rvStatementCharts(M, fin, c); if (st) host.appendChild(st);
   const tabs = el("div", "rd-subtabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Financial statements");
   const panel = el("div", "rd-panel"); panel.setAttribute("role", "tabpanel");
   let seq = 0;
@@ -311,7 +315,7 @@ function rdFinancials(c, host) {
     panel.textContent = "";
     const stats = RM.peerStats(peers);
     if (RS.sub === "s") panel.appendChild(rdSummary(c, M, stats));
-    else { const pt = rdPeerTable(c, M, peers), bars = rvPeerBars(c, rdSubjectFigures(c, M), peers); if (bars) panel.appendChild(bars); panel.appendChild(pt.node); panel.appendChild(rdValuation(c, M, pt.stats)); }
+    else { const pt = rdPeerTable(c, M, peers), bars = rvPeerBars(c, rdSubjectFigures(c, M), peers); if (bars) panel.appendChild(bars); panel.appendChild(pt.node); panel.appendChild(rdValuation(c, M, pt.stats, peers)); }
   };
   for (const [k, label] of RSUBS) {
     const b = el("button", null, label); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.k = k;
@@ -459,17 +463,29 @@ function rdFigures(d) {
 }
 const rdAgo = iso => { const t = Date.parse(iso || ""); if (!t) return ""; const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? "today" : d === 1 ? "yesterday" : d < 30 ? d + " days ago" : fmt(String(iso).slice(0, 10)); };
 const rdIsStub = r => Boolean(r) && (r.pl === 0 || (r.source && r.source.pipeline === 0 && !(r.source.card && r.source.card.blocks)));
+/* ---- the three lanes: a dossier is Note complete (every section read), Being read (read in part, the reader is still at it) or In line (filed, not opened yet) ---- */
+const RD_SECTIONS = 26;   /* the full analyst skeleton: radar/research_scan.py BLOCKS */
+function rdLane(d) {
+  const k = rdCardOf(d), n = k && k.blocks ? k.blocks : 0, part = d.part && typeof d.part === "object" ? d.part : null;
+  if (!part && (d.dossier_tier === "COMPLETE_DOSSIER" || n >= 20)) return "done";
+  return "reading";
+}
+const RD_LANES = [
+  ["done", "Note complete", "check", "Every section is read. Open one to see the research and the financials."],
+  ["reading", "Being read", "dissect", "Read in part. The reader is still working through the sections that are missing."],
+  ["line", "In line", "clock", "Filed, not opened yet. The reader takes them newest first."],
+];
 function rdStats(dossiers, previews) {
   const host = $("#rd-stats"); host.textContent = "";
   if (RS.err) { host.hidden = true; return; }
   host.hidden = false;
-  const complete = dossiers.filter(x => x.d.dossier_tier === "COMPLETE_DOSSIER").length, queued = previews.filter(e => e.queued).length;
-  const revised = dossiers.filter(x => rdVersOf(x.d).length > 1).length, week = dossiers.filter(x => Date.now() - Date.parse(x.d.updated_at || "") < 7 * 864e5).length;
-  const tile = (label, big, sub) => { const t = el("div", "rd-stat"); t.appendChild(el("span", "rd-stat-l", label)); t.appendChild(el("b", "rd-stat-v", big)); t.appendChild(el("span", "rd-stat-s", sub)); return t; };
-  host.appendChild(tile("Dossiers ready", rdN(dossiers.length, 0), complete + " complete, " + (dossiers.length - complete) + " dissections"));
-  host.appendChild(tile("Filings waiting", rdN(previews.length, 0), queued + " queued for the automatic reader"));
-  host.appendChild(tile("Revised filings", rdN(revised, 0), "refiled or updated, same company"));
-  host.appendChild(tile("Read this week", rdN(week, 0), "new or refreshed dossiers"));
+  const done = dossiers.filter(x => rdLane(x.d) === "done").length, reading = dossiers.length - done, queued = previews.filter(e => e.queued).length;
+  const week = dossiers.filter(x => Date.now() - Date.parse(x.d.updated_at || "") < 7 * 864e5).length, revised = dossiers.filter(x => rdVersOf(x.d).length > 1).length;
+  const tile = (label, big, sub, icon) => { const t = el("div", "rd-stat"), h = el("span", "rd-stat-l"); h.appendChild(rvIc(icon)); h.appendChild(document.createTextNode(label)); t.appendChild(h); t.appendChild(el("b", "rd-stat-v", big)); t.appendChild(el("span", "rd-stat-s", sub)); return t; };
+  host.appendChild(tile("Note complete", rdN(done, 0), "read in full, ready to open", "check"));
+  host.appendChild(tile("Being read", rdN(reading, 0), "read in part, still in progress", "dissect"));
+  host.appendChild(tile("In line", rdN(previews.length, 0), queued + " have a document the reader can open", "clock"));
+  host.appendChild(tile("Updated this week", rdN(week, 0), revised + " refiled, same company", "doc"));
 }
 function rdChips() {
   const host = $("#rd-chips"); host.textContent = "";
@@ -479,13 +495,13 @@ function rdChips() {
     const g = el("div", "rd-chipset"); g.setAttribute("role", "group"); g.setAttribute("aria-label", label);
     for (const [v, t] of opts) {
       const b = el("button", "rd-chip", t); b.type = "button"; b.setAttribute("aria-pressed", String(RS[key] === v));
-      b.addEventListener("click", () => { RS[key] = v; RS.shown = 48; rdPaintHome(); });
+      b.addEventListener("click", () => { RS[key] = v; RS.shown = 48; RS.ln = { done: 12, reading: 12, line: 12 }; rdPaintHome(); });
       g.appendChild(b);
     }
     host.appendChild(g);
   };
   group("fs", "Stage", [["", "All stages"], ["DRHP", "DRHP"], ["RHP", "RHP"]]);
-  group("fst", "Status", [["", "All"], ["ready", "Dossier ready"], ["waiting", "Waiting to be read"]]);
+  group("fst", "Show", [["", "All three lanes"], ["done", "Note complete"], ["reading", "Being read"], ["line", "In line"]]);
   const sel = el("select", "rd-sort"); sel.setAttribute("aria-label", "Sort companies");
   for (const [v, t] of [["recent", "Newest filing first"], ["name", "Name, A to Z"], ["issue", "Largest fresh issue"], ["revenue", "Largest revenue"]]) { const o = el("option", null, t); o.value = v; sel.appendChild(o); }
   sel.value = RS.fo; sel.addEventListener("change", () => { RS.fo = sel.value; rdPaintHome(); }); host.appendChild(sel);
@@ -499,7 +515,7 @@ function rdSorted(list) {
 function rdResult(c, listed, fil) {
   const a = el("a", "rd-row"); a.href = listed ? "#v=research&t=" + encodeURIComponent(c.ticker) : rdLink(c.slug);
   a.addEventListener("click", e => { e.preventDefault(); if (listed) { RS.t = c.ticker; RS.c = ""; } else { RS.c = c.slug; RS.t = ""; } RS.tab = "r"; RS.sub = "s"; RS.q = ""; rdPush(); renderResearch(); window.scrollTo(0, 0); });
-  const top = el("div", "rd-row-top"); top.appendChild(el("b", null, c.name));
+  const top = el("div", "rd-row-top"), nb = el("b"); if (!listed) { const ic = el("span", "rd-row-ic"); ic.appendChild(rvIc(rvSectorName([c.sector, c.industry, c.name].filter(Boolean).join(" ")))); nb.appendChild(ic); } nb.appendChild(document.createTextNode(c.name)); top.appendChild(nb);
   if (c.preview) top.appendChild(el("span", "rd-tier t-preview", "Filing-linked preview"));
   else { const [tl, tc] = listed ? TIER.LISTED_COVERAGE : (TIER[c.dossier_tier] || TIER.DRHP_DISSECTION); top.appendChild(el("span", "rd-tier " + tc, tl)); }
   a.appendChild(top);
@@ -525,25 +541,61 @@ function rdResult(c, listed, fil) {
   }
   return a;
 }
+function rdProgress(d) {
+  const k = rdCardOf(d), n = Math.min(RD_SECTIONS, k && k.blocks ? k.blocks : 0), att = d.att && typeof d.att === "object" ? d.att : null, part = d.part && typeof d.part === "object" ? d.part : null;
+  const box = el("div", "rd-prog"), top = el("div", "rd-prog-t");
+  top.appendChild(el("b", null, n + " of " + RD_SECTIONS + " sections read")); top.appendChild(el("span", null, rvPc(n / RD_SECTIONS * 100, 0)));
+  box.appendChild(top);
+  const tr = rvTrack(n / RD_SECTIONS * 100, "rv-f"); tr.setAttribute("role", "img"); tr.setAttribute("aria-label", n + " of " + RD_SECTIONS + " sections read"); box.appendChild(tr);
+  const bits = [];
+  if (part && part.n) bits.push("Reread " + part.n + " of 3 times so far");
+  else if (att && att.n) bits.push("Read attempted " + att.n + (att.n === 1 ? " time" : " times"));
+  bits.push(n ? "The missing sections are read again on the next run" : "Waiting for its first full read");
+  box.appendChild(el("small", null, bits.join(" · ")));
+  return box;
+}
+function rdLaneBox(key, label, icon, sub, count) {
+  const sec = el("section", "rd-lane rd-lane-" + key + (key === "line" ? "" : " rd-lane-d")); sec.id = "rd-lane-" + key; sec.setAttribute("aria-labelledby", "rd-lane-" + key + "-h");
+  const h = el("header", "rd-lane-h"), ic = el("span", "rd-lane-ic"); ic.appendChild(rvIc(icon)); h.appendChild(ic);
+  const t = el("h3", null, label); t.id = "rd-lane-" + key + "-h"; h.appendChild(t); h.appendChild(el("span", "rd-lane-n", rdN(count, 0)));
+  sec.appendChild(h); sec.appendChild(el("p", "rd-lane-s", sub));
+  return sec;
+}
 function rdPaintHome() {
-  const list = $("#rd-list"), prev = $("#rd-prev"), toks = RS.q.trim().toLowerCase().split(/\s+/).filter(Boolean); list.textContent = ""; prev.textContent = "";
+  const host = $("#rd-lanes"), toks = RS.q.trim().toLowerCase().split(/\s+/).filter(Boolean); host.textContent = "";
   const idx = rdIndex(), has = (hay) => toks.every(t => hay.includes(t));
   const stageOk = st => !RS.fs || st === RS.fs;
   const all = (RS.idx || []).map(d => ({ d, f: RV.find(idx, d) }));
-  const allPrev = idx.list.filter(e => !e.dossier);
+  const allPrev = idx.list.filter(e => !e.dossier).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  const pos = new Map(allPrev.map((e, i) => [e, i + 1]));
   rdStats(all, allPrev); rdChips();
-  const dossiers = rdSorted(all.filter(x => stageOk(x.d.stage) && RS.fst !== "waiting" && (!toks.length || has((x.d.name + " " + (x.d.ticker || "") + " " + (x.d.sector || "") + " " + (x.f ? x.f.hay : "")).toLowerCase()))));
-  const previews = RS.fst === "ready" ? [] : allPrev.filter(e => stageOk(e.stage) && (!toks.length || has(e.hay)));
-  if (toks.length) previews.sort((a, b) => Number(b.name.toLowerCase().includes(toks[0])) - Number(a.name.toLowerCase().includes(toks[0])));
+  const hit = x => stageOk(x.d.stage) && (!toks.length || has((x.d.name + " " + (x.d.ticker || "") + " " + (x.d.sector || "") + " " + (x.f ? x.f.hay : "")).toLowerCase()));
+  const groups = { done: rdSorted(all.filter(x => rdLane(x.d) === "done" && hit(x))), reading: rdSorted(all.filter(x => rdLane(x.d) === "reading" && hit(x))), line: allPrev.filter(e => stageOk(e.stage) && (!toks.length || has(e.hay))) };
+  if (toks.length) groups.line.sort((a, b) => Number(b.name.toLowerCase().includes(toks[0])) - Number(a.name.toLowerCase().includes(toks[0])));
+  const nd = groups.done.length + groups.reading.length, np = groups.line.length;
   const h = $("#rd-count");
-  const parts = [dossiers.length ? plural(dossiers.length, "dossier") + (toks.length ? " match" : " published") : (toks.length ? "" : (RS.fs || RS.fst ? "" : "No dossiers are published yet")), previews.length ? plural(previews.length, "filing-linked preview") + (toks.length ? " match" : " from the live Filings record") : ""].filter(Boolean);
+  const parts = [nd ? plural(nd, "dossier") + (toks.length ? " match" : " published") : (toks.length ? "" : (RS.fs || RS.fst ? "" : "No dossiers are published yet")), np ? plural(np, "filing-linked preview") + (toks.length ? " match" : " from the live Filings record") : ""].filter(Boolean);
   h.textContent = RS.err === "setup" ? "" : (parts.length ? parts.join(" · ") : (toks.length ? "No stored dossier or filing matches" : (RS.fs || RS.fst ? "Nothing matches these filters" : "No dossiers are published yet")));
-  for (const x of dossiers) list.appendChild(rdResult(x.d, false, x.f));
-  if (previews.length) {
-    prev.appendChild(el("h3", "rd-sh", "Filings waiting to be read"));
-    prev.appendChild(el("p", "rd-intro", "Every DRHP and RHP on the Filings record opens as a live, filing-linked preview with its lead managers, status and official document. The automatic reader works through them newest first; a full dossier replaces the preview as soon as its offer document has been read."));
-    const g = el("div", "rd-list"); for (const e of previews.slice(0, RS.shown)) g.appendChild(rdResult(rvPreviewEntry(e), false, e)); prev.appendChild(g);
-    if (previews.length > RS.shown) { const m = el("button", "btn rd-more", "Show " + Math.min(48, previews.length - RS.shown) + " more of " + rdN(previews.length - RS.shown, 0) + " remaining"); m.type = "button"; m.addEventListener("click", () => { RS.shown += 48; rdPaintHome(); }); prev.appendChild(m); }
+  host.className = "rd-lanes" + (RS.fst ? " is-one" : "");
+  for (const [key, label, icon, sub] of RD_LANES) {
+    if (RS.fst && RS.fst !== key) continue;
+    const list = groups[key], sec = rdLaneBox(key, label, icon, sub, list.length), body = el("div", "rd-lane-b");
+    if (!list.length) {
+      const why = toks.length || RS.fs ? "Nothing here matches the search or filter." : key === "done" ? "No note is complete yet. The first one appears here as soon as every section has been read." : key === "reading" ? "Nothing is half-read right now." : "No filing is waiting.";
+      body.appendChild(el("p", "rd-empty", why));
+    }
+    for (const x of list.slice(0, RS.ln[key])) {
+      if (key === "line") {
+        const a = rdResult(rvPreviewEntry(x), false, x), top = a.querySelector(".rd-row-top"), n = pos.get(x);
+        if (top) { const chip = el("span", "rd-pos" + (n === 1 ? " is-next" : ""), n === 1 ? "Next up" : "No. " + n + " in line"); chip.title = "Position in the reading queue, newest filing first"; top.insertBefore(chip, top.firstChild.nextSibling); }
+        body.appendChild(a);
+      } else {
+        const a = rdResult(x.d, false, x.f); if (key === "reading") a.appendChild(rdProgress(x.d));
+        body.appendChild(a);
+      }
+    }
+    if (list.length > RS.ln[key]) { const m = el("button", "btn rd-more", "Show " + Math.min(12, list.length - RS.ln[key]) + " more of " + rdN(list.length - RS.ln[key], 0) + " remaining"); m.type = "button"; m.addEventListener("click", () => { RS.ln[key] += 12; rdPaintHome(); }); body.appendChild(m); }
+    sec.appendChild(body); host.appendChild(sec);
   }
   const lw = $("#rd-listed"); lw.textContent = "";
   if (RS.found && RS.found.length) {
@@ -612,7 +664,7 @@ async function renderResearch() {
   rdPaintHome(); if (RS.q) rdSearch();
 }
 async function rdLoadIndex() {
-  const rows = await api("GET", "/rest/v1/research_dossiers?select=slug,name,stage,dossier_tier,sector,ticker,model_path,updated_at,card:source->card,vers:source->versions,pl:source->pipeline&order=name.asc&limit=1000");
+  const rows = await api("GET", "/rest/v1/research_dossiers?select=slug,name,stage,dossier_tier,sector,ticker,model_path,updated_at,card:source->card,vers:source->versions,pl:source->pipeline,part:source->partial,att:source->attempts&order=name.asc&limit=1000");
   const all = Array.isArray(rows) ? rows : [];
   RS.stubs = all.filter(rdIsStub);                       /* a filing the reader tried but could not finish: no dossier yet, so it stays in the "waiting" list */
   RS.idx = all.filter(r => !rdIsStub(r)); RS.fil = null; RS.have = new Map(RS.idx.map(r => [r.slug, r])); RS.err = "";

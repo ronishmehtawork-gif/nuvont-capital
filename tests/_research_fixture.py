@@ -64,7 +64,7 @@ PAGES = [["VINIRTEST ENGINEERING LIMITED", "DRAFT RED HERRING PROSPECTUS", *body
          *BUSINESS,
          ["OUR HISTORY AND CERTAIN CORPORATE MATTERS", "Key events: 1983 incorporation of the company; 2005 Unit I commissioned; 2019 Unit II commissioned.", *body(3)],
          ["INDUSTRY OVERVIEW", "The Indian forgings market was USD 12 billion in 2025 and is forecast at USD 18 billion by 2031, a CAGR of 6.5%, according to the cited report.", *body(4)],
-         ["OBJECTS OF THE OFFER", "Capital expenditure Rs. 95.00 crore. Working capital Rs. 50.00 crore.", *body(3)],
+         ["OBJECTS OF THE OFFER", "Capital expenditure Rs. 95.00 crore of which Rs. 10.00 crore was already deployed. Working capital Rs. 50.00 crore. General corporate purposes Rs. 39.00 crore. Fresh issue Rs. 184.00 crore. Offer for sale Rs. 60.00 crore. Total offer Rs. 244.00 crore. FY27 Rs. 70.00 crore FY28 Rs. 25.00 crore. General corporate purposes shall not exceed 25% of the gross proceeds. Qualified institutional buyers 50% Retail 35%. Lot size 100 shares.", *body(3)],
          BASIS,
          ["GOVERNMENT AND OTHER APPROVALS", "The company holds ISO 9001 and AS9100 certificates and a factory licence.", *body(3)],
          ["THE OFFER", "Equity shares outstanding prior to the offer 21,36,00,000. Equity shares outstanding after the offer 28,36,30,000. Fresh issue Rs. 184.00 crore.", *body(2)],
@@ -106,13 +106,23 @@ GOOD_MARKET = {"blocks": {
     "value_chain": {"stages": [{"t": "Steel suppliers", "d": "Bars and billets."}, {"t": "Forgers and machinists", "d": "The company makes and finishes parts.", "you": True}, {"t": "Equipment makers", "d": "Assemble the parts."},
                                {"t": "End users", "d": "Defence, energy and rail operators."}]},
     "certifications": {"cols": ["Certification or licence", "Relevance"], "rows": [["ISO 9001", "Quality management"], ["AS9100", "Aerospace quality"]]}}}
-GOOD_OFFER = {"blocks": {"objects": {"cols": ["Item", "Vendor or head", "Rs Cr", "Condition or note"], "rows": [["Capital expenditure", "Plant and machinery", "95.00", "As per quotations"], ["Working capital", "General", "50.00", "–"]]}},
+GOOD_OFFER = {"blocks": {},
               "valuation": {"shares_pre": 213600000, "shares_post": 283630000, "fresh_issue": 184.0, "fresh_unit": "crore", "price_floor": None, "price_cap": None},
               "peers": [
                   {"name": "Bharat Forge Limited", "ticker": "BHARATFORG", "products": "Forged and machined components for vehicles and industry.", "end_markets": ["defence", "railways"],
                    "figures": {"revenue": 15678.2, "pat_pct": None, "roe_pct": 14.1, "pe": 62.5}, "unit": "crore", "asof": "FY25"},
                   {"name": "RK Forge Limited", "ticker": "RKFORGE", "products": "Forgings and rolled rings.", "end_markets": ["railways"], "figures": {"revenue": 2345.6, "pe": 28.4}, "unit": "crore", "asof": "FY25"},
                   {"name": "Azad Engineering Limited", "ticker": "AZAD", "products": "Turbine and aerospace components.", "end_markets": ["energy"], "figures": {"revenue": 999.9, "pe": 71.8}, "unit": "crore", "asof": "FY25"}]}
+GOOD_OBJECTS = {"blocks": {"objects": {
+    "issue": {"total": 244.0, "fresh": 184.0, "ofs": 60.0, "unit": "crore"},
+    "uses": [{"item": "Capital expenditure for a new forging line", "class": "capex", "amount": 95.0, "unit": "crore", "by_year": {"FY27": 70.0, "FY28": 25.0}, "spent": 10.0, "note": "Plant and machinery as per quotations"},
+             {"item": "Funding working capital requirements", "class": "working_capital", "amount": 50.0, "unit": "crore"},
+             {"item": "General corporate purposes", "class": "general", "amount": 39.0, "unit": "crore"}],
+    "sellers": [{"name": "A Promoter", "kind": "promoter", "amount": 60.0, "unit": "crore"}],
+    "reservation": [{"category": "Qualified institutional buyers", "pct": 50}, {"category": "Retail", "pct": 35}],
+    "gcp_limit": "General corporate purposes shall not exceed 25% of the gross proceeds.",
+    "terms": [["Lot size", "100 shares"]],
+    "why": "The document ties most of the fresh issue to one new line.", "verify": "Ask for the quotations behind the capital expenditure."}}}
 GOOD_QUESTIONS = {"blocks": {"questions": {"groups": [{"theme": "Capacity", "items": ["When will Unit II reach full utilisation?", "What limits utilisation at Unit I today?"]},
                                                        {"theme": "Customers", "items": ["How is the top ten customer share expected to move?"]}]},
                                     "summary": {"intro": "The company forges and machines components for industrial customers and offers fresh shares.", "cols": ["Question", "Where it stands", "Block"],
@@ -135,7 +145,7 @@ GOOD_CORE = {"sector": GOOD_STORY["sector"], "blocks": {k: v for k, v in GOOD_ST
 GOOD_STORY1 = {"sector": GOOD_STORY["sector"], "blocks": {k: v for k, v in GOOD_STORY["blocks"].items() if k in ("business", "journey", "products")}}
 GOOD_SITES = {"blocks": {k: v for k, v in GOOD_FOOTPRINT["blocks"].items() if k in ("facilities", "capacity")}}
 GOOD_FOOTPRINT = {"blocks": {k: v for k, v in GOOD_FOOTPRINT["blocks"].items() if k in ("customers", "geography", "segments")}}
-ANSWERS = {"profile": GOOD_PROFILE, "risk": GOOD_RISK, "gov": GOOD_GOV, "sites": GOOD_SITES, "story": GOOD_STORY1, "story2": GOOD_STORY2, "core": GOOD_CORE, "footprint": GOOD_FOOTPRINT, "market": GOOD_MARKET, "offer": GOOD_OFFER, "fin": GOOD_FIN, "questions": GOOD_QUESTIONS}
+ANSWERS = {"profile": GOOD_PROFILE, "risk": GOOD_RISK, "gov": GOOD_GOV, "sites": GOOD_SITES, "story": GOOD_STORY1, "story2": GOOD_STORY2, "core": GOOD_CORE, "footprint": GOOD_FOOTPRINT, "market": GOOD_MARKET, "offer": GOOD_OFFER, "objects": GOOD_OBJECTS, "fin": GOOD_FIN, "questions": GOOD_QUESTIONS}
 
 
 def which(body: dict) -> str:
@@ -144,7 +154,7 @@ def which(body: dict) -> str:
         return "fin"
     if system.startswith("You write diligence"):
         return "questions"
-    return next(n for n in ("story", "story2", "core", "profile", "risk", "gov", "sites", "footprint", "market", "offer") if sc.SHAPES[n] in system)
+    return next(n for n in ("story", "story2", "core", "profile", "risk", "gov", "sites", "footprint", "market", "offer", "objects") if sc.SHAPES[n] in system)
 
 
 def model(calls: list, **over):

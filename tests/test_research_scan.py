@@ -227,8 +227,8 @@ def test_the_scan_makes_all_eighteen_blocks_in_vinirs_order_and_groups(doc):
     blocks = out.pack["research"]["blocks"]
     assert [b["id"] for b in blocks] == list(sc.ORDER) and [b["no"] for b in blocks] == list(range(1, 27))
     groups = [b["group"] for b in blocks]
-    assert [g for i, g in enumerate(groups) if i == 0 or g != groups[i - 1]] == list(sc.GROUPS)
-    assert out.calls == 11 == len(calls), "story, story2, profile, risk, gov, sites, footprint, market, offer, statements, questions"
+    assert [g for i, g in enumerate(groups) if i == 0 or g != groups[i - 1]] == [sc.GROUPS[0], sc.GROUPS[5], *sc.GROUPS[1:5]], "the offer sits right after the business and strategy blocks"
+    assert out.calls == 12 == len(calls), "story, story2, profile, risk, gov, sites, footprint, market, offer, objects, statements, questions"
     assert rp.validate(out.pack) == [] and rp.classify(out.pack) == ("COMPLETE_DOSSIER", [])
     assert all(b["tag"].startswith("[D") for b in blocks if b["id"] != "peer_matrix") and next(b for b in blocks if b["id"] == "peer_matrix")["tag"] == "[NV]"
     assert next(b for b in blocks if b["id"] == "business")["tag"] == "[D p.3]" and next(b for b in blocks if b["id"] == "geography")["tag"] == "[D p.12]"
@@ -299,13 +299,11 @@ def test_advice_markup_and_wrong_units_are_dropped_from_every_block(doc):
     dirty["blocks"]["unknown_block"] = {"paras": ["nothing"]}
     dirty["blocks"]["peer_matrix"] = {"cols": ["a", "b"], "rows": [["x", "y"]]}
     offer = copy.deepcopy(fx.GOOD_OFFER)
-    offer["blocks"]["objects"]["rows"] = [["Capital expenditure", "Plant", "Rs 5,000 lakh", "x"], ["Working capital", "General", "50.00", "–"]]
     offer["peers"][0]["products"] = "Visit https://x.example for a target price"
     q = {"blocks": {"questions": {"groups": [{"theme": "Capacity", "items": ["Is this a buy?", "This is a statement.", "When will the unit start?"]}]}}}
     out, _ = run_scan(doc, story=dirty, story2=dirty2, offer=offer, questions=q)
     by = {b["id"]: b for b in out.pack["research"]["blocks"]}
     assert by["business"]["paras"] == ["The company makes forged components."] and by["raw_materials"]["items"] == ["Alloy steel"]
-    assert [r[2] for r in by["objects"]["rows"]] == ["₹50.00 crore", "50.00"], "5,000 lakh is written as crore"
     assert [x["q"] for g in by["questions"]["groups"] for x in g["items"]] == ["When will the unit start?"]
     assert "unknown_block" not in by and by["peer_matrix"]["cols"][0] == "Peer", "a model cannot supply the peer table or an unlisted block"
     assert next(p for p in out.pack["peers"] if p["name"] == "Bharat Forge Limited")["products"] == ""
@@ -848,3 +846,67 @@ def test_a_blocked_answer_is_not_asked_again():
     net.post_json = lambda *a, **k: (setattr(net, "posts", net.posts + 1), R())[1]
     diag = {}
     assert sc.ask(net, sc.Pacer(net), "k", "gemini-3.5-flash-lite", {}, diag, "story", {"calls": 0}) is None and net.posts == 1
+
+
+# ---------------------------------------------------------------------------------------------------- objects of the offer ----
+
+def objects_block(doc, **over):
+    out, _ = run_scan(doc, **over)
+    return next((b for b in out.pack["research"]["blocks"] if b["id"] == "objects"), None), out
+
+
+def test_the_objects_of_the_offer_are_read_as_a_structure_with_the_checks_worked_out_in_code(doc):
+    b, out = objects_block(doc)
+    assert b["kind"] == "offer" and b["group"] == "The offer" and b["title"] == "Objects of the offer"
+    assert b["issue"] == {"total": 244.0, "fresh": 184.0, "ofs": 60.0}
+    assert [(u["cls"], u["cr"]) for u in b["uses"]] == [("capex", 95.0), ("working_capital", 50.0), ("general", 39.0)]
+    assert b["uses"][0]["fy"] == [["FY27", 70.0], ["FY28", 25.0]] and b["uses"][0]["spent"] == 10.0 and b["uses"][0]["note"].startswith("Plant and machinery")
+    assert b["cols"] == ["Object", "Purpose", "₹ Cr", "% of fresh issue", "Spent already (₹ Cr)", "Note"] and b["num"] == [2, 3, 4]
+    assert b["rows"][0][:5] == ["Capital expenditure for a new forging line", "Capital expenditure", "95.00", "51.6%", "10.00"]
+    assert b["sellers"] == [{"name": "A Promoter", "kind": "Promoter", "cr": 60.0}]
+    assert b["reservation"] == [{"category": "Qualified institutional buyers", "pct": 50.0}, {"category": "Retail", "pct": 35.0}] and b["terms"] == [["Lot size", "100 shares"]]
+    text = " ".join(b["checks"])
+    for expect in ("add up to ₹184.00 crore against a fresh issue of ₹184.00 crore, so they account for the whole fresh issue",
+                   "₹60.00 crore of the ₹244.00 crore offer (24.6%) is an offer for sale", "Capital expenditure takes ₹95.00 crore, 51.6% of the fresh issue",
+                   "General corporate purposes take ₹39.00 crore, 21.2% of the fresh issue", "shall not exceed 25% of the gross proceeds", "₹10.00 crore had already been deployed",
+                   "over FY27 to FY28"):
+        assert expect in text, expect
+    assert not [t for t in fx.texts(b) if sc.BANNED.search(t)], "the checks state facts and give no verdict"
+    assert b["no"] == [x["id"] for x in out.pack["research"]["blocks"]].index("objects") + 1 and b["why"] and b["verify"]
+    assert rp.validate({**out.pack, "ticker": None}) == []
+
+
+def test_an_amount_the_document_does_not_print_never_reaches_the_objects(doc):
+    bad = copy.deepcopy(fx.GOOD_OBJECTS)
+    bad["blocks"]["objects"]["uses"].insert(0, {"item": "A made-up object", "class": "capex", "amount": 96.0, "unit": "crore"})
+    bad["blocks"]["objects"]["uses"][1]["by_year"] = {"FY27": 70.0, "FY28": 26.5}
+    bad["blocks"]["objects"]["sellers"][0]["amount"] = 61.0
+    b, _ = objects_block(doc, objects=bad)
+    assert [u["item"] for u in b["uses"]][0].startswith("Capital expenditure") and len(b["uses"]) == 3
+    assert b["uses"][0]["fy"] == [["FY27", 70.0]], "the year-wise figure that is not printed is dropped"
+    assert "cr" not in b["sellers"][0]
+    none = {"blocks": {"objects": {"uses": [{"item": "Invented", "amount": 96.0, "unit": "crore"}]}}}
+    b2, out = objects_block(doc, objects=none)
+    assert b2 is None and [x["id"] for x in out.pack["research"]["blocks"]].count("objects") == 0
+
+
+def test_lakh_and_million_amounts_become_crore_and_a_split_that_does_not_add_up_loses_its_total():
+    nums = sc.printed_numbers("Capital expenditure 9,500 lakh. Repayment 12.50 million. Fresh issue 10,000 lakh. Offer for sale 2,000 lakh. Total 99,999")
+    raw = {"issue": {"total": 99999, "fresh": 10000, "ofs": 2000, "unit": "lakh"},
+           "uses": [{"item": "Capital expenditure", "class": "debt", "amount": 9500, "unit": "lakh"}, {"item": "Repayment of borrowings", "class": "capex", "amount": 12.5, "unit": "million"}]}
+    b = sc.build_offer(raw, nums)
+    assert [(u["cls"], u["cr"]) for u in b["uses"]] == [("capex", 95.0), ("debt", 1.25)], "the wording of the object decides the class where it is clear"
+    assert b["issue"] == {"fresh": 100.0, "ofs": 20.0}, "total 999.99 crore is not fresh plus sale, so no total is shown"
+    assert any("₹100.00 crore" in c for c in b["checks"]) and not any("lakh" in c or "million" in c for c in b["checks"])
+
+
+def test_the_objects_pass_alone_reads_one_block_and_says_so_when_the_document_has_no_such_section(doc, monkeypatch):
+    calls: list = []
+    monkeypatch.setattr(sc, "call_model", fx.model(calls))
+    res = sc.scan_objects(CAND, doc, w.PdfNet(sleep=lambda s: None), "k", "gemini-3.5-flash-lite")
+    assert res.block and res.block["kind"] == "offer" and res.block["issue"]["fresh"] == 184.0 and res.calls == 1 == len(calls) and not res.model_refused
+    assert res.diag["objects_ok"] is True
+    bare = sc.outline(["COVER", "TABLE OF CONTENTS", *[f"OUR BUSINESS\nThe plant makes parts {i}." for i in range(30)]])
+    calls.clear()
+    none = sc.scan_objects(CAND, bare, w.PdfNet(sleep=lambda s: None), "k", "gemini-3.5-flash-lite")
+    assert none.block is None and none.diag["objects"] == "no-text" and none.calls == 0 == len(calls), "no model call is spent on a document without the section"

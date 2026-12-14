@@ -26,7 +26,7 @@ def pdf() -> bytes:
 
 def have(pdf, **src):
     """A stored auto dossier for the first test company, scanned by the current pipeline from this document."""
-    return [{"slug": SLUG, "source_hash": hashlib.sha256(pdf).hexdigest(), "source": {"auto": True, "doc": url(0), "bytes": len(pdf), "pipeline": sc.PIPELINE, **src}}]
+    return [{"slug": SLUG, "source_hash": hashlib.sha256(pdf).hexdigest(), "source": {"auto": True, "doc": url(0), "bytes": len(pdf), "pipeline": sc.PIPELINE, "objects_v": sc.OBJECTS_V, **src}}]
 
 
 # ------------------------------------------------------------------------------------------------------------------ choosing files ----
@@ -85,7 +85,7 @@ def test_a_document_with_no_readable_text_is_unreadable_not_a_crash(monkeypatch,
 
 def test_a_clean_document_becomes_a_complete_dossier_automatically(pdf, monkeypatch, tmp_path):
     report, store, net, calls = go(tmp_path, pdf, monkeypatch)
-    assert (report.dissected, report.complete, report.dissection, report.calls) == (1, 1, 0, 11)
+    assert (report.dissected, report.complete, report.dissection, report.calls) == (1, 1, 0, 12)
     ((table, rows, conflict),) = store.upserts
     assert (table, conflict) == ("research_dossiers", "slug")
     (row,) = rows
@@ -113,7 +113,7 @@ def test_a_failed_statements_call_still_stores_a_dissection(pdf, monkeypatch, tm
 
 
 def test_when_every_pass_fails_nothing_is_written(pdf, monkeypatch, tmp_path):
-    report, store, _, calls = go(tmp_path, pdf, monkeypatch, story=None, story2=None, core=None, profile=None, risk=None, gov=None, sites=None, footprint=None, market=None, offer=None, fin=None, questions=None)
+    report, store, _, calls = go(tmp_path, pdf, monkeypatch, story=None, story2=None, core=None, profile=None, risk=None, gov=None, sites=None, footprint=None, market=None, offer=None, objects=None, fin=None, questions=None)
     assert (report.failed, report.dissected) == (1, 0)
     (row,) = store.upserts[0][1]       # only a placeholder (no research, no numbers) so the desk can list the filing as queued
     assert row["research"] == {} and row["financials"] == {} and row["peers"] == [] and row["source_hash"] is None and row["source"]["attempts"]["why"] == "failed"
@@ -137,7 +137,7 @@ def test_a_balance_sheet_that_does_not_balance_is_not_stored_as_financials(pdf, 
 
 
 def test_a_document_that_keeps_failing_is_parked_so_it_cannot_hold_up_the_queue_or_spend_the_quota(pdf, monkeypatch, tmp_path):
-    fail = dict(story=None, story2=None, core=None, profile=None, risk=None, gov=None, sites=None, footprint=None, market=None, offer=None, fin=None, questions=None)
+    fail = dict(story=None, story2=None, core=None, profile=None, risk=None, gov=None, sites=None, footprint=None, market=None, offer=None, objects=None, fin=None, questions=None)
     store = FakeStore()
     seen_calls = []
     for run_no in range(1, 5):
@@ -151,7 +151,7 @@ def test_a_document_that_keeps_failing_is_parked_so_it_cannot_hold_up_the_queue_
         store.updates.clear()
         if run_no <= w.MAX_ATTEMPTS:
             assert report.failed == 1 and report.parked == 0 and store.rows[SLUG]["source"]["attempts"]["n"] == run_no
-    assert seen_calls[:3] == [48, 48, 48] and seen_calls[3] == 0 and report.parked == 1 and net.opened == 0, "the fourth run does not even open the document"
+    assert seen_calls[:3] == [52, 52, 52] and seen_calls[3] == 0 and report.parked == 1 and net.opened == 0, "the fourth run does not even open the document"
 
 
 def test_a_parked_document_is_tried_again_after_two_weeks_and_a_new_link_is_a_fresh_start(pdf, monkeypatch, tmp_path):
@@ -272,7 +272,7 @@ def test_a_dossier_a_person_published_is_never_overwritten(pdf, monkeypatch, tmp
 
 def test_at_most_ten_documents_are_scanned_per_run(pdf, monkeypatch, tmp_path):
     report, store, net, calls = go(tmp_path, pdf, monkeypatch, n=14)
-    assert report.candidates == 14 and report.dissected == 10 and len(store.upserts) == 10 and net.opened == 10 and len(calls) == 110
+    assert report.candidates == 14 and report.dissected == 10 and len(store.upserts) == 10 and net.opened == 10 and len(calls) == 120
     assert len({r[1][0]["slug"] for r in store.upserts}) == 10
 
 
@@ -286,7 +286,7 @@ def test_the_cap_can_be_lowered_and_an_unreadable_ask_keeps_the_daily_ten(pdf, m
 def test_the_backfill_can_raise_the_cap_but_never_above_the_ceiling(pdf, monkeypatch, tmp_path, asked, expected):
     assert w.MAX_NEW == 10 and w.CEILING_NEW == 60, "the daily pass stays at ten; the ceiling is a deliberate number"
     report, store, net, calls = go(tmp_path, pdf, monkeypatch, n=70, env={"RESEARCH_MAX_NEW": asked})
-    assert report.candidates == 70 and report.dissected == expected == len(store.upserts) == net.opened and len(calls) == 11 * expected
+    assert report.candidates == 70 and report.dissected == expected == len(store.upserts) == net.opened and len(calls) == 12 * expected
     assert report.out_of_time is False and "stopped at its time budget" not in report.line()
 
 
@@ -759,3 +759,69 @@ def test_a_per_minute_limit_or_a_busy_server_at_the_start_does_not_stop_the_run(
     monkeypatch.setattr(w.sc, "call_model", call)
     report = w.run(env={**fx.ENV}, state_path=fx.state(tmp_path, 1), net=net, store=fx.FakeStore())
     assert net.opened == 1 and not report.quota_spent
+
+
+# ------------------------------------------------------------------------------------------------- objects of the offer catch-up ----
+
+def old_dossier(pdf, **src):
+    """A dossier scanned before the objects reader existed: its objects block is the old plain table."""
+    old = {"id": "objects", "no": 8, "group": "Process and footprint", "title": "Objects of the offer", "kind": "table", "cols": ["Item", "Rs Cr"], "rows": [["Capital expenditure", "95.00"]]}
+    biz = {"id": "business", "no": 1, "group": "Business and journey", "title": "What the company does", "kind": "text", "paras": ["It makes parts."]}
+    last = {"id": "risks", "no": 3, "group": "Peers and diligence", "title": "Risk register", "kind": "table", "cols": ["a", "b"], "rows": [["x", "y"]]}
+    rows = have(pdf, card={"blocks": 3, "peers": 0, "stmts": 0}, **src)
+    rows[0]["source"].pop("objects_v", None)
+    full = {SLUG: {"research": {"blocks": [biz, old, last]}, "source": rows[0]["source"]}}
+    return rows, full
+
+
+def test_an_earlier_dossier_gets_only_the_objects_block_added_with_one_model_call(pdf, monkeypatch, tmp_path):
+    rows, full = old_dossier(pdf)
+    report, store, net, calls = go(tmp_path, pdf, monkeypatch, store=FakeStore(rows, full=full))
+    assert report.objects_added == 1 and report.dissected == 0 and store.upserts == [] and len(calls) == 1 and net.opened == 1
+    (_t, params, values), = store.updates
+    assert params == {"slug": f"eq.{SLUG}"}
+    blocks = values["research"]["blocks"]
+    assert [b["id"] for b in blocks] == ["business", "objects", "risks"] and [b["no"] for b in blocks] == [1, 2, 3]
+    objects = blocks[1]
+    assert objects["kind"] == "offer" and objects["group"] == "The offer" and objects["issue"]["fresh"] == 184.0 and len(objects["uses"]) == 3
+    assert values["source"]["objects_v"] == sc.OBJECTS_V and values["source"]["card"]["blocks"] == 3 and values["source"]["pipeline"] == sc.PIPELINE, "nothing else about the dossier changes"
+    assert "objects of the offer brought up to date on 1 earlier dossiers" in report.line()
+    # a second run finds nothing to do
+    rows2 = have(pdf)
+    report2, store2, net2, calls2 = go(tmp_path, pdf, monkeypatch, store=FakeStore(rows2))
+    assert report2.objects_added == 0 and calls2 == [] and net2.opened == 0 and store2.updates == []
+
+
+def test_the_catch_up_leaves_the_old_table_alone_when_the_model_cannot_answer_and_stops_after_three_tries(pdf, monkeypatch, tmp_path):
+    rows, full = old_dossier(pdf)
+    report, store, _, calls = go(tmp_path, pdf, monkeypatch, store=FakeStore(rows, full=full), objects=None)
+    assert report.objects_failed == 1 and report.objects_added == 0 and calls, "the model was asked, and the retries are the usual ones"
+    (_t, _p, values), = store.updates
+    assert "research" not in values and values["source"]["objects_try"] == 1 and "objects_v" not in values["source"]
+    assert w.objects_due({"auto": True, "pipeline": sc.PIPELINE, "objects_try": 2}) and not w.objects_due({"auto": True, "pipeline": sc.PIPELINE, "objects_try": w.OBJECTS_TRIES})
+    assert not w.objects_due({"auto": True, "pipeline": sc.PIPELINE, "objects_v": sc.OBJECTS_V}) and not w.objects_due({"pipeline": sc.PIPELINE}), "a curated dossier is never touched"
+
+
+def test_a_spent_daily_quota_stops_the_catch_up_before_any_download(pdf, monkeypatch, tmp_path):
+    rows, full = old_dossier(pdf)
+    day = '{"error": {"code": 429, "details": [{"violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}'
+    net = _spent_net(pdf, [day, day])
+
+    def refuse(n, key, name, body, timeout=60):
+        n.last = {"status": 429, "note": net.notes.pop(0)}
+        return None, "refused"
+    monkeypatch.setattr(w.sc, "call_model", refuse)
+    report = w.run(env={**fx.ENV}, state_path=fx.state(tmp_path, 1), net=net, store=fx.FakeStore(rows, full=full))
+    assert report.quota_spent and net.opened == 0 and report.objects_added == 0 and report.objects_failed == 0
+
+
+def test_the_catch_up_is_capped_per_run(pdf, monkeypatch, tmp_path):
+    n = 5
+    rows, full = [], {}
+    for i in range(n):
+        r, f = old_dossier(pdf)
+        slug = f"test-company-{i}-limited"
+        r[0].update(slug=slug); r[0]["source"]["doc"] = url(i); f = {slug: f[SLUG]}
+        rows += r; full.update(f)
+    report, store, net, calls = go(tmp_path, pdf, monkeypatch, n=n, store=FakeStore(rows, full=full), env={"RESEARCH_MAX_OBJECTS": "2"})
+    assert report.objects_added == 2 and net.opened == 2 and len(calls) == 2

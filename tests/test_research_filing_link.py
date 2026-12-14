@@ -57,14 +57,14 @@ def _open(gate, gate_site, viewport, hash_="", rows=(), ipos=(), peers=False):
 
 
 def _rows(page):
-    return page.evaluate("[...document.querySelectorAll('#rd-list .rd-row, #rd-prev .rd-row')].map(r => r.innerText.replace(/\\s+/g, ' ').trim())")
+    return page.evaluate("[...document.querySelectorAll('#rd-lanes .rd-row')].map(r => r.innerText.replace(/\\s+/g, ' ').trim())")
 
 
 # ------------------------------------------------------------------------------------------------ live search over every filing -------------------------
 @pytest.mark.parametrize("viewport", VIEWS)
 def test_search_finds_the_stored_vinir_dossier_and_a_filing_whose_dossier_is_not_written_yet(gate, gate_site, viewport):
     page, be = _open(gate, gate_site, viewport, rows=[_vinir_row()])
-    page.wait_for_selector("#rd-list .rd-row")
+    page.wait_for_selector(".rd-lane-d .rd-row")
     assert "1 dossier published" in page.locator("#rd-count").inner_text() and "filing-linked preview" in page.locator("#rd-count").inner_text()
     # every filing is listed: the stored dossier above, the rest as previews, and VINIR is not listed twice
     allrows = _rows(page)
@@ -72,16 +72,16 @@ def test_search_finds_the_stored_vinir_dossier_and_a_filing_whose_dossier_is_not
     assert any("Quicksilver Forgings" in r for r in allrows)
     # a search by name, by lead manager and by sector
     page.fill("#rd-q", "vinir")
-    _wait(page, "document.querySelectorAll('#rd-list .rd-row, #rd-prev .rd-row').length === 1")
+    _wait(page, "document.querySelectorAll('#rd-lanes .rd-row').length === 1")
     r = _rows(page)[0]
     assert "VINIR Engineering Limited" in r and "Complete Dossier" in r and "DRHP filing verified" in r and "Detailed Review" not in r
     page.fill("#rd-q", "hem securities")
-    _wait(page, "document.querySelectorAll('#rd-prev .rd-row').length === 1 && !document.querySelector('#rd-list .rd-row')")
+    _wait(page, "document.querySelectorAll('#rd-lane-line .rd-row').length === 1 && !document.querySelector('.rd-lane-d .rd-row')")
     r = _rows(page)[0]
     assert "Quicksilver Forgings Limited" in r and "Filing-linked preview" in r and "Queued for automated dissection" in r and "SME NSE Emerge" in r
     _shoot(page, f"research-search-undissected-{viewport[0]}")
     page.fill("#rd-q", "pantomath")
-    _wait(page, "document.querySelectorAll('#rd-list .rd-row').length === 1")
+    _wait(page, "document.querySelectorAll('.rd-lane-d .rd-row').length === 1")
     page.fill("#rd-q", "zzzz")
     _wait(page, "document.querySelector('#rd-count').textContent.includes('No stored dossier or filing matches')")
     assert _no_overflow(page) and page.problems == [] and be.foreign == []
@@ -90,9 +90,9 @@ def test_search_finds_the_stored_vinir_dossier_and_a_filing_whose_dossier_is_not
 def test_a_filing_with_no_https_pdf_is_not_queued_and_a_bad_link_is_never_offered(gate, gate_site):
     page, be = _open(gate, gate_site, (1440, 900))
     page.fill("#rd-q", "plainlink")
-    _wait(page, "document.querySelectorAll('#rd-prev .rd-row').length === 1")
+    _wait(page, "document.querySelectorAll('#rd-lane-line .rd-row').length === 1")
     assert "Awaiting a direct PDF" in _rows(page)[0]
-    page.locator("#rd-prev .rd-row").first.click()
+    page.locator("#rd-lane-line .rd-row").first.click()
     page.wait_for_selector(".rv-preview")
     assert "Awaiting a direct PDF" in page.locator(".rv-queue").inner_text()
     hrefs = page.evaluate("[...document.querySelectorAll('#v-research a')].map(a => a.getAttribute('href') || '')")
