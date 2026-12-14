@@ -504,11 +504,17 @@ function rdStats(dossiers, previews) {
   host.hidden = false;
   const done = dossiers.filter(x => rdLane(x.d) === "done").length, reading = dossiers.length - done, queued = previews.filter(e => e.queued).length;
   const week = dossiers.filter(x => Date.now() - Date.parse(x.d.updated_at || "") < 7 * 864e5).length, revised = dossiers.filter(x => rdVersOf(x.d).length > 1).length;
-  const tile = (label, big, sub, icon) => { const t = el("div", "rd-stat"), h = el("span", "rd-stat-l"); h.appendChild(rvIc(icon)); h.appendChild(document.createTextNode(label)); t.appendChild(h); t.appendChild(el("b", "rd-stat-v", big)); t.appendChild(el("span", "rd-stat-s", sub)); return t; };
-  host.appendChild(tile("Note complete", rdN(done, 0), "read in full, ready to open", "check"));
-  host.appendChild(tile("Being read", rdN(reading, 0), "read in part, still in progress", "dissect"));
-  host.appendChild(tile("In line", rdN(previews.length, 0), queued + " have a document the reader can open", "clock"));
-  host.appendChild(tile("Updated this week", rdN(week, 0), revised + " refiled, same company", "doc"));
+  const tile = (label, big, sub, icon, lane) => {
+    const t = el("a", "rd-stat"), h = el("span", "rd-stat-l"); t.href = "#v=research"; t.title = "Go to the " + label + " row";
+    h.appendChild(rvIc(icon)); h.appendChild(document.createTextNode(label));
+    t.appendChild(el("b", "rd-stat-v", big)); t.appendChild(h); t.appendChild(el("span", "rd-stat-s", sub));
+    t.addEventListener("click", e => { e.preventDefault(); rdJump(lane); });
+    return t;
+  };
+  host.appendChild(tile("Note complete", rdN(done, 0), "read in full, ready to open", "check", "done"));
+  host.appendChild(tile("Being read", rdN(reading, 0), "read in part, still in progress", "dissect", "reading"));
+  host.appendChild(tile("In line", rdN(previews.length, 0), queued + " have a document the reader can open", "clock", "line"));
+  host.appendChild(tile("Updated this week", rdN(week, 0), revised + " refiled, same company", "doc", "done"));
 }
 function rdChips() {
   const host = $("#rd-chips"); host.textContent = "";
@@ -524,7 +530,6 @@ function rdChips() {
     host.appendChild(g);
   };
   group("fs", "Stage", [["", "All stages"], ["DRHP", "DRHP"], ["RHP", "RHP"]]);
-  group("fst", "Show", [["", "All three lanes"], ["done", "Note complete"], ["reading", "Being read"], ["line", "In line"]]);
   const sel = el("select", "rd-sort"); sel.setAttribute("aria-label", "Sort companies");
   for (const [v, t] of [["recent", "Newest filing first"], ["name", "Name, A to Z"], ["issue", "Largest fresh issue"], ["revenue", "Largest revenue"]]) { const o = el("option", null, t); o.value = v; sel.appendChild(o); }
   sel.value = RS.fo; sel.addEventListener("change", () => { RS.fo = sel.value; rdPaintHome(); }); host.appendChild(sel);
@@ -571,7 +576,7 @@ function rdProgress(d) {
   box.appendChild(top);
   const tr = rvTrack(n / RD_SECTIONS * 100, "rv-f"); tr.setAttribute("role", "img"); tr.setAttribute("aria-label", n + " of " + RD_SECTIONS + " sections read"); box.appendChild(tr);
   const bits = [];
-  if (part && part.n) bits.push("Reread " + part.n + " of 3 times so far");
+  if (part && part.n) bits.push(part.n <= 3 ? "Reread " + part.n + " of 3 times so far" : "Reread " + part.n + " times so far");
   else if (att && att.n) bits.push("Read attempted " + att.n + (att.n === 1 ? " time" : " times"));
   bits.push(n ? "The missing sections are read again on the next run" : "Waiting for its first full read");
   box.appendChild(el("small", null, bits.join(" · ")));
@@ -581,8 +586,34 @@ function rdLaneBox(key, label, icon, sub, count) {
   const sec = el("section", "rd-lane rd-lane-" + key + (key === "line" ? "" : " rd-lane-d")); sec.id = "rd-lane-" + key; sec.setAttribute("aria-labelledby", "rd-lane-" + key + "-h");
   const h = el("header", "rd-lane-h"), ic = el("span", "rd-lane-ic"); ic.appendChild(rvIc(icon)); h.appendChild(ic);
   const t = el("h3", null, label); t.id = "rd-lane-" + key + "-h"; h.appendChild(t); h.appendChild(el("span", "rd-lane-n", rdN(count, 0)));
-  sec.appendChild(h); sec.appendChild(el("p", "rd-lane-s", sub));
+  h.appendChild(el("p", "rd-lane-s", sub)); sec.appendChild(h);
   return sec;
+}
+/* a row's controls: arrows that move along it, and See all (the whole lane as a grid) or Back to all rows */
+function rdLaneNav(sec, key, label, count, body) {
+  const nav = el("div", "rd-lane-nav"), h = sec.querySelector(".rd-lane-h");
+  if (RS.fst === key) {
+    const b = el("button", "btn rd-lane-all", "Back to all rows"); b.type = "button";
+    b.addEventListener("click", () => { RS.fst = ""; RS.ln[key] = 12; rdPaintHome(); rdJump(key); }); nav.appendChild(b);
+  } else if (count) {
+    for (const [d, t, n] of [[-1, "‹", "Previous"], [1, "›", "Next"]]) {
+      const b = el("button", "rd-lane-go", t); b.type = "button"; b.dataset.d = String(d); b.setAttribute("aria-label", n + " cards in " + label);
+      b.addEventListener("click", () => { const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; body.scrollBy({ left: d * Math.max(200, body.clientWidth * 0.85), behavior: reduce ? "auto" : "smooth" }); });
+      nav.appendChild(b);
+    }
+    const all = el("button", "btn rd-lane-all", "See all " + rdN(count, 0)); all.type = "button"; all.addEventListener("click", () => rdSeeAll(key)); nav.appendChild(all);
+    const sync = () => { const [p, n] = nav.querySelectorAll(".rd-lane-go"); const max = body.scrollWidth - body.clientWidth - 2; p.disabled = body.scrollLeft <= 2; n.disabled = body.scrollLeft >= max; };
+    body.addEventListener("scroll", sync, { passive: true }); requestAnimationFrame(sync);
+  }
+  if (nav.childNodes.length) h.appendChild(nav);
+}
+function rdSeeAll(key) { RS.fst = key; RS.ln[key] = 24; rdPaintHome(); rdJump(key); }
+function rdJump(key) {
+  if (RS.fst && RS.fst !== key) { RS.fst = ""; rdPaintHome(); }
+  const sec = $("#rd-lane-" + key); if (!sec) return;
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  sec.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  const h = sec.querySelector("h3"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
 }
 function rdPaintHome() {
   const host = $("#rd-lanes"), toks = RS.q.trim().toLowerCase().split(/\s+/).filter(Boolean); host.textContent = "";
@@ -603,6 +634,7 @@ function rdPaintHome() {
   for (const [key, label, icon, sub] of RD_LANES) {
     if (RS.fst && RS.fst !== key) continue;
     const list = groups[key], sec = rdLaneBox(key, label, icon, sub, list.length), body = el("div", "rd-lane-b");
+    if (!RS.fst && list.length) { body.tabIndex = 0; body.setAttribute("role", "region"); body.setAttribute("aria-label", label + ": " + plural(list.length, "company", "companies") + ", scroll sideways"); }
     if (!list.length) {
       const why = toks.length || RS.fs ? "Nothing here matches the search or filter." : key === "done" ? "No note is complete yet. The first one appears here as soon as every section has been read." : key === "reading" ? "Nothing is half-read right now." : "No filing is waiting.";
       body.appendChild(el("p", "rd-empty", why));
@@ -617,8 +649,11 @@ function rdPaintHome() {
         body.appendChild(a);
       }
     }
-    if (list.length > RS.ln[key]) { const m = el("button", "btn rd-more", "Show " + Math.min(12, list.length - RS.ln[key]) + " more of " + rdN(list.length - RS.ln[key], 0) + " remaining"); m.type = "button"; m.addEventListener("click", () => { RS.ln[key] += 12; rdPaintHome(); }); body.appendChild(m); }
-    sec.appendChild(body); host.appendChild(sec);
+    if (list.length > RS.ln[key]) {
+      if (RS.fst === key) { const m = el("button", "btn rd-more", "Show " + Math.min(12, list.length - RS.ln[key]) + " more of " + rdN(list.length - RS.ln[key], 0) + " remaining"); m.type = "button"; m.addEventListener("click", () => { RS.ln[key] += 12; rdPaintHome(); }); body.appendChild(m); }
+      else { const m = el("button", "rd-lane-end", "See all " + rdN(list.length, 0)); m.type = "button"; m.appendChild(el("small", null, rdN(list.length - RS.ln[key], 0) + " more, shown as a grid")); m.addEventListener("click", () => rdSeeAll(key)); body.appendChild(m); }
+    }
+    sec.appendChild(body); host.appendChild(sec); rdLaneNav(sec, key, label, list.length, body);
   }
   const lw = $("#rd-listed"); lw.textContent = "";
   if (RS.found && RS.found.length) {

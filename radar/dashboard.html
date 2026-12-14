@@ -786,14 +786,25 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-row-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
 .rd-row-top b{flex:1 1 150px;min-width:0;font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand);overflow-wrap:anywhere}
 .rd-row-s{color:var(--muted);font-size:var(--t-sm)}
-#rd-listed{margin-top:26px}
+#rd-listed:not(:empty){margin:14px 0 6px;padding:14px 16px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+#rd-listed .rd-sh{margin-top:0}
 /* Research Desk home: at-a-glance tiles, filters and the richer company cards */
-.rd-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:0 0 18px}
-.rd-stat{display:flex;flex-direction:column;gap:2px;padding:14px 16px 13px;background:var(--brand);color:var(--cream);border-radius:var(--r);min-width:0}
-.rd-stat-l{font-size:var(--t-sm);color:rgba(244,238,230,.78)}
-.rd-stat-v{font:400 clamp(30px,4.4vw,42px)/1.05 var(--serif);font-variant-numeric:tabular-nums;color:var(--cream)}
-.rd-stat-s{font-size:var(--t-xs);color:rgba(244,238,230,.7)}
-.rd-chips{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:12px 0 2px}
+/* the slim summary bar: one dark strip, each count jumps to its row */
+.rd-stats{display:flex;flex-wrap:wrap;margin:0 0 14px;background:var(--brand);border-radius:var(--r);overflow:hidden}
+.rd-stats[hidden]{display:none}
+.rd-stat{flex:1 1 190px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-items:baseline;gap:0 12px;padding:11px 18px;min-width:0;color:var(--cream);text-decoration:none;border-right:1px solid rgba(244,238,230,.18);transition:background-color .15s}
+.rd-stat:last-child{border-right:0}
+.rd-stat:hover{background:rgba(244,238,230,.08)}
+.rd-stat:focus-visible{outline:2px solid var(--cream);outline-offset:-4px}
+.rd-stat-v{grid-row:1 / span 2;font:400 clamp(26px,3vw,32px)/1 var(--serif);font-variant-numeric:tabular-nums;color:var(--cream)}
+.rd-stat-l{font-size:var(--t-sm);color:var(--cream);font-weight:500}
+.rd-stat-s{font-size:var(--t-xs);color:rgba(244,238,230,.72)}
+@media (max-width:560px){.rd-stat{flex-basis:50%;border-bottom:1px solid rgba(244,238,230,.18)}}
+/* one toolbar: search, stage and sort on one line */
+.rd-search{padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.rd-search input{background:#fcfaf6}
+.rd-chips{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0}
+.rd-chips[hidden]{display:none}
 .rd-chipset{display:flex;flex-wrap:wrap;gap:6px}
 .rd-chip{padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:inherit;font-size:var(--t-sm);cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
 .rd-chip:hover{border-color:var(--g3)}
@@ -926,21 +937,34 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-p{font-size:16px;line-height:1.7;max-width:72ch}
 .rd-ul li{line-height:1.65}
 .rd-read{background:#f9f6f0}
-/* Research Desk home: three lanes */
-.rd-lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;margin-top:6px}
-.rd-lanes.is-one{grid-template-columns:minmax(0,1fr)}
-.rd-lane{min-width:0;padding:14px 14px 16px;border:1px solid var(--line);border-radius:var(--r);background:#fbf9f4}
-.rd-lane-h{display:flex;align-items:center;gap:10px}
-.rd-lane-h h3{margin:0;font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand);flex:1;min-width:0}
-.rd-lane-ic{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--acc-wash);color:var(--brand)}
+/* Research Desk home: three lanes as full-width rows, cards running left to right */
+.rd-lanes{display:flex;flex-direction:column;gap:18px;margin-top:6px}
+.rd-lane{min-width:0;padding:14px 0 12px;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:var(--r);background:var(--panel)}
+.rd-lane-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:0 16px}
+.rd-lane-h h3{margin:0;font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand);min-width:0}
+.rd-lane-ic{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--acc-wash);color:var(--brand)}
 .rd-lane-done .rd-lane-ic{background:var(--brand);color:var(--cream)}
 .rd-lane-n{min-width:30px;padding:2px 9px;border-radius:999px;background:var(--panel);border:1px solid var(--line);text-align:center;font-weight:500;color:var(--brand);font-variant-numeric:tabular-nums}
-.rd-lane-s{margin:6px 0 12px;color:var(--muted);font-size:var(--t-sm);line-height:1.5}
-.rd-lane-b{display:flex;flex-direction:column;gap:10px;min-width:0}
-.rd-lanes.is-one .rd-lane-b{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
-.rd-lane-done{border-top:3px solid var(--brand)}.rd-lane-reading{border-top:3px solid var(--g4)}.rd-lane-line{border-top:3px solid var(--s3)}
-.rd-lane .rd-empty{margin:0;padding:12px;border:1px dashed var(--line);border-radius:var(--r-sm);color:var(--muted);background:transparent}
-.rd-lane .rd-more{align-self:flex-start}
+.rd-lane-s{flex:1 1 240px;margin:0;color:var(--muted);font-size:var(--t-sm);line-height:1.5;min-width:0}
+.rd-lane-nav{display:flex;align-items:center;gap:6px;margin-left:auto}
+.rd-lane-go{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--brand);font-size:18px;line-height:1;cursor:pointer}
+.rd-lane-go:hover:not(:disabled){border-color:var(--g3)}
+.rd-lane-go:disabled{opacity:.35;cursor:default}
+.rd-lane-go:focus-visible,.rd-lane-all:focus-visible,.rd-lane-b:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
+.rd-lane-all{min-height:36px}
+.rd-lane-b{display:flex;gap:12px;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 16px;padding:12px 16px 8px;scrollbar-width:thin}
+.rd-lane-b > .rd-row{flex:0 0 min(300px,82vw);scroll-snap-align:start;background:#fdfcf9}
+.rd-lane-b > .rd-row:hover{background:#fcfaf6}
+.rd-lane-end{flex:0 0 190px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:14px;border:1px dashed var(--g3);border-radius:var(--r);background:transparent;color:var(--brand);font:400 var(--t-lg)/1.2 var(--serif);text-align:center;cursor:pointer}
+.rd-lane-end small{font:400 var(--t-xs)/1.4 var(--sans);color:var(--muted)}
+.rd-lane-end:hover{background:var(--acc-wash)}
+.rd-lane-end:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
+.rd-lanes.is-one .rd-lane-b{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));overflow:visible;scroll-snap-type:none}
+.rd-lanes.is-one .rd-lane-b > .rd-row{flex:none}
+.rd-lane-reading{border-left-color:var(--g4)}.rd-lane-line{border-left-color:var(--s3)}
+.rd-lane .rd-empty{flex:1;margin:0;padding:12px;border:1px dashed var(--line);border-radius:var(--r-sm);color:var(--muted);background:transparent}
+.rd-lane .rd-more{grid-column:1 / -1;justify-self:start}
+@media (prefers-reduced-motion:reduce){.rd-stat,.rd-lane-b{transition:none;scroll-behavior:auto}}
 .rd-prog{display:grid;gap:5px;margin-top:6px;padding-top:9px;border-top:1px solid var(--line-2)}
 .rd-prog-t{display:flex;justify-content:space-between;gap:8px;font-size:var(--t-sm);color:var(--ink)}
 .rd-prog-t span{color:var(--muted);font-variant-numeric:tabular-nums}
@@ -950,7 +974,6 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-pos.is-next{background:var(--brand);border-color:var(--brand);color:var(--cream)}
 .rd-stat-l{display:flex;align-items:center;gap:7px}
 .rd-stat-l .rv-ic{color:var(--cream);opacity:.85}
-@media (max-width:1100px){.rd-lanes{grid-template-columns:minmax(0,1fr)}}
 /* key figures */
 .rd-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden;margin-bottom:6px}
 .rd-tile{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0;min-width:0}
@@ -1548,12 +1571,11 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 <main class="wrap rd-main">
   <p class="rd-msg" id="rd-msg" role="status" hidden></p>
   <div id="rd-home">
-    <div class="rd-stats" id="rd-stats" role="group" aria-label="The Research Desk at a glance" hidden></div>
-    <div class="rd-search" id="rd-find"><label class="sr" for="rd-q">Search companies</label><input id="rd-q" type="search" maxlength="40" autocomplete="off" placeholder="Search a company, ticker or sector" aria-describedby="rd-count"></div>
-    <div class="rd-chips" id="rd-chips" hidden></div>
+    <nav class="rd-stats" id="rd-stats" aria-label="The Research Desk at a glance" hidden></nav>
+    <div class="rd-search" id="rd-find" role="search"><label class="sr" for="rd-q">Search companies</label><input id="rd-q" type="search" maxlength="40" autocomplete="off" placeholder="Search a company, ticker or sector" aria-describedby="rd-count"><div class="rd-chips" id="rd-chips" hidden></div></div>
     <p class="rd-count" id="rd-count" role="status"></p>
-    <div class="rd-lanes" id="rd-lanes"></div>
     <div id="rd-listed"></div>
+    <div class="rd-lanes" id="rd-lanes"></div>
   </div>
   <div id="rd-co" hidden></div>
 </main>
