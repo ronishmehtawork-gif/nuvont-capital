@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qgxKMG3iV/kKqOSLWZHoOJ6VZ1srceQcKdVSvLsIoM0='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-h0qk6nGMPZ7/5jfoT81XujhkbYOJltou6PGb7yVFNQ8='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Indian IPO filings, DRHP radar, grey market premiums, FII/DII flows, and Nifty 500 sector outlook.">
@@ -786,14 +786,25 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-row-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
 .rd-row-top b{flex:1 1 150px;min-width:0;font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand);overflow-wrap:anywhere}
 .rd-row-s{color:var(--muted);font-size:var(--t-sm)}
-#rd-listed{margin-top:26px}
+#rd-listed:not(:empty){margin:14px 0 6px;padding:14px 16px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+#rd-listed .rd-sh{margin-top:0}
 /* Research Desk home: at-a-glance tiles, filters and the richer company cards */
-.rd-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:0 0 18px}
-.rd-stat{display:flex;flex-direction:column;gap:2px;padding:14px 16px 13px;background:var(--brand);color:var(--cream);border-radius:var(--r);min-width:0}
-.rd-stat-l{font-size:var(--t-sm);color:rgba(244,238,230,.78)}
-.rd-stat-v{font:400 clamp(30px,4.4vw,42px)/1.05 var(--serif);font-variant-numeric:tabular-nums;color:var(--cream)}
-.rd-stat-s{font-size:var(--t-xs);color:rgba(244,238,230,.7)}
-.rd-chips{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:12px 0 2px}
+/* the slim summary bar: one dark strip, each count jumps to its row */
+.rd-stats{display:flex;flex-wrap:wrap;margin:0 0 14px;background:var(--brand);border-radius:var(--r);overflow:hidden}
+.rd-stats[hidden]{display:none}
+.rd-stat{flex:1 1 190px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-items:baseline;gap:0 12px;padding:11px 18px;min-width:0;color:var(--cream);text-decoration:none;border-right:1px solid rgba(244,238,230,.18);transition:background-color .15s}
+.rd-stat:last-child{border-right:0}
+.rd-stat:hover{background:rgba(244,238,230,.08)}
+.rd-stat:focus-visible{outline:2px solid var(--cream);outline-offset:-4px}
+.rd-stat-v{grid-row:1 / span 2;font:400 clamp(26px,3vw,32px)/1 var(--serif);font-variant-numeric:tabular-nums;color:var(--cream)}
+.rd-stat-l{font-size:var(--t-sm);color:var(--cream);font-weight:500}
+.rd-stat-s{font-size:var(--t-xs);color:rgba(244,238,230,.72)}
+@media (max-width:560px){.rd-stat{flex-basis:50%;padding:9px 14px;border-bottom:1px solid rgba(244,238,230,.18)}.rd-stat-s{display:none}}
+/* one toolbar: search, stage and sort on one line */
+.rd-search{padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.rd-search input{background:#fcfaf6}
+.rd-chips{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0}
+.rd-chips[hidden]{display:none}
 .rd-chipset{display:flex;flex-wrap:wrap;gap:6px}
 .rd-chip{padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:inherit;font-size:var(--t-sm);cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
 .rd-chip:hover{border-color:var(--g3)}
@@ -926,21 +937,34 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-p{font-size:16px;line-height:1.7;max-width:72ch}
 .rd-ul li{line-height:1.65}
 .rd-read{background:#f9f6f0}
-/* Research Desk home: three lanes */
-.rd-lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;margin-top:6px}
-.rd-lanes.is-one{grid-template-columns:minmax(0,1fr)}
-.rd-lane{min-width:0;padding:14px 14px 16px;border:1px solid var(--line);border-radius:var(--r);background:#fbf9f4}
-.rd-lane-h{display:flex;align-items:center;gap:10px}
-.rd-lane-h h3{margin:0;font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand);flex:1;min-width:0}
-.rd-lane-ic{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--acc-wash);color:var(--brand)}
+/* Research Desk home: three lanes as full-width rows, cards running left to right */
+.rd-lanes{display:flex;flex-direction:column;gap:18px;margin-top:6px}
+.rd-lane{min-width:0;padding:14px 0 12px;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:var(--r);background:var(--panel)}
+.rd-lane-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:0 16px}
+.rd-lane-h h3{margin:0;font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand);min-width:0}
+.rd-lane-ic{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--acc-wash);color:var(--brand)}
 .rd-lane-done .rd-lane-ic{background:var(--brand);color:var(--cream)}
 .rd-lane-n{min-width:30px;padding:2px 9px;border-radius:999px;background:var(--panel);border:1px solid var(--line);text-align:center;font-weight:500;color:var(--brand);font-variant-numeric:tabular-nums}
-.rd-lane-s{margin:6px 0 12px;color:var(--muted);font-size:var(--t-sm);line-height:1.5}
-.rd-lane-b{display:flex;flex-direction:column;gap:10px;min-width:0}
-.rd-lanes.is-one .rd-lane-b{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
-.rd-lane-done{border-top:3px solid var(--brand)}.rd-lane-reading{border-top:3px solid var(--g4)}.rd-lane-line{border-top:3px solid var(--s3)}
-.rd-lane .rd-empty{margin:0;padding:12px;border:1px dashed var(--line);border-radius:var(--r-sm);color:var(--muted);background:transparent}
-.rd-lane .rd-more{align-self:flex-start}
+.rd-lane-s{flex:1 1 240px;margin:0;color:var(--muted);font-size:var(--t-sm);line-height:1.5;min-width:0}
+.rd-lane-nav{display:flex;align-items:center;gap:6px;margin-left:auto}
+.rd-lane-go{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--brand);font-size:18px;line-height:1;cursor:pointer}
+.rd-lane-go:hover:not(:disabled){border-color:var(--g3)}
+.rd-lane-go:disabled{opacity:.35;cursor:default}
+.rd-lane-go:focus-visible,.rd-lane-all:focus-visible,.rd-lane-b:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
+.rd-lane-all{min-height:36px}
+.rd-lane-b{display:flex;gap:12px;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 16px;padding:12px 16px 8px;scrollbar-width:thin}
+.rd-lane-b > .rd-row{flex:0 0 min(300px,82vw);scroll-snap-align:start;background:#fdfcf9}
+.rd-lane-b > .rd-row:hover{background:#fcfaf6}
+.rd-lane-end{flex:0 0 190px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:14px;border:1px dashed var(--g3);border-radius:var(--r);background:transparent;color:var(--brand);font:400 var(--t-lg)/1.2 var(--serif);text-align:center;cursor:pointer}
+.rd-lane-end small{font:400 var(--t-xs)/1.4 var(--sans);color:var(--muted)}
+.rd-lane-end:hover{background:var(--acc-wash)}
+.rd-lane-end:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
+.rd-lanes.is-one .rd-lane-b{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));overflow:visible;scroll-snap-type:none}
+.rd-lanes.is-one .rd-lane-b > .rd-row{flex:none}
+.rd-lane-reading{border-left-color:var(--g4)}.rd-lane-line{border-left-color:var(--s3)}
+.rd-lane .rd-empty{flex:1;margin:0;padding:12px;border:1px dashed var(--line);border-radius:var(--r-sm);color:var(--muted);background:transparent}
+.rd-lane .rd-more{grid-column:1 / -1;justify-self:start}
+@media (prefers-reduced-motion:reduce){.rd-stat,.rd-lane-b{transition:none;scroll-behavior:auto}}
 .rd-prog{display:grid;gap:5px;margin-top:6px;padding-top:9px;border-top:1px solid var(--line-2)}
 .rd-prog-t{display:flex;justify-content:space-between;gap:8px;font-size:var(--t-sm);color:var(--ink)}
 .rd-prog-t span{color:var(--muted);font-variant-numeric:tabular-nums}
@@ -950,7 +974,6 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-pos.is-next{background:var(--brand);border-color:var(--brand);color:var(--cream)}
 .rd-stat-l{display:flex;align-items:center;gap:7px}
 .rd-stat-l .rv-ic{color:var(--cream);opacity:.85}
-@media (max-width:1100px){.rd-lanes{grid-template-columns:minmax(0,1fr)}}
 /* key figures */
 .rd-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden;margin-bottom:6px}
 .rd-tile{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0;min-width:0}
@@ -1548,12 +1571,11 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 <main class="wrap rd-main">
   <p class="rd-msg" id="rd-msg" role="status" hidden></p>
   <div id="rd-home">
-    <div class="rd-stats" id="rd-stats" role="group" aria-label="The Research Desk at a glance" hidden></div>
-    <div class="rd-search" id="rd-find"><label class="sr" for="rd-q">Search companies</label><input id="rd-q" type="search" maxlength="40" autocomplete="off" placeholder="Search a company, ticker or sector" aria-describedby="rd-count"></div>
-    <div class="rd-chips" id="rd-chips" hidden></div>
+    <nav class="rd-stats" id="rd-stats" aria-label="The Research Desk at a glance" hidden></nav>
+    <div class="rd-search" id="rd-find" role="search"><label class="sr" for="rd-q">Search companies</label><input id="rd-q" type="search" maxlength="40" autocomplete="off" placeholder="Search a company, ticker or sector" aria-describedby="rd-count"><div class="rd-chips" id="rd-chips" hidden></div></div>
     <p class="rd-count" id="rd-count" role="status"></p>
-    <div class="rd-lanes" id="rd-lanes"></div>
     <div id="rd-listed"></div>
+    <div class="rd-lanes" id="rd-lanes"></div>
   </div>
   <div id="rd-co" hidden></div>
 </main>
@@ -5664,11 +5686,17 @@ function rdStats(dossiers, previews) {
   host.hidden = false;
   const done = dossiers.filter(x => rdLane(x.d) === "done").length, reading = dossiers.length - done, queued = previews.filter(e => e.queued).length;
   const week = dossiers.filter(x => Date.now() - Date.parse(x.d.updated_at || "") < 7 * 864e5).length, revised = dossiers.filter(x => rdVersOf(x.d).length > 1).length;
-  const tile = (label, big, sub, icon) => { const t = el("div", "rd-stat"), h = el("span", "rd-stat-l"); h.appendChild(rvIc(icon)); h.appendChild(document.createTextNode(label)); t.appendChild(h); t.appendChild(el("b", "rd-stat-v", big)); t.appendChild(el("span", "rd-stat-s", sub)); return t; };
-  host.appendChild(tile("Note complete", rdN(done, 0), "read in full, ready to open", "check"));
-  host.appendChild(tile("Being read", rdN(reading, 0), "read in part, still in progress", "dissect"));
-  host.appendChild(tile("In line", rdN(previews.length, 0), queued + " have a document the reader can open", "clock"));
-  host.appendChild(tile("Updated this week", rdN(week, 0), revised + " refiled, same company", "doc"));
+  const tile = (label, big, sub, icon, lane) => {
+    const t = el("a", "rd-stat"), h = el("span", "rd-stat-l"); t.href = "#v=research"; t.title = "Go to the " + label + " row";
+    h.appendChild(rvIc(icon)); h.appendChild(document.createTextNode(label));
+    t.appendChild(el("b", "rd-stat-v", big)); t.appendChild(h); t.appendChild(el("span", "rd-stat-s", sub));
+    t.addEventListener("click", e => { e.preventDefault(); rdJump(lane); });
+    return t;
+  };
+  host.appendChild(tile("Note complete", rdN(done, 0), "read in full, ready to open", "check", "done"));
+  host.appendChild(tile("Being read", rdN(reading, 0), "read in part, still in progress", "dissect", "reading"));
+  host.appendChild(tile("In line", rdN(previews.length, 0), queued + " have a document the reader can open", "clock", "line"));
+  host.appendChild(tile("Updated this week", rdN(week, 0), revised + " refiled, same company", "doc", "done"));
 }
 function rdChips() {
   const host = $("#rd-chips"); host.textContent = "";
@@ -5684,7 +5712,6 @@ function rdChips() {
     host.appendChild(g);
   };
   group("fs", "Stage", [["", "All stages"], ["DRHP", "DRHP"], ["RHP", "RHP"]]);
-  group("fst", "Show", [["", "All three lanes"], ["done", "Note complete"], ["reading", "Being read"], ["line", "In line"]]);
   const sel = el("select", "rd-sort"); sel.setAttribute("aria-label", "Sort companies");
   for (const [v, t] of [["recent", "Newest filing first"], ["name", "Name, A to Z"], ["issue", "Largest fresh issue"], ["revenue", "Largest revenue"]]) { const o = el("option", null, t); o.value = v; sel.appendChild(o); }
   sel.value = RS.fo; sel.addEventListener("change", () => { RS.fo = sel.value; rdPaintHome(); }); host.appendChild(sel);
@@ -5731,7 +5758,7 @@ function rdProgress(d) {
   box.appendChild(top);
   const tr = rvTrack(n / RD_SECTIONS * 100, "rv-f"); tr.setAttribute("role", "img"); tr.setAttribute("aria-label", n + " of " + RD_SECTIONS + " sections read"); box.appendChild(tr);
   const bits = [];
-  if (part && part.n) bits.push("Reread " + part.n + " of 3 times so far");
+  if (part && part.n) bits.push(part.n <= 3 ? "Reread " + part.n + " of 3 times so far" : "Reread " + part.n + " times so far");
   else if (att && att.n) bits.push("Read attempted " + att.n + (att.n === 1 ? " time" : " times"));
   bits.push(n ? "The missing sections are read again on the next run" : "Waiting for its first full read");
   box.appendChild(el("small", null, bits.join(" · ")));
@@ -5741,8 +5768,34 @@ function rdLaneBox(key, label, icon, sub, count) {
   const sec = el("section", "rd-lane rd-lane-" + key + (key === "line" ? "" : " rd-lane-d")); sec.id = "rd-lane-" + key; sec.setAttribute("aria-labelledby", "rd-lane-" + key + "-h");
   const h = el("header", "rd-lane-h"), ic = el("span", "rd-lane-ic"); ic.appendChild(rvIc(icon)); h.appendChild(ic);
   const t = el("h3", null, label); t.id = "rd-lane-" + key + "-h"; h.appendChild(t); h.appendChild(el("span", "rd-lane-n", rdN(count, 0)));
-  sec.appendChild(h); sec.appendChild(el("p", "rd-lane-s", sub));
+  h.appendChild(el("p", "rd-lane-s", sub)); sec.appendChild(h);
   return sec;
+}
+/* a row's controls: arrows that move along it, and See all (the whole lane as a grid) or Back to all rows */
+function rdLaneNav(sec, key, label, count, body) {
+  const nav = el("div", "rd-lane-nav"), h = sec.querySelector(".rd-lane-h");
+  if (RS.fst === key) {
+    const b = el("button", "btn rd-lane-all", "Back to all rows"); b.type = "button";
+    b.addEventListener("click", () => { RS.fst = ""; RS.ln[key] = 12; rdPaintHome(); rdJump(key); }); nav.appendChild(b);
+  } else if (count) {
+    for (const [d, t, n] of [[-1, "‹", "Previous"], [1, "›", "Next"]]) {
+      const b = el("button", "rd-lane-go", t); b.type = "button"; b.dataset.d = String(d); b.setAttribute("aria-label", n + " cards in " + label);
+      b.addEventListener("click", () => { const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; body.scrollBy({ left: d * Math.max(200, body.clientWidth * 0.85), behavior: reduce ? "auto" : "smooth" }); });
+      nav.appendChild(b);
+    }
+    const all = el("button", "btn rd-lane-all", "See all " + rdN(count, 0)); all.type = "button"; all.addEventListener("click", () => rdSeeAll(key)); nav.appendChild(all);
+    const sync = () => { const [p, n] = nav.querySelectorAll(".rd-lane-go"); const max = body.scrollWidth - body.clientWidth - 2; p.disabled = body.scrollLeft <= 2; n.disabled = body.scrollLeft >= max; };
+    body.addEventListener("scroll", sync, { passive: true }); requestAnimationFrame(sync);
+  }
+  if (nav.childNodes.length) h.appendChild(nav);
+}
+function rdSeeAll(key) { RS.fst = key; RS.ln[key] = 24; rdPaintHome(); rdJump(key); }
+function rdJump(key) {
+  if (RS.fst && RS.fst !== key) { RS.fst = ""; rdPaintHome(); }
+  const sec = $("#rd-lane-" + key); if (!sec) return;
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  sec.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  const h = sec.querySelector("h3"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
 }
 function rdPaintHome() {
   const host = $("#rd-lanes"), toks = RS.q.trim().toLowerCase().split(/\s+/).filter(Boolean); host.textContent = "";
@@ -5763,6 +5816,7 @@ function rdPaintHome() {
   for (const [key, label, icon, sub] of RD_LANES) {
     if (RS.fst && RS.fst !== key) continue;
     const list = groups[key], sec = rdLaneBox(key, label, icon, sub, list.length), body = el("div", "rd-lane-b");
+    if (!RS.fst && list.length) { body.tabIndex = 0; body.setAttribute("role", "region"); body.setAttribute("aria-label", label + ": " + plural(list.length, "company", "companies") + ", scroll sideways"); }
     if (!list.length) {
       const why = toks.length || RS.fs ? "Nothing here matches the search or filter." : key === "done" ? "No note is complete yet. The first one appears here as soon as every section has been read." : key === "reading" ? "Nothing is half-read right now." : "No filing is waiting.";
       body.appendChild(el("p", "rd-empty", why));
@@ -5777,8 +5831,11 @@ function rdPaintHome() {
         body.appendChild(a);
       }
     }
-    if (list.length > RS.ln[key]) { const m = el("button", "btn rd-more", "Show " + Math.min(12, list.length - RS.ln[key]) + " more of " + rdN(list.length - RS.ln[key], 0) + " remaining"); m.type = "button"; m.addEventListener("click", () => { RS.ln[key] += 12; rdPaintHome(); }); body.appendChild(m); }
-    sec.appendChild(body); host.appendChild(sec);
+    if (list.length > RS.ln[key]) {
+      if (RS.fst === key) { const m = el("button", "btn rd-more", "Show " + Math.min(12, list.length - RS.ln[key]) + " more of " + rdN(list.length - RS.ln[key], 0) + " remaining"); m.type = "button"; m.addEventListener("click", () => { RS.ln[key] += 12; rdPaintHome(); }); body.appendChild(m); }
+      else { const m = el("button", "rd-lane-end", "See all " + rdN(list.length, 0)); m.type = "button"; m.appendChild(el("small", null, rdN(list.length - RS.ln[key], 0) + " more, shown as a grid")); m.addEventListener("click", () => rdSeeAll(key)); body.appendChild(m); }
+    }
+    sec.appendChild(body); host.appendChild(sec); rdLaneNav(sec, key, label, list.length, body);
   }
   const lw = $("#rd-listed"); lw.textContent = "";
   if (RS.found && RS.found.length) {

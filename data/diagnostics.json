@@ -30,13 +30,12 @@
   "flows": {
     "asof": "2026-12-14",
     "days": 14,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
-    "detail_skipped": 0,
+    "detail_fetched": 14,
+    "detail_skipped": 6,
     "note": "saved",
     "ok": true,
     "rows": 20,
@@ -47,19 +46,19 @@
     "with_bankers": 20,
     "with_gmp": 20,
     "with_listing": 20,
-    "with_lot": 15,
+    "with_lot": 18,
     "with_sector": 20,
-    "with_size": 17,
+    "with_size": 20,
     "with_subscription": 12
   },
   "listings": {
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 13,
+    "official": 15,
     "ok": true,
-    "priced": 16,
-    "tracked": 17
+    "priced": 17,
+    "tracked": 21
   },
   "market": {
     "asof": "2026-12-14",
@@ -110,8 +109,8 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 332,
-    "on_a_tile": 314,
+    "active_drhps": 331,
+    "on_a_tile": 313,
     "top_unmatched": {
       "Paper and Stationery": 8,
       "no sector stated": 10
@@ -121,31 +120,31 @@
   "sources": {
     "chittorgarh": {
       "failures": 0,
-      "last_ok": "2026-12-14",
+      "last_ok": "2026-12-15",
       "note": "12 headlines matched",
       "ok": true
     },
     "ipoplatform": {
       "failures": 0,
-      "last_ok": "2026-12-14",
+      "last_ok": "2026-12-15",
       "note": "sme: 290 read by the layout-free reader (the cards changed shape); mainboard: 244 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1161,
+      "failures": 1162,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
     },
     "sebi": {
       "failures": 0,
-      "last_ok": "2026-12-14",
+      "last_ok": "2026-12-15",
       "note": "24 entries parsed",
       "ok": true
     },
     "sebi_rhp": {
       "failures": 0,
-      "last_ok": "2026-12-14",
+      "last_ok": "2026-12-15",
       "note": "24 entries parsed",
       "ok": true
     }
