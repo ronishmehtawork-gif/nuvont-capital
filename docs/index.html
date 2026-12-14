@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7hOZeHFk19fydzOSwDLPPZbSCd7qOTEpFwt3gqWi7ZQ='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qgxKMG3iV/kKqOSLWZHoOJ6VZ1srceQcKdVSvLsIoM0='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Indian IPO filings, DRHP radar, grey market premiums, FII/DII flows, and Nifty 500 sector outlook.">
@@ -921,8 +921,8 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-tbl .rd-n{font-feature-settings:"tnum" 1}
 .rd-scroll{max-height:min(78vh,720px)}
 .rd-scroll .rd-tbl thead th{position:sticky;top:0;z-index:2}
-.rd-block{padding:24px 0 8px;border-top:1px solid var(--line-2)}
-.rd-group + .rd-block{border-top:0}
+.rd-block{margin:14px 0 0;padding:18px 22px 14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.rd-group + .rd-block{margin-top:12px}
 .rd-p{font-size:16px;line-height:1.7;max-width:72ch}
 .rd-ul li{line-height:1.65}
 .rd-read{background:#f9f6f0}
@@ -1276,6 +1276,36 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
   .rv-meter{grid-template-columns:52px minmax(0,1fr) auto}
 }
 @media (prefers-reduced-motion:reduce){.rv-j-nav button{transition:none}}
+/* Research Desk: every section is a white card like the financials; text reads as points; the glossary, the arrows and the pictures */
+@media(max-width:640px){.rd-block{padding:14px 12px 10px}}
+.rd-deepnote{margin:0 0 14px;padding:10px 14px;border:1px dashed var(--line);border-radius:var(--r-sm);background:var(--panel);color:var(--muted);font-size:var(--t-sm);line-height:1.55;max-width:780px}
+.rv-points{margin:6px 0 4px;padding:0;list-style:none;display:grid;gap:7px;max-width:76ch}
+.rv-points li{position:relative;padding-left:20px;font-size:var(--t-md);line-height:1.6}
+.rv-points li::before{content:"";position:absolute;left:3px;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--brand-2)}
+.rv-text .rv-lead{margin:2px 0 8px}
+.rv-fold .rv-points{margin-top:8px}
+.rv-terms{margin:10px 0}
+.rv-gl-bar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.rv-gl-f{padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--brand);font-size:var(--t-xs);font-weight:500;cursor:pointer}
+.rv-gl-f[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--cream)}
+.rv-termgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px}
+.rv-term{padding:12px 14px;border:1px solid var(--line);border-top:3px solid var(--g3);border-radius:var(--r-sm);background:var(--panel);min-width:0}
+.rv-term[hidden]{display:none}
+.rv-term-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.rv-term-h h4{margin:0;font:400 var(--t-lg)/1.2 var(--serif);color:var(--brand);overflow-wrap:anywhere}
+.rv-term-d{margin:6px 0 0;font-size:var(--t-sm);line-height:1.55;color:var(--muted)}
+.rv-chip-t{margin-left:2px}
+.rv-gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px;margin:10px 0}
+.rv-gal-fig{margin:0;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;background:var(--panel)}
+.rv-gal-btn{display:block;width:100%;padding:0;border:0;background:var(--line-2);cursor:zoom-in}
+.rv-gal-btn:focus-visible,.rv-zoom-x:focus-visible,.rv-gl-f:focus-visible{outline:2px solid var(--brand-2);outline-offset:2px}
+.rv-gal-btn img{display:block;width:100%;height:150px;object-fit:cover}
+.rv-gal-fig figcaption{padding:6px 10px;color:var(--muted);font-size:var(--t-xs)}
+.rv-zoom{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgba(6,54,49,.88)}
+.rv-zoom-f{margin:0;max-width:min(96vw,1100px);max-height:94vh;display:flex;flex-direction:column;align-items:center;gap:10px}
+.rv-zoom-f img{max-width:100%;max-height:78vh;object-fit:contain;border-radius:var(--r-sm);background:var(--panel)}
+.rv-zoom-f figcaption{color:var(--cream);font-size:var(--t-sm)}
+.rv-zoom-x{padding:7px 18px;border:1px solid var(--cream);border-radius:999px;background:transparent;color:var(--cream);font-size:var(--t-sm);cursor:pointer}
 @media (pointer:coarse){.rd-tabs button,.rd-subtabs button,.rd-index a,.rd-row,.rd-go{min-height:40px;display:inline-flex;align-items:center}.rd-row{display:flex}}
 @media (prefers-reduced-motion:reduce){.rd-row{transition:none}}
 /* five-card gate: the Research Desk is always one of the cards, the Watchlist Desk the fifth when its page exists */
@@ -1784,7 +1814,7 @@ const RM = (() => {
 
   /* ---- the pack contract, mirrored from radar/research_pack.py (a test runs both on the same packs and compares) ---- */
   const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/, TICKER = /^[A-Z0-9&.-]{1,30}$/, PERIOD = /^(FY|H1 FY|H2 FY|Q[1-4] FY)\d{2}$|^[A-Za-z]{3} \d{4}$/;
-  const KINDS = ["text", "list", "table", "steps", "milestones", "chain", "questions", "kv", "offer"];
+  const KINDS = ["text", "list", "table", "steps", "milestones", "chain", "questions", "kv", "offer", "terms"];
   const REQUIRED = { pl: ["rev_ops", "pbt", "tax", "pat"], bs: ["total_assets", "total_equity", "total_el"], cf: ["cfo", "cfi", "cff"] };
   const rowProblems = (fin, key, periods) => {
     const rows = fin[key], out = [];
@@ -1807,7 +1837,7 @@ const RM = (() => {
     if (!["DRHP", "RHP", "LISTED"].includes(pack.stage)) p.push("stage must be DRHP, RHP or LISTED");
     if (pack.ticker != null && !(typeof pack.ticker === "string" && TICKER.test(pack.ticker))) p.push("ticker is not a valid NSE/BSE symbol");
     let blocks = pack.research && pack.research.blocks !== undefined ? pack.research.blocks : [];
-    if (!Array.isArray(blocks) || blocks.length > 40) { p.push("research.blocks must be a list of at most 40 blocks"); blocks = []; }
+    if (!Array.isArray(blocks) || blocks.length > 56) { p.push("research.blocks must be a list of at most 56 blocks"); blocks = []; }
     const ids = new Set();
     for (const b of blocks) {
       if (!b || !KINDS.includes(b.kind) || typeof b.title !== "string" || typeof b.id !== "string") { p.push("a research block lacks id, title or a known kind"); continue; }
@@ -4595,12 +4625,102 @@ function rvList(b) {
   if (it.some(x => x.length > 90)) return null;
   const box = el("div", "rv-pills rv-pills-l"); it.forEach(x => box.appendChild(rvPill(x))); return { node: box };
 }
+/* ---- point-wise text: a paragraph is read as points, one fact each; the lead point stands out and the rest sit in a short list ---- */
+const RV_ABBR = /^(?:rs|no|nos|pvt|ltd|mr|mrs|ms|dr|co|inc|vs|approx|incl|etc|sr|jr|st|fy|ca|cs|m\/s|e\.g|i\.e|viz|ref|dt|est|govt|corp)\.$/i;
+function rvSentences(text) {
+  const words = String(text == null ? "" : text).replace(/\s+/g, " ").trim().split(" ").filter(Boolean), out = [];
+  let cur = "";
+  words.forEach((w, i) => {
+    cur = cur ? cur + " " + w : w;
+    const end = /[.!?]["')\]”’]*$/.test(w) && !RV_ABBR.test(w) && !/^\(?\d+\.$/.test(w) && !/^[A-Z]\.$/.test(w), next = words[i + 1];
+    if (end && (next === undefined || /^["'“‘(\[]?[A-Z0-9₹]/.test(next))) { out.push(cur); cur = ""; }
+  });
+  if (cur) out.push(cur);
+  const joined = [];
+  for (const x of out) { if (joined.length && x.length < 24) joined[joined.length - 1] += " " + x; else joined.push(x); }   /* a stub such as "See page 4." stays with the point before it */
+  return joined;
+}
+const rvBullets = pts => { const ul = el("ul", "rv-points"); pts.forEach(x => ul.appendChild(el("li", null, x))); return ul; };
 function rvText(b) {
-  const ps = (b.paras || []).filter(Boolean); if (ps.length < 2) return null;
-  const box = el("div", "rv-text"); box.appendChild(el("p", "rv-lead", ps[0]));
-  if (b.id === "company") { ps.slice(1).forEach(p => box.appendChild(el("p", "rd-p", p))); return { node: box }; }   /* the plain-words block, with its "what it is not", is read in full */
-  const d = el("details", "rv-fold"); d.appendChild(el("summary", null, "Read the rest (" + plural(ps.length - 1, "more paragraph") + ")")); ps.slice(1).forEach(p => d.appendChild(el("p", "rd-p", p))); box.appendChild(d);
+  const pts = (b.paras || []).filter(Boolean).flatMap(rvSentences); if (pts.length < 2) return null;
+  const box = el("div", "rv-text"); box.appendChild(el("p", "rv-lead", pts[0]));
+  const rest = pts.slice(1), show = b.id === "company" ? rest : rest.slice(0, 5), more = b.id === "company" ? [] : rest.slice(5);   /* the plain-words block, with its "what it is not", is read in full */
+  box.appendChild(rvBullets(show));
+  if (more.length) { const d = el("details", "rv-fold"); d.appendChild(el("summary", null, "Read the rest (" + plural(more.length, "more point") + ")")); d.appendChild(rvBullets(more)); box.appendChild(d); }
   return { node: box };
+}
+/* ---- the glossary: only terms this company's own document uses, as small white cards that can be filtered by what kind of term they are ---- */
+function rvTerms(b) {
+  const it = (b.items || []).filter(x => x && typeof x.t === "string" && typeof x.d === "string" && x.t && x.d); if (it.length < 3) return null;
+  const sorted = it.slice().sort((a, c) => a.t.localeCompare(c.t, "en", { sensitivity: "base" })), kinds = [...new Set(sorted.map(x => x.k || "Other"))];
+  const box = el("div", "rv-terms"), grid = el("div", "rv-termgrid"), cards = [];
+  sorted.forEach(x => {
+    const card = el("article", "rv-term"), h = el("div", "rv-term-h"); h.appendChild(el("h4", null, x.t)); h.appendChild(el("span", "rv-pill is-soft", x.k || "Other"));
+    card.appendChild(h); card.appendChild(el("p", "rv-term-d", x.d)); card.dataset.k = x.k || "Other"; cards.push(card); grid.appendChild(card);
+  });
+  if (kinds.length > 1) {
+    const bar = el("div", "rv-gl-bar"); bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Show terms of one kind");
+    const set = k => { cards.forEach(c => { c.hidden = k !== "" && c.dataset.k !== k; }); for (const bt of bar.children) bt.setAttribute("aria-pressed", String(bt.dataset.k === k)); };
+    [["", "All " + sorted.length], ...kinds.map(k => [k, k + " " + sorted.filter(x => (x.k || "Other") === k).length])].forEach(([k, label]) => {
+      const bt = el("button", "rv-gl-f", label); bt.type = "button"; bt.dataset.k = k; bt.setAttribute("aria-pressed", String(k === "")); bt.addEventListener("click", () => set(k)); bar.appendChild(bt);
+    });
+    box.appendChild(bar);
+  }
+  box.appendChild(grid); return { node: box };
+}
+/* ---- arrows for the research tables: the change from the previous period, worked out here from the figures printed in the table ---- */
+const rvYear = h => {
+  const m = /^(?:(?:FY|F\.Y\.|Mar(?:ch)?)\s*['’]?\s*((?:20)?\d{2})(?:\s*[-–/]\s*((?:20)?\d{2}))?|((?:19|20)\d{2})(?:\s*[-–/]\s*(\d{2,4}))?)$/i.exec(String(h == null ? "" : h).trim());
+  if (!m) return null;
+  const y = m[2] || m[1] || m[4] || m[3], n = parseInt(y, 10); return y.length === 2 ? 2000 + n : n;
+};
+function rvNum(s) {
+  const t = String(s == null ? "" : s).trim().replace(/[−–]/g, "-");
+  const m = /^(\()?\s*(-)?\s*(?:₹|Rs\.?)?\s*(\d[\d,]*(?:\.\d+)?)\s*(%|x|[a-z]{1,8})?\s*(\))?$/i.exec(t); if (!m) return null;
+  const v = parseFloat(m[3].replace(/,/g, "")); return isFinite(v) ? { v: m[1] || m[2] ? -v : v, u: (m[4] || "").toLowerCase().replace("crore", "cr") } : null;
+}
+function rvChip(v, unit, title) {
+  const up = v > 0.05, down = v < -0.05, s = el("span", "rv-delta rv-chip-t " + (up ? "is-up" : down ? "is-down" : "is-flat"));
+  s.appendChild(el("i", null, up ? "▲" : down ? "▼" : "▬")); s.appendChild(document.createTextNode(" " + (up ? "+" : "") + rdN(v, 1) + (unit === "pp" ? " pp" : "%"))); if (title) s.title = title; return s;
+}
+/* returns how many arrows were drawn: on the latest period of a row that has two periods side by side, and in every column headed growth, change or CAGR */
+function rvTrends(tb, head, rows) {
+  const per = head.map((h, i) => [i, rvYear(h)]).filter(x => x[1] != null).sort((a, c) => a[1] - c[1]), chg = head.map((h, i) => (i > 0 && /growth|cagr|change|y-?o-?y|variation/i.test(String(h)) ? i : -1)).filter(i => i > 0);
+  let n = 0; if (per.length < 2 && !chg.length) return 0;
+  rows.forEach((r, ri) => {
+    const tr = tb.children[ri]; if (!tr || !Array.isArray(r.cells) || r.cells.some(c => c instanceof Node)) return;
+    if (per.length >= 2) {
+      const pi = per[per.length - 2][0], li = per[per.length - 1][0], a = rvNum(r.cells[pi]), c = rvNum(r.cells[li]), td = tr.children[li];
+      if (a && c && a.u === c.u && td && Math.abs(li - pi) === 1) {
+        const chip = a.u === "%" ? rvChip(c.v - a.v, "pp", "Change from " + head[pi]) : a.v > 0 ? rvChip((c.v / a.v - 1) * 100, "%", "Change from " + head[pi]) : null;
+        if (chip) { td.appendChild(document.createTextNode(" ")); td.appendChild(chip); n++; }
+      }
+    }
+    chg.forEach(ci => { const x = rvNum(r.cells[ci]), td = tr.children[ci]; if (x && x.u === "%" && td) { td.textContent = ""; td.appendChild(rvChip(x.v, "%")); n++; } });
+  });
+  return n;
+}
+/* ---- pictures copied from the offer document: shown as printed, never described; a click opens one larger ---- */
+function rvZoom(src, cap) {
+  const back = el("div", "rv-zoom"); back.setAttribute("role", "dialog"); back.setAttribute("aria-modal", "true"); back.setAttribute("aria-label", cap || "Picture");
+  const keep = document.activeElement, fig = el("figure", "rv-zoom-f"), img = el("img"); img.src = src; img.alt = cap || "";
+  const x = el("button", "rv-zoom-x", "Close"); x.type = "button";
+  const close = () => { document.removeEventListener("keydown", onKey, true); back.remove(); if (keep && keep.focus) keep.focus(); };
+  const onKey = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+  back.addEventListener("click", e => { if (e.target !== img) close(); }); x.addEventListener("click", close); document.addEventListener("keydown", onKey, true);
+  fig.appendChild(img); if (cap) fig.appendChild(el("figcaption", null, cap)); fig.appendChild(x); back.appendChild(fig); document.body.appendChild(back); x.focus();
+}
+function rvPictures(pics) {
+  const sec = el("section", "rd-block rv-gal"); sec.id = "rb-pictures";
+  const h = el("div", "rd-bh"); h.appendChild(el("h3", null, "Pictures from the offer document")); sec.appendChild(h);
+  sec.appendChild(el("p", "rd-intro", "Photographs printed in the business and history pages of the offer document, copied as printed. They are not described or checked here, and a picture may show names or marks of other companies."));
+  const grid = el("div", "rv-gal-grid");
+  pics.forEach(p => {
+    const src = "data:image/jpeg;base64," + p.b64, cap = p.caption || "Offer document, page " + p.page, f = el("figure", "rv-gal-fig"), bt = el("button", "rv-gal-btn"); bt.type = "button"; bt.setAttribute("aria-label", "Enlarge: " + cap);
+    const img = el("img"); img.src = src; img.alt = cap; img.width = p.width; img.height = p.height; img.loading = "lazy"; bt.appendChild(img); bt.addEventListener("click", () => rvZoom(src, cap));
+    f.appendChild(bt); f.appendChild(el("figcaption", null, cap)); grid.appendChild(f);
+  });
+  sec.appendChild(grid); return sec;
 }
 function rvKv(b) {
   const pr = (b.pairs || []).filter(p => Array.isArray(p) && p[0] && p[1] != null && p[1] !== ""); if (pr.length < 3) return null;
@@ -4614,7 +4734,7 @@ function rvVisual(b, blocks) {
     objects: () => (b.kind === "offer" ? rvOffer(b) : t && rvCapex(b)), peer_matrix: () => t && rvOverlap(b), products: () => t && rvCardsFrom(b, { pills: true, fold: 2, tag: true }), technologies: () => t && rvCardsFrom(b, { cls: "rv-cards-4" }),
     industry: () => t && rvCardsFrom(b, { cls: "rv-cards-stat" }), certifications: () => t && rvCardsFrom(b, { cls: "rv-cards-cert", tag: false }),
   };
-  const byKind = { chain: () => rvChain(b), milestones: () => rvJourney(b), questions: () => rvQuestions(b), steps: () => rvSteps(b), list: () => rvList(b), text: () => rvText(b), kv: () => rvKv(b), offer: () => rvOffer(b) };
+  const byKind = { chain: () => rvChain(b), milestones: () => rvJourney(b), questions: () => rvQuestions(b), steps: () => rvSteps(b), list: () => rvList(b), text: () => rvText(b), kv: () => rvKv(b), offer: () => rvOffer(b), terms: () => rvTerms(b) };
   try { return (by[b.id] && by[b.id]()) || (byKind[b.kind] && byKind[b.kind]()) || null; } catch (e) { return null; }
 }
 
@@ -5078,7 +5198,9 @@ function rdTable(head, rows, o = {}) {
     });
     tb.appendChild(tr);
   }
-  t.appendChild(tb); wrap.appendChild(t); return wrap;
+  t.appendChild(tb); wrap.appendChild(t);
+  if (o.trend) { const n = rvTrends(tb, head, rows); if (n) wrap.dataset.arrows = String(n); }
+  return wrap;
 }
 
 /* ---- Research Side: one renderer per block kind ---- */
@@ -5094,11 +5216,16 @@ function rdBlock(b, blocks) {
   const K = {
     text: () => (b.paras || []).forEach(p => sec.appendChild(el("p", "rd-p", p))),
     list: () => { const ul = el("ul", "rd-ul"); (b.items || []).forEach(x => ul.appendChild(el("li", null, x))); sec.appendChild(ul); },
-    table: (into) => (into || sec).appendChild(rdTable(b.cols || [], (b.rows || []).map((r, i, a) => ({ cells: r, cls: /^total/i.test(String(r[0])) && i === a.length - 1 ? "rd-sumrow" : "" })), { num: b.num, cap: b.title })),
+    table: (into) => {
+      const t = rdTable(b.cols || [], (b.rows || []).map((r, i, a) => ({ cells: r, cls: /^total/i.test(String(r[0])) && i === a.length - 1 ? "rd-sumrow" : "" })), { num: b.num, cap: b.title, trend: true });
+      (into || sec).appendChild(t);
+      if (t.dataset.arrows) (into || sec).appendChild(el("p", "rd-foot rv-arrow-note", "▲ ▼ ▬ show the change from the previous period in the table, worked out from the figures printed in it. They show direction only; a fall in a cost line is not a warning by itself."));
+    },
     steps: () => { const ol = el("ol", "rd-steps"); (b.steps || []).forEach(s => { const li = el("li"); li.appendChild(el("b", null, s.t)); li.appendChild(el("span", null, s.d)); ol.appendChild(li); }); sec.appendChild(ol); },
     milestones: () => { const ol = el("ol", "rd-mile"); (b.items || []).forEach(m => { const li = el("li"); li.appendChild(el("span", "rd-yr", m.y)); const d = el("div"); d.appendChild(el("b", null, m.t)); d.appendChild(el("span", null, m.d)); li.appendChild(d); ol.appendChild(li); }); sec.appendChild(ol); },
     chain: () => { const ol = el("ol", "rd-chain"); (b.stages || []).forEach(s => { const li = el("li", s.you ? "rd-you" : ""); li.appendChild(el("b", null, s.t)); li.appendChild(el("span", null, s.d)); ol.appendChild(li); }); sec.appendChild(ol); },
     offer: () => { sec.appendChild(rdTable(b.cols || [], (b.rows || []).map(r => ({ cells: r })), { num: b.num, cap: b.title })); if (Array.isArray(b.checks) && b.checks.length) { const ul = el("ul", "rd-ul"); b.checks.forEach(x => ul.appendChild(el("li", null, x))); sec.appendChild(ul); } },
+    terms: () => { const dl = el("dl", "rd-kv"); (b.items || []).forEach(x => { if (x && x.t && x.d) { dl.appendChild(el("dt", null, x.t)); dl.appendChild(el("dd", null, x.d)); } }); sec.appendChild(dl); },
     kv: () => { const dl = el("dl", "rd-kv"); (b.pairs || []).forEach(([k, v]) => { dl.appendChild(el("dt", null, k)); dl.appendChild(el("dd", null, v == null ? "–" : String(v))); }); sec.appendChild(dl); },
     questions: () => (b.groups || []).forEach(g => {
       sec.appendChild(el("h4", "rd-theme", g.theme));
@@ -5129,11 +5256,13 @@ function rdResearch(c) {
   const nav = el("nav", "rd-index"); nav.setAttribute("aria-label", "Sections of this dossier");
   nav.appendChild(el("span", "rd-index-h", "In this dossier"));
   const body = el("div", "rd-blocks"); let grp = null;
+  const link = (id, label) => { const a = el("a", null, label); a.href = "#rb-" + id; a.addEventListener("click", e => { e.preventDefault(); const t = $("#rb-" + id); if (t) t.scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); }); nav.appendChild(a); };
+  const src = c.source || {}, late = Array.isArray(src.late) ? src.late : [];
+  if (src.auto === true && RD_LATE.some(n => !late.includes(n))) body.appendChild(el("p", "rd-deepnote", "More sections for this company (a glossary of its own terms, people, order book, shareholding, litigation, related parties and more) are still being read and will appear here when they are ready."));
   for (const b of blocks) {
     if (b.group && b.group !== grp) { grp = b.group; body.appendChild(el("h2", "rd-group", grp)); }
-    const a = el("a", null, (b.no != null ? b.no + ". " : "") + b.title); a.href = "#rb-" + b.id;
-    a.addEventListener("click", e => { e.preventDefault(); const t = $("#rb-" + b.id); if (t) t.scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); });
-    nav.appendChild(a); body.appendChild(rdBlock(b, blocks));
+    link(b.id, (b.no != null ? b.no + ". " : "") + b.title); body.appendChild(rdBlock(b, blocks));
+    if (b.id === "business" && Array.isArray(c.pics) && c.pics.length) { link("pictures", "Pictures from the offer document"); body.appendChild(rvPictures(c.pics)); }
   }
   wrap.appendChild(nav); wrap.appendChild(body); return wrap;
 }
@@ -5432,9 +5561,22 @@ function rdCompany(c) {
     }
     const hist = rdHistory(c); if (hist) host.appendChild(hist);
     host.appendChild(tabs); host.appendChild(body); paint();
+    rdPics(c, () => { if (RS.cur === c && RS.tab === "r") paint(); });
   }
   document.title = c.name + " | Research Desk | Nuvont Capital";
   const t = $("#rd-title"); if (t) t.focus({ preventScroll: true });
+}
+
+/* the pictures copied from the offer document are read once per company, after the dossier is on screen; a failed read simply leaves them out */
+const rdPicOk = p => p && Number.isInteger(p.page) && Number.isInteger(p.width) && Number.isInteger(p.height) && p.width > 0 && p.height > 0 && typeof p.b64 === "string" && p.b64.length >= 100 && p.b64.length <= 340000 && /^[A-Za-z0-9+/]+={0,2}$/.test(p.b64);
+async function rdPics(c, again) {
+  if (c.pics !== undefined || c.stage === "LISTED" || !rdSlug(c.slug) || (c.source || {}).auto !== true) return;
+  c.pics = [];
+  try {
+    const rows = await api("GET", "/rest/v1/research_images?select=idx,page,width,height,caption,b64&slug=eq." + encodeURIComponent(c.slug) + "&order=idx.asc&limit=12");
+    c.pics = (Array.isArray(rows) ? rows : []).filter(rdPicOk).map(p => ({ page: p.page, width: Math.min(p.width, 4000), height: Math.min(p.height, 4000), b64: p.b64, caption: typeof p.caption === "string" ? p.caption.slice(0, 200) : "" }));
+  } catch (e) { c.pics = []; }
+  if (c.pics.length) again();
 }
 
 /* ---- Listed Coverage: synthesised in the browser, stored nowhere ---- */
@@ -5504,7 +5646,8 @@ function rdFigures(d) {
 const rdAgo = iso => { const t = Date.parse(iso || ""); if (!t) return ""; const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? "today" : d === 1 ? "yesterday" : d < 30 ? d + " days ago" : fmt(String(iso).slice(0, 10)); };
 const rdIsStub = r => Boolean(r) && (r.pl === 0 || (r.source && r.source.pipeline === 0 && !(r.source.card && r.source.card.blocks)));
 /* ---- the three lanes: a dossier is Note complete (every section read), Being read (read in part, the reader is still at it) or In line (filed, not opened yet) ---- */
-const RD_SECTIONS = 26;   /* the full analyst skeleton: radar/research_scan.py BLOCKS */
+const RD_SECTIONS = 39;   /* the full analyst skeleton: radar/research_scan.py BLOCKS */
+const RD_LATE = ["glossary", "deep_a", "deep_b", "deep_c"];   /* the deeper passes the reader runs after the first scan: radar/research_scan.py LATE */
 function rdLane(d) {
   const k = rdCardOf(d), n = k && k.blocks ? k.blocks : 0, part = d.part && typeof d.part === "object" ? d.part : null;
   if (!part && (d.dossier_tier === "COMPLETE_DOSSIER" || n >= 20)) return "done";

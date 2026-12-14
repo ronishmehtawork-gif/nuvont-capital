@@ -20,7 +20,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1130,
+   "failures": 1131,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -49,13 +49,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -0.45,
-      "1M": 1.21,
-      "1W": 1.61,
-      "1Y": 2.12,
-      "3M": 3.32,
-      "3Y": 74.7,
-      "6M": 10.79
+      "1D": -0.46,
+      "1M": 1.19,
+      "1W": 1.6,
+      "1Y": 2.1,
+      "3M": 3.31,
+      "3Y": 74.67,
+      "6M": 10.77
      },
      "symbol": "^CNXAUTO"
     }
@@ -64,26 +64,26 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -0.72,
-      "1M": 4.18,
-      "1W": -0.28,
-      "1Y": 7.98,
-      "3M": 13.84,
-      "3Y": 45.12,
-      "6M": 16.15
+      "1D": -0.61,
+      "1M": 4.29,
+      "1W": -0.17,
+      "1Y": 8.1,
+      "3M": 13.97,
+      "3Y": 45.28,
+      "6M": 16.28
      },
      "symbol": "^NSEBANK"
     },
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": -3.26,
-      "1M": 2.39,
-      "1W": -1.78,
-      "1Y": 11.9,
-      "3M": 13.85,
-      "3Y": 90.1,
-      "6M": 14.74
+      "1D": -3.1,
+      "1M": 2.55,
+      "1W": -1.62,
+      "1Y": 12.08,
+      "3M": 14.03,
+      "3Y": 90.41,
+      "6M": 14.93
      },
      "symbol": "^CNXPSUBANK"
     },
@@ -103,13 +103,13 @@
     {
      "name": "Financial Services",
      "returns": {
-      "1D": -0.25,
-      "1M": 2.82,
-      "1W": 0.15,
-      "1Y": 4.65,
-      "3M": 13.68,
-      "3Y": 48.0,
-      "6M": 14.69
+      "1D": -0.15,
+      "1M": 2.92,
+      "1W": 0.25,
+      "1Y": 4.76,
+      "3M": 13.79,
+      "3Y": 48.15,
+      "6M": 14.81
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -118,13 +118,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": -1.05,
-      "1M": 3.83,
-      "1W": -1.99,
-      "1Y": -12.2,
-      "3M": 7.34,
-      "3Y": -6.44,
-      "6M": 0.23
+      "1D": -1.03,
+      "1M": 3.86,
+      "1W": -1.97,
+      "1Y": -12.18,
+      "3M": 7.36,
+      "3Y": -6.42,
+      "6M": 0.25
      },
      "symbol": "^CNXFMCG"
     },
@@ -144,13 +144,13 @@
     {
      "name": "India Consumption",
      "returns": {
-      "1D": -0.63,
-      "1M": 2.89,
-      "1W": 0.46,
-      "1Y": -0.83,
-      "3M": 7.16,
-      "3Y": 44.18,
-      "6M": 11.85
+      "1D": -0.61,
+      "1M": 2.91,
+      "1W": 0.48,
+      "1Y": -0.81,
+      "3M": 7.18,
+      "3Y": 44.21,
+      "6M": 11.87
      },
      "symbol": "^CNXCONSUM"
     }
@@ -159,13 +159,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": 1.08,
-      "1M": 6.54,
-      "1W": 0.7,
-      "1Y": 33.38,
-      "3M": 14.46,
-      "3Y": 96.9,
-      "6M": 25.69
+      "1D": 1.06,
+      "1M": 6.51,
+      "1W": 0.68,
+      "1Y": 33.35,
+      "3M": 14.43,
+      "3Y": 96.85,
+      "6M": 25.66
      },
      "symbol": "^CNXPHARMA"
     },
@@ -187,13 +187,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": 0.21,
-      "1M": -8.66,
-      "1W": -2.6,
-      "1Y": 13.09,
-      "3M": -12.88,
-      "3Y": 76.78,
-      "6M": -8.38
+      "1D": 0.28,
+      "1M": -8.59,
+      "1W": -2.52,
+      "1Y": 13.18,
+      "3M": -12.82,
+      "3Y": 76.91,
+      "6M": -8.31
      },
      "symbol": "^CNXMETAL"
     },
@@ -215,8 +215,8 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": -0.45,
-      "1M": -2.28,
+      "1D": -0.46,
+      "1M": -2.29,
       "1W": -1.6,
       "1Y": 3.03,
       "3M": -4.69,
@@ -243,13 +243,13 @@
     {
      "name": "Nifty PSE",
      "returns": {
-      "1D": -0.32,
+      "1D": -0.33,
       "1M": -0.34,
-      "1W": -0.88,
+      "1W": -0.89,
       "1Y": -1.9,
-      "3M": -1.97,
-      "3Y": 53.83,
-      "6M": -2.43
+      "3M": -1.98,
+      "3Y": 53.82,
+      "6M": -2.44
      },
      "symbol": "^CNXPSE"
     },
@@ -269,13 +269,13 @@
     {
      "name": "Nifty MNC",
      "returns": {
-      "1D": -0.03,
-      "1M": 1.48,
-      "1W": -1.31,
-      "1Y": 1.35,
-      "3M": -3.03,
-      "3Y": 40.48,
-      "6M": -0.52
+      "1D": 0.02,
+      "1M": 1.53,
+      "1W": -1.26,
+      "1Y": 1.4,
+      "3M": -2.98,
+      "3Y": 40.55,
+      "6M": -0.47
      },
      "symbol": "^CNXMNC"
     }
@@ -284,26 +284,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": 1.5,
-      "1M": 2.84,
-      "1W": 2.75,
-      "1Y": 7.7,
-      "3M": 10.15,
-      "3Y": 45.44,
-      "6M": 29.25
+      "1D": 1.56,
+      "1M": 2.9,
+      "1W": 2.82,
+      "1Y": 7.77,
+      "3M": 10.22,
+      "3Y": 45.53,
+      "6M": 29.33
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": -0.36,
-      "1M": -1.81,
-      "1W": -1.42,
-      "1Y": -2.58,
-      "3M": 2.43,
-      "3Y": 48.75,
-      "6M": 3.5
+      "1D": -0.34,
+      "1M": -1.79,
+      "1W": -1.4,
+      "1Y": -2.56,
+      "3M": 2.45,
+      "3Y": 48.78,
+      "6M": 3.52
      },
      "symbol": "^CNXINFRA"
     }
@@ -312,13 +312,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": -0.54,
-      "1M": 5.73,
-      "1W": -1.27,
-      "1Y": -10.09,
-      "3M": 17.61,
-      "3Y": 5.37,
-      "6M": 22.23
+      "1D": -0.47,
+      "1M": 5.81,
+      "1W": -1.2,
+      "1Y": -10.03,
+      "3M": 17.7,
+      "3Y": 5.45,
+      "6M": 22.32
      },
      "symbol": "^CNXIT"
     },
@@ -337,7 +337,7 @@
     }
    ]
   },
-  "updated": "14 Dec 2026, 01:57 PM IST"
+  "updated": "14 Dec 2026, 02:06 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -10495,6 +10495,29 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/greaves-electric-mobility-ipo/3901"
    }
   },
+  "detailed review groma global|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Groma Global Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on BSE",
+     "url": "https://www.bsesme.com/download/377447/SME_IPO%20InPrinciple/0DPandDraftAbridgedProspectusGGL_20260929175645.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "BSE SME",
+   "filed_on": "2026-09-29",
+   "first_seen": "2026-12-14T14:06:31+05:30",
+   "info": {
+    "bankers": "Smart Horizon Capital Advi..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/groma-global-ipo/4866"
+   }
+  },
   "detailed review groma global|drhp_filed": {
    "alerted": false,
    "backfill": true,
@@ -10565,6 +10588,29 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/gujarat-victory-forgings-ipo/4645"
+   }
+  },
+  "detailed review harekrishna rubber industries|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Harekrishna Rubber Industries Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on BSE",
+     "url": "https://www.bsesme.com/download/363284/SME_IPO%20InPrinciple/DRHP_20260921033610.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "BSE SME",
+   "filed_on": "2026-09-21",
+   "first_seen": "2026-12-14T14:06:31+05:30",
+   "info": {
+    "bankers": "Turnaround Corporate Advis..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/harekrishna-rubber-industries-ipo/4820"
    }
   },
   "detailed review harekrishna rubber industries|drhp_filed": {
@@ -12703,6 +12749,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/kanone-technologies-ipo/4061"
+   }
+  },
+  "detailed review kasliwal projects|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Kasliwal Projects Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.com/emerge/corporates/content/AD_IPO_7823_30092026221513.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE Emerge",
+   "filed_on": "2025-06-26",
+   "first_seen": "2026-12-14T14:06:31+05:30",
+   "info": {
+    "bankers": "Hem Securities Limited"
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/kasliwal-projects-ipo/4190"
    }
   },
   "detailed review kasliwal projects|drhp_filed": {
@@ -15988,6 +16057,54 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/online-instruments-india-ipo/4680"
+   }
+  },
+  "detailed review oravel stays oyo|approval": {
+   "alerted": false,
+   "backfill": true,
+   "baseline": false,
+   "company": "Detailed Review Oravel Stays (OYO) Limited",
+   "documents": [
+    {
+     "label": "DRHP file",
+     "url": "https://www.sebi.gov.in/filings/public-issues/jun-2026/oravel-stays-limited-udrhp-i_102455.html"
+    }
+   ],
+   "event": "approval",
+   "exchange": "",
+   "filed_on": "2026-06-29",
+   "first_seen": "2026-12-14T14:06:31+05:30",
+   "info": {
+    "bankers": "Intensive Fiscal Services..."
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/oravel-stays-ipo/4581"
+   }
+  },
+  "detailed review oravel stays oyo|drhp_filed": {
+   "alerted": false,
+   "backfill": true,
+   "baseline": false,
+   "company": "Detailed Review Oravel Stays (OYO) Limited",
+   "documents": [
+    {
+     "label": "DRHP file",
+     "url": "https://www.sebi.gov.in/filings/public-issues/jun-2026/oravel-stays-limited-udrhp-i_102455.html"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "",
+   "filed_on": "2026-06-29",
+   "first_seen": "2026-12-14T14:06:31+05:30",
+   "info": {
+    "bankers": "Intensive Fiscal Services..."
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/oravel-stays-ipo/4581"
    }
   },
   "detailed review oravel stays|approval": {
@@ -21673,6 +21790,29 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/surifresh-extract-ipo/3866"
    }
   },
+  "detailed review suvira industries|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Suvira Industries Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on BSE",
+     "url": "https://www.bsesme.com/download/370368/SME_IPO%20InPrinciple/1_DRHP_20260928172753.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "BSE SME",
+   "filed_on": "2026-09-28",
+   "first_seen": "2026-12-14T14:06:31+05:30",
+   "info": {
+    "bankers": "Turnaround Corporate Advis..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/suvira-industries-ipo/4854"
+   }
+  },
   "detailed review suvira industries|drhp_filed": {
    "alerted": false,
    "backfill": true,
@@ -21839,6 +21979,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/swyom-advisors-ipo/4871"
+   }
+  },
+  "detailed review t c terrytex|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review T.C. Terrytex Limited",
+   "documents": [
+    {
+     "label": "DRHP file on NSE",
+     "url": "https://nsearchives.nseindia.com/corporate/Registration_31032026191956_DRHP_Final.pdf"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE",
+   "filed_on": "2026-03-30",
+   "first_seen": "2026-12-14T14:06:31+05:30",
+   "info": {
+    "bankers": "Sobhagya Capital Options L..."
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/tc-terrytex-ipo/4654"
    }
   },
   "detailed review t c terrytex|drhp_filed": {
