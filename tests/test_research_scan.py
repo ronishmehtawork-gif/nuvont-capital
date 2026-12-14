@@ -900,6 +900,17 @@ def test_lakh_and_million_amounts_become_crore_and_a_split_that_does_not_add_up_
     assert any("₹100.00 crore" in c for c in b["checks"]) and not any("lakh" in c or "million" in c for c in b["checks"])
 
 
+def test_a_unit_copied_from_the_table_heading_is_understood_and_an_unknown_unit_is_not_trusted():
+    for said, k in (("₹ in million", 0.1), ("INR Mn", 0.1), ("Rs. lakhs", 0.01), ("(₹ in crores)", 1.0), ("cr.", 1.0), ("Crore", 1.0), ("", 1.0), (None, 1.0), ("thousands", 1e-4), ("BILLION", 100.0)):
+        assert sc.unit_cr(said) == k, said
+    assert sc.unit_cr("dollars") is None and sc.unit_cr("percent") is None and sc.unit_cr("microns") is None
+    nums = sc.printed_numbers("Capital expenditure 950.00 Repayment 125.50 Fresh issue 1,840.00")
+    raw = {"issue": {"fresh": 1840.0, "unit": "₹ in million"}, "uses": [{"item": "Capital expenditure", "amount": 950.0}, {"item": "Repayment of borrowings", "amount": 125.5, "unit": "Rs. Mn"}]}
+    b = sc.build_offer(raw, nums)
+    assert b and [u["cr"] for u in b["uses"]] == [95.0, 12.55] and b["issue"]["fresh"] == 184.0
+    assert sc.build_offer({"uses": [{"item": "Capital expenditure", "amount": 950.0, "unit": "dollars"}]}, nums) is None
+
+
 def test_the_objects_pass_alone_reads_one_block_and_says_so_when_the_document_has_no_such_section(doc, monkeypatch):
     calls: list = []
     monkeypatch.setattr(sc, "call_model", fx.model(calls))

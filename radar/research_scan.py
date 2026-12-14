@@ -663,10 +663,23 @@ def _plain_number(x) -> float | None:
     return None
 
 
+UNIT_WORD = re.compile(r"\b(crore|cr|lakh|lac|million|mn|billion|bn|thousand)s?\b")
+
+
+def unit_cr(unit) -> float | None:
+    """How many crore one of the document's units is. The model often copies the table heading ("₹ in million", "INR Mn", "Rs. lakhs") rather than the bare word, so the unit is found inside it;
+    no unit at all means crore, and a unit that names none of the known ones means the amount is not trusted."""
+    t = str(unit if unit is not None else "").strip().lower()
+    if not t:
+        return 1.0
+    m = UNIT_WORD.search(t)
+    return UNIT_CR.get(m.group(1)) if m else None
+
+
 def _crore_of(amount, unit, nums: list[float] | None) -> float | None:
     """An amount the document prints, in its own unit, as crore. None when it is not a number the extract holds (the model may not calculate or round)."""
     v = _plain_number(amount)
-    k = UNIT_CR.get(str(unit or "crore").strip().lower().rstrip("s"))
+    k = unit_cr(unit)
     if v is None or v < 0 or k is None or (nums is not None and not printed_exactly(v, nums)):
         return None
     return round(v * k, 2)
