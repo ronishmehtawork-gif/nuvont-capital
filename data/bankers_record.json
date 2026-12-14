@@ -582,7 +582,7 @@
    "o": "2026-12-15",
    "gmp": 0.0,
    "gmp_pct": 0.0,
-   "seen": "2026-12-11"
+   "seen": "2026-12-15"
   },
   {
    "n": "Dasra Healthcare",
@@ -596,7 +596,7 @@
    "o": "2026-12-15",
    "gmp": 0.0,
    "gmp_pct": 0.0,
-   "seen": "2026-12-11"
+   "seen": "2026-12-15"
   },
   {
    "n": "Meta Tech Ventures",
@@ -610,7 +610,21 @@
    "o": "2026-12-15",
    "gmp": 0.0,
    "gmp_pct": 0.0,
-   "seen": "2026-12-11"
+   "seen": "2026-12-15"
+  },
+  {
+   "n": "Paptech Corp",
+   "sg": "S",
+   "bk": [
+    "Aryaman Financial Services"
+   ],
+   "sz": 39.96,
+   "ip": 100.0,
+   "ls": "2026-12-22",
+   "o": "2026-12-15",
+   "gmp": 0.0,
+   "gmp_pct": 0.0,
+   "seen": "2026-12-15"
   },
   {
    "n": "Sillverton Industries",
