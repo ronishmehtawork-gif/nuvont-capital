@@ -20,6 +20,13 @@ jobs:
       - run: python -m pytest -q tests
         env:
           WL_SHOTS: ${{ github.workspace }}/shots
+      - name: Print the preview pictures (base64, for reading back from the log)
+        if: always()
+        run: |
+          for f in shots/preview-home-*.png shots/research-lanes-*-full.png; do
+            [ -f "$f" ] || continue
+            echo "SHOT-BEGIN $(basename "$f")"; base64 -w 0 "$f"; echo; echo "SHOT-END"
+          done
       - if: always()
         uses: actions/upload-artifact@v4
         with:

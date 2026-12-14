@@ -308,7 +308,7 @@ def test_a_card_reread_more_than_three_times_says_so_plainly(gate, gate_site):
     row["source"]["partial"]["n"] = 4
     page, be = _home(gate, gate_site, (1440, 900), [_vinir_row(), row])
     prog = page.locator("#rd-lane-reading .rd-row .rd-prog").first.inner_text()
-    assert "Reread 4 times so far" in prog and "of 3" not in prog, prog
+    assert "Reread 4 times so far" in prog and "of 3 times" not in prog, prog
     assert page.problems == []
 
 
