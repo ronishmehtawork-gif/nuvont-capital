@@ -1253,6 +1253,26 @@ def ask(net, pacer: Pacer, key: str, model: str, body: dict, diag: dict, name: s
     return obj if isinstance(obj, dict) else None
 
 
+def objects_raw(obj) -> dict | None:
+    """The objects-of-the-offer answer wherever the model put it: {"blocks": {"objects": {..}}}, {"objects": {..}}, the structure itself at the top ({"issue": .., "uses": [..]}), under another key that
+    names the objects, or as a bare list of uses. The model leaves out the wrapper often enough that reading one shape only lost the block for most documents."""
+    if not isinstance(obj, dict):
+        return None
+    seen = [obj] + [v for v in (obj.get("blocks"),) if isinstance(v, dict)]
+    for scope in list(seen):
+        seen += [v for v in scope.values() if isinstance(v, dict) and v is not obj and v not in seen]
+    for scope in seen:
+        if isinstance(scope.get("uses"), list):
+            return scope
+        for k, v in scope.items():
+            if "object" in str(k).lower() or str(k).lower() in ("use_of_proceeds", "uses_of_proceeds"):
+                if isinstance(v, dict) and isinstance(v.get("uses"), list):
+                    return v
+                if isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
+                    return {"uses": v}
+    return None
+
+
 def objects_extract(doc: Doc) -> str:
     """What the objects pass reads: the objects-of-the-offer section (the full use of proceeds and its schedule), the offer section (fresh issue against offer for sale, reservation) and the pages
     that name the lead managers, registrar, dates and price band."""
@@ -1274,10 +1294,7 @@ def scan_objects(c, doc: Doc, net, key: str, model: str, fallback: str = FALLBAC
         diag["objects"] = "no-text"
         return ObjectsScan(None, diag, 0, False)
     obj = ask(net, Pacer(net), key, model, request(pass_system("objects"), {"company": c.name, "stage": c.stage, "extracts": extract}, 16_000), diag, "objects", tally, fallback)
-    raw = None
-    if isinstance(obj, dict):
-        inner = obj.get("blocks") if isinstance(obj.get("blocks"), dict) else obj
-        raw = inner.get("objects") if isinstance(inner.get("objects"), dict) else None
+    raw = objects_raw(obj)
     block = build_block("objects", raw, doc, printed_numbers(extract)) if raw else None
     if block:
         block["no"] = 0
@@ -1460,6 +1477,9 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None, fallback: str = FA
             return {}
         nums = printed_numbers(nums_text)
         blocks = obj.get("blocks") if isinstance(obj.get("blocks"), dict) else {}
+        if name == "objects":
+            found = objects_raw(obj)
+            blocks = {"objects": found} if found else {}
         if not blocks:                      # the model sometimes leaves out the "blocks" wrapper and answers {id: content} at the top
             blocks = {k: v for k, v in obj.items() if k in BLOCKS and isinstance(v, dict)}
         diag[name + "_ids"] = sorted(blocks)[:14] if blocks else sorted(str(k) for k in obj)[:8]

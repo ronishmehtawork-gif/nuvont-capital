@@ -911,6 +911,26 @@ def test_a_unit_copied_from_the_table_heading_is_understood_and_an_unknown_unit_
     assert sc.build_offer({"uses": [{"item": "Capital expenditure", "amount": 950.0, "unit": "dollars"}]}, nums) is None
 
 
+def test_the_objects_answer_is_found_whichever_way_the_model_wraps_it_in_both_the_single_pass_and_the_full_scan(doc, monkeypatch):
+    inner = copy.deepcopy(fx.GOOD_OBJECTS["blocks"]["objects"])
+    shapes = {"blocks+objects": {"blocks": {"objects": inner}}, "objects": {"objects": inner}, "bare structure": dict(inner), "blocks+bare": {"blocks": dict(inner)},
+              "other key": {"objects_of_the_offer": inner}, "nested other key": {"blocks": {"objects_of_the_offer": inner}}, "list of uses": {"objects": inner["uses"]},
+              "one level down": {"result": {"objects": inner}}}
+    for label, answer in shapes.items():
+        calls: list = []
+        monkeypatch.setattr(sc, "call_model", fx.model(calls, objects=answer))
+        res = sc.scan_objects(CAND, doc, w.PdfNet(sleep=lambda s: None), "k", "gemini-3.5-flash-lite")
+        assert res.block and res.block["kind"] == "offer" and [u["cr"] for u in res.block["uses"]][:2] == [95.0, 50.0], label
+        assert res.diag["objects_why"] == "ok", label
+        b, _ = objects_block(doc, objects=answer)
+        assert b and b["kind"] == "offer" and len(b["uses"]) == 3, "the full scan reads it too: " + label
+    for label, answer, why in (("no uses", {"blocks": {"objects": {"issue": {"fresh": 184.0, "unit": "crore"}, "uses": []}}}, "no-use-of-proceeds-grounded"),
+                               ("nothing like it", {"blocks": {"business": {"lead": "x"}}}, "no-objects-key"), ("amount not printed", {"uses": [{"item": "Invented", "amount": 733, "unit": "crore"}]}, "no-use-of-proceeds-grounded")):
+        monkeypatch.setattr(sc, "call_model", fx.model([], objects=answer))
+        res = sc.scan_objects(CAND, doc, w.PdfNet(sleep=lambda s: None), "k", "gemini-3.5-flash-lite")
+        assert res.block is None and res.diag["objects_why"] == why, label
+
+
 def test_the_objects_pass_alone_reads_one_block_and_says_so_when_the_document_has_no_such_section(doc, monkeypatch):
     calls: list = []
     monkeypatch.setattr(sc, "call_model", fx.model(calls))
