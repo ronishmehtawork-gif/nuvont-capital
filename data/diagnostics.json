@@ -130,11 +130,11 @@
     "ipoplatform": {
       "failures": 0,
       "last_ok": "2026-12-15",
-      "note": "sme: 290 read by the layout-free reader (the cards changed shape); mainboard: 244 read by the layout-free reader (the cards changed shape)",
+      "note": "sme: 289 read by the layout-free reader (the cards changed shape); mainboard: 242 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1189,
+      "failures": 1190,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
