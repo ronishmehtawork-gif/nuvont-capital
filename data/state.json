@@ -4,8 +4,8 @@
    "down_alerted": false,
    "empty_streak": 0,
    "ever_parsed": true,
-   "failures": 0,
-   "last_note": "12 headlines matched",
+   "failures": 1,
+   "last_note": "HTTP 502",
    "last_ok": "2026-12-15"
   },
   "ipoplatform": {
@@ -20,7 +20,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1227,
+   "failures": 1228,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -337,7 +337,7 @@
     }
    ]
   },
-  "updated": "15 Dec 2026, 04:52 PM IST"
+  "updated": "15 Dec 2026, 05:23 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {

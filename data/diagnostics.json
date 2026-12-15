@@ -55,7 +55,7 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 5,
+    "official": 17,
     "ok": true,
     "priced": 21,
     "tracked": 21
@@ -119,10 +119,10 @@
   },
   "sources": {
     "chittorgarh": {
-      "failures": 0,
+      "failures": 1,
       "last_ok": "2026-12-15",
-      "note": "12 headlines matched",
-      "ok": true
+      "note": "HTTP 502",
+      "ok": false
     },
     "ipoplatform": {
       "failures": 0,
@@ -131,7 +131,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1227,
+      "failures": 1228,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
