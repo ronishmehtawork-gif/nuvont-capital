@@ -30,8 +30,7 @@
   "flows": {
     "asof": "2026-12-14",
     "days": 14,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -110,8 +109,8 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 332,
-    "on_a_tile": 313,
+    "active_drhps": 331,
+    "on_a_tile": 312,
     "top_unmatched": {
       "Paper and Stationery": 8,
       "no sector stated": 11
@@ -132,7 +131,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1226,
+      "failures": 1227,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
