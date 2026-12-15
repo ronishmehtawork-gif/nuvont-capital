@@ -122,10 +122,10 @@
   },
   "sources": {
     "chittorgarh": {
-      "failures": 0,
+      "failures": 1,
       "last_ok": "2026-12-15",
-      "note": "12 headlines matched",
-      "ok": true
+      "note": "HTTP 522",
+      "ok": false
     },
     "ipoplatform": {
       "failures": 0,
@@ -134,7 +134,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1187,
+      "failures": 1188,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
