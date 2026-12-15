@@ -871,3 +871,28 @@ def test_a_parked_download_is_tried_again_only_when_asked(pdf, monkeypatch, tmp_
         store.rows["test-company-0-limited"] = {"slug": "test-company-0-limited", "source_hash": None, "source": dict(src)}
         report, store, net, calls = go(tmp_path, pdf, monkeypatch, store=store, env={"RESEARCH_RETRY_DOWNLOADS": retry})
         assert report.parked == parked and net.opened == opened
+
+
+def test_a_run_on_a_local_model_needs_no_gemini_key_and_stays_on_that_model(pdf, monkeypatch, tmp_path):
+    names: list = []
+    inner = model([])
+
+    def call(net, key, name, body, timeout=60):
+        names.append(name)
+        return inner(net, key, name, body, timeout)
+
+    monkeypatch.setattr(sc, "call_model", call)
+    store = FakeStore()
+    env = {**ENV, "GEMINI_API_KEY": "", "RESEARCH_LOCAL_MODEL": "qwen3:8b"}
+    report = w.run(env=env, state_path=state(tmp_path, 1), net=FakeNet({url(0): pdf}), store=store)
+    assert report.configured and report.dissected == 1
+    assert names and set(names) == {"ollama/qwen3:8b"}, "no Gemini fallback without a key: the Mac run stays on the Mac"
+    report = w.run(env={**env, "RESEARCH_LOCAL_MODEL": "qwen3 8b; rm -rf"}, state_path=state(tmp_path, 1), net=FakeNet({url(0): pdf}), store=FakeStore())
+    assert not report.configured
+
+
+def test_the_oldest_order_works_from_the_other_end_of_the_list(pdf, monkeypatch, tmp_path):
+    for order, first in (("", "test-company-1-limited"), ("oldest", "test-company-0-limited")):
+        report, store, net, calls = go(tmp_path, pdf, monkeypatch, n=2, env={"RESEARCH_MAX_NEW": "1", "RESEARCH_ORDER": order})
+        slugs = [r["slug"] for t, rows, _ in store.upserts if t == "research_dossiers" for r in rows]
+        assert report.dissected == 1 and slugs == [first]

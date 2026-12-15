@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
@@ -32,6 +33,12 @@ from .watchlist_net import Net
 MODEL = "gemini-3.5-flash-lite"
 ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 MODEL_RE = re.compile(r"^[a-z0-9][a-z0-9.\-]{2,59}$")
+# A model running on the same computer through Ollama, named "ollama/" and its Ollama name (ollama/qwen3:8b). It is only ever asked at 127.0.0.1, so a filing's text
+# never leaves that computer this way. Used by the research run on the self-hosted runner; it takes no API key and has no daily quota.
+LOCAL_PREFIX = "ollama/"
+LOCAL_URL = "http://127.0.0.1:11434/api/chat"
+LOCAL_RE = re.compile(r"^ollama/[a-z0-9][a-z0-9._\-]{0,60}(?::[a-z0-9._\-]{1,40})?$")
+LOCAL_CTX, LOCAL_TIMEOUT = 32_768, 1_200          # tokens the local model keeps in view; seconds one local answer may take (a small computer is slow on a long extract)
 PROMPT_VERSION = "v2"
 IST = timezone(timedelta(hours=5, minutes=30))
 TAGS = ("Earnings", "Order Win", "Regulatory", "Corporate Action", "Sector News", "No Update")
@@ -567,8 +574,72 @@ def _close_json(text: str) -> str:
     return t + "".join(c for c, _ in reversed(stack))
 
 
+def is_local(model: str) -> bool:
+    return isinstance(model, str) and model.startswith(LOCAL_PREFIX)
+
+
+def valid_model(model: str) -> bool:
+    return bool(isinstance(model, str) and (MODEL_RE.match(model) or LOCAL_RE.match(model)))
+
+
+def _env_int(name: str, default: int, low: int, high: int) -> int:
+    try:
+        return max(low, min(high, int(os.environ.get(name) or default)))
+    except ValueError:
+        return default
+
+
+def local_request(model: str, body: dict, ctx: int) -> dict | None:
+    """The Gemini-shaped request as an Ollama chat request, or None when it carries PDF pages (a local text model cannot read them). An extract longer than the
+    context is cut at its end, so the instructions and the start of the text always fit; the context stays the same for every call so the model is not reloaded."""
+    system = " ".join(p["text"] for p in ((body.get("systemInstruction") or {}).get("parts") or []) if isinstance(p, dict) and isinstance(p.get("text"), str))
+    parts = [p for c in body.get("contents") or [] if isinstance(c, dict) for p in (c.get("parts") or []) if isinstance(p, dict)]
+    if any("inlineData" in p for p in parts):
+        return None
+    user = "\n".join(p["text"] for p in parts if isinstance(p.get("text"), str))
+    cfg = body.get("generationConfig") or {}
+    out = max(256, min(ctx // 2, int(cfg.get("maxOutputTokens") or 4_096)))
+    room = max(2_000, (ctx - out - 512) * 3 - len(system))      # about three characters a token for this kind of text
+    if len(user) > room:
+        user = user[:room] + " [the rest of the extract was cut to fit]"
+    return {"model": model[len(LOCAL_PREFIX):], "stream": False, "format": "json", "think": False, "keep_alive": "15m",
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "options": {"temperature": float(cfg.get("temperature", 0.1)), "num_predict": out, "num_ctx": ctx}}
+
+
+def call_local(net: Net, model: str, body: dict, timeout: int) -> tuple[dict | None, str]:
+    if not LOCAL_RE.match(model):
+        return None, "bad-model-name"
+    req = local_request(model, body, _env_int("RESEARCH_LOCAL_CTX", LOCAL_CTX, 8_192, 131_072))
+    if req is None:
+        return None, "no-pdf"
+    wait = max(timeout, _env_int("RESEARCH_LOCAL_TIMEOUT", LOCAL_TIMEOUT, 60, 3_600))
+    headers = {"Content-Type": "application/json"}
+    r = net.post_json(LOCAL_URL, req, gap=0, headers=headers, timeout=wait)
+    if r.status == 400 and "think" in (r.text or "").lower():      # a model without a thinking switch refuses the field: ask again without it
+        req.pop("think", None)
+        r = net.post_json(LOCAL_URL, req, gap=0, headers=headers, timeout=wait)
+    if r.status is None or r.status == 404:   # Ollama is not running, or the model was never pulled: like a spent quota, the run stops and nothing is marked as failed
+        return None, "refused"
+    if not r.ok:
+        return None, "failed"
+    try:
+        data = json.loads(r.text)
+        text = data["message"]["content"]
+    except (ValueError, KeyError, TypeError):
+        return None, "unreadable"
+    obj = _json_from(text) if isinstance(text, str) else None
+    if obj is None and isinstance(data, dict) and data.get("done_reason") == "length":
+        if hasattr(net, "last") and isinstance(net.last, dict):
+            net.last["finish"] = "MAX_TOKENS"
+        obj = _json_from(_close_json(text))
+    return (obj, "ok") if obj is not None else (None, "unreadable")
+
+
 def call_model(net: Net, key: str, model: str, body: dict, timeout: int = 60) -> tuple[dict | None, str]:
     """(parsed JSON the model wrote or None, short outcome word). The outcome never contains the key or any text."""
+    if is_local(model):
+        return call_local(net, model, body, timeout)
     if not MODEL_RE.match(model):
         return None, "bad-model-name"
     r = net.post_json(ENDPOINT.format(model=quote(model, safe=".-")), body, gap=GAP,

@@ -1,0 +1,51 @@
+name: research-mac
+
+# A person starts this by hand to read filings for the Research Desk with a model running on their own Mac through Ollama, on the
+# self-hosted runner labelled nuvont-india. It needs no API key and has no daily quota. It takes every filing the other runs have not
+# read, oldest first (the regular run goes newest first, so the two rarely meet), BSE SME files included, since those download only
+# from a computer in India. It stops at its time budget, or at once when Ollama is not running or the model is not pulled; start it
+# again to carry on. The model reads text only: scanned pages that need a picture of the page stay for the Gemini runs.
+on:
+  workflow_dispatch:
+    inputs:
+      max_new:
+        description: "Documents to read in this run (1 to 60)"
+        type: number
+        default: 60
+      model:
+        description: "Ollama model on the Mac (empty: the repo variable RESEARCH_LOCAL_MODEL, else qwen3:4b, which fits an 8 GB Mac)"
+        type: string
+        default: ""
+
+concurrency:
+  group: research-mac
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    if: vars.SUPABASE_URL != ''
+    runs-on: [self-hosted, nuvont-india]
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - run: python -m pip install -r requirements.txt
+
+      - name: Read filings with the model on this Mac
+        run: python -m radar.research_worker
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          RESEARCH_LOCAL_MODEL: ${{ inputs.model || vars.RESEARCH_LOCAL_MODEL || 'qwen3:4b' }}
+          RESEARCH_LOCAL_CTX: ${{ vars.RESEARCH_LOCAL_CTX || '16384' }}
+          RESEARCH_MAX_NEW: ${{ inputs.max_new || '60' }}
+          RESEARCH_BUDGET_MINUTES: "330"
+          RESEARCH_ORDER: "oldest"
+          RESEARCH_RETRY_DOWNLOADS: "1"

@@ -335,3 +335,25 @@ def test_the_bse_sme_reader_runs_only_on_the_self_hosted_runner_only_by_hand_and
     assert int(env["RESEARCH_BUDGET_MINUTES"]) <= rw.CEILING_MINUTES
     assert "git push" not in text and "set -x" not in text and "echo ${{ secrets" not in text
     assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}", text)
+
+
+def test_the_mac_reader_runs_only_by_hand_on_the_self_hosted_runner_with_the_local_model():
+    from radar import research_worker as rw
+    text = (WF / "research-mac.yml").read_text(encoding="utf-8")
+    wf = load("research-mac.yml")
+    (job,) = wf["jobs"].values()
+    on = wf.get(True) or wf.get("on")
+    assert set(on) == {"workflow_dispatch"}, "never started by a push or a pull request: a public repository must not run others' code on the runner"
+    assert job["runs-on"] == ["self-hosted", "nuvont-india"]
+    assert wf["concurrency"] == {"group": "research-mac", "cancel-in-progress": False}, "its own queue: an offline Mac never holds up the drain"
+    assert wf["permissions"] == {"contents": "read"} and job["if"] == "vars.SUPABASE_URL != ''"
+    pinned(job)
+    (holder,) = [s for s in job["steps"] if "env" in s]
+    env = holder["env"]
+    assert "GEMINI_API_KEY" not in env, "the Mac run needs no key and never sends a filing to Gemini"
+    assert env["RESEARCH_LOCAL_MODEL"] == "${{ inputs.model || vars.RESEARCH_LOCAL_MODEL || 'qwen3:4b' }}" and env["RESEARCH_ORDER"] == "oldest"
+    assert env["RESEARCH_RETRY_DOWNLOADS"] == "1" and "RESEARCH_ONLY_HOSTS" not in env and "RESEARCH_SKIP_HOSTS" not in env
+    assert int(env["RESEARCH_BUDGET_MINUTES"]) <= rw.CEILING_MINUTES and job["timeout-minutes"] > int(env["RESEARCH_BUDGET_MINUTES"]) + 15
+    assert 1 <= int(on["workflow_dispatch"]["inputs"]["max_new"]["default"]) <= rw.CEILING_NEW
+    assert "inputs." not in holder["run"] and "git push" not in text and "set -x" not in text and "echo ${{ secrets" not in text
+    assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}", text)

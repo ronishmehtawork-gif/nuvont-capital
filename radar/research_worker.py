@@ -34,7 +34,7 @@ from bs4 import BeautifulSoup
 
 from . import research_pack as rp
 from . import research_scan as sc
-from .watchlist_ai import MODEL, MODEL_RE
+from .watchlist_ai import LOCAL_PREFIX, MODEL, MODEL_RE, is_local, valid_model
 from .watchlist_net import Net
 from .watchlist_store import Store, StoreConfigError, StoreError
 
@@ -673,6 +673,11 @@ def quota_available(net, key: str, models: list[str]) -> bool:
     """One tiny call per model before the first download: False only when every model says its daily quota is spent. A busy server, a per-minute limit or any other answer
     counts as open, so a bad moment never keeps a good day from being used; the ping costs one request and saves downloading a large PDF for nothing."""
     for m in dict.fromkeys(models):
+        if is_local(m):          # no daily quota on this computer, but Ollama has to be running: when it is not, stop before downloading anything
+            try:
+                return sc.call_model(net, key, m, PING, timeout=30)[1] != "refused"
+            except Exception:
+                return True
         try:
             _obj, outcome = sc.call_model(net, key, m, PING, timeout=30)
         except Exception:                                   # a network error here must not stop the run
@@ -691,11 +696,13 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
     report = Report()
     key = (env.get("GEMINI_API_KEY") or "").strip()
     store = store or Store.from_env(env)
-    model = (env.get("GEMINI_MODEL") or "").strip() or MODEL
-    fallback = (env.get("GEMINI_FALLBACK_MODEL") or "").strip() or sc.FALLBACK_MODEL
-    if not MODEL_RE.match(fallback):
+    local = (env.get("RESEARCH_LOCAL_MODEL") or "").strip().lower()
+    model = (LOCAL_PREFIX + local) if local else ((env.get("GEMINI_MODEL") or "").strip() or MODEL)
+    # a run on a local model stays on it: Gemini is the second model only when a key and GEMINI_FALLBACK_MODEL are both given
+    fallback = (env.get("GEMINI_FALLBACK_MODEL") or "").strip() or ("" if local else sc.FALLBACK_MODEL)
+    if not MODEL_RE.match(fallback) or (local and not key):
         fallback = ""
-    if not key or store is None or not MODEL_RE.match(model):
+    if (not key and not local) or store is None or not valid_model(model):
         report.configured = False
         return report
     try:
@@ -717,6 +724,8 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
     only, skip = hosts(env.get("RESEARCH_ONLY_HOSTS")), hosts(env.get("RESEARCH_SKIP_HOSTS"))
     if only or skip:                 # e.g. the BSE SME site answers only machines in India: GitHub's drain skips it, the runner on a computer in India reads only it
         cands = [c for c in cands if (not only or host_of(c.url) in only) and host_of(c.url) not in skip]
+    if str(env.get("RESEARCH_ORDER") or "").strip().lower() == "oldest":   # the run on the Mac works from the other end, so it rarely meets the regular run
+        cands.reverse()
     retry_downloads = str(env.get("RESEARCH_RETRY_DOWNLOADS") or "") == "1"
     report.candidates = len(cands)
     try:

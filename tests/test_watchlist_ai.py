@@ -472,3 +472,66 @@ def test_brief_row_shape_matches_the_table():
     full = ai.collect_sources([ann(i, f"Results {i}", hours=i * 30) for i in range(1, 12)], [news(i + 50, f"Story {i}", hours=i * 30) for i in range(1, 12)], NOW, None,
                               ai.price_source(closes([(date(2026, 11, 20) + timedelta(days=i), 80.0 + i) for i in range(8)]), date(2026, 9, 2), date(2026, 12, 1)))
     assert len(full) == ai.MAX_SOURCES and len(ai.brief_row("X", "d", tag, bullets, full, "h" * 32, ai.MODEL, NOW, win)["sources_json"]) <= 24
+
+
+# ---- a model on this computer through Ollama (the research run on the Mac) ----
+
+def ollama_reply(obj_or_text, status=200, done="stop"):
+    text = obj_or_text if isinstance(obj_or_text, str) else json.dumps(obj_or_text)
+    return FakeResp(status, json.dumps({"message": {"role": "assistant", "content": text}, "done": True, "done_reason": done}))
+
+
+GEMINI_BODY = {"systemInstruction": {"parts": [{"text": "Reply with JSON only."}]},
+               "contents": [{"role": "user", "parts": [{"text": '{"extract": "OUR BUSINESS ..."}'}]}],
+               "generationConfig": {"temperature": 0.1, "maxOutputTokens": 4000, "responseMimeType": "application/json"}}
+
+
+def test_a_local_model_is_asked_on_this_computer_only_with_no_key_and_a_fixed_context():
+    net, fake = net_for(ollama_reply({"blocks": {"business": {"text": "Forgings."}}}))
+    obj, outcome = ai.call_model(net, "", "ollama/qwen3:8b", GEMINI_BODY, timeout=170)
+    assert outcome == "ok" and obj == {"blocks": {"business": {"text": "Forgings."}}}
+    [call] = fake.calls
+    assert call["url"] == "http://127.0.0.1:11434/api/chat" and "x-goog-api-key" not in call["headers"]
+    body = call["body"]
+    assert body["model"] == "qwen3:8b" and body["stream"] is False and body["format"] == "json" and body["think"] is False
+    assert body["messages"] == [{"role": "system", "content": "Reply with JSON only."}, {"role": "user", "content": '{"extract": "OUR BUSINESS ..."}'}]
+    assert body["options"]["num_ctx"] == ai.LOCAL_CTX and body["options"]["num_predict"] == 4000 and body["options"]["temperature"] == 0.1
+
+
+def test_a_local_model_name_is_checked_and_never_reaches_another_host():
+    assert ai.valid_model("ollama/qwen3:8b") and ai.valid_model("ollama/qwen3.8:27b-q4_K_M".lower()) and ai.valid_model(ai.MODEL)
+    for bad in ("ollama/", "ollama/../x", "ollama/a b", "ollama/x@evil.com", "ollama/http://x", "OLLAMA/qwen3"):
+        assert not ai.valid_model(bad)
+    net, fake = net_for(ollama_reply({}))
+    assert ai.call_model(net, "", "ollama/x@evil.com", GEMINI_BODY) == (None, "bad-model-name") and not fake.calls
+
+
+def test_a_long_extract_is_cut_at_its_end_to_fit_the_local_context_and_pdf_pages_are_not_sent():
+    body = json.loads(json.dumps(GEMINI_BODY))
+    body["contents"][0]["parts"][0]["text"] = "START " + "x" * 500_000
+    req = ai.local_request("ollama/qwen3:8b", body, 32_768)
+    user = req["messages"][1]["content"]
+    assert user.startswith("START ") and user.endswith("[the rest of the extract was cut to fit]") and len(user) < (32_768 - 4000) * 3
+    body["contents"][0]["parts"].append({"inlineData": {"mimeType": "application/pdf", "data": "AAAA"}})
+    assert ai.local_request("ollama/qwen3:8b", body, 32_768) is None
+    net, fake = net_for(ollama_reply({}))
+    assert ai.call_model(net, "", "ollama/qwen3:8b", body) == (None, "no-pdf") and not fake.calls
+
+
+def test_ollama_not_running_or_the_model_not_pulled_stops_the_run_like_a_spent_quota():
+    import requests
+    net, _ = net_for(requests.ConnectionError("refused"))
+    assert ai.call_model(net, "", "ollama/qwen3:8b", GEMINI_BODY)[1] == "refused"
+    net, _ = net_for(FakeResp(404, '{"error":"model \\"qwen3:8b\\" not found, try pulling it first"}'))
+    assert ai.call_model(net, "", "ollama/qwen3:8b", GEMINI_BODY)[1] == "refused"
+    net, _ = net_for(FakeResp(500, '{"error":"out of memory"}'))
+    assert ai.call_model(net, "", "ollama/qwen3:8b", GEMINI_BODY)[1] == "failed"
+
+
+def test_a_model_without_a_thinking_switch_is_asked_again_without_it_and_a_cut_answer_is_closed():
+    net, fake = net_for(FakeResp(400, '{"error":"model does not support thinking"}'), ollama_reply('{"blocks": {"business": {"text": "Forg', done="length"))
+    obj, outcome = ai.call_model(net, "", "ollama/gemma3:12b", GEMINI_BODY)
+    assert len(fake.calls) == 2 and "think" not in fake.calls[1]["body"]
+    assert outcome == "ok" and isinstance(obj, dict)
+    net, _ = net_for(FakeResp(200, "not json"))
+    assert ai.call_model(net, "", "ollama/qwen3:8b", GEMINI_BODY) == (None, "unreadable")
