@@ -292,7 +292,8 @@ def test_the_research_drain_runs_by_itself_every_few_hours_sharing_the_backfills
     (holder,) = [s for s in job["steps"] if "env" in s]
     assert holder["run"] == "python -m radar.research_worker"
     env = holder["env"]
-    assert set(env) == {"SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL", "RESEARCH_MAX_NEW", "RESEARCH_BUDGET_MINUTES"}
+    assert set(env) == {"SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL", "RESEARCH_MAX_NEW", "RESEARCH_BUDGET_MINUTES", "RESEARCH_SKIP_HOSTS"}
+    assert env["RESEARCH_SKIP_HOSTS"] == "www.bsesme.com", "GitHub's servers never reach the BSE SME site: those files are read by research-bse.yml"
     assert env["RESEARCH_MAX_NEW"] == "${{ inputs.max_new || '25' }}" and 1 <= int(on["workflow_dispatch"]["inputs"]["max_new"]["default"]) <= rw.CEILING_NEW
     assert int(env["RESEARCH_BUDGET_MINUTES"]) <= rw.CEILING_MINUTES and job["timeout-minutes"] > int(env["RESEARCH_BUDGET_MINUTES"]) + 15 and job["timeout-minutes"] <= 360
     assert "inputs." not in holder["run"] and "git push" not in text and "set -x" not in text
@@ -315,3 +316,22 @@ def test_the_radar_starts_the_research_drain_when_due_and_reads_no_secrets():
     assert step["continue-on-error"] is True and "vars.RESEARCH_DRAIN != 'off'" in step["if"] and "vars.SUPABASE_URL != ''" in step["if"]
     assert "secrets." not in step["run"] and "secrets." not in str(step.get("env"))
     assert "radar.cadence research" in step["run"] and "gh workflow run research-drain.yml" in step["run"] and "research-backfill.yml" in step["run"]
+
+
+def test_the_bse_sme_reader_runs_only_on_the_self_hosted_runner_only_by_hand_and_only_for_bse_sme_files():
+    from radar import research_worker as rw
+    text = (WF / "research-bse.yml").read_text(encoding="utf-8")
+    wf = load("research-bse.yml")
+    (job,) = wf["jobs"].values()
+    on = wf.get(True) or wf.get("on")
+    assert set(on) == {"workflow_dispatch"}, "never started by a push or a pull request: a public repository must not run others' code on the runner"
+    assert job["runs-on"] == ["self-hosted", "nuvont-india"]
+    assert wf["concurrency"] == {"group": "research-bse", "cancel-in-progress": False}, "its own queue: an offline computer never holds up the drain"
+    assert wf["permissions"] == {"contents": "read"} and job["if"] == "vars.SUPABASE_URL != ''"
+    pinned(job)
+    (holder,) = [s for s in job["steps"] if "env" in s]
+    env = holder["env"]
+    assert env["RESEARCH_ONLY_HOSTS"] == "www.bsesme.com" and env["RESEARCH_RETRY_DOWNLOADS"] == "1"
+    assert int(env["RESEARCH_BUDGET_MINUTES"]) <= rw.CEILING_MINUTES
+    assert "git push" not in text and "set -x" not in text and "echo ${{ secrets" not in text
+    assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}", text)

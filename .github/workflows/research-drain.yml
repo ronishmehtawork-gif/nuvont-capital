@@ -47,3 +47,4 @@ jobs:
           GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL }}
           RESEARCH_MAX_NEW: ${{ inputs.max_new || '25' }}
           RESEARCH_BUDGET_MINUTES: "300"
+          RESEARCH_SKIP_HOSTS: "www.bsesme.com"      # the BSE SME site never answers GitHub's servers; research-bse.yml reads those files from a computer in India

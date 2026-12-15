@@ -458,6 +458,15 @@ def recheck_due(src: dict, day: str) -> bool:
         return True
 
 
+def host_of(url: str) -> str:
+    return (urlparse(url).hostname or "").lower()
+
+
+def hosts(value: object) -> set[str]:
+    """A comma-separated list of host names from a setting, e.g. "www.bsesme.com"."""
+    return {h.strip().lower() for h in str(value or "").split(",") if h.strip()}
+
+
 def parked(src: dict, c: Candidate, day: str) -> bool:
     """Has this very link already failed MAX_ATTEMPTS times in the last PARK_DAYS? (A new link, e.g. a refiled DRHP, is a fresh start.)"""
     a = src.get("attempts") or {}
@@ -705,6 +714,10 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
     except (OSError, ValueError):
         state = {}
     cands = candidates(state)
+    only, skip = hosts(env.get("RESEARCH_ONLY_HOSTS")), hosts(env.get("RESEARCH_SKIP_HOSTS"))
+    if only or skip:                 # e.g. the BSE SME site answers only machines in India: GitHub's drain skips it, the runner on a computer in India reads only it
+        cands = [c for c in cands if (not only or host_of(c.url) in only) and host_of(c.url) not in skip]
+    retry_downloads = str(env.get("RESEARCH_RETRY_DOWNLOADS") or "") == "1"
     report.candidates = len(cands)
     try:
         existing = {r["slug"]: r for r in store.select("research_dossiers", {"select": "slug,source_hash,source"})}
@@ -762,7 +775,7 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
         if have and current and src.get("doc") == c.url and isinstance(src.get("bytes"), int) and net.head_length(c.url) == src["bytes"]:
             report.unchanged += 1
             continue
-        if parked(src, c, day):
+        if parked(src, c, day) and not (retry_downloads and (src.get("attempts") or {}).get("why") == "download"):
             report.parked += 1
             continue
         if not opened and not pinged:

@@ -851,3 +851,23 @@ def test_a_document_that_crashes_the_scan_is_counted_as_failed_and_the_run_goes_
     first = seen[0]
     attempts = [vals["source"].get("attempts") for _p, _f, vals in store.updates] + [r["source"].get("attempts") for _t, rows, _c in store.upserts for r in rows if r["slug"] == first]
     assert any(a and a.get("why") == "failed" for a in attempts), "the failure is remembered, so a document that keeps failing is parked"
+
+
+def test_a_host_filter_keeps_or_drops_documents_by_their_site(pdf, monkeypatch, tmp_path):
+    host = w.host_of(url(0))
+    report, *_ = go(tmp_path, pdf, monkeypatch, env={"RESEARCH_SKIP_HOSTS": host})
+    assert report.candidates == 0 and report.dissected == 0
+    report, *_ = go(tmp_path, pdf, monkeypatch, env={"RESEARCH_ONLY_HOSTS": "www.bsesme.com"})
+    assert report.candidates == 0
+    report, *_ = go(tmp_path, pdf, monkeypatch, env={"RESEARCH_ONLY_HOSTS": f"www.bsesme.com, {host.upper()}"})
+    assert report.candidates == 1 and report.dissected == 1
+
+
+def test_a_parked_download_is_tried_again_only_when_asked(pdf, monkeypatch, tmp_path):
+    from datetime import date as d
+    src = {"auto": True, "doc": url(0), "attempts": {"n": w.MAX_ATTEMPTS, "last": d.today().isoformat(), "why": "download", "url": url(0)}}
+    for retry, parked, opened in (("", 1, 0), ("1", 0, 1)):
+        store = FakeStore()
+        store.rows["test-company-0-limited"] = {"slug": "test-company-0-limited", "source_hash": None, "source": dict(src)}
+        report, store, net, calls = go(tmp_path, pdf, monkeypatch, store=store, env={"RESEARCH_RETRY_DOWNLOADS": retry})
+        assert report.parked == parked and net.opened == opened
