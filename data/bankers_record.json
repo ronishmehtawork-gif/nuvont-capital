@@ -379,7 +379,9 @@
    "gmp": 24.0,
    "gmp_pct": 10.0,
    "seen": "2026-12-15",
-   "sz": 153.5
+   "sz": 153.5,
+   "lp": 270.0,
+   "lps": "feed"
   },
   {
    "n": "Mehta Hitech Industries",
@@ -390,7 +392,9 @@
    "ls": "2026-12-15",
    "o": "2026-12-08",
    "gmp": 0.0,
-   "seen": "2026-12-03"
+   "seen": "2026-12-03",
+   "lp": 270.0,
+   "lps": "feed"
   },
   {
    "n": "Milestone Gears",
@@ -406,7 +410,9 @@
    "gmp": 8.0,
    "seen": "2026-12-15",
    "ip": 222.0,
-   "gmp_pct": 3.6
+   "gmp_pct": 3.6,
+   "lp": 227.0,
+   "lps": "feed"
   },
   {
    "n": "Mother Agri Food",
@@ -420,7 +426,9 @@
    "o": "2026-12-08",
    "gmp": 0.0,
    "gmp_pct": 0.0,
-   "seen": "2026-12-15"
+   "seen": "2026-12-15",
+   "lp": 45.0,
+   "lps": "feed"
   },
   {
    "n": "Aditya Creative Ornaments",
