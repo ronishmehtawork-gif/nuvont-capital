@@ -30,7 +30,8 @@
   "flows": {
     "asof": "2026-12-14",
     "days": 14,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -55,7 +56,7 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 15,
+    "official": 9,
     "ok": true,
     "priced": 17,
     "tracked": 21
@@ -63,11 +64,11 @@
   "market": {
     "asof": "2026-12-14",
     "bars_per_date": {
-      "2026-12-08": 496,
       "2026-12-09": 496,
       "2026-12-10": 496,
       "2026-12-11": 496,
-      "2026-12-14": 496
+      "2026-12-14": 496,
+      "2026-12-15": 496
     },
     "dropped": {
       "no_data": 0,
@@ -97,9 +98,9 @@
       "unfilled": []
     },
     "stock_last_sessions": [
-      "2026-12-10",
       "2026-12-11",
-      "2026-12-14"
+      "2026-12-14",
+      "2026-12-15"
     ],
     "stocks_with_prices": 496,
     "universe": 496,
@@ -121,10 +122,10 @@
   },
   "sources": {
     "chittorgarh": {
-      "failures": 1,
+      "failures": 0,
       "last_ok": "2026-12-15",
-      "note": "HTTP 522",
-      "ok": false
+      "note": "12 headlines matched",
+      "ok": true
     },
     "ipoplatform": {
       "failures": 0,
@@ -133,7 +134,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1179,
+      "failures": 1180,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
