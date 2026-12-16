@@ -297,6 +297,71 @@ def test_a_picture_can_also_be_drawn_for_the_offer_bars_and_peer_bars(gate, gate
     assert page.problems == []
 
 
+def _ipo(name, st="open", **kw):
+    base = {"n": name, "u": "https://ipowatch.in/x/", "sg": "M", "x": "", "ex": "BSE, NSE", "st": st, "o": "2026-12-11", "c": "2026-12-19", "lo": 120.0, "hi": 127.0, "sz": 485.5, "sc": "Industrial Products", "bk": ["Avendus Capital"], "sub": {"t": 12.5}}
+    if st == "upcoming":
+        base.update(o="2026-12-22", c="2026-12-24", sub=None)
+    base.update(kw)
+    return base
+
+
+def _home_with_ipos(gate, gate_site, viewport, rows, ipos, extra=()):
+    p = copy.deepcopy(gate_site.built.payload)
+    p["companies"] = [_full(r) for r in list(VINIR_ROWS) + [QUICKSILVER, BAD_LINK, *extra]] + p["companies"]
+    p["ipos"] = list(ipos)
+    be = wb.Backend(wb.ANALYST)
+    be.publish(p)
+    be.research = [dict(r) for r in rows]
+    ctx, be = gate.context(viewport, be)
+    page = gate.page_in(ctx, be)
+    _open_research(page)
+    page.wait_for_selector("#rd-feed .rd-fr, #rd-feed .rd-empty")
+    return page, be
+
+
+@pytest.mark.parametrize("viewport", VIEWPORTS)
+def test_live_ipos_show_as_cards_with_the_state_of_their_research(gate, gate_site, viewport):
+    ipos = [_ipo("VINIR Engineering Ltd."), _ipo("Half Read Co Ltd.", sg="S", x="NSE Emerge"), _ipo("Quicksilver Forgings Ltd.", "upcoming"), _ipo("Nobody Has Read Us Ltd.", "upcoming", o="2026-12-30", c="2027-01-02"),
+            _ipo("Closed Long Ago Ltd.", "closed")]
+    page, be = _home_with_ipos(gate, gate_site, viewport, [_vinir_row(), _reading_row()], ipos)
+    sec = page.locator("#rd-live")
+    assert sec.is_visible() and sec.locator("h3").inner_text() == "Live IPOs" and "2 open, 2 upcoming" in sec.inner_text()
+    names = page.evaluate("[...document.querySelectorAll('#rd-live .rd-ip h4')].map(h => h.textContent)")
+    assert names[:2] == ["VINIR Engineering Ltd.", "Half Read Co Ltd."] and "Closed Long Ago Ltd." not in names, names
+    assert names.index("Quicksilver Forgings Ltd.") < names.index("Nobody Has Read Us Ltd."), "open first, then upcoming by opening date"
+    card = lambda n: page.locator("#rd-live .rd-ip", has=page.locator("h4", has_text=n))
+    v = card("VINIR Engineering")
+    assert "Open, closes 19 Dec" in v.inner_text() and "Subscribed 12.50x" in v.inner_text() and "Issue ₹" in v.inner_text()
+    assert v.locator("a.rd-ip-go").get_attribute("href") == "#v=research&c=vinir-engineering-limited" and v.locator("a.rd-ip-go").inner_text().strip() == "Research ↗"
+    h = card("Half Read Co")
+    assert h.locator("a").count() == 0 and "Research being read" in h.inner_text() and "14 of 39" in h.inner_text(), "a half-read dossier is shown as progress, not a link"
+    assert "SME" in h.inner_text()
+    q = card("Quicksilver")
+    assert "Research in line, No. 1" in q.inner_text() and q.locator("a").count() == 0
+    assert "No research yet" in card("Nobody Has Read Us").inner_text()
+    assert _no_overflow(page) and page.problems == [] and be.foreign == []
+    _shoot(page, f"research-live-ipos-{viewport[0]}")
+    if os.environ.get("WL_SHOTS"):
+        page.screenshot(path=os.path.join(os.environ["WL_SHOTS"], f"research-live-ipos-{viewport[0]}-full.png"), full_page=True)
+
+
+def test_live_ipos_follow_the_search_the_card_link_opens_the_dossier_and_the_section_hides_when_none_are_live(gate, gate_site):
+    page, be = _home_with_ipos(gate, gate_site, (1440, 900), [_vinir_row()], [_ipo("VINIR Engineering Ltd."), _ipo("Other Open Ltd.", sc="Textiles")])
+    page.fill("#rd-q", "textiles")
+    _wait(page, "document.querySelectorAll('#rd-live .rd-ip').length === 1")
+    assert "Other Open" in page.locator("#rd-live .rd-ip").inner_text()
+    page.fill("#rd-q", "zzzz")
+    _wait(page, "document.querySelector('#rd-live').hidden")
+    page.fill("#rd-q", "")
+    _wait(page, "document.querySelectorAll('#rd-live .rd-ip').length === 2")
+    page.locator("#rd-live .rd-ip a.rd-ip-go").first.click()
+    page.wait_for_selector("#rd-title")
+    assert "VINIR" in page.locator("#rd-title").inner_text().upper()
+    page2, be2 = _home_with_ipos(gate, gate_site, (1440, 900), [_vinir_row()], [_ipo("Old One Ltd.", "closed")])
+    assert page2.locator("#rd-live").is_hidden() and page2.problems == []
+    assert page.problems == []
+
+
 def test_the_panel_lists_up_to_three_dossiers_being_read_and_counts_the_rest(gate, gate_site):
     reading = [_reading_row(n, b) for n, b in [("Half Read Co Limited", 14), ("Copper Ridge Limited", 24), ("Bluebell Foods Limited", 9), ("Fourth Co Limited", 5)]]
     page, be = _home(gate, gate_site, (1440, 900), [_vinir_row()] + reading)
