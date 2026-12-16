@@ -56,9 +56,9 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 14,
+    "official": 13,
     "ok": true,
-    "priced": 21,
+    "priced": 24,
     "tracked": 25
   },
   "market": {
@@ -81,7 +81,7 @@
       "360ONE: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
       "APLAPOLLO: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
       "ABB: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
-      "AADHARHFC: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16"
+      "AUBANK: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16"
     ],
     "note": "kept previous data: new data (2026-12-14) is older than the saved data (2026-12-15)",
     "ok": false,
@@ -125,7 +125,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1236,
+      "failures": 1237,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
