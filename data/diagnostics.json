@@ -17,8 +17,7 @@
       "A": 859,
       "M": 118,
       "S": 110
-    },
-    "skipped": true
+    }
   },
   "filings_quality": {
     "all_caps_names": 0,
@@ -30,54 +29,44 @@
   "flows": {
     "asof": "2026-12-15",
     "days": 15,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
-    "detail_skipped": 0,
+    "detail_fetched": 14,
+    "detail_skipped": 6,
     "note": "saved",
     "ok": true,
     "rows": 20,
     "shown": 20,
-    "subscription_read": 12,
-    "subscription_unreadable": 0,
+    "subscription_read": 9,
+    "subscription_unreadable": 2,
     "with_allotment": 20,
     "with_bankers": 20,
     "with_gmp": 20,
     "with_listing": 20,
-    "with_lot": 18,
+    "with_lot": 20,
     "with_sector": 20,
     "with_size": 19,
-    "with_subscription": 13
+    "with_subscription": 9
   },
   "listings": {
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 17,
+    "official": 18,
     "ok": true,
     "priced": 21,
-    "tracked": 21
+    "tracked": 25
   },
   "market": {
-    "asof": "2026-12-15",
+    "asof_kept": "2026-12-15",
     "bars_per_date": {
       "2026-12-09": 496,
       "2026-12-10": 496,
       "2026-12-11": 496,
       "2026-12-14": 496,
-      "2026-12-15": 496
-    },
-    "dropped": {
-      "no_data": 0,
-      "outlier": [
-        "HEGAM",
-        "VEDL"
-      ],
-      "short": 0,
-      "stale": 0
+      "2026-12-15": 295
     },
     "fetch_failures": {},
     "fetched": 496,
@@ -86,22 +75,24 @@
       "stocks": 216
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
-    "gaps": [],
-    "live": false,
-    "note": "saved",
-    "ok": true,
-    "priced": 494,
+    "missing_prev_examples": [
+      "360ONE: no bar on 2026-12-15, last bars 2026-12-10, 2026-12-11, 2026-12-14",
+      "APLAPOLLO: no bar on 2026-12-15, last bars 2026-12-10, 2026-12-11, 2026-12-14",
+      "ABB: no bar on 2026-12-15, last bars 2026-12-10, 2026-12-11, 2026-12-14",
+      "AUBANK: no bar on 2026-12-15, last bars 2026-12-10, 2026-12-11, 2026-12-14"
+    ],
+    "note": "kept previous data: new data (2026-12-14) is older than the saved data (2026-12-15)",
+    "ok": false,
     "repair": {
       "repaired": {},
       "unfilled": []
     },
     "stock_last_sessions": [
+      "2026-12-10",
       "2026-12-11",
-      "2026-12-14",
-      "2026-12-15"
+      "2026-12-14"
     ],
     "stocks_with_prices": 496,
-    "universe": 496,
     "universe_note": "universe fetched from nsearchives.nseindia.com"
   },
   "sector_indices": {
@@ -110,8 +101,8 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 331,
-    "on_a_tile": 312,
+    "active_drhps": 329,
+    "on_a_tile": 310,
     "top_unmatched": {
       "Paper and Stationery": 8,
       "no sector stated": 11
@@ -121,31 +112,31 @@
   "sources": {
     "chittorgarh": {
       "failures": 0,
-      "last_ok": "2026-12-15",
+      "last_ok": "2026-12-16",
       "note": "12 headlines matched",
       "ok": true
     },
     "ipoplatform": {
       "failures": 0,
-      "last_ok": "2026-12-15",
+      "last_ok": "2026-12-16",
       "note": "sme: 289 read by the layout-free reader (the cards changed shape); mainboard: 243 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1233,
+      "failures": 1234,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
     },
     "sebi": {
       "failures": 0,
-      "last_ok": "2026-12-15",
+      "last_ok": "2026-12-16",
       "note": "24 entries parsed",
       "ok": true
     },
     "sebi_rhp": {
       "failures": 0,
-      "last_ok": "2026-12-15",
+      "last_ok": "2026-12-16",
       "note": "24 entries parsed",
       "ok": true
     }
