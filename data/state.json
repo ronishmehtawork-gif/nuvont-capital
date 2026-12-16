@@ -1,4 +1,7 @@
 {
+ "ch_rhp": {
+  "home_at": "2026-12-16T12:56:30+05:30"
+ },
  "health": {
   "chittorgarh": {
    "down_alerted": false,
@@ -20,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1262,
+   "failures": 1263,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -49,13 +52,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -0.52,
-      "1M": 2.14,
-      "1W": 0.43,
-      "1Y": 3.2,
-      "3M": 3.58,
-      "3Y": 75.16,
-      "6M": 8.5
+      "1D": -0.45,
+      "1M": 2.21,
+      "1W": 0.5,
+      "1Y": 3.26,
+      "3M": 3.65,
+      "3Y": 75.27,
+      "6M": 8.56
      },
      "symbol": "^CNXAUTO"
     }
@@ -64,26 +67,26 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -1.95,
-      "1M": 3.45,
-      "1W": -1.59,
-      "1Y": 6.49,
-      "3M": 11.8,
-      "3Y": 44.87,
-      "6M": 11.13
+      "1D": -1.89,
+      "1M": 3.5,
+      "1W": -1.53,
+      "1Y": 6.55,
+      "3M": 11.86,
+      "3Y": 44.94,
+      "6M": 11.19
      },
      "symbol": "^NSEBANK"
     },
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": -4.04,
-      "1M": -0.56,
-      "1W": -4.77,
-      "1Y": 11.55,
-      "3M": 9.58,
-      "3Y": 83.19,
-      "6M": 7.95
+      "1D": -4.06,
+      "1M": -0.58,
+      "1W": -4.79,
+      "1Y": 11.53,
+      "3M": 9.56,
+      "3Y": 83.16,
+      "6M": 7.92
      },
      "symbol": "^CNXPSUBANK"
     },
@@ -103,13 +106,13 @@
     {
      "name": "Financial Services",
      "returns": {
-      "1D": -1.48,
-      "1M": 2.49,
-      "1W": -0.79,
-      "1Y": 3.32,
-      "3M": 11.86,
-      "3Y": 45.87,
-      "6M": 10.04
+      "1D": -1.43,
+      "1M": 2.54,
+      "1W": -0.74,
+      "1Y": 3.38,
+      "3M": 11.92,
+      "3Y": 45.94,
+      "6M": 10.1
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -118,13 +121,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": -0.14,
-      "1M": 4.06,
-      "1W": -1.89,
-      "1Y": -11.31,
-      "3M": 7.85,
-      "3Y": -6.42,
-      "6M": -0.19
+      "1D": -0.06,
+      "1M": 4.14,
+      "1W": -1.82,
+      "1Y": -11.24,
+      "3M": 7.93,
+      "3Y": -6.35,
+      "6M": -0.12
      },
      "symbol": "^CNXFMCG"
     },
@@ -144,13 +147,13 @@
     {
      "name": "India Consumption",
      "returns": {
-      "1D": -0.04,
-      "1M": 3.59,
-      "1W": 0.36,
-      "1Y": 0.57,
-      "3M": 7.65,
-      "3Y": 44.71,
-      "6M": 10.39
+      "1D": 0.0,
+      "1M": 3.63,
+      "1W": 0.39,
+      "1Y": 0.61,
+      "3M": 7.69,
+      "3Y": 44.77,
+      "6M": 10.43
      },
      "symbol": "^CNXCONSUM"
     }
@@ -159,13 +162,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": 0.87,
-      "1M": 8.24,
-      "1W": 1.92,
-      "1Y": 34.84,
-      "3M": 16.31,
-      "3Y": 97.35,
-      "6M": 26.69
+      "1D": 0.89,
+      "1M": 8.27,
+      "1W": 1.94,
+      "1Y": 34.86,
+      "3M": 16.34,
+      "3Y": 97.39,
+      "6M": 26.72
      },
      "symbol": "^CNXPHARMA"
     },
@@ -187,12 +190,12 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -0.2,
-      "1M": -7.86,
-      "1W": -2.88,
-      "1Y": 13.52,
+      "1D": -0.19,
+      "1M": -7.85,
+      "1W": -2.87,
+      "1Y": 13.53,
       "3M": -12.41,
-      "3Y": 75.34,
+      "3Y": 75.36,
       "6M": -9.34
      },
      "symbol": "^CNXMETAL"
@@ -215,13 +218,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": -0.98,
-      "1M": -2.95,
-      "1W": -2.35,
-      "1Y": 3.39,
-      "3M": -5.04,
-      "3Y": 30.85,
-      "6M": -7.51
+      "1D": -0.97,
+      "1M": -2.93,
+      "1W": -2.33,
+      "1Y": 3.41,
+      "3M": -5.03,
+      "3Y": 30.87,
+      "6M": -7.5
      },
      "symbol": "^CNXENERGY"
     },
@@ -243,13 +246,13 @@
     {
      "name": "Nifty PSE",
      "returns": {
-      "1D": -0.51,
-      "1M": 0.27,
-      "1W": -0.9,
-      "1Y": -1.01,
-      "3M": -2.36,
-      "3Y": 51.6,
-      "6M": -3.81
+      "1D": -0.49,
+      "1M": 0.29,
+      "1W": -0.88,
+      "1Y": -0.99,
+      "3M": -2.34,
+      "3Y": 51.63,
+      "6M": -3.79
      },
      "symbol": "^CNXPSE"
     },
@@ -269,13 +272,13 @@
     {
      "name": "Nifty MNC",
      "returns": {
-      "1D": 0.05,
-      "1M": 1.6,
-      "1W": -1.12,
-      "1Y": 2.47,
-      "3M": -2.43,
-      "3Y": 40.81,
-      "6M": -1.86
+      "1D": 0.1,
+      "1M": 1.65,
+      "1W": -1.06,
+      "1Y": 2.52,
+      "3M": -2.38,
+      "3Y": 40.89,
+      "6M": -1.81
      },
      "symbol": "^CNXMNC"
     }
@@ -284,13 +287,13 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": -1.36,
-      "1M": 2.82,
-      "1W": -0.7,
-      "1Y": 6.99,
-      "3M": 8.62,
-      "3Y": 43.07,
-      "6M": 23.08
+      "1D": -1.49,
+      "1M": 2.69,
+      "1W": -0.83,
+      "1Y": 6.85,
+      "3M": 8.48,
+      "3Y": 42.88,
+      "6M": 22.92
      },
      "symbol": "^CNXREALTY"
     },
@@ -298,7 +301,7 @@
      "name": "Nifty Infra",
      "returns": {
       "1D": -0.3,
-      "1M": -1.47,
+      "1M": -1.48,
       "1W": -1.24,
       "1Y": -1.78,
       "3M": 2.26,
@@ -312,13 +315,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": -3.08,
-      "1M": 3.01,
-      "1W": -5.09,
-      "1Y": -14.25,
-      "3M": 13.85,
-      "3Y": 2.18,
-      "6M": 18.34
+      "1D": -3.19,
+      "1M": 2.9,
+      "1W": -5.19,
+      "1Y": -14.35,
+      "3M": 13.72,
+      "3Y": 2.06,
+      "6M": 18.21
      },
      "symbol": "^CNXIT"
     },
@@ -337,7 +340,7 @@
     }
    ]
   },
-  "updated": "16 Dec 2026, 12:53 PM IST"
+  "updated": "16 Dec 2026, 12:56 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -733,6 +736,7 @@
   "aditya creative ornaments|drhp_filed": {
    "alerted": false,
    "baseline": true,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Aditya Creative Ornaments Limited",
    "documents": [
     {
@@ -1313,6 +1317,7 @@
   "alps digital devices|approval": {
    "alerted": false,
    "baseline": true,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Alps Digital Devices Limited",
    "documents": [
     {
@@ -1339,6 +1344,7 @@
   "alps digital devices|drhp_filed": {
    "alerted": false,
    "baseline": true,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Alps Digital Devices Limited",
    "documents": [
     {
@@ -1360,6 +1366,31 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/alps-digital-devices-ipo/4887"
+   }
+  },
+  "alps digital devices|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Alps Digital Devices Limited",
+   "documents": [
+    {
+     "label": "RHP (ZIP)",
+     "url": "https://nsearchives.nseindia.com/content/ipo/RHP_ADD.zip"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "NSE Emerge",
+   "filed_on": "2026-12-16",
+   "first_seen": "2026-12-16T12:56:30+05:30",
+   "info": {
+    "bankers": "Indcap Advisors Private Limited, Hem Securities Limited",
+    "city": "Ernakulam",
+    "sector": "Electric Equipments"
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "chittorgarh": "https://www.chittorgarh.com/ipo/alps-digital-devices-ipo/3362/"
    }
   },
   "amazin automation solutions|drhp_filed": {
@@ -1658,6 +1689,7 @@
   "apar advertisers|approval": {
    "alerted": false,
    "baseline": true,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Apar Advertisers Limited",
    "documents": [
     {
@@ -1684,6 +1716,7 @@
   "apar advertisers|drhp_filed": {
    "alerted": false,
    "baseline": true,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Apar Advertisers Limited",
    "documents": [
     {
@@ -5381,6 +5414,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Detailed Review Aditya Creative Ornaments Limited",
    "documents": [
     {
@@ -5405,6 +5439,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Detailed Review Aditya Creative Ornaments Limited",
    "documents": [
     {
@@ -5813,6 +5848,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Detailed Review Alps Digital Devices Limited",
    "documents": [
     {
@@ -5837,6 +5873,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Detailed Review Alps Digital Devices Limited",
    "documents": [
     {
@@ -6101,6 +6138,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Detailed Review Apar Advertisers Limited",
    "documents": [
     {
@@ -6125,6 +6163,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Detailed Review Apar Advertisers Limited",
    "documents": [
     {
@@ -14523,6 +14562,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -14547,6 +14587,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -15554,6 +15595,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Detailed Review Neptune Holidays Limited",
    "documents": [
     {
@@ -16470,6 +16512,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Detailed Review Paptech Corp Limited",
    "documents": [
     {
@@ -16494,6 +16537,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Detailed Review Paptech Corp Limited",
    "documents": [
     {
@@ -16512,6 +16556,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/paptech-corp-ipo/4799"
+   }
+  },
+  "detailed review paptech corp|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Detailed Review Paptech Corp Limited",
+   "documents": [
+    {
+     "label": "RHP (ZIP)",
+     "url": "https://www.bseindia.com/downloads/ipo/Paptech_RHP&GID_151220260939.zip"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "BSE SME",
+   "filed_on": "2026-12-16",
+   "first_seen": "2026-12-16T12:56:30+05:30",
+   "info": {
+    "bankers": "Aryaman Financial Services..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "chittorgarh": "https://www.chittorgarh.com/ipo/paptech-corp-ipo/3250/"
    }
   },
   "detailed review paramesu biotech|approval": {
@@ -31481,6 +31548,7 @@
   "meta tech ventures|approval": {
    "alerted": false,
    "baseline": true,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -31507,6 +31575,7 @@
   "meta tech ventures|drhp_filed": {
    "alerted": false,
    "baseline": true,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -32720,6 +32789,7 @@
   "neptune holidays|drhp_filed": {
    "alerted": false,
    "baseline": true,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Neptune Holidays Limited",
    "documents": [
     {
@@ -33735,6 +33805,7 @@
   "paptech corp|approval": {
    "alerted": false,
    "baseline": true,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Paptech Corp Limited",
    "documents": [
     {
@@ -33761,6 +33832,7 @@
   "paptech corp|drhp_filed": {
    "alerted": false,
    "baseline": true,
+   "ch_checked": "2026-12-16T12:56:30+05:30",
    "company": "Paptech Corp Limited",
    "documents": [
     {
