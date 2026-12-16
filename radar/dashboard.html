@@ -922,6 +922,29 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-ul li{line-height:1.65}
 .rd-read{background:#f9f6f0}
 /* Research Desk home: search bar, latest prepared dossiers, one small desk panel */
+.rd-lv{margin:4px 0 20px}
+.rd-lv[hidden]{display:none}
+.rd-live-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin:0 0 10px}
+.rd-lv .rd-sh{margin:0;font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand)}
+.rd-live-n{color:var(--muted);font-size:var(--t-sm)}
+.rd-live-all{margin-left:auto;font-size:var(--t-sm);font-weight:500;color:var(--brand-2);text-decoration:none}
+.rd-live-all:hover{text-decoration:underline}
+.rd-ips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.rd-ip{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);transition:border-color .15s,background-color .15s}
+.rd-ip.is-ready:hover{border-color:var(--g3);background:#fcfaf6}
+.rd-ip-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:var(--t-xs);font-weight:500;color:var(--brand)}
+.rd-ip h4{margin:2px 0 0;font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand);overflow-wrap:anywhere}
+.rd-ip-m,.rd-ip-f{margin:0;color:var(--muted);font-size:var(--t-xs);line-height:1.5}
+.rd-ip-f{color:var(--ink);font-size:var(--t-sm)}
+.rd-ip-r{margin-top:auto;padding-top:9px;border-top:1px solid var(--line-2);display:grid;gap:5px;font-size:var(--t-sm)}
+.rd-ip-r .rd-w-t{font-size:var(--t-xs);color:var(--muted)}
+.rd-ip-r .rv-track{height:6px}
+.rd-ip-none{color:var(--faint);font-size:var(--t-xs)}
+.rd-ip .rd-ip-go{font-weight:500;color:var(--brand-2);text-decoration:none}
+.rd-ip .rd-ip-go::after{content:"";position:absolute;inset:0}
+.rd-ip .rd-ip-go:hover{text-decoration:underline}
+.rd-ip .rd-ip-go:focus-visible{outline:2px solid var(--brand-2);outline-offset:-2px;border-radius:var(--r)}
+@media (prefers-reduced-motion:reduce){.rd-ip{transition:none}}
 .rd-board{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--gap);align-items:start;margin-top:4px}
 .rd-feed{min-width:0}
 .rd-feed .rd-sh{margin:0 0 10px;font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand)}
@@ -1562,6 +1585,7 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
   <div id="rd-home">
     <div class="rd-search" id="rd-find" role="search"><label class="sr" for="rd-q">Search companies</label><input id="rd-q" type="search" maxlength="40" autocomplete="off" placeholder="Search a company, ticker or sector" aria-describedby="rd-count"></div>
     <p class="rd-count" id="rd-count" role="status"></p>
+    <section class="rd-lv" id="rd-live" aria-labelledby="rd-live-h" hidden></section>
     <div class="rd-board">
       <section class="rd-feed" id="rd-feed" aria-label="Latest filings with a prepared dossier"></section>
       <div id="rd-deskhost"></div>

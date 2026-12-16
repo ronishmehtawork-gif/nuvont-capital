@@ -519,7 +519,7 @@ function rdResult(c, listed, fil) {
    The reader takes the newest filings first, so the panel's queue and the list below both run newest first. */
 const RD_SECTIONS = 39;   /* the full analyst skeleton: radar/research_scan.py BLOCKS */
 const RD_LATE = ["glossary", "deep_a", "deep_b", "deep_c"];   /* the deeper passes the reader runs after the first scan: radar/research_scan.py LATE */
-const RD_PAGE = 12, RD_QUEUE = 6;
+const RD_PAGE = 12, RD_QUEUE = 6, RD_LIVE = 6;
 function rdLane(d) {
   const k = rdCardOf(d), n = k && k.blocks ? k.blocks : 0, part = d.part && typeof d.part === "object" ? d.part : null;
   if (!part && (d.dossier_tier === "COMPLETE_DOSSIER" || n >= 20)) return "done";
@@ -565,6 +565,34 @@ function rdDeskPanel(reading, line, pos, filtered) {
   box.appendChild(el("p", "rd-ds-f", "New filings are read first. The older queue carries on after them."));
   return box;
 }
+/* ---- live IPOs (open and upcoming, from the IPO Desk) with the state of their research: prepared (link), being read, in line, or none ---- */
+function rdLiveCard(i, idx, pos) {
+  const c = el("article", "rd-ip"), top = el("div", "rd-ip-top"), st = el("span", "stt " + i.st); st.appendChild(el("i"));
+  st.appendChild(document.createTextNode(STATE_WORD[i.st] + (i.st === "open" && i.c ? ", closes " + shortDate(i.c) : i.st === "upcoming" && i.o ? ", opens " + shortDate(i.o) : "")));
+  top.appendChild(st); top.appendChild(el("span", "tag", i.sg === "S" ? "SME" : "Mainboard")); c.appendChild(top);
+  c.appendChild(el("h4", null, i.n));
+  c.appendChild(el("p", "rd-ip-m", [sectorOf(i), venueOf(i)].join(" · ")));
+  const f = [i.lo && i.hi ? "Band " + (i.lo === i.hi ? inr(i.hi) : inr(i.lo) + " to " + inr(i.hi)) : "", i.sz != null ? "Issue ₹" + rdN(i.sz, 0) + " Cr" : "", i.st === "open" && i.sub && RM.isN(i.sub.t) ? "Subscribed " + rdN(i.sub.t, 2) + "x" : ""].filter(Boolean);
+  if (f.length) c.appendChild(el("p", "rd-ip-f", f.join(" · ")));
+  const r = el("div", "rd-ip-r"), d = rdFor(i.n), k = rdKey(i.n);
+  if (d && rdLane(d) === "done") { const a = rdRowLink(i.n); if (a) { a.classList.add("rd-ip-go"); a.setAttribute("aria-label", "Open the research on " + i.n); r.appendChild(a); c.classList.add("is-ready"); } }
+  else if (d) { const kc = rdCardOf(d), n = Math.min(RD_SECTIONS, kc && kc.blocks ? kc.blocks : 0), t = el("div", "rd-w-t"); t.appendChild(el("span", null, "Research being read")); t.appendChild(el("span", null, n + " of " + RD_SECTIONS)); r.appendChild(t); const tr = rvTrack(n / RD_SECTIONS * 100, "rv-f"); tr.setAttribute("role", "img"); tr.setAttribute("aria-label", i.n + ": " + n + " of " + RD_SECTIONS + " sections read"); r.appendChild(tr); }
+  else { const e = idx.list.find(x => !x.dossier && x.queued && rdKey(x.name) === k); r.appendChild(el("span", "rd-ip-none", e ? "Research in line, No. " + pos.get(e) : "No research yet")); }
+  c.appendChild(r); return c;
+}
+function rdLiveIpos(toks, idx, pos) {
+  const host = $("#rd-live"); host.textContent = "";
+  const live = (IPOS || []).filter(i => (i.st === "open" || i.st === "upcoming") && i.n).filter(i => !toks.length || toks.every(t => (i.n + " " + sectorOf(i) + " " + (i.bk || []).join(" ")).toLowerCase().includes(t)));
+  host.hidden = !live.length; if (!live.length) return;
+  live.sort((a, b) => (a.st === b.st ? ((a.st === "open" ? a.c : a.o) || "9").localeCompare((b.st === "open" ? b.c : b.o) || "9") : a.st === "open" ? -1 : 1));
+  const head = el("div", "rd-live-h"), h = el("h3", "rd-sh", "Live IPOs"); h.id = "rd-live-h"; head.appendChild(h);
+  const no = live.filter(i => i.st === "open").length, nu = live.length - no;
+  head.appendChild(el("span", "rd-live-n", [no ? no + " open" : "", nu ? nu + " upcoming" : ""].filter(Boolean).join(", ")));
+  const go = el("a", "rd-live-all", "IPO Desk ↗"); go.href = "#v=desk"; go.addEventListener("click", e => { e.preventDefault(); setPage("desk"); window.scrollTo(0, 0); }); head.appendChild(go);
+  host.appendChild(head);
+  const grid = el("div", "rd-ips"); for (const i of live.slice(0, RD_LIVE)) grid.appendChild(rdLiveCard(i, idx, pos)); host.appendChild(grid);
+  if (live.length > RD_LIVE) host.appendChild(el("p", "rd-ds-n", "+ " + rdN(live.length - RD_LIVE, 0) + " more live in the IPO Desk"));
+}
 function rdPaintHome() {
   const toks = RS.q.trim().toLowerCase().split(/\s+/).filter(Boolean), feed = $("#rd-feed"), desk = $("#rd-deskhost");
   feed.textContent = ""; desk.textContent = "";
@@ -588,6 +616,7 @@ function rdPaintHome() {
     if (ready.length > RS.shown) { const m = el("button", "btn rd-more", "Show " + Math.min(RD_PAGE, ready.length - RS.shown) + " more of " + rdN(ready.length - RS.shown, 0) + " remaining"); m.type = "button"; m.addEventListener("click", () => { RS.shown += RD_PAGE; rdPaintHome(); }); feed.appendChild(m); }
   }
   desk.appendChild(rdDeskPanel(reading, line, pos, toks.length > 0));
+  rdLiveIpos(toks, idx, pos);
   const lw = $("#rd-listed"); lw.textContent = "";
   if (RS.found && RS.found.length) {
     lw.appendChild(el("h3", "rd-sh", "Listed companies"));
