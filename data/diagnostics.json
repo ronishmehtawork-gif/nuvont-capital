@@ -30,8 +30,7 @@
   "flows": {
     "asof": "2026-12-15",
     "days": 15,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -41,8 +40,8 @@
     "ok": true,
     "rows": 20,
     "shown": 20,
-    "subscription_read": 9,
-    "subscription_unreadable": 2,
+    "subscription_read": 11,
+    "subscription_unreadable": 0,
     "with_allotment": 20,
     "with_bankers": 20,
     "with_gmp": 20,
@@ -50,7 +49,7 @@
     "with_lot": 20,
     "with_sector": 20,
     "with_size": 19,
-    "with_subscription": 9
+    "with_subscription": 11
   },
   "listings": {
     "awaiting_price": [],
@@ -89,10 +88,10 @@
     "gaps": [],
     "live": true,
     "missing_prev_examples": [
-      "APLAPOLLO: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
       "360ONE: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
+      "APLAPOLLO: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
       "ABB: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
-      "AADHARHFC: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16"
+      "AUBANK: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16"
     ],
     "note": "saved",
     "ok": true,
@@ -138,7 +137,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1245,
+      "failures": 1246,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
