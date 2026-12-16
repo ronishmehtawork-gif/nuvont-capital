@@ -55,7 +55,12 @@ else
 fi
 
 cd "$DIR"
+# actions/setup-python would otherwise try to create /Users/runner (a folder that exists only on GitHub's own Macs) and fail with
+# "Permission denied"; the runner reads this file at start, so its tool cache is kept in a folder of ours instead
+mkdir -p "$DIR/_work/_tool"
+grep -qs '^AGENT_TOOLSDIRECTORY=' .env || echo "AGENT_TOOLSDIRECTORY=$DIR/_work/_tool" >> .env
 if [ "$SERVICE" = 1 ]; then
+  ./svc.sh stop >/dev/null 2>&1 || true   # a runner started earlier must restart to read .env
   ./svc.sh install && ./svc.sh start && ./svc.sh status || true
   echo "Running in the background. Look for 'Listening for Jobs' with: tail -f \"$DIR\"/_diag/Runner_*.log"
 else
