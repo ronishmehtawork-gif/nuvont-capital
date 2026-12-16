@@ -22,7 +22,7 @@
   },
   "filings_quality": {
     "all_caps_names": 0,
-    "companies": 613,
+    "companies": 614,
     "duplicate_names": 0,
     "no_official_link": 51,
     "no_venue": 76
@@ -30,7 +30,8 @@
   "flows": {
     "asof": "2026-12-16",
     "days": 16,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -109,13 +110,13 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 326,
+    "active_drhps": 327,
     "on_a_tile": 308,
     "top_unmatched": {
       "Paper and Stationery": 7,
-      "no sector stated": 11
+      "no sector stated": 12
     },
-    "unmatched": 18
+    "unmatched": 19
   },
   "sources": {
     "chittorgarh": {
@@ -127,11 +128,11 @@
     "ipoplatform": {
       "failures": 0,
       "last_ok": "2026-12-16",
-      "note": "sme: 287 read by the layout-free reader (the cards changed shape); mainboard: 241 read by the layout-free reader (the cards changed shape)",
+      "note": "sme: 288 read by the layout-free reader (the cards changed shape); mainboard: 241 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1290,
+      "failures": 1291,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
