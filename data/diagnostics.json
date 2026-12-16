@@ -14,11 +14,10 @@
   "directories": {
     "ok": true,
     "rows": {
-      "A": 859,
+      "A": 860,
       "M": 118,
-      "S": 110
-    },
-    "skipped": true
+      "S": 111
+    }
   },
   "filings_quality": {
     "all_caps_names": 0,
@@ -30,7 +29,8 @@
   "flows": {
     "asof": "2026-12-16",
     "days": 16,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -131,7 +131,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1295,
+      "failures": 1296,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
