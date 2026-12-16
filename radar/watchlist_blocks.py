@@ -39,6 +39,7 @@ BLOCK_URL = "https://nsearchives.nseindia.com/content/equities/block.csv"
 KEEP_DAYS = 180                      # deals older than this are deleted by the daily run
 MAX_ROWS = 3000                      # rows read from one file; a real day holds a few dozen
 MAX_CLIENT = 160                     # characters of a client name (the table's limit too)
+MAX_NAME = 160                       # characters of a security name (a bulk-deal row)
 MAX_QTY = 100_000_000_000            # shares; more than that is a typing error, not a deal
 MAX_PRICE = Decimal(10_000_000)      # rupees per share
 MAX_VALUE_CR = Decimal(100_000)      # rupees crore: ten times the largest deal India has seen, so only an error exceeds it
@@ -72,6 +73,8 @@ def _columns(cells: list[str]) -> dict[str, int] | None:
             found["date"] = i
         elif h in ("symbol", "security symbol", "ticker") and "symbol" not in found:
             found["symbol"] = i
+        elif h in ("security name", "company name", "company") and "name" not in found:
+            found["name"] = i
         elif "client" in h and "client" not in found:
             found["client"] = i
         elif "buy" in h and "sell" in h and "side" not in found:
@@ -117,8 +120,11 @@ def _client(raw) -> str | None:
     return None if c.lower() in MISSING else c
 
 
-def parse_blocks(text: str, today: date) -> Parsed:
-    """Block deals from NSE's daily file. A row that cannot be read as a deal is counted and left out; the rest are kept."""
+def parse_blocks(text: str, today: date, kind: str = "block") -> Parsed:
+    """Block deals from NSE's daily file. A row that cannot be read as a deal is counted and left out; the rest are kept. The bulk-deal file
+    (radar/watchlist_bulk.py) has the same layout, so `kind="bulk"` reads it with the same care: its lines hash under their own name, so a bulk
+    deal and a block deal can never collide, and each carries the security name the file prints (a bulk deal is shown market-wide, where no
+    stock row is at hand to name it)."""
     out = Parsed()
     reader = csv.reader(io.StringIO((text or "").lstrip("﻿")))
     cols: dict[str, int] | None = None
@@ -149,22 +155,23 @@ def parse_blocks(text: str, today: date) -> Parsed:
         seen[key] = seen.get(key, 0) + 1                  # two identical rows in one file are two entries, so each gets its own hash
         out.rows.append({"ticker": sym, "deal_on": day.isoformat(), "client": client, "side": side, "quantity": qty,
                          "price": float(price) if price is not None else None, "value_cr": float(val) if val is not None else None,
-                         "source_hash": wf.source_hash("block", sym, "|".join(map(str, key)) + f"|{seen[key]}")})
+                         "source_hash": wf.source_hash(kind, sym, "|".join(map(str, key)) + f"|{seen[key]}"),
+                         **({"name": wf.clean_text(get("name"), MAX_NAME) or None} if kind == "bulk" else {})})
     out.layout = cols is not None
     return out
 
 
-def fetch(net: Net, today: date) -> tuple[Parsed | None, str]:
+def fetch(net: Net, today: date, url: str = BLOCK_URL, kind: str = "block") -> tuple[Parsed | None, str]:
     """(parsed file, outcome). Outcome: 'ok'; 'empty' (the file is there and holds no deal); 'missing' (404); 'layout' (a file whose
     columns were not recognised, which is stored as nothing); 'failed' (refused, unreachable or a server fault: ask again later)."""
-    r = net.get(BLOCK_URL, gap=1.0)
+    r = net.get(url, gap=1.0)
     if r.status == 404:
         return None, "missing"
     if r.status is None or not 200 <= r.status < 300:
         return None, "failed"
     if not r.text.strip():
         return None, "empty"
-    parsed = parse_blocks(r.text, today)
+    parsed = parse_blocks(r.text, today, kind)
     if not parsed.layout:
         return None, "layout"
     return (parsed, "ok") if parsed.rows else (parsed, "empty")

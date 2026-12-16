@@ -14,7 +14,8 @@ What it does, in order, for the union of every stock any member (or the desk) wa
   6. the AI summary of what changed, only for stocks whose sources changed (and only with a GEMINI_API_KEY);
   7. block deals: NSE's daily block-deal file (one small request, after the evening publish; the daily run always asks),
      kept for 180 days; a stock's deals appear in its company view and as a cue on the Desk Overview;
-  8. daily: delete news and summaries older than 180 days, block deals older than 180 days, and announcements older than a year.
+  7b. bulk deals: NSE's daily bulk-deal file (newest session only, so the history builds a session at a time), same rules, kept 180 days;
+  8. daily: delete news and summaries older than 180 days, block and bulk deals older than 180 days, and announcements older than a year.
 
 Price and results history (sql/watchlist_history.sql) is switched on only when the database has its tables: without them
 the run behaves exactly as before and says so once. Trading activity (sql/watchlist_volume.sql: volume, traded value in
@@ -47,6 +48,7 @@ from . import watchlist_activity as wa
 from . import watchlist_ai as ai
 from . import watchlist_assets as wassets
 from . import watchlist_blocks as wb
+from . import watchlist_bulk as wk
 from . import watchlist_filings as wf
 from . import watchlist_history as wh
 from . import watchlist_news as wnews
@@ -85,7 +87,7 @@ PROFILE_STALE_DAYS = 40       # a stock's profile (shareholding changes each qua
 SCHEDULES_STALE_DAYS = 90     # a watched stock's balance sheet breakdowns (up to four more Screener requests) are read again when this old, or when a newer year is on the sheet
 HOLDERS_STALE_DAYS = 80       # a stock's named holders (up to five more Screener requests) are read again when this old, or when its table moves on
 ACTIVITY_BATCH = 40           # rows per write: each carries a year of sessions
-BLOCKS_AFTER = dtime(18, 30)  # NSE publishes the day's block deals after the close; a regular run asks only from here on
+BLOCKS_AFTER = dtime(18, 30)  # NSE publishes the day's block and bulk deals after the close; a regular run asks only from here on
 BLOCK_DELETE_CHUNK = 50       # hashes per delete request
 
 
@@ -103,13 +105,14 @@ class Plan:
     activity_files: int = 0  # NSE daily files one run may read for trading activity
     activity_s: int = 0      # and the seconds it may spend on them
     blocks: bool = False     # read NSE's block-deal file (the history run does not)
+    bulk: bool = False       # and NSE's bulk-deal file (the history run does not)
     profile_s: int = 0       # seconds a history run may spend filling company profiles (book value, shareholding, balance sheet, cash flow)
     holders_s: int = 0       # seconds a history run may spend filling named shareholders (promoter entities, named funds, marquee holders)
     live_s: int = 0          # a live-quotes run: seconds it may keep asking for prices every five minutes; 0 means this is not one
 
 
-REGULAR = Plan(daily=False, nse_days=2, screener_s=150, screener_min_age_h=4, google_max=25, google_min_age_h=3, ai_max=40, activity_files=4, activity_s=120, blocks=True)
-DAILY = Plan(daily=True, nse_days=4, screener_s=900, screener_min_age_h=0, google_max=150, google_min_age_h=0, ai_max=120, activity_files=80, activity_s=900, blocks=True)
+REGULAR = Plan(daily=False, nse_days=2, screener_s=150, screener_min_age_h=4, google_max=25, google_min_age_h=3, ai_max=40, activity_files=4, activity_s=120, blocks=True, bulk=True)
+DAILY = Plan(daily=True, nse_days=4, screener_s=900, screener_min_age_h=0, google_max=150, google_min_age_h=0, ai_max=120, activity_files=80, activity_s=900, blocks=True, bulk=True)
 LIVE = Plan(daily=False, nse_days=0, screener_s=0, screener_min_age_h=4, google_max=0, google_min_age_h=0, ai_max=0, live_s=LIVE_MAX_S)
 HISTORY = Plan(daily=False, nse_days=2, screener_s=0, screener_min_age_h=4, google_max=0, google_min_age_h=0, ai_max=0, history_s=19_500,
                activity_files=300, activity_s=3_000, profile_s=1_800, holders_s=1_200)
@@ -254,6 +257,7 @@ class Sync:
         self._holders_proven = False      # some company's holders have been read this run, so Screener is answering and a "lists none" is believable
         self.activity_on = False
         self.blocks_on = False
+        self.bulk_on = False
         self._bhav_days: dict[date, dict] = {}   # the end-of-day file the price step has already read, for the activity step
         self.columns = STOCK_COLUMNS
         self.broker_on = False            # the database has upstox_key, bse_symbol and the circuit columns (sql/watchlist_broker_and_gate.sql)
@@ -414,19 +418,26 @@ class Sync:
     def probe_blocks(self) -> None:
         """Block deals are switched on only when their table exists, so a run before sql/watchlist_blocks.sql has been applied
         carries on exactly as it always did. The daily run says so once; the frequent ones stay quiet."""
-        if not self.plan.blocks:
-            return
+        self.blocks_on = self._probe_deals(self.plan.blocks, "block_deals", "blocks", "block deals", "sql/watchlist_blocks.sql")
+
+    def probe_bulk(self) -> None:
+        """Bulk deals the same way: on only when sql/watchlist_bulk.sql has been applied."""
+        self.bulk_on = self._probe_deals(self.plan.bulk, "bulk_deals", "bulk", "bulk deals", "sql/watchlist_bulk.sql")
+
+    def _probe_deals(self, wanted: bool, table: str, label: str, words: str, sql: str) -> bool:
+        if not wanted:
+            return False
         try:
-            self.store.has_rows("block_deals", "ticker")
+            self.store.has_rows(table, "ticker")
         except StoreError as e:
             self._escalate(e)
             if e.status is not None and e.status < 500 and e.status != 429:
-                self.note("blocks_off")
+                self.note(label + "_off")
                 if self.plan.daily:
-                    self.warn("block deals are off: the database does not have their table yet (run sql/watchlist_blocks.sql in Supabase)")
-                return
+                    self.warn(f"{words} are off: the database does not have their table yet (run {sql} in Supabase)")
+                return False
             raise
-        self.blocks_on = True
+        return True
 
     def watched(self) -> list[dict]:
         items = self.store.select("watchlist_items", {"select": "ticker"})
@@ -717,41 +728,49 @@ class Sync:
         for i in range(0, len(rows), ACTIVITY_BATCH):
             self.note("activity_rows", self.put("stock_activity", rows[i:i + ACTIVITY_BATCH], "ticker"))
 
-    # -- block deals: NSE's daily file of large negotiated trades, market-wide, kept for 180 days ----------------------------
+    # -- block deals and bulk deals: NSE's daily files, market-wide, kept for 180 days ------------------------------------------------
     def blocks(self) -> None:
         """Read NSE's block-deal file and keep each deal whose symbol is a stock we hold. One small request. A regular run asks
         only after the evening publish and only while it does not yet hold the newest session's deals; the daily run always asks,
         which is how a later revision of a day's deals is picked up. A refusal or a fault changes nothing and is tried again later."""
-        if not self.blocks_on:
+        self._deal_file(self.blocks_on, "block_deals", "blocks", "block deals", wb.fetch)
+
+    def bulk(self) -> None:
+        """The same for NSE's bulk-deal file, which holds the newest session only: read once a day after the close, and every row kept
+        with the security name the file prints. The history is whatever has been read since this was switched on."""
+        self._deal_file(self.bulk_on, "bulk_deals", "bulk", "bulk deals", wk.fetch)
+
+    def _deal_file(self, on: bool, table: str, label: str, words: str, fetch) -> None:
+        if not on:
             return
         t = self.now.astimezone(IST)
         if not self.plan.daily and t.time() < BLOCKS_AFTER:
             return
-        held = self.store.select("block_deals", {"select": "deal_on", "order": "deal_on.desc", "limit": 1})
+        held = self.store.select(table, {"select": "deal_on", "order": "deal_on.desc", "limit": 1})
         have = wa.iso_day(held[0].get("deal_on")) if held else None
         if not self.plan.daily and have is not None and have >= wq.newest_published(self.now):
-            self.note("blocks_current")
+            self.note(label + "_current")
             return
-        parsed, outcome = wb.fetch(self.net, self.today)
-        self.note("blocks_" + outcome)
+        parsed, outcome = fetch(self.net, self.today)
+        self.note(label + "_" + outcome)
         if outcome == "layout":
-            self.warn("block deals: the file's columns were not recognised, so nothing was stored")
+            self.warn(f"{words}: the file's columns were not recognised, so nothing was stored")
             return
         if parsed is None or not parsed.rows:
             return
-        self.note("blocks_rejected", parsed.rejected)
+        self.note(label + "_rejected", parsed.rejected)
         known = {s["ticker"] for s in self.store.select_in("stocks", "ticker", {r["ticker"] for r in parsed.rows}, {"select": "ticker"})}
         rows = [r for r in parsed.rows if r["ticker"] in known]
-        self.note("blocks_unmatched", len(parsed.rows) - len(rows))
+        self.note(label + "_unmatched", len(parsed.rows) - len(rows))
         by_day: dict[str, set[str]] = {}
         for r in rows:
             by_day.setdefault(r["deal_on"], set()).add(r["source_hash"])
-        held = {day: {r["source_hash"] for r in self.store.select("block_deals", {"select": "source_hash", "deal_on": f"eq.{day}"})} for day in by_day}
-        self.note("blocks_rows", self.put("block_deals", rows, "source_hash", ignore=True))
+        held = {day: {r["source_hash"] for r in self.store.select(table, {"select": "source_hash", "deal_on": f"eq.{day}"})} for day in by_day}
+        self.note(label + "_rows", self.put(table, rows, "source_hash", ignore=True))
         for day, fresh in sorted(by_day.items()):
-            self._blocks_revised(day, held[day], fresh)
+            self._deals_revised(table, label, day, held[day], fresh)
 
-    def _blocks_revised(self, day: str, old: set[str], fresh: set[str]) -> None:
+    def _deals_revised(self, table: str, label: str, day: str, old: set[str], fresh: set[str]) -> None:
         """NSE says a day's deals can be revised after publication. A revised deal arrives with a new hash, so the old row would
         sit beside it and be counted twice. `old` is what was stored for the day before this file was written, `fresh` is what the
         file lists. Stored rows the file no longer lists are removed only when the file brought at least as many new rows: that is a
@@ -760,12 +779,15 @@ class Sync:
         gone, new = old - fresh, fresh - old
         if not gone or len(new) < len(gone):
             if gone:
-                self.note("blocks_kept_unlisted", len(gone))
+                self.note(label + "_kept_unlisted", len(gone))
             return
         hashes = sorted(gone)
         for i in range(0, len(hashes), BLOCK_DELETE_CHUNK):
-            self.store.delete("block_deals", {"source_hash": "in.(" + ",".join(hashes[i:i + BLOCK_DELETE_CHUNK]) + ")"})
-        self.note("blocks_revised", len(gone))
+            self.store.delete(table, {"source_hash": "in.(" + ",".join(hashes[i:i + BLOCK_DELETE_CHUNK]) + ")"})
+        self.note(label + "_revised", len(gone))
+
+    def _blocks_revised(self, day: str, old: set[str], fresh: set[str]) -> None:
+        self._deals_revised("block_deals", "blocks", day, old, fresh)
 
     def nse(self, stocks: list[dict]) -> None:
         if not self.nse_on:
@@ -1337,6 +1359,9 @@ class Sync:
         if self.blocks_on:
             self.store.delete("block_deals", {"deal_on": f"lt.{(self.today - timedelta(days=wb.KEEP_DAYS)).isoformat()}"})
             self.note("blocks_pruned_before_days", wb.KEEP_DAYS)
+        if self.bulk_on:
+            self.store.delete("bulk_deals", {"deal_on": f"lt.{(self.today - timedelta(days=wk.KEEP_DAYS)).isoformat()}"})
+            self.note("bulk_pruned_before_days", wk.KEEP_DAYS)
 
 
     # -- the run ------------------------------------------------------------------------------------------------
@@ -1351,6 +1376,7 @@ class Sync:
         self.step("profile_check", self.probe_profile)
         self.step("activity_check", self.probe_activity)
         self.step("blocks_check", self.probe_blocks)
+        self.step("bulk_check", self.probe_bulk)
         if self.plan.history_s:
             self.run_history()
             return
@@ -1365,6 +1391,7 @@ class Sync:
             for name, fn in (("quotes", self.quotes), ("activity", self.activity), ("nse", self.nse), ("screener", self.screener), ("news", self.news), ("briefs", self.briefs)):
                 self.step(name, fn, stocks)
         self.step("blocks", self.blocks)
+        self.step("bulk", self.bulk)
         if self.plan.daily:
             self.step("prune", self.prune)
 
