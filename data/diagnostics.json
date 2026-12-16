@@ -92,7 +92,7 @@
       "360ONE: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
       "APLAPOLLO: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
       "ABB: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
-      "AUBANK: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16"
+      "AAVAS: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16"
     ],
     "note": "saved",
     "ok": true,
@@ -138,7 +138,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1251,
+      "failures": 1252,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
