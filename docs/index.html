@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OgR4tDygAMcY9t0FZIY+pk0/HCTiPnCKlDrNcy9aX0A='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wczwTwESwir74aoXuTxVrtE9zeYRLOMpctPVJ8l3PBk='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Indian IPO filings, DRHP radar, grey market premiums, FII/DII flows, and Nifty 500 sector outlook.">
@@ -922,6 +922,29 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-ul li{line-height:1.65}
 .rd-read{background:#f9f6f0}
 /* Research Desk home: search bar, latest prepared dossiers, one small desk panel */
+.rd-lv{margin:4px 0 20px}
+.rd-lv[hidden]{display:none}
+.rd-live-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin:0 0 10px}
+.rd-lv .rd-sh{margin:0;font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand)}
+.rd-live-n{color:var(--muted);font-size:var(--t-sm)}
+.rd-live-all{margin-left:auto;font-size:var(--t-sm);font-weight:500;color:var(--brand-2);text-decoration:none}
+.rd-live-all:hover{text-decoration:underline}
+.rd-ips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.rd-ip{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);transition:border-color .15s,background-color .15s}
+.rd-ip.is-ready:hover{border-color:var(--g3);background:#fcfaf6}
+.rd-ip-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:var(--t-xs);font-weight:500;color:var(--brand)}
+.rd-ip h4{margin:2px 0 0;font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand);overflow-wrap:anywhere}
+.rd-ip-m,.rd-ip-f{margin:0;color:var(--muted);font-size:var(--t-xs);line-height:1.5}
+.rd-ip-f{color:var(--ink);font-size:var(--t-sm)}
+.rd-ip-r{margin-top:auto;padding-top:9px;border-top:1px solid var(--line-2);display:grid;gap:5px;font-size:var(--t-sm)}
+.rd-ip-r .rd-w-t{font-size:var(--t-xs);color:var(--muted)}
+.rd-ip-r .rv-track{height:6px}
+.rd-ip-none{color:var(--faint);font-size:var(--t-xs)}
+.rd-ip .rd-ip-go{font-weight:500;color:var(--brand-2);text-decoration:none}
+.rd-ip .rd-ip-go::after{content:"";position:absolute;inset:0}
+.rd-ip .rd-ip-go:hover{text-decoration:underline}
+.rd-ip .rd-ip-go:focus-visible{outline:2px solid var(--brand-2);outline-offset:-2px;border-radius:var(--r)}
+@media (prefers-reduced-motion:reduce){.rd-ip{transition:none}}
 .rd-board{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--gap);align-items:start;margin-top:4px}
 .rd-feed{min-width:0}
 .rd-feed .rd-sh{margin:0 0 10px;font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand)}
@@ -1562,6 +1585,7 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
   <div id="rd-home">
     <div class="rd-search" id="rd-find" role="search"><label class="sr" for="rd-q">Search companies</label><input id="rd-q" type="search" maxlength="40" autocomplete="off" placeholder="Search a company, ticker or sector" aria-describedby="rd-count"></div>
     <p class="rd-count" id="rd-count" role="status"></p>
+    <section class="rd-lv" id="rd-live" aria-labelledby="rd-live-h" hidden></section>
     <div class="rd-board">
       <section class="rd-feed" id="rd-feed" aria-label="Latest filings with a prepared dossier"></section>
       <div id="rd-deskhost"></div>
@@ -5692,7 +5716,7 @@ function rdResult(c, listed, fil) {
    The reader takes the newest filings first, so the panel's queue and the list below both run newest first. */
 const RD_SECTIONS = 39;   /* the full analyst skeleton: radar/research_scan.py BLOCKS */
 const RD_LATE = ["glossary", "deep_a", "deep_b", "deep_c"];   /* the deeper passes the reader runs after the first scan: radar/research_scan.py LATE */
-const RD_PAGE = 12, RD_QUEUE = 6;
+const RD_PAGE = 12, RD_QUEUE = 6, RD_LIVE = 6;
 function rdLane(d) {
   const k = rdCardOf(d), n = k && k.blocks ? k.blocks : 0, part = d.part && typeof d.part === "object" ? d.part : null;
   if (!part && (d.dossier_tier === "COMPLETE_DOSSIER" || n >= 20)) return "done";
@@ -5738,6 +5762,34 @@ function rdDeskPanel(reading, line, pos, filtered) {
   box.appendChild(el("p", "rd-ds-f", "New filings are read first. The older queue carries on after them."));
   return box;
 }
+/* ---- live IPOs (open and upcoming, from the IPO Desk) with the state of their research: prepared (link), being read, in line, or none ---- */
+function rdLiveCard(i, idx, pos) {
+  const c = el("article", "rd-ip"), top = el("div", "rd-ip-top"), st = el("span", "stt " + i.st); st.appendChild(el("i"));
+  st.appendChild(document.createTextNode(STATE_WORD[i.st] + (i.st === "open" && i.c ? ", closes " + shortDate(i.c) : i.st === "upcoming" && i.o ? ", opens " + shortDate(i.o) : "")));
+  top.appendChild(st); top.appendChild(el("span", "tag", i.sg === "S" ? "SME" : "Mainboard")); c.appendChild(top);
+  c.appendChild(el("h4", null, i.n));
+  c.appendChild(el("p", "rd-ip-m", [sectorOf(i), venueOf(i)].join(" · ")));
+  const f = [i.lo && i.hi ? "Band " + (i.lo === i.hi ? inr(i.hi) : inr(i.lo) + " to " + inr(i.hi)) : "", i.sz != null ? "Issue ₹" + rdN(i.sz, 0) + " Cr" : "", i.st === "open" && i.sub && RM.isN(i.sub.t) ? "Subscribed " + rdN(i.sub.t, 2) + "x" : ""].filter(Boolean);
+  if (f.length) c.appendChild(el("p", "rd-ip-f", f.join(" · ")));
+  const r = el("div", "rd-ip-r"), d = rdFor(i.n), k = rdKey(i.n);
+  if (d && rdLane(d) === "done") { const a = rdRowLink(i.n); if (a) { a.classList.add("rd-ip-go"); a.setAttribute("aria-label", "Open the research on " + i.n); r.appendChild(a); c.classList.add("is-ready"); } }
+  else if (d) { const kc = rdCardOf(d), n = Math.min(RD_SECTIONS, kc && kc.blocks ? kc.blocks : 0), t = el("div", "rd-w-t"); t.appendChild(el("span", null, "Research being read")); t.appendChild(el("span", null, n + " of " + RD_SECTIONS)); r.appendChild(t); const tr = rvTrack(n / RD_SECTIONS * 100, "rv-f"); tr.setAttribute("role", "img"); tr.setAttribute("aria-label", i.n + ": " + n + " of " + RD_SECTIONS + " sections read"); r.appendChild(tr); }
+  else { const e = idx.list.find(x => !x.dossier && x.queued && rdKey(x.name) === k); r.appendChild(el("span", "rd-ip-none", e ? "Research in line, No. " + pos.get(e) : "No research yet")); }
+  c.appendChild(r); return c;
+}
+function rdLiveIpos(toks, idx, pos) {
+  const host = $("#rd-live"); host.textContent = "";
+  const live = (IPOS || []).filter(i => (i.st === "open" || i.st === "upcoming") && i.n).filter(i => !toks.length || toks.every(t => (i.n + " " + sectorOf(i) + " " + (i.bk || []).join(" ")).toLowerCase().includes(t)));
+  host.hidden = !live.length; if (!live.length) return;
+  live.sort((a, b) => (a.st === b.st ? ((a.st === "open" ? a.c : a.o) || "9").localeCompare((b.st === "open" ? b.c : b.o) || "9") : a.st === "open" ? -1 : 1));
+  const head = el("div", "rd-live-h"), h = el("h3", "rd-sh", "Live IPOs"); h.id = "rd-live-h"; head.appendChild(h);
+  const no = live.filter(i => i.st === "open").length, nu = live.length - no;
+  head.appendChild(el("span", "rd-live-n", [no ? no + " open" : "", nu ? nu + " upcoming" : ""].filter(Boolean).join(", ")));
+  const go = el("a", "rd-live-all", "IPO Desk ↗"); go.href = "#v=desk"; go.addEventListener("click", e => { e.preventDefault(); setPage("desk"); window.scrollTo(0, 0); }); head.appendChild(go);
+  host.appendChild(head);
+  const grid = el("div", "rd-ips"); for (const i of live.slice(0, RD_LIVE)) grid.appendChild(rdLiveCard(i, idx, pos)); host.appendChild(grid);
+  if (live.length > RD_LIVE) host.appendChild(el("p", "rd-ds-n", "+ " + rdN(live.length - RD_LIVE, 0) + " more live in the IPO Desk"));
+}
 function rdPaintHome() {
   const toks = RS.q.trim().toLowerCase().split(/\s+/).filter(Boolean), feed = $("#rd-feed"), desk = $("#rd-deskhost");
   feed.textContent = ""; desk.textContent = "";
@@ -5761,6 +5813,7 @@ function rdPaintHome() {
     if (ready.length > RS.shown) { const m = el("button", "btn rd-more", "Show " + Math.min(RD_PAGE, ready.length - RS.shown) + " more of " + rdN(ready.length - RS.shown, 0) + " remaining"); m.type = "button"; m.addEventListener("click", () => { RS.shown += RD_PAGE; rdPaintHome(); }); feed.appendChild(m); }
   }
   desk.appendChild(rdDeskPanel(reading, line, pos, toks.length > 0));
+  rdLiveIpos(toks, idx, pos);
   const lw = $("#rd-listed"); lw.textContent = "";
   if (RS.found && RS.found.length) {
     lw.appendChild(el("h3", "rd-sh", "Listed companies"));
