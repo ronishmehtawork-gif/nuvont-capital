@@ -17,7 +17,8 @@
       "A": 859,
       "M": 118,
       "S": 110
-    }
+    },
+    "skipped": true
   },
   "filings_quality": {
     "all_caps_names": 0,
@@ -29,12 +30,13 @@
   "flows": {
     "asof": "2026-12-15",
     "days": 15,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 14,
-    "detail_skipped": 6,
+    "detail_fetched": 6,
+    "detail_skipped": 0,
     "note": "saved",
     "ok": true,
     "rows": 20,
@@ -77,8 +79,8 @@
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "missing_prev_examples": [
       "360ONE: no bar on 2026-12-15, last bars 2026-12-10, 2026-12-11, 2026-12-14",
-      "APLAPOLLO: no bar on 2026-12-15, last bars 2026-12-10, 2026-12-11, 2026-12-14",
       "ABB: no bar on 2026-12-15, last bars 2026-12-10, 2026-12-11, 2026-12-14",
+      "APLAPOLLO: no bar on 2026-12-15, last bars 2026-12-10, 2026-12-11, 2026-12-14",
       "AUBANK: no bar on 2026-12-15, last bars 2026-12-10, 2026-12-11, 2026-12-14"
     ],
     "note": "kept previous data: new data (2026-12-14) is older than the saved data (2026-12-15)",
@@ -123,7 +125,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1234,
+      "failures": 1235,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
