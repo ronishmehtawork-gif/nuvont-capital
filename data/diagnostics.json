@@ -30,18 +30,19 @@
   "flows": {
     "asof": "2026-12-16",
     "days": 16,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 6,
+    "detail_fetched": 5,
     "detail_skipped": 0,
     "note": "saved",
     "ok": true,
     "rows": 20,
     "shown": 20,
-    "subscription_read": 11,
-    "subscription_unreadable": 0,
+    "subscription_read": 7,
+    "subscription_unreadable": 5,
     "with_allotment": 20,
     "with_bankers": 20,
     "with_gmp": 20,
@@ -49,7 +50,7 @@
     "with_lot": 18,
     "with_sector": 20,
     "with_size": 18,
-    "with_subscription": 11
+    "with_subscription": 9
   },
   "listings": {
     "awaiting_price": [],
@@ -131,7 +132,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1303,
+      "failures": 1304,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
