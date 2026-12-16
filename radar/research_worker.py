@@ -33,11 +33,13 @@ from urllib.parse import parse_qs, unquote, urljoin, urlparse
 from bs4 import BeautifulSoup
 
 from . import research_pack as rp
+from . import openai_reader
 from . import research_scan as sc
 from .watchlist_ai import MODEL, MODEL_RE
 from .watchlist_net import Net
 from .watchlist_store import Store, StoreConfigError, StoreError
 
+ALT_CALLS = 150               # model calls the second reader (OpenAI) may make in one run when RESEARCH_OPENAI_MAX_CALLS says nothing: about 20 documents
 MAX_NEW = 10                  # documents scanned per run when nothing else is asked (the daily pass)
 CEILING_NEW = 60              # the most RESEARCH_MAX_NEW can raise it to (the backfill workflows)
 MAX_DOWNLOADS = 30            # documents opened per run at the default cap (three per document scanned; unchanged ones are skipped without a download)
@@ -108,6 +110,8 @@ class Report:
             tail += f"; objects of the offer brought up to date on {self.objects_added} earlier dossiers ({self.objects_none} have no such section, {self.objects_failed} could not be read this time)"
         if self.late_added or self.late_failed or self.pics_added:
             tail += f"; deeper sections added to {self.late_added} earlier dossiers ({self.late_failed} could not be read this time), pictures stored for {self.pics_added}"
+        if sc.ALT["used"]:
+            tail += f"; the second reader ({sc.ALT['model']}) made {sc.ALT['used']} of the model calls after Gemini's daily quota was spent"
         return (f"research worker: {self.candidates} filings with a document, {self.unchanged} unchanged, {self.curated} left to their editors, {self.downloaded} opened, "
                 f"{self.dissected} scanned ({self.complete} complete, {self.dissection} dissection, {self.kept} kept the richer earlier scan), {self.unreadable} unreadable, "
                 f"{self.failed} failed, {self.parked} parked after repeated failures, {self.calls} model calls{tail}")
@@ -686,6 +690,28 @@ def quota_available(net, key: str, models: list[str]) -> bool:
     return False
 
 
+def reader_available(net, key: str, models: list[str]) -> bool:
+    """True when Gemini has quota left, or when it has none today but the second reader (OpenAI) is set up and has calls left, in which case it takes over for the run."""
+    if quota_available(net, key, models):
+        return True
+    if sc.alt_ready():
+        sc.ALT["on"] = True
+        return True
+    return False
+
+
+def configure_second_reader(env) -> None:
+    """Sets up the second reader from the environment: OPENAI_API_KEY (off when empty), OPENAI_MODEL and RESEARCH_OPENAI_MAX_CALLS (the most calls it makes in one run)."""
+    key = (env.get("OPENAI_API_KEY") or "").strip()
+    model = (env.get("OPENAI_MODEL") or "").strip() or openai_reader.DEFAULT_MODEL
+    try:
+        cap = max(1, min(600, int(env.get("RESEARCH_OPENAI_MAX_CALLS") or ALT_CALLS)))
+    except ValueError:
+        cap = ALT_CALLS
+    on = bool(key) and bool(openai_reader.MODEL_RE.match(model))
+    sc.ALT.update(key=key if on else "", model=model if on else "", left=cap if on else 0, on=False, used=0)
+
+
 def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None = None, store: Store | None = None, today: date | None = None) -> Report:
     env = os.environ if env is None else env
     report = Report()
@@ -698,6 +724,7 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
     if not key or store is None or not MODEL_RE.match(model):
         report.configured = False
         return report
+    configure_second_reader(env)
     try:
         max_new = max(1, min(CEILING_NEW, int(env.get("RESEARCH_MAX_NEW") or MAX_NEW)))
     except ValueError:
@@ -746,7 +773,7 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
         if have and current and src.get("doc") == c.url and extras_due(src) and refreshed < max_objects and not report.model_refused:
             if not pinged:
                 pinged = True
-                if not quota_available(net, key, [model, fallback] if fallback else [model]):
+                if not reader_available(net, key, [model, fallback] if fallback else [model]):
                     report.model_refused = report.quota_spent = True
                     break
             opened += 1
@@ -780,7 +807,7 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
             continue
         if not opened and not pinged:
             pinged = True
-            if not quota_available(net, key, [model, fallback] if fallback else [model]):
+            if not reader_available(net, key, [model, fallback] if fallback else [model]):
                 report.model_refused = report.quota_spent = True
                 break
         opened += 1
@@ -799,6 +826,7 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
             continue
         before = (report.unreadable, report.failed)
         try:
+            alt_before = sc.ALT["used"]
             done = process(c, data, net, key, model, store, report, fallback)
         except Exception:                           # one odd model answer used to end the whole batch (13 Dec run); now it counts as a failed read and the run goes on
             report.failed += 1
@@ -812,7 +840,7 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
                 if keep is not None:
                     existing[c.slug] = {"slug": c.slug, "source_hash": (have or {}).get("source_hash"), "source": keep}
             continue
-        row = row_for(done["pack"], digest, size, done["pages"], model, done["tier"])
+        row = row_for(done["pack"], digest, size, done["pages"], model if sc.ALT["used"] == alt_before else f"{model} + {sc.ALT['model']}", done["tier"])
         missed = [k for k in CORE_PASSES if (done["pack"]["source"].get("diag") or {}).get(k) in ("failed", "unreadable", "skipped", "refused")]
         if (done["pack"]["source"].get("diag") or {}).get("objects") in ("failed", "unreadable", "skipped", "refused"):
             row["source"].pop("objects_v", None)     # the pass did not answer: the cheap catch-up asks for just this block next run

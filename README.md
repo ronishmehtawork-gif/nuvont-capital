@@ -204,6 +204,21 @@ How the backend protects the page (`radar/market.py`, `radar/ipowatch.py`):
 Run the market job by hand from the Actions tab: choose **market**, then **Run workflow**. Data files: `data/market.json`,
 `data/fno.json` (cached F&O list), `data/ipos.json`, `data/flows.json` (FII and DII history), `data/diagnostics.json`.
 
+## Research Desk readers
+
+The worker (`radar/research_worker.py`) reads each offer document with an AI model and then checks every figure against what the document prints; a
+figure the document does not print is dropped, whoever read it. **Gemini** is the main reader, on its free daily quota (`GEMINI_API_KEY`).
+
+**OpenAI is an optional second reader** (`radar/openai_reader.py`). It is off unless the secret `OPENAI_API_KEY` exists, and it is asked only after
+both Gemini models have said their daily quota is spent, so Gemini is always used first and a run carries on instead of stopping. It makes at most
+`RESEARCH_OPENAI_MAX_CALLS` calls in a run (default 150, about 20 documents; never above 600), and it stops for the run if the account has no credit.
+A dossier it helped with says so in its source (`model` reads "gemini-... + gpt-..."), and the run's log line counts its calls. The one pass that sends
+the PDF file itself is not sent to it and stays undone. Only the extracted text of a public offer document is sent.
+
+To turn it on: Settings, Secrets and variables, Actions, add the secret `OPENAI_API_KEY` (an API key from platform.openai.com; a ChatGPT subscription
+does not include one and is billed separately). Optional repository variables: `OPENAI_MODEL` (default `gpt-4.1-mini`) and `RESEARCH_OPENAI_MAX_CALLS`.
+To turn it off, delete the secret.
+
 ## Security
 
 - **Secrets** live only in GitHub Actions secrets and are never printed. The repo and its full history were scanned for

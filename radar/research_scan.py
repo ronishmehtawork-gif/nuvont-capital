@@ -28,6 +28,7 @@ from collections import Counter, deque
 from dataclasses import dataclass, field
 
 from . import research_pack as rp
+from . import openai_reader
 from .watchlist_ai import ADVICE, call_model
 
 PIPELINE = 10
@@ -1201,14 +1202,67 @@ def why_failed(net) -> str:
     except (ValueError, AttributeError):
         m = re.search(r'"message"\s*:\s*"([^"]{0,200})', str(last.get("note") or ""))     # the answer was cut before it closed: take the message as far as it goes
         note = m.group(1) if m else ""
-    note = re.sub(r"AIza[0-9A-Za-z_-]{20,}|https?://\S+", "", note)[:110]
+    note = re.sub(r"AIza[0-9A-Za-z_-]{20,}|sk-[0-9A-Za-z_-]{16,}|https?://\S+", "", note)[:110]
     finish = re.sub(r"[^A-Za-z_]", "", str(last.get("finish") or ""))[:24]
     return f"{last.get('status') or last.get('error') or 'none'}: {finish + ' ' if finish else ''}{note}".strip(": ")[:130]
+
+
+# The second reader (OpenAI), set up by the worker from the environment. It takes over, for the rest of the run, only once both Gemini models have said their
+# daily quota is spent, and it stops for good when "left" calls are used or the account is out of credit. "used" counts the calls it made.
+ALT = {"key": "", "model": "", "left": 0, "on": False, "used": 0}
+
+
+def alt_ready() -> bool:
+    return bool(ALT["key"] and ALT["model"] and ALT["left"] > 0)
+
+
+def ask_alt(net, pacer: Pacer, body: dict, diag: dict, name: str, tally: dict) -> dict | None:
+    """The same call as ask(), on the second reader: a busy server is asked again after 15 s and 30 s, a per-minute limit waits and tries once more, an account out of credit or a
+    spent call allowance ends the run's use of it. A request the second reader cannot take (it carries a PDF) is left undone without counting."""
+    pacer.wait(len(json.dumps(body)))
+    outcome, obj, refused, reread = "failed", None, 0, False
+    for i, wait in enumerate((0, 15, 30)):
+        if ALT["left"] <= 0:
+            tally["refused"] = True
+            outcome = "refused"
+            break
+        if wait:
+            net.sleep(wait)
+        ALT["left"] -= 1
+        ALT["used"] += 1
+        tally["calls"] += 1
+        obj, outcome = openai_reader.call_openai(net, ALT["key"], ALT["model"], body, timeout=MODEL_TIMEOUT)
+        if outcome == "unsupported":
+            ALT["left"] += 1
+            ALT["used"] -= 1
+            tally["calls"] -= 1
+            break
+        if outcome == "refused":
+            net.refused.discard(openai_reader.HOST)
+            refused += 1
+            if openai_reader.quota_kind((getattr(net, "last", None) or {}).get("note", "")) == "billing" or refused >= 2:
+                ALT["left"] = 0                       # no credit, or the limit stays: the rest of the run is not asked again
+                tally["refused"] = True
+                break
+            net.sleep(20)
+            continue
+        if outcome == "failed" and (getattr(net, "last", None) or {}).get("status") in TRANSIENT and i < 2:
+            continue
+        if outcome == "unreadable" and not reread and i < 2 and (getattr(net, "last", None) or {}).get("finish") not in NO_REREAD:
+            reread = True
+            continue
+        break
+    diag[name] = outcome
+    if outcome not in ("ok", "no-text", "unsupported"):
+        diag[name + "_err"] = why_failed(net)
+    return obj if isinstance(obj, dict) else None
 
 
 def ask(net, pacer: Pacer, key: str, model: str, body: dict, diag: dict, name: str, tally: dict, fallback: str = "") -> dict | None:
     """One model call with patience: a busy server ("high demand" can last minutes) is asked again after 15 s, then (on a second model when one is set) after 30 s and 45 s;
     a rate limit waits 30 s and tries once more before the run gives up on the model."""
+    if ALT["on"]:                               # Gemini's daily quota is spent: the second reader answers for the rest of the run
+        return ask_alt(net, pacer, body, diag, name, tally)
     model = tally.get("use") or model          # once the first model's daily quota is spent the rest of the run stays on the second one
     pacer.wait(len(json.dumps(body)))
     second = fallback if fallback and fallback != model else model
@@ -1230,6 +1284,10 @@ def ask(net, pacer: Pacer, key: str, model: str, body: dict, diag: dict, name: s
                 tally["use"] = fallback
                 diag["quota_switch"] = fallback
                 return ask(net, pacer, key, fallback, body, diag, name, tally, "")
+            if kind == "day" and alt_ready():            # both Gemini models are out for the day: carry on with the second reader instead of stopping
+                ALT["on"] = True
+                diag["quota_switch"] = "second reader"
+                return ask_alt(net, pacer, body, diag, name, tally)
             if kind == "day" or refused >= 3:
                 tally["refused"] = True
                 break

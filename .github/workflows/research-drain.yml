@@ -45,6 +45,9 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}                       # optional second reader, used only when Gemini's daily quota is spent
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+          RESEARCH_OPENAI_MAX_CALLS: ${{ vars.RESEARCH_OPENAI_MAX_CALLS }}
           RESEARCH_MAX_NEW: ${{ inputs.max_new || '25' }}
           RESEARCH_BUDGET_MINUTES: "300"
           RESEARCH_SKIP_HOSTS: "www.bsesme.com"      # the BSE SME site never answers GitHub's servers; research-bse.yml reads those files from a computer in India

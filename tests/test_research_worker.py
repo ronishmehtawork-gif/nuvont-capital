@@ -726,6 +726,43 @@ def test_a_run_that_starts_with_every_models_daily_quota_spent_downloads_nothing
     assert "already spent" in report.line() and report.failed == 0
 
 
+def test_a_run_with_every_gemini_quota_spent_goes_on_with_the_second_reader_when_one_is_set_up(pdf, monkeypatch, tmp_path):
+    day = '{"error": {"code": 429, "message": "You exceeded your current quota", "details": [{"violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}'
+    net = fx.FakeNet({fx.url(0): pdf})
+    net.refused = set()
+    answers = fx.model([])
+    seen = {"gemini": 0, "second": 0}
+
+    def gemini(n, key, name, body, timeout=60):
+        seen["gemini"] += 1
+        n.last = {"status": 429, "note": day}
+        return None, "refused"
+
+    def second(n, key, name, body, timeout=60):
+        seen["second"] += 1
+        return answers(n, key, name, body, timeout)
+    monkeypatch.setattr(w.sc, "call_model", gemini)
+    monkeypatch.setattr(w.sc.openai_reader, "call_openai", second)
+    store = fx.FakeStore()
+    report = w.run(env={**fx.ENV, "OPENAI_API_KEY": "sk-test-key-123456789012345", "OPENAI_MODEL": "gpt-4.1-mini"}, state_path=fx.state(tmp_path, 1), net=net, store=store)
+    assert net.opened == 1 and not report.quota_spent and report.dissected == 1 and seen["second"] > 0
+    assert w.sc.ALT["used"] == seen["second"] and "second reader (gpt-4.1-mini)" in report.line()
+    assert store.upserts and "gpt-4.1-mini" in store.upserts[0][1][0]["source"]["model"], "the dossier says which readers produced it"
+
+
+def test_the_same_run_without_a_second_reader_still_stops_before_any_download(pdf, monkeypatch, tmp_path):
+    day = '{"error": {"code": 429, "details": [{"violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}'
+    net = fx.FakeNet({fx.url(0): pdf})
+    net.refused = set()
+
+    def refuse(n, key, name, body, timeout=60):
+        n.last = {"status": 429, "note": day}
+        return None, "refused"
+    monkeypatch.setattr(w.sc, "call_model", refuse)
+    report = w.run(env={**fx.ENV, "OPENAI_API_KEY": ""}, state_path=fx.state(tmp_path, 1), net=net, store=fx.FakeStore())
+    assert net.opened == 0 and report.quota_spent and report.dissected == 0
+
+
 def test_a_spent_first_model_still_lets_the_second_one_work(pdf, monkeypatch, tmp_path):
     day = '{"error": {"code": 429, "details": [{"violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}'
     asked = []
