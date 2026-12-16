@@ -841,6 +841,29 @@
    "gmp": 0.0,
    "gmp_pct": 0.0,
    "seen": "2026-12-16"
+  },
+  {
+   "n": "Krishna Buildspace",
+   "sg": "M",
+   "bk": [
+    "Mefcom Capital Markets"
+   ],
+   "ls": "2026-12-30",
+   "o": "2026-12-22",
+   "gmp": 0.0,
+   "seen": "2026-12-16"
+  },
+  {
+   "n": "Supreet Chemicals",
+   "sg": "M",
+   "bk": [
+    "IIFL Capital Services"
+   ],
+   "sz": 400.0,
+   "ls": "2026-12-30",
+   "o": "2026-12-22",
+   "gmp": 0.0,
+   "seen": "2026-12-16"
   }
  ]
 }
