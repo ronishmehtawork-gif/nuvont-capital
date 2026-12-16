@@ -61,7 +61,9 @@ mkdir -p "$DIR/_work/_tool"
 grep -qs '^AGENT_TOOLSDIRECTORY=' .env || echo "AGENT_TOOLSDIRECTORY=$DIR/_work/_tool" >> .env
 if [ "$SERVICE" = 1 ]; then
   ./svc.sh stop >/dev/null 2>&1 || true   # a runner started earlier must restart to read .env
-  ./svc.sh install && ./svc.sh start && ./svc.sh status || true
+  ./svc.sh install || true   # already installed is fine
+  ./svc.sh start || true
+  ./svc.sh status || true
   echo "Running in the background. Look for 'Listening for Jobs' with: tail -f \"$DIR\"/_diag/Runner_*.log"
 else
   echo "Starting the runner. Wait for 'Listening for Jobs'. Keep this window open, or re-run with --service."
