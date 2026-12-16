@@ -35,7 +35,7 @@
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 6,
+    "detail_fetched": 0,
     "detail_skipped": 0,
     "note": "saved",
     "ok": true,
@@ -56,7 +56,7 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 18,
+    "official": 14,
     "ok": true,
     "priced": 21,
     "tracked": 25
@@ -64,11 +64,11 @@
   "market": {
     "asof_kept": "2026-12-15",
     "bars_per_date": {
-      "2026-12-09": 496,
       "2026-12-10": 496,
       "2026-12-11": 496,
       "2026-12-14": 496,
-      "2026-12-15": 295
+      "2026-12-15": 295,
+      "2026-12-16": 496
     },
     "fetch_failures": {},
     "fetched": 496,
@@ -78,10 +78,10 @@
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "missing_prev_examples": [
-      "360ONE: no bar on 2026-12-15, last bars 2026-12-10, 2026-12-11, 2026-12-14",
-      "ABB: no bar on 2026-12-15, last bars 2026-12-10, 2026-12-11, 2026-12-14",
-      "APLAPOLLO: no bar on 2026-12-15, last bars 2026-12-10, 2026-12-11, 2026-12-14",
-      "AUBANK: no bar on 2026-12-15, last bars 2026-12-10, 2026-12-11, 2026-12-14"
+      "360ONE: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
+      "APLAPOLLO: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
+      "ABB: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
+      "AADHARHFC: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16"
     ],
     "note": "kept previous data: new data (2026-12-14) is older than the saved data (2026-12-15)",
     "ok": false,
@@ -90,9 +90,9 @@
       "unfilled": []
     },
     "stock_last_sessions": [
-      "2026-12-10",
       "2026-12-11",
-      "2026-12-14"
+      "2026-12-14",
+      "2026-12-16"
     ],
     "stocks_with_prices": 496,
     "universe_note": "universe fetched from nsearchives.nseindia.com"
@@ -125,7 +125,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1235,
+      "failures": 1236,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
