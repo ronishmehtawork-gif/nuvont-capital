@@ -89,8 +89,8 @@
     "gaps": [],
     "live": true,
     "missing_prev_examples": [
-      "APLAPOLLO: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
       "ABB: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
+      "APLAPOLLO: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
       "360ONE: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
       "AUBANK: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16"
     ],
