@@ -30,12 +30,13 @@
   "flows": {
     "asof": "2026-12-16",
     "days": 16,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
-    "detail_skipped": 0,
+    "detail_fetched": 14,
+    "detail_skipped": 6,
     "note": "saved",
     "ok": true,
     "rows": 20,
@@ -55,10 +56,10 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 21,
+    "official": 20,
     "ok": true,
-    "priced": 25,
-    "tracked": 25
+    "priced": 24,
+    "tracked": 26
   },
   "market": {
     "asof": "2026-12-16",
@@ -120,31 +121,31 @@
   "sources": {
     "chittorgarh": {
       "failures": 0,
-      "last_ok": "2026-12-16",
+      "last_ok": "2026-12-17",
       "note": "12 headlines matched",
       "ok": true
     },
     "ipoplatform": {
       "failures": 0,
-      "last_ok": "2026-12-16",
+      "last_ok": "2026-12-17",
       "note": "sme: 288 read by the layout-free reader (the cards changed shape); mainboard: 241 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1301,
+      "failures": 1302,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
     },
     "sebi": {
       "failures": 0,
-      "last_ok": "2026-12-16",
+      "last_ok": "2026-12-17",
       "note": "24 entries parsed",
       "ok": true
     },
     "sebi_rhp": {
       "failures": 0,
-      "last_ok": "2026-12-16",
+      "last_ok": "2026-12-17",
       "note": "24 entries parsed",
       "ok": true
     }
