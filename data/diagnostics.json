@@ -30,7 +30,8 @@
   "flows": {
     "asof": "2026-12-15",
     "days": 15,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -88,8 +89,8 @@
     "gaps": [],
     "live": true,
     "missing_prev_examples": [
-      "APLAPOLLO: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
       "360ONE: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
+      "APLAPOLLO: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
       "ABB: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
       "AUBANK: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16"
     ],
@@ -137,7 +138,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1239,
+      "failures": 1240,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
