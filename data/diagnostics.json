@@ -30,7 +30,8 @@
   "flows": {
     "asof": "2026-12-16",
     "days": 16,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -127,11 +128,11 @@
     "ipoplatform": {
       "failures": 0,
       "last_ok": "2026-12-16",
-      "note": "sme: 288 read by the layout-free reader (the cards changed shape); mainboard: 241 read by the layout-free reader (the cards changed shape)",
+      "note": "sme: 288 read by the layout-free reader (the cards changed shape); mainboard: ReadTimeout",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1299,
+      "failures": 1300,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
