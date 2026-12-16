@@ -6,7 +6,7 @@ import sys
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-from . import bankers_history, cadence, desk, diag, directories, flows, ipowatch, snapshots
+from . import bankers_history, cadence, chittorgarh_rhp, desk, diag, directories, flows, ipowatch, snapshots
 from . import market as market_data
 from . import state as st
 from .documents import exchange_doc_label, find_pdf_links
@@ -133,6 +133,10 @@ def run_once(sources, fetcher, state, now, alert_segments) -> list:
     for _, entry in new_entries[:DOC_LOOKUPS]:
         _attach_documents(entry, fetcher)
     _attach_rhp_documents(state, fetcher)
+    try:   # an SME issue whose RHP sits on a host GitHub can read, found through Chittorgarh's page for it; never allowed to stop a run
+        chittorgarh_rhp.attach_rhps(state, fetcher, now)
+    except Exception as e:  # noqa: BLE001
+        _note(f"RHP link step skipped: {type(e).__name__}")
 
     _update_health(results, state, stamp)
 
