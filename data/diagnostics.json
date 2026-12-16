@@ -89,10 +89,10 @@
     "gaps": [],
     "live": true,
     "missing_prev_examples": [
-      "ABB: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
-      "APLAPOLLO: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
       "360ONE: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
-      "AUBANK: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16"
+      "APLAPOLLO: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
+      "ABB: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16",
+      "AADHARHFC: no bar on 2026-12-15, last bars 2026-12-11, 2026-12-14, 2026-12-16"
     ],
     "note": "saved",
     "ok": true,
@@ -116,8 +116,8 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 329,
-    "on_a_tile": 310,
+    "active_drhps": 328,
+    "on_a_tile": 309,
     "top_unmatched": {
       "Paper and Stationery": 8,
       "no sector stated": 11
@@ -138,7 +138,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1259,
+      "failures": 1260,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
