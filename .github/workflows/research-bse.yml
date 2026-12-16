@@ -2,13 +2,16 @@ name: research-bse
 
 # Reads the BSE SME filings for the Research Desk from a computer in India. The BSE SME site (www.bsesme.com) never answers
 # GitHub's own servers, so the scheduled drain (research-drain.yml) skips those files and this workflow reads only them, on a
-# self-hosted runner labelled "nuvont-india" (Ronish's computer). It runs only when started by hand from the Actions tab (or by
-# Claude when asked), never on a push or a pull request: this repository is public, and a runner must never run someone else's
-# code. If the computer is off, the run waits in its own queue and holds up nothing else.
+# self-hosted runner labelled "nuvont-india" (a computer in India that is on most of the time; see scripts/setup-india-runner.sh). It
+# runs on a schedule (below, from the default branch only) or when started by hand from the Actions tab, never on a push or a pull
+# request: this repository is public, and a runner must never run someone else's code. If the computer is off, the run waits in its
+# own queue (one at a time, the newest replacing an older waiting one) and holds up nothing else.
 #
 # Same worker, same rules as the drain: one company at a time, PDFs in memory only, a dossier a person published is never
 # overwritten, and the daily Gemini quota is shared with the drain. Files that timed out before are tried again here.
 on:
+  schedule:
+    - cron: "47 */6 * * *"   # four times a day, off the drain's :17 (research-drain.yml); the free Gemini quota is shared with it
   workflow_dispatch:
     inputs:
       max_new:
