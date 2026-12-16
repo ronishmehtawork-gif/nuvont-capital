@@ -362,6 +362,18 @@ def test_live_ipos_follow_the_search_the_card_link_opens_the_dossier_and_the_sec
     assert page.problems == []
 
 
+def test_more_than_six_live_ipos_can_all_be_shown(gate, gate_site):
+    ipos = [_ipo(f"Open Co {i} Ltd.", c=f"2026-12-{10 + i}") for i in range(7)] + [_ipo("Late SME Ltd.", "upcoming", sg="S", x="BSE SME")]
+    page, be = _home_with_ipos(gate, gate_site, (1440, 900), [_vinir_row()], ipos)
+    assert page.locator("#rd-live .rd-ip").count() == 6 and "Late SME" not in page.locator("#rd-live").inner_text()
+    page.click('#rd-live .rd-more:has-text("Show all 8 live IPOs")')
+    _wait(page, "document.querySelectorAll('#rd-live .rd-ip').length === 8")
+    assert "Late SME Ltd." in page.locator("#rd-live").inner_text() and "SME" in page.locator("#rd-live .rd-ip", has_text="Late SME").inner_text()
+    page.click('#rd-live .rd-more:has-text("Show fewer")')
+    _wait(page, "document.querySelectorAll('#rd-live .rd-ip').length === 6")
+    assert page.problems == []
+
+
 def test_the_panel_lists_up_to_three_dossiers_being_read_and_counts_the_rest(gate, gate_site):
     reading = [_reading_row(n, b) for n, b in [("Half Read Co Limited", 14), ("Copper Ridge Limited", 24), ("Bluebell Foods Limited", 9), ("Fourth Co Limited", 5)]]
     page, be = _home(gate, gate_site, (1440, 900), [_vinir_row()] + reading)

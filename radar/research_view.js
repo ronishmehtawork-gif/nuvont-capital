@@ -590,8 +590,8 @@ function rdLiveIpos(toks, idx, pos) {
   head.appendChild(el("span", "rd-live-n", [no ? no + " open" : "", nu ? nu + " upcoming" : ""].filter(Boolean).join(", ")));
   const go = el("a", "rd-live-all", "IPO Desk ↗"); go.href = "#v=desk"; go.addEventListener("click", e => { e.preventDefault(); setPage("desk"); window.scrollTo(0, 0); }); head.appendChild(go);
   host.appendChild(head);
-  const grid = el("div", "rd-ips"); for (const i of live.slice(0, RD_LIVE)) grid.appendChild(rdLiveCard(i, idx, pos)); host.appendChild(grid);
-  if (live.length > RD_LIVE) host.appendChild(el("p", "rd-ds-n", "+ " + rdN(live.length - RD_LIVE, 0) + " more live in the IPO Desk"));
+  const grid = el("div", "rd-ips"), shown = RS.liveAll ? live.length : RD_LIVE; for (const i of live.slice(0, shown)) grid.appendChild(rdLiveCard(i, idx, pos)); host.appendChild(grid);
+  if (live.length > RD_LIVE) { const m = el("button", "btn rd-more", RS.liveAll ? "Show fewer" : "Show all " + rdN(live.length, 0) + " live IPOs"); m.type = "button"; m.addEventListener("click", () => { RS.liveAll = !RS.liveAll; rdPaintHome(); }); host.appendChild(m); }
 }
 function rdPaintHome() {
   const toks = RS.q.trim().toLowerCase().split(/\s+/).filter(Boolean), feed = $("#rd-feed"), desk = $("#rd-deskhost");
