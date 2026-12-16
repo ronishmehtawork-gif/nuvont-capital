@@ -1,4 +1,4 @@
-"""The Research Desk home in three lanes (Note complete, Being read, In line), shown as full-width rows whose cards run left to right, the objects of the offer drawn as a structure, the balance-sheet, cash-flow and valuation-range
+"""The Research Desk home (a search bar, the latest prepared dossiers newest first, and one small desk panel of what is being read and what is in line), the objects of the offer drawn as a structure, the balance-sheet, cash-flow and valuation-range
 charts, the icons and arrows, and saving a chart as a picture. Real browser, invented companies, the stand-in database."""
 from __future__ import annotations
 
@@ -42,97 +42,91 @@ def _home(gate, gate_site, viewport, rows, extra=(), peers=False):
     ctx, be = gate.context(viewport, be)
     page = gate.page_in(ctx, be)
     _open_research(page)
-    page.wait_for_selector("#rd-lane-done")
+    page.wait_for_selector("#rd-feed .rd-fr, #rd-feed .rd-empty")
     return page, be
 
 
-# ---------------------------------------------------------------------------------------------------------------- the three lanes ----
+# ---------------------------------------------------------------------------------------------------------------- the home ----
+def _prepared_row(name, updated):
+    row = copy.deepcopy(_vinir_row())
+    row.update(slug=name.lower().replace(" ", "-"), name=name, ticker=None, updated_at=updated)
+    return row
+
+
 @pytest.mark.parametrize("viewport", VIEWPORTS)
-def test_the_home_lines_every_company_up_in_three_labelled_lanes(gate, gate_site, viewport):
+def test_the_home_is_a_search_bar_the_prepared_dossiers_and_one_small_desk_panel(gate, gate_site, viewport):
     page, be = _home(gate, gate_site, viewport, [_vinir_row(), _reading_row()])
-    heads = page.evaluate("[...document.querySelectorAll('.rd-lane .rd-lane-h h3')].map(h => h.textContent.trim())")
-    assert heads == ["Note complete", "Being read", "In line"], heads
-    tiles = page.evaluate("[...document.querySelectorAll('#rd-stats .rd-stat .rd-stat-l')].map(e => e.textContent.trim())")
-    assert tiles == ["Note complete", "Being read", "In line", "Updated this week"], tiles
-    assert page.locator("#rd-lane-done .rd-row").count() == 1 and "VINIR" in page.locator("#rd-lane-done .rd-row").first.inner_text().upper()
-    reading = page.locator("#rd-lane-reading .rd-row")
-    assert reading.count() == 1 and "Half Read Co Limited" in reading.first.inner_text()
-    prog = reading.first.locator(".rd-prog")
-    assert "14 of 39 sections read" in prog.inner_text() and "36%" in prog.inner_text() and "Reread 1 of 3 times so far" in prog.inner_text()
-    assert prog.locator(".rv-track").get_attribute("aria-label") == "14 of 39 sections read"
-    chips = page.evaluate("[...document.querySelectorAll('#rd-lane-line .rd-pos')].map(e => e.textContent.trim())")
-    assert chips and chips[0] == "Next up" and all(c == "Next up" or c.startswith("No. ") for c in chips)
-    nums = [int(c.split()[1]) for c in chips[1:]]
-    assert nums == sorted(nums) and nums[0] == 2, nums
-    assert "Quicksilver Forgings Limited" in page.locator("#rd-lane-line .rd-row").first.inner_text(), "newest filing is first in line"
-    assert page.locator("#rd-lane-line .rd-lane-n").inner_text().strip().isdigit()
-    box = lambda i: page.locator(".rd-lane").nth(i).bounding_box()
-    a, b, c = box(0), box(1), box(2)
-    assert abs(a["x"] - b["x"]) < 1 and abs(b["x"] - c["x"]) < 1 and a["y"] < b["y"] < c["y"], "the lanes are rows, one under another"
-    assert a["width"] > min(viewport[0], 1320) * 0.8 and abs(a["width"] - c["width"]) < 1, "each row takes the full width"
-    cards = page.locator("#rd-lane-line .rd-lane-b > .rd-row")
-    if cards.count() > 1:
-        p, q = cards.nth(0).bounding_box(), cards.nth(1).bounding_box()
-        assert abs(p["y"] - q["y"]) < 2 and q["x"] > p["x"] + p["width"] - 1, "a row's cards run left to right"
-        strip = page.locator("#rd-lane-line .rd-lane-b")
-        assert strip.get_attribute("role") == "region" and strip.get_attribute("tabindex") == "0"
-        assert page.evaluate("getComputedStyle(document.querySelector('#rd-lane-line .rd-lane-b')).overflowX") == "auto"
-    # nothing pokes out of a row, except the cards inside the sideways scroller, which scroll
-    over = page.evaluate("""() => [...document.querySelectorAll('.rd-lane *')].filter(e => !e.closest('.rd-lane-b > *')).filter(e => { const l = e.closest('.rd-lane').getBoundingClientRect(), r = e.getBoundingClientRect(); return r.width > 0 && r.right > l.right + 1; }).map(e => e.className + ' ' + e.tagName + ' ' + Math.round(e.getBoundingClientRect().right) + '>' + Math.round(e.closest('.rd-lane').getBoundingClientRect().right)).slice(0, 8)""")
-    assert over == [], over
-    bar = page.locator("#rd-stats").bounding_box()
-    assert bar["height"] < (200 if viewport[0] < 600 else 110), "the summary is one slim bar, not big tiles"
-    assert page.locator('.rd-chipset[aria-label="Show"]').count() == 0 and page.locator("#rd-find #rd-chips").count() == 1, "stage and sort share the search toolbar"
+    assert page.locator(".rd-lane, #rd-stats, #rd-chips, .rd-chipset").count() == 0, "no lanes, no tiles, no filters: just the search bar"
+    assert page.locator("#rd-find #rd-q").is_visible()
+    rows = page.locator("#rd-feed .rd-fr")
+    assert rows.count() == 1 and "VINIR" in rows.first.inner_text().upper(), "only a prepared dossier is listed; the half-read one is not"
+    assert "Half Read Co Limited" not in page.locator("#rd-feed").inner_text()
+    link = rows.first.locator("a.rd-go")
+    assert link.inner_text().strip() == "Research ↗" and link.get_attribute("href") == "#v=research&c=vinir-engineering-limited"
+    assert "DRHP" in rows.first.inner_text() and "2026" in rows.first.inner_text(), "stage and filing date sit on the row"
+    desk = page.locator("#rd-deskhost .rd-desk")
+    assert desk.locator("h3").inner_text() == "Desk status"
+    heads = page.evaluate("[...document.querySelectorAll('#rd-deskhost .rd-ds h4')].map(h => h.textContent.trim())")
+    assert heads == ["Working on", "In line"], heads
+    work = desk.locator(".rd-w")
+    assert work.count() == 1 and "Half Read Co Limited" in work.first.inner_text() and "14 of 39" in work.first.inner_text()
+    assert work.first.locator(".rv-track").get_attribute("aria-label") == "Half Read Co Limited: 14 of 39 sections read"
+    queue = page.evaluate("[...document.querySelectorAll('#rd-deskhost .rd-q li')].map(li => [li.querySelector('.rd-q-n').textContent, li.querySelector('b').textContent])")
+    assert queue and queue[0] == ["1", "Quicksilver Forgings Limited"], "the newest filing is first in line"
+    assert [int(n) for n, _ in queue] == list(range(1, len(queue) + 1))
+    assert "New filings are read first" in desk.inner_text()
+    f, d = page.locator("#rd-feed").bounding_box(), desk.bounding_box()
+    if viewport[0] > 900:
+        assert d["x"] > f["x"] + f["width"] - 1 and d["width"] < 360, "the panel is a small column beside the list"
+    else:
+        assert d["y"] < f["y"], "on a phone the panel sits above the list"
     assert _no_overflow(page) and page.problems == [] and be.foreign == []
-    _shoot(page, f"research-lanes-{viewport[0]}")
+    _shoot(page, f"research-home-{viewport[0]}")
     if os.environ.get("WL_SHOTS"):
-        page.screenshot(path=os.path.join(os.environ["WL_SHOTS"], f"research-lanes-{viewport[0]}-full.png"), full_page=True)
+        page.screenshot(path=os.path.join(os.environ["WL_SHOTS"], f"research-home-{viewport[0]}-full.png"), full_page=True)
 
 
-def test_a_lane_can_be_shown_alone_and_search_works_across_the_lanes(gate, gate_site):
-    page, be = _home(gate, gate_site, (1440, 900), [_vinir_row(), _reading_row()])
-    page.click('#rd-lane-reading .rd-lane-all:has-text("See all 1")')
-    _wait(page, "document.querySelectorAll('.rd-lane').length === 1")
-    assert page.locator("#rd-lane-reading .rd-row").count() == 1 and page.locator("#rd-lanes").get_attribute("class").endswith("is-one")
-    page.click('#rd-lane-reading .rd-lane-all:has-text("Back to all rows")')
-    _wait(page, "document.querySelectorAll('.rd-lane').length === 3")
-    page.click('#rd-stats .rd-stat:has-text("In line")')
-    _wait(page, "document.activeElement && document.activeElement.id === 'rd-lane-line-h'")
+def test_the_list_runs_newest_filing_first_the_link_opens_the_dossier_and_search_narrows_it(gate, gate_site):
+    rows = [_vinir_row(), _prepared_row("Newer Dossier Co Limited", "2026-12-01T10:00:00+00:00"), _prepared_row("Oldest Dossier Co Limited", "2026-01-15T10:00:00+00:00"), _reading_row()]
+    page, be = _home(gate, gate_site, (1440, 900), rows)
+    names = page.evaluate("[...document.querySelectorAll('#rd-feed .rd-fr-main b')].map(b => b.textContent)")
+    assert names == ["Newer Dossier Co Limited", "VINIR Engineering Limited", "Oldest Dossier Co Limited"], names
+    assert "3 prepared dossiers" in page.locator("#rd-count").inner_text()
+    page.fill("#rd-q", "oldest")
+    _wait(page, "document.querySelectorAll('#rd-feed .rd-fr').length === 1")
+    assert "Oldest Dossier" in page.locator("#rd-feed .rd-fr").first.inner_text()
     page.fill("#rd-q", "half read")
-    _wait(page, "document.querySelectorAll('#rd-lanes .rd-row').length === 1")
-    assert "Half Read Co" in _rows(page)[0]
+    _wait(page, "document.querySelector('#rd-feed .rd-empty')")
+    assert "Half Read Co Limited" in page.locator("#rd-deskhost .rd-w").first.inner_text(), "a half-read match is found in the desk panel"
     page.fill("#rd-q", "zzzz")
-    _wait(page, "document.querySelector('#rd-count').textContent.includes('No stored dossier or filing matches')")
-    assert page.locator("#rd-lane-done .rd-empty").count() == 1
+    _wait(page, "document.querySelector('#rd-count').textContent.includes('No prepared dossier matches')")
+    assert "Nothing in line matches" in page.locator("#rd-deskhost").inner_text()
+    page.fill("#rd-q", "")
+    _wait(page, "document.querySelectorAll('#rd-feed .rd-fr').length === 3")
+    page.locator("#rd-feed .rd-fr").nth(1).locator("a.rd-go").click()
+    page.wait_for_selector("#rd-title")
+    assert "VINIR" in page.locator("#rd-title").inner_text().upper()
     assert page.problems == []
 
 
-def test_a_long_queue_shows_twelve_at_a_time(gate, gate_site):
+def test_a_long_queue_shows_six_and_says_how_many_more_and_a_long_list_shows_twelve_at_a_time(gate, gate_site):
     extra = [{"n": f"Queue Co {i:02d} Limited", "g": "M", "x": "BSE", "d": f"2026-11-{i + 1:02d}", "st": ["filed"], "sec": "Textiles", "docs": [["DRHP (PDF)", f"https://www.bseindia.com/q{i}.pdf"]], "p": []} for i in range(20)]
-    page, be = _home(gate, gate_site, (1440, 900), [_vinir_row()], extra)
-    assert page.locator("#rd-lane-line .rd-row").count() == 12
-    total = int(page.locator("#rd-lane-line .rd-lane-n").inner_text().strip())
-    end = page.locator("#rd-lane-line .rd-lane-end")
-    assert end.count() == 1 and end.inner_text().startswith("See all " + str(total)) and str(total - 12) + " more" in end.inner_text()
-    nxt = page.locator('#rd-lane-line .rd-lane-go[data-d="1"]')
-    assert page.locator('#rd-lane-line .rd-lane-go[data-d="-1"]').is_disabled() and not nxt.is_disabled()
-    nxt.click()
-    _wait(page, "document.querySelector('#rd-lane-line .rd-lane-b').scrollLeft > 0")
-    end.click()
-    _wait(page, "document.querySelectorAll('#rd-lane-line .rd-row').length === Math.min(24, " + str(total) + ")")
-    assert page.locator("#rd-lanes").get_attribute("class").endswith("is-one") and page.locator(".rd-lane").count() == 1
-    if total > 24:
-        more = page.locator("#rd-lane-line .rd-more")
-        assert more.count() == 1 and more.inner_text().startswith("Show ")
-        more.click()
-        _wait(page, "document.querySelectorAll('#rd-lane-line .rd-row').length === Math.min(36, " + str(total) + ")")
+    done = [_prepared_row(f"Ready Co {i:02d} Limited", f"2026-09-{i + 1:02d}T10:00:00+00:00") for i in range(15)]
+    page, be = _home(gate, gate_site, (1440, 900), [_vinir_row()] + done, extra)
+    assert page.locator("#rd-deskhost .rd-q li").count() == 6
+    assert "more in line" in page.locator("#rd-deskhost .rd-desk").inner_text()
+    assert page.locator("#rd-feed .rd-fr").count() == 12
+    more = page.locator("#rd-feed .rd-more")
+    assert more.count() == 1 and more.inner_text().startswith("Show 4 more of 4 remaining")
+    more.click()
+    _wait(page, "document.querySelectorAll('#rd-feed .rd-fr').length === 16")
+    assert page.locator("#rd-feed .rd-more").count() == 0
     assert page.problems == []
 
 
-def test_each_card_carries_a_sector_picture_and_the_hero_a_large_faint_one(gate, gate_site):
+def test_each_row_carries_no_picture_clutter_and_the_hero_a_large_faint_one(gate, gate_site):
     page, be = _home(gate, gate_site, (1440, 900), [_vinir_row()])
-    assert page.locator("#rd-lane-done .rd-row .rd-row-ic svg").count() == 1
-    page.locator("#rd-lane-done .rd-row").first.click()
+    page.locator("#rd-feed .rd-fr a.rd-go").first.click()
     page.wait_for_selector("#rd-title")
     assert page.locator(".rh-pic svg path").count() >= 2 and page.get_attribute(".rh-pic svg", "aria-hidden") == "true"
     assert page.problems == []
@@ -303,12 +297,10 @@ def test_a_picture_can_also_be_drawn_for_the_offer_bars_and_peer_bars(gate, gate
     assert page.problems == []
 
 
-def test_a_card_reread_more_than_three_times_says_so_plainly(gate, gate_site):
-    row = _reading_row(name="Many Tries Co Limited", blocks=17)
-    row["source"]["partial"]["n"] = 4
-    page, be = _home(gate, gate_site, (1440, 900), [_vinir_row(), row])
-    prog = page.locator("#rd-lane-reading .rd-row .rd-prog").first.inner_text()
-    assert "Reread 4 times so far" in prog and "of 3 times" not in prog, prog
+def test_the_panel_lists_up_to_three_dossiers_being_read_and_counts_the_rest(gate, gate_site):
+    reading = [_reading_row(n, b) for n, b in [("Half Read Co Limited", 14), ("Copper Ridge Limited", 24), ("Bluebell Foods Limited", 9), ("Fourth Co Limited", 5)]]
+    page, be = _home(gate, gate_site, (1440, 900), [_vinir_row()] + reading)
+    assert page.locator("#rd-deskhost .rd-w").count() == 3 and "+ 1 more being read" in page.locator("#rd-deskhost").inner_text()
     assert page.problems == []
 
 

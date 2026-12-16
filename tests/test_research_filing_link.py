@@ -57,42 +57,44 @@ def _open(gate, gate_site, viewport, hash_="", rows=(), ipos=(), peers=False):
 
 
 def _rows(page):
-    return page.evaluate("[...document.querySelectorAll('#rd-lanes .rd-row')].map(r => r.innerText.replace(/\\s+/g, ' ').trim())")
+    """The prepared dossiers in the list, then the filings in line in the desk panel."""
+    return page.evaluate("[...document.querySelectorAll('#rd-feed .rd-fr, #rd-deskhost .rd-q li')].map(r => r.innerText.replace(/\\s+/g, ' ').trim())")
 
 
 # ------------------------------------------------------------------------------------------------ live search over every filing -------------------------
 @pytest.mark.parametrize("viewport", VIEWS)
-def test_search_finds_the_stored_vinir_dossier_and_a_filing_whose_dossier_is_not_written_yet(gate, gate_site, viewport):
+def test_search_finds_the_stored_vinir_dossier_and_a_filing_still_in_line(gate, gate_site, viewport):
     page, be = _open(gate, gate_site, viewport, rows=[_vinir_row()])
-    page.wait_for_selector(".rd-lane-d .rd-row")
-    assert "1 dossier published" in page.locator("#rd-count").inner_text() and "filing-linked preview" in page.locator("#rd-count").inner_text()
-    # every filing is listed: the stored dossier above, the rest as previews, and VINIR is not listed twice
+    page.wait_for_selector("#rd-feed .rd-fr")
+    assert "1 prepared dossier" in page.locator("#rd-count").inner_text()
+    # the list holds only the prepared dossier; every filing the reader can open waits in the panel, and VINIR is not listed twice
     allrows = _rows(page)
     assert sum("VINIR" in r.upper() for r in allrows) == 1, allrows
-    assert any("Quicksilver Forgings" in r for r in allrows)
+    assert page.locator("#rd-feed .rd-fr").count() == 1 and any("Quicksilver Forgings" in r for r in allrows)
+    assert not any("Plainlink" in r for r in allrows), "a filing with no direct https PDF is not in line"
     # a search by name, by lead manager and by sector
     page.fill("#rd-q", "vinir")
-    _wait(page, "document.querySelectorAll('#rd-lanes .rd-row').length === 1")
+    _wait(page, "document.querySelectorAll('#rd-feed .rd-fr').length === 1")
     r = _rows(page)[0]
-    assert "VINIR Engineering Limited" in r and "Complete Dossier" in r and "DRHP filing verified" in r and "Detailed Review" not in r
+    assert "VINIR Engineering Limited" in r and "Research" in r and "Detailed Review" not in r
     page.fill("#rd-q", "hem securities")
-    _wait(page, "document.querySelectorAll('#rd-lane-line .rd-row').length === 1 && !document.querySelector('.rd-lane-d .rd-row')")
+    _wait(page, "document.querySelectorAll('#rd-deskhost .rd-q li').length === 1 && !document.querySelector('#rd-feed .rd-fr')")
     r = _rows(page)[0]
-    assert "Quicksilver Forgings Limited" in r and "Filing-linked preview" in r and "Queued for automated dissection" in r and "SME NSE Emerge" in r
-    _shoot(page, f"research-search-undissected-{viewport[0]}")
+    assert "Quicksilver Forgings Limited" in r and "1" in r
+    _shoot(page, f"research-search-in-line-{viewport[0]}")
     page.fill("#rd-q", "pantomath")
-    _wait(page, "document.querySelectorAll('.rd-lane-d .rd-row').length === 1")
+    _wait(page, "document.querySelectorAll('#rd-feed .rd-fr').length === 1")
     page.fill("#rd-q", "zzzz")
-    _wait(page, "document.querySelector('#rd-count').textContent.includes('No stored dossier or filing matches')")
+    _wait(page, "document.querySelector('#rd-count').textContent.includes('No prepared dossier matches')")
     assert _no_overflow(page) and page.problems == [] and be.foreign == []
 
 
 def test_a_filing_with_no_https_pdf_is_not_queued_and_a_bad_link_is_never_offered(gate, gate_site):
     page, be = _open(gate, gate_site, (1440, 900))
     page.fill("#rd-q", "plainlink")
-    _wait(page, "document.querySelectorAll('#rd-lane-line .rd-row').length === 1")
-    assert "Awaiting a direct PDF" in _rows(page)[0]
-    page.locator("#rd-lane-line .rd-row").first.click()
+    _wait(page, "document.querySelector('#rd-count').textContent.includes('No prepared dossier matches')")
+    assert page.locator("#rd-deskhost .rd-q li").count() == 0 and "Nothing in line matches" in page.locator("#rd-deskhost").inner_text()
+    page.evaluate("location.hash = '#v=research&c=plainlink-textiles-limited'")
     page.wait_for_selector(".rv-preview")
     assert "Awaiting a direct PDF" in page.locator(".rv-queue").inner_text()
     hrefs = page.evaluate("[...document.querySelectorAll('#v-research a')].map(a => a.getAttribute('href') || '')")

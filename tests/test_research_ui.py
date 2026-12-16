@@ -224,19 +224,19 @@ def test_the_research_desk_lists_a_stored_dossier_and_opens_its_research_side(ga
     ctx, be = gate.context(viewport, be)
     page = gate.page_in(ctx, be)
     _open_research(page)
-    page.wait_for_selector(".rd-lane-d .rd-row")
-    rows = page.locator(".rd-lane-d .rd-row")
+    page.wait_for_selector("#rd-feed .rd-fr")
+    rows = page.locator("#rd-feed .rd-fr")
     assert rows.count() == 1
-    assert SEED["name"] in rows.first.inner_text() and "Complete Dossier" in rows.first.inner_text()
+    assert SEED["name"] in rows.first.inner_text() and rows.first.locator("a.rd-go").inner_text().strip() == "Research ↗"
     assert page.locator("#rd-admin").is_hidden(), "a member is not offered the uploader"
     assert _no_overflow(page)
     _shoot(page, f"research-home-{viewport[0]}")
     # search narrows the list; a miss says so
     page.fill("#rd-q", "zzzz")
-    _wait(page, "document.querySelector('#rd-count').textContent.includes('No stored dossier or filing matches')")
+    _wait(page, "document.querySelector('#rd-count').textContent.includes('No prepared dossier matches')")
     page.fill("#rd-q", "vinir")
-    _wait(page, "document.querySelectorAll('.rd-lane-d .rd-row').length === 1")
-    rows.first.click()
+    _wait(page, "document.querySelectorAll('#rd-feed .rd-fr').length === 1")
+    rows.first.locator("a.rd-go").click()
     page.wait_for_selector("#rd-title")
     assert page.locator("#rd-title").inner_text() == SEED["name"]
     head = page.locator(".rd-head").inner_text()
@@ -279,7 +279,7 @@ def test_the_research_desk_lists_a_stored_dossier_and_opens_its_research_side(ga
     page.click('.rd-index a[href="#rb-capacity"]')
     _wait(page, "(() => { const t = document.querySelector('#rb-capacity').getBoundingClientRect().top; return t > 0 && t < window.innerHeight * 0.5; })()", 6000)
     page.go_back()
-    page.wait_for_selector(".rd-lane-d .rd-row")
+    page.wait_for_selector("#rd-feed .rd-fr")
     assert page.problems == [] and be.foreign == []
 
 
@@ -519,7 +519,7 @@ def test_an_unknown_listed_ticker_and_an_unknown_slug_say_so_and_fall_back_to_th
     _open_research(page, "#v=research&t=NOSUCHCO")
     page.wait_for_selector("#rd-msg:not([hidden])")
     assert "No listed company is stored under NOSUCHCO" in page.locator("#rd-msg").inner_text()
-    assert page.locator("#rd-home").is_visible() and page.locator(".rd-lane-d .rd-row").count() == 1
+    assert page.locator("#rd-home").is_visible() and page.locator("#rd-feed .rd-fr").count() == 1
     page.evaluate("location.hash = '#v=research&c=no-such-company'")
     _wait(page, "document.querySelector('#rd-msg').textContent.includes('No dossier or filing is stored for')")
     assert page.problems == []
@@ -592,7 +592,7 @@ def test_a_desk_admin_publishes_updates_and_downloads_a_dossier_with_its_model_a
     page.click('#portals a[data-v="research"]')
     page.wait_for_selector("#v-research:not([hidden])")
     page.wait_for_selector("#rd-admin:not([hidden])")
-    assert "No dossiers are published yet" in page.locator("#rd-count").inner_text()
+    assert "No dossier is prepared yet" in page.locator("#rd-count").inner_text()
     _open_drawer(page)
     # a broken pack is explained, not sent
     page.fill("#rd-ta", "{not json")
@@ -752,24 +752,8 @@ def test_a_filing_the_reader_could_not_finish_says_what_happened_and_never_claim
     assert _no_overflow(page)
     # it is not counted among the dossiers on the home list
     page.evaluate("location.hash = '#v=research'")
-    page.wait_for_selector(".rd-lane-d .rd-row")
-    assert page.locator(".rd-lane-d .rd-row").count() == 1
-
-
-def test_an_amount_under_one_crore_is_shown_in_lakh_on_the_home_cards_and_everything_else_stays_in_crore(gate, gate_site):
-    small = copy.deepcopy(_vinir_row())
-    small.update(slug="tiny-co-limited", name="Tiny Co Limited", dossier_tier="DRHP_DISSECTION")
-    small["source"] = {"auto": True, "pipeline": 8, "label": "DRHP scanned automatically", "card": {"blocks": 12, "peers": 2, "stmts": 3, "p": ["FY24", "FY25", "FY26"],
-                                                                                                    "rev": [0.2, 0.3, 0.45], "pat": [0.01, 0.02, 0.03], "issue": 0.5}}
-    be = _backend(gate_site, [_vinir_row(), small])
-    ctx, be = gate.context(VIEWPORTS[0], be)
-    page = gate.page_in(ctx, be)
-    _open_research(page)
-    page.wait_for_selector(".rd-lane-d .rd-row")
-    cards = page.locator(".rd-lane-d .rd-row")
-    tiny = next(cards.nth(i).inner_text() for i in range(cards.count()) if "Tiny Co" in cards.nth(i).inner_text())
-    assert "₹50.00 lakh" in tiny and "₹45.00 lakh" in tiny and "0.45 Cr" not in tiny and "0.50 Cr" not in tiny
-    assert " Cr" not in tiny, "the card is entirely in lakh because every figure is under one crore"
+    page.wait_for_selector("#rd-feed .rd-fr")
+    assert page.locator("#rd-feed .rd-fr").count() == 1
 
 
 @pytest.mark.parametrize("viewport", VIEWPORTS)
