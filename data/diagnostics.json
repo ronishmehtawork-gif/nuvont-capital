@@ -22,10 +22,10 @@
   },
   "filings_quality": {
     "all_caps_names": 0,
-    "companies": 614,
+    "companies": 615,
     "duplicate_names": 0,
     "no_official_link": 51,
-    "no_venue": 76
+    "no_venue": 77
   },
   "flows": {
     "asof": "2026-12-16",
@@ -134,7 +134,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1327,
+      "failures": 1328,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
