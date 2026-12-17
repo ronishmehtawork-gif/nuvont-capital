@@ -114,3 +114,32 @@ def test_the_research_drain_runs_every_four_hours_and_once_after_the_quota_reset
 def test_the_research_command_answers_yes_or_no(capsys):
     assert c.main(["research", "", "0"]) == 0 and capsys.readouterr().out.strip() == "yes"
     assert c.main(["research", "", "1"]) == 0 and capsys.readouterr().out.strip() == "no"
+
+
+def test_the_deals_job_is_started_once_for_each_evening_slot_on_weekdays_only():
+    def due(now, last=None, running=False):
+        return c.deals_due(now, None if last is None else last.isoformat(), running)
+    assert not due(at(26, 11)) and not due(at(26, 18, 49)), "nothing before the first slot (18:50), even with no earlier run"
+    assert due(at(26, 18, 50)) and due(at(26, 19, 5), at(26, 17, 0)), "the first slot passed and the last run started before it"
+    assert not due(at(26, 19, 5), at(26, 18, 51)), "a run that started after the slot has taken it"
+    assert due(at(26, 19, 25), at(26, 18, 51)) and not due(at(26, 19, 40), at(26, 19, 26)), "then the next slot"
+    assert due(at(26, 20, 15), at(26, 19, 26)) and due(at(26, 21, 30), at(26, 20, 16))
+    assert not due(at(26, 21, 31), at(26, 21, 30)) and not due(at(26, 23, 59), at(26, 21, 31)), "nothing after the last slot"
+    assert due(at(26, 23, 59), at(26, 20, 16)), "a late radar run still starts the last slot, once"
+    assert not due(at(27, 0, 30), at(26, 21, 31)), "after midnight it is a new day with no slot passed"
+    assert not due(at(26, 19, 0), None, running=True), "never while one is queued or running"
+    for last in ("", None, "not a date"):
+        assert c.deals_due(at(26, 19), last, False) is True
+    assert not due(at(28, 19)) and not due(at(29, 19)), "no weekend runs (28 and 29 Nov 2026 are Saturday and Sunday)"
+    assert due(at(30, 19), at(26, 21, 31)), "Monday evening, the first slot of a new day"
+
+
+def test_the_deals_command_answers_yes_or_no(capsys, monkeypatch):
+    class Frozen(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return at(26, 19, 30).astimezone(tz)
+    monkeypatch.setattr(c, "datetime", Frozen)
+    assert c.main(["deals", "", "0"]) == 0 and capsys.readouterr().out.strip() == "yes"
+    assert c.main(["deals", "", "1"]) == 0 and capsys.readouterr().out.strip() == "no"
+    assert c.main(["deals", at(26, 19, 26).isoformat(), "0"]) == 0 and capsys.readouterr().out.strip() == "no"

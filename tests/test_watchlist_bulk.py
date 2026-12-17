@@ -238,8 +238,8 @@ DAYS = {"27-NOV-2026": [bulk(day="27-NOV-2026", client="Demo Fund P", qty="30000
         "01-DEC-2026": FILE.splitlines()[1:]}
 
 
-def web_h(text=FILE, days=DAYS, **kw) -> Web:
-    return Web(routes(**{FRAG: FakeResp(200, text, "text/csv"), BLOCK_FRAG: FakeResp(200, HEAD + "\n", "text/csv"), HIST: history_route(days, **kw)}))
+def web_h(text=FILE, days=DAYS, block=HEAD + "\n", **kw) -> Web:
+    return Web(routes(**{FRAG: FakeResp(200, text, "text/csv"), BLOCK_FRAG: FakeResp(200, block, "text/csv"), HIST: history_route(days, **kw)}))
 
 
 def test_the_history_windows_cover_every_day_once_newest_first_a_week_at_most():
@@ -341,6 +341,108 @@ def test_a_refused_or_failed_report_never_spoils_the_daily_file_and_says_so(caps
 def test_the_logs_about_the_dated_report_name_no_stock_no_client_and_no_amount(capsys):
     run(world(), web_h(status=403), argv=["--daily"])
     run(world(), web_h(), argv=["--daily"])
+    out = capsys.readouterr().out
+    for word in ("RELIANCE", "SMARTEN", "Demo Fund", "Demo Name", "1.9877", "540000"):
+        assert word not in out
+
+
+# ================================================================================ the deals-only run the radar starts ===
+NOV30 = datetime(2026, 11, 30, 19, 0, tzinfo=EVENING.tzinfo)
+NOON = datetime(2026, 12, 1, 12, 0, tzinfo=EVENING.tzinfo)
+DEAL_HOSTS = ("equities/bulk.csv", "equities/block.csv", HIST)
+
+
+def held(db, day, client="Demo Fund Held"):
+    """Put one stored bulk line on `day` into the table by reading it as the sync would."""
+    for r in wk.parse_bulk(blk(bulk(day=day, client=client, qty="1000", price="10.00")), TODAY).rows:
+        db.t["bulk_deals"][r["source_hash"]] = r
+
+
+def test_the_deals_run_reads_only_the_two_deal_files_and_never_prices_filings_news_or_summaries(capsys):
+    db = world()
+    code, w = run(db, web_h(), argv=["--deals"], now=EVENING)
+    out = capsys.readouterr().out
+    assert code == 0 and "watchlist sync (deals):" in out
+    assert w.calls and all(any(h in u for h in DEAL_HOSTS) for u, _ in w.calls), "nothing but NSE's deal files and its dated report"
+    assert asked(w) == 1 and asked(w, "equities/block.csv") == 1
+    assert {r["deal_on"] for r in stored(db)} == {"2026-11-27", "2026-11-30", "2026-12-01"}, "the newest session, and the earlier ones an empty table is filled with"
+    assert db.t["stocks"]["RELIANCE"].get("ltp") is None, "no price was fetched or written"
+    for word in ("quotes=", "filings_", "news_", "screener", "seeded", "briefs", "pruned"):
+        assert word not in out
+
+
+def test_a_deals_run_that_finds_the_newest_session_stored_asks_nse_nothing(capsys):
+    db = world()
+    block = blk(deal())
+    run(db, web_h(block=block), argv=["--deals"], now=EVENING)
+    before = stored(db)
+    capsys.readouterr()
+    code, w = run(db, web_h(block=block), argv=["--deals"], now=EVENING)
+    out = capsys.readouterr().out
+    assert code == 0 and w.calls == [], "every later start in the evening ends without a single request to NSE"
+    assert "bulk_current=1" in out and "blocks_current=1" in out
+    assert stored(db) == before
+
+
+def test_a_deals_run_before_the_evening_publish_asks_nothing():
+    db = world()
+    code, w = run(db, web_h(), argv=["--deals"], now=NOON)
+    assert code == 0 and w.calls == [] and stored(db) == []
+
+
+def test_a_weekday_missing_between_the_newest_stored_session_and_today_is_read_from_the_dated_report_for_just_that_gap(capsys):
+    db = world()
+    held(db, "25-NOV-2026")
+    code, w = run(db, web_h(), argv=["--deals"], now=EVENING)
+    out = capsys.readouterr().out
+    assert code == 0 and asked(w, HIST + "?optionType=bulk_deals") == 1, "from the 26th to the 1st is one week-long request, not five"
+    assert {r["deal_on"] for r in stored(db)} == {"2026-11-25", "2026-11-27", "2026-11-30", "2026-12-01"}
+    assert "bulk_history_windows=1" in out
+
+
+def test_the_next_weekday_and_a_weekend_are_not_gaps_so_the_dated_report_is_not_read():
+    for day, now in (("30-NOV-2026", EVENING), ("27-NOV-2026", NOV30)):
+        db = world()
+        held(db, day)
+        text = blk(bulk(day="30-NOV-2026" if now is NOV30 else "01-DEC-2026", client="Demo Fund New", qty="2000", price="11.00"))
+        code, w = run(db, web_h(text=text), argv=["--deals"], now=now)
+        assert code == 0 and asked(w) == 1 and asked(w, HIST) == 0, day
+        assert len(stored(db)) == 2
+
+
+def test_an_empty_table_is_filled_for_the_whole_window_once_and_then_left_alone():
+    db = world()
+    block = blk(deal())
+    _, w = run(db, web_h(block=block), argv=["--deals"], now=EVENING)
+    assert asked(w, HIST + "?optionType=bulk_deals") == 5 == wk.HISTORY_DAYS // 7
+    _, w = run(db, web_h(block=block), argv=["--deals"], now=EVENING)
+    assert w.calls == []
+
+
+def test_a_refused_dated_report_never_spoils_the_files_and_the_deals_run_still_succeeds(capsys):
+    db = world()
+    code, w = run(db, web_h(status=403), argv=["--deals"], now=EVENING)
+    out = capsys.readouterr().out
+    assert code == 0 and len(stored(db)) == 4 and "refused the request" in out
+    assert asked(w, HIST + "?optionType=bulk_deals") == 1, "the first refusal ends the loop"
+
+
+def test_the_deals_run_without_the_table_does_nothing_and_stays_quiet(capsys):
+    code, w = run(world(table=False), web_h(), argv=["--deals"], now=EVENING)
+    out = capsys.readouterr().out
+    assert code == 0 and asked(w) == 0 and "run sql/watchlist_bulk.sql" not in out, "only the daily run says the table is missing"
+
+
+def test_the_deals_run_prunes_nothing():
+    db = world()
+    held(db, "01-JUN-2026")
+    run(db, web_h(), argv=["--deals"], now=EVENING)
+    assert any(r["deal_on"] == "2026-06-01" for r in stored(db)), "clean-up stays with the daily run"
+
+
+def test_the_deals_run_logs_name_no_stock_no_client_and_no_amount(capsys):
+    run(world(), web_h(), argv=["--deals"], now=EVENING)
+    run(world(), web_h(status=403), argv=["--deals"], now=EVENING)
     out = capsys.readouterr().out
     for word in ("RELIANCE", "SMARTEN", "Demo Fund", "Demo Name", "1.9877", "540000"):
         assert word not in out

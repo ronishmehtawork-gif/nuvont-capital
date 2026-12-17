@@ -194,7 +194,7 @@ def test_the_token_is_only_ever_written_as_a_secret_reference_and_never_echoed()
 def live_step():
     steps = load("radar.yml")["jobs"]["run"]["steps"]
     names = [s.get("name") for s in steps]
-    assert names.index("Start the live quotes when due") < names.index("Start the watchlist sync when due"), "the sync stays last"
+    assert names.index("Start the live quotes when due") < names.index("Start the bulk and block deals when due") < names.index("Start the watchlist sync when due"), "the sync stays last"
     assert names.index("Start the watchlist sync when due") == len(steps) - 1
     return steps[names.index("Start the live quotes when due")]
 
@@ -335,3 +335,76 @@ def test_the_bse_sme_reader_runs_only_on_the_self_hosted_runner_only_by_hand_and
     assert int(env["RESEARCH_BUDGET_MINUTES"]) <= rw.CEILING_MINUTES
     assert "git push" not in text and "set -x" not in text and "echo ${{ secrets" not in text
     assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}", text)
+
+
+# ---- the bulk and block deals job and the radar step that starts it ----------------------------------------------------------------
+def deals_step():
+    steps = load("radar.yml")["jobs"]["run"]["steps"]
+    return next(s for s in steps if s.get("name") == "Start the bulk and block deals when due")
+
+
+def test_the_deals_job_is_light_has_its_own_queue_and_holds_only_the_database_key():
+    from radar import watchlist_sync as sync
+    text = (WF / "watchlist-deals.yml").read_text(encoding="utf-8")
+    wf = load("watchlist-deals.yml")
+    (job,) = wf["jobs"].values()
+    on = wf.get(True) or wf.get("on")
+    assert set(on) == {"schedule", "workflow_dispatch"} and len(on["schedule"]) == 1, "no pull_request or push trigger can run it with secrets"
+    minute, hour, dom, month, dow = on["schedule"][0]["cron"].split()
+    assert (dom, month, dow) == ("*", "*", "1-5") and minute != "0", "a backup on weekday evenings, off the busy minute"
+    assert wf["permissions"] == {"contents": "read"} and job["if"] == "vars.SUPABASE_URL != ''"
+    assert wf["concurrency"] == {"group": "watchlist-deals", "cancel-in-progress": False}
+    assert wf["concurrency"]["group"] not in {load(n)["concurrency"]["group"] for n in ("watchlist-sync.yml", "watchlist-daily.yml", "watchlist-history.yml", "watchlist-live.yml")}, "it never waits for, or holds up, another sync"
+    assert job["timeout-minutes"] <= 10, "a light job"
+    pinned(job)
+    (holder,) = [s for s in job["steps"] if "env" in s]
+    assert holder["run"] == "python -m radar.watchlist_sync --deals"
+    assert holder["env"] == {"SUPABASE_URL": "${{ vars.SUPABASE_URL }}", "SUPABASE_SECRET_KEY": "${{ secrets.SUPABASE_SECRET_KEY }}"}, "no Gemini, Upstox or other key reaches it"
+    assert "pip install -r requirements.txt" in [s.get("run") for s in job["steps"]]
+    assert "git push" not in text and "git commit" not in text and "echo ${{ secrets" not in text and "set -x" not in text
+    assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}", text)
+    assert sync.DEALS.deals and sync.DEALS.blocks and sync.DEALS.bulk and not (sync.DEALS.screener_s or sync.DEALS.google_max or sync.DEALS.ai_max or sync.DEALS.live_s or sync.DEALS.history_s)
+
+
+def test_the_radar_starts_the_deals_job_only_with_a_project_and_never_reads_a_secret():
+    step = deals_step()
+    assert step["continue-on-error"] is True, "never blocks the radar's own chain"
+    assert "vars.SUPABASE_URL != ''" in step["if"] and "vars.WATCHLIST_DEALS != 'off'" in step["if"] and step["if"].startswith("always()")
+    assert "secrets." not in step["run"] and "secrets." not in str(step["env"])
+    assert "radar.cadence deals" in step["run"] and "gh workflow run watchlist-deals.yml" in step["run"]
+    assert "gh run list --workflow watchlist-deals.yml" in step["run"], "never a second one while one is queued or running"
+
+
+def run_deals_step(tmp_path, *, running, answer, last=""):
+    import subprocess
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    log = tmp_path / "calls.log"
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "gh").write_text(
+        '#!/bin/bash\necho "gh $*" >> "$CALLS"\n'
+        'if [ "$1" = "run" ] && [ "$2" = "list" ]; then\n'
+        '  case "$*" in *createdAt*) echo "$LAST";; *) echo "$RUNNING";; esac\n'
+        'fi\n', encoding="utf-8")
+    (bin_dir / "python").write_text('#!/bin/bash\necho "python $*" >> "$CALLS"\necho "$ANSWER"\n', encoding="utf-8")
+    for f in bin_dir.iterdir():
+        f.chmod(0o755)
+    script = tmp_path / "step.sh"
+    script.write_text(deals_step()["run"], encoding="utf-8")
+    env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "CALLS": str(log), "RUNNING": str(running), "ANSWER": answer, "LAST": last, "GITHUB_REF_NAME": "main"}
+    done = subprocess.run(["bash", "-e", str(script)], env=env, capture_output=True, text=True, timeout=30)
+    return done, (log.read_text(encoding="utf-8").splitlines() if log.exists() else [])
+
+
+def test_the_radar_step_starts_the_deals_job_when_due_and_asks_the_cadence_with_the_last_start(tmp_path):
+    done, calls = run_deals_step(tmp_path / "a", running=0, answer="yes", last="2026-12-01T13:00:00Z")
+    assert done.returncode == 0 and 'python -m radar.cadence deals 2026-12-01T13:00:00Z 0' in calls and "gh workflow run watchlist-deals.yml --ref main" in calls
+    done, calls = run_deals_step(tmp_path / "b", running=0, answer="no", last="2026-12-01T13:30:00Z")
+    assert done.returncode == 0 and not any(c.startswith("gh workflow run") for c in calls) and "not due" in done.stdout
+
+
+def test_the_radar_step_never_starts_a_second_deals_job_while_one_is_queued_or_running(tmp_path):
+    for n, running in enumerate((1, 2)):
+        done, calls = run_deals_step(tmp_path / str(n), running=running, answer="no")
+        assert any(c.endswith(" 1") and "radar.cadence deals" in c for c in calls), "one or more queued or running counts as running"
+        assert not any(c.startswith("gh workflow run") for c in calls)

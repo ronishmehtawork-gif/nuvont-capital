@@ -144,6 +144,28 @@ jobs:
             echo "The live quotes are not due"
           fi
 
+      # Starts the bulk and block deals job (watchlist-deals.yml) at a few fixed points on weekday evenings, after NSE publishes the
+      # day's files (see radar/cadence.py deals_due). The job asks NSE nothing when the newest session is already stored, so the
+      # extra starts cost seconds. Set the repository variable WATCHLIST_DEALS to off to pause it. It reads no secrets and never
+      # holds up the chain above.
+      - name: Start the bulk and block deals when due
+        if: always() && vars.SUPABASE_URL != '' && vars.WATCHLIST_DEALS != 'off'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          active=$(gh run list --workflow watchlist-deals.yml --status in_progress --json databaseId --jq length)
+          queued=$(gh run list --workflow watchlist-deals.yml --status queued --json databaseId --jq length)
+          last=$(gh run list --workflow watchlist-deals.yml --limit 1 --json createdAt --jq '.[0].createdAt // ""')
+          running=0
+          [ "$((active + queued))" -gt 0 ] && running=1
+          if [ "$(python -m radar.cadence deals "$last" "$running")" = "yes" ]; then
+            gh workflow run watchlist-deals.yml --ref "$GITHUB_REF_NAME"
+          else
+            echo "The bulk and block deals job is not due"
+          fi
+
       # Starts the Team Watchlist sync when it is due (every 15 minutes while the market is open, every 30 on weekdays,
       # every 2 hours otherwise). Only runs once the repository variable SUPABASE_URL is set; set WATCHLIST_SYNC to off
       # to pause it. It never holds up the chain above, and it reads no secrets.

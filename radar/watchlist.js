@@ -139,7 +139,7 @@ const S = {
   items: [], stocks: new Map(), bench: new Map(), noAsset: false, asset: "all", anns: [], news: [], briefs: new Map(), blocks: new Map(), blocksOk: false, blocksAt: 0, blkAll: false, sig: new Map(), sigAt: 0,
   scope: "personal", sort: "chg", collapsed: new Set(), view: "overview", sub: "digest", sel: "", digest: "all", detail: null,
   gl: { key: "", state: "idle", busy: false, at: 0, fin: new Map(), anns: [], capped: false, sort: "new", dir: "desc" },
-  bk: { state: "idle", busy: false, at: 0, rows: [], capped: false, win: 7, view: "stock", side: "all", mine: false, q: "", sort: "latest", dir: "desc", open: new Set(), shown: 25 },
+  bk: { state: "idle", busy: false, at: 0, rows: [], capped: false, win: 7, view: "stock", side: "all", mine: false, q: "", sort: "latest", dir: "desc", open: new Set(), shown: 24, info: new Map() },
   imp: true, cap: { anns: false, news: false }, briefMax: "", ownView: "",
   addGroup: "Core", busy: 0, dirty: false, lastPoll: 0, offline: false, openMove: 0, armed: 0, pulse: new Set()
 };
@@ -213,7 +213,7 @@ function setSession(j) {
 }
 function dropSession() {
   clearTimeout(refreshTimer); clearInterval(pollTimer); stopLive();
-  S.token = S.refresh = ""; S.uid = ""; S.items = []; S.stocks = new Map(); S.bench = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); S.briefMax = ""; S.cap = { anns: false, news: false }; S.blocks = new Map(); S.blocksOk = false; S.bk.state = "idle"; S.bk.rows = []; S.bk.at = 0; S.bk.open = new Set(); S.detail = null; S.sel = ""; S.view = "overview";
+  S.token = S.refresh = ""; S.uid = ""; S.items = []; S.stocks = new Map(); S.bench = new Map(); S.anns = []; S.news = []; S.briefs = new Map(); S.briefMax = ""; S.cap = { anns: false, news: false }; S.blocks = new Map(); S.blocksOk = false; S.bk.state = "idle"; S.bk.rows = []; S.bk.at = 0; S.bk.open = new Set(); S.bk.info = new Map(); S.detail = null; S.sel = ""; S.view = "overview";
   store.clear();
 }
 function endSession(msg) { dropSession(); showLogin(msg || ""); }
@@ -1484,9 +1484,38 @@ function blocksPanel(d) {
 /* A market-wide view on the Desk Overview: every stock with a bulk deal in the last 7 or 30 days, not only the stocks on a list. NSE's daily file holds the newest
    session only, so the database keeps what each evening's file listed (180 days) and the morning sync adds the earlier sessions from NSE's dated report (35 days back); a week or a month is therefore whatever has been stored so far, and the page
    says how many sessions that is. Buy and sell are totalled separately and never netted or added, a price NSE leaves blank leaves the value blank (never zero),
-   and the value is shares x the weighted average price in ₹ crore. The table may not exist yet, or may be empty: both are said in words, and nothing else depends on it. */
-const BK_COLS = "id,ticker,name,deal_on,client,side,quantity,price,value_cr", BK_PAGE = 1000, BK_PAGES = 5, BK_DAYS = 30, BK_REFRESH = 15 * 60e3, BK_SHOW = 25;
+   and the value is shares x the weighted average price in ₹ crore. The table may not exist yet, or may be empty: both are said in words, and nothing else depends on it.
+   The deals are shown as cards, not a table: one card per stock (each side's value, deals, shares, average price and range, the clients, a small chart by session, and the
+   deals themselves when opened), one per client, or one per deal. Four plain facts sit above them. A second small read adds board, series and listing date from the stocks table;
+   if it fails the cards show less and nothing else changes. */
+const BK_COLS = "id,ticker,name,deal_on,client,side,quantity,price,value_cr", BK_PAGE = 1000, BK_PAGES = 5, BK_DAYS = 30, BK_REFRESH = 15 * 60e3, BK_SHOW = 24, BK_LINES = 40;
+/* what the stocks table says about each stock that appears (board, series and listing date for every NSE stock; sector, industry and market cap only where stored) */
+const BK_INFO = "ticker,exchange,segment,board,series,listed_on,sector,industry,market_cap_cr", BK_INFO_CHUNK = 100;
 const BK_WINDOWS = [[7, "Week", "last 7 days"], [30, "Month", "last 30 days"]];
+const BK_VIEWS = [["stock", "By stock"], ["client", "By client"], ["deals", "All deals"]];
+const BK_SORTS = {
+  grouped: [["latest", "Latest session"], ["deals", "Number of deals"], ["buy", "Buy side value"], ["sell", "Sell side value"], ["name", "Name"]],
+  deals: [["latest", "Date"], ["value", "Value"], ["qty", "Shares"]]
+};
+const bkAmt = v => (v > 0 ? worth(v) : "no value");
+const bkText = v => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+const bkKey = c => (c || "").toUpperCase();
+const bkInfo = s => ({ label: exch({ ticker: s.ticker, exchange: s.exchange, segment: s.segment, board: s.board }), series: bkText(s.series).slice(0, 6), listed: typeof s.listed_on === "string" ? isoDay(s.listed_on) : null,
+  sector: bkText(s.sector), industry: bkText(s.industry), mcap: nn(s.market_cap_cr) });
+/* the extra detail is a courtesy: if it cannot be read the cards simply show less, and the deals themselves are never held up by it */
+async function loadBulkInfo(rows) {
+  const b = S.bk, want = [...new Set(rows.map(r => r.ticker))].filter(t => !b.info.has(t));
+  for (let i = 0; i < want.length; i += BK_INFO_CHUNK) {
+    const chunk = want.slice(i, i + BK_INFO_CHUNK);
+    try {
+      const got = await call("GET", "/rest/v1/stocks" + qs({ select: BK_INFO, ticker: "in.(" + chunk.map(t => '"' + t.replace(/["\\]/g, "") + '"').join(",") + ")", limit: BK_INFO_CHUNK }));
+      if (!Array.isArray(got)) return;
+      const seen = new Set();
+      for (const s of got) if (s && typeof s.ticker === "string") { b.info.set(s.ticker, bkInfo(s)); seen.add(s.ticker); }
+      for (const t of chunk) if (!seen.has(t)) b.info.set(t, null);
+    } catch (e) { return; }
+  }
+}
 async function loadBulk(force) {
   const b = S.bk;
   if (b.busy || (!force && b.state === "ok" && Date.now() - b.at < BK_REFRESH)) return;
@@ -1501,7 +1530,9 @@ async function loadBulk(force) {
       if (page.length < BK_PAGE) break;
       capped = p === BK_PAGES - 1;
     }
-    b.rows = blockRows(all).filter(r => r.ticker); b.capped = capped; b.at = Date.now(); b.state = "ok";
+    const rows = blockRows(all).filter(r => r.ticker);
+    await loadBulkInfo(rows);
+    b.rows = rows; b.capped = capped; b.at = Date.now(); b.state = "ok";
   } catch (e) { if (b.state !== "ok") b.state = e && e.status === 404 ? "off" : "fail"; }
   finally { b.busy = false; }
   if (S.view === "overview" && S.sub === "bulk") renderWork();
@@ -1513,26 +1544,51 @@ function bkLines() {
   return b.rows.filter(r => r.day >= from && (b.side === "all" || r.side === b.side) && (!mine || mine.has(r.ticker))
     && (!q || (r.ticker + " " + r.name + " " + r.client).toLowerCase().includes(q)));
 }
-/* one row per stock: its newest day, its lines, and the buy side and the sell side each totalled on their own */
-function bkByStock(lines) {
+/* what one set of lines adds up to, the buy side and the sell side each on their own: deals, shares, value (a line with no price adds none),
+   the weighted average and the range of the prices given, the distinct clients and stocks, and the client with the largest value */
+function bkSums(lines) {
+  const side = () => ({ n: 0, q: 0, v: 0, blank: 0, pq: 0, cost: 0, lo: Infinity, hi: 0, clients: new Map(), stocks: new Set() });
+  const out = { BUY: side(), SELL: side() };
+  for (const r of lines) {
+    const o = out[r.side], k = bkKey(r.client);
+    o.n++; o.q += r.qty; o.stocks.add(r.ticker);
+    let c = o.clients.get(k); if (!c) { c = { name: r.client || "Client not named", v: 0, q: 0 }; o.clients.set(k, c); }
+    c.q += r.qty;
+    if (r.val === null) o.blank++; else { o.v += r.val; c.v += r.val; }
+    if (r.px !== null) { o.pq += r.qty; o.cost += r.px * r.qty; o.lo = Math.min(o.lo, r.px); o.hi = Math.max(o.hi, r.px); }
+  }
+  for (const k of ["BUY", "SELL"]) {
+    const o = out[k];
+    o.v = Math.round(o.v * 1e4) / 1e4; o.avg = o.pq ? o.cost / o.pq : null;
+    o.top = [...o.clients.values()].sort((a, c) => c.v - a.v || c.q - a.q || (a.name < c.name ? -1 : 1))[0] || null;
+  }
+  return out;
+}
+const bkHas = o => o.n > 0 && o.blank < o.n;
+/* the groups the cards stand for: one per stock, or one per client, each with its newest day, its lines and its sums */
+function bkGroup(lines, keyOf, nameOf) {
   const m = new Map();
   for (const r of lines) {
-    let s = m.get(r.ticker);
-    if (!s) { s = { ticker: r.ticker, name: r.name || r.ticker, day: r.day, date: r.date, lines: [] }; m.set(r.ticker, s); }
-    if (r.day > s.day) { s.day = r.day; s.date = r.date; }
-    if (!s.name || s.name === s.ticker) s.name = r.name || r.ticker;
-    s.lines.push(r);
+    const k = keyOf(r);
+    let g = m.get(k);
+    if (!g) { g = { key: k, ticker: r.ticker, name: nameOf(r), day: r.day, date: r.date, lines: [] }; m.set(k, g); }
+    if (r.day > g.day) { g.day = r.day; g.date = r.date; }
+    g.lines.push(r);
   }
-  for (const s of m.values()) Object.assign(s, { sums: blockSums(s.lines) });
+  for (const g of m.values()) g.sums = bkSums(g.lines);
   return [...m.values()];
 }
+const bkByStock = lines => bkGroup(lines, r => r.ticker, r => r.name || r.ticker);
+const bkByClient = lines => bkGroup(lines, r => bkKey(r.client), r => r.client || "Client not named");
 const bkSortKey = {
   latest: s => s.day, name: s => s.name.toLowerCase(), deals: s => s.lines.length,
-  buy: s => (s.sums.BUY.n && s.sums.BUY.blank < s.sums.BUY.n ? s.sums.BUY.v : -1), sell: s => (s.sums.SELL.n && s.sums.SELL.blank < s.sums.SELL.n ? s.sums.SELL.v : -1)
+  buy: s => (bkHas(s.sums.BUY) ? s.sums.BUY.v : -1), sell: s => (bkHas(s.sums.SELL) ? s.sums.SELL.v : -1)
 };
-function bkSorted(list) {
-  const b = S.bk, key = bkSortKey[b.sort] || bkSortKey.latest, sign = b.dir === "asc" ? 1 : -1;
-  return list.slice().sort((x, y) => { const p = key(x), q = key(y); return (p < q ? -1 : p > q ? 1 : 0) * sign || (x.name < y.name ? -1 : 1); });
+const bkDealKey = { latest: r => r.day, value: r => (r.val === null ? -1 : r.val), qty: r => r.qty };
+const bkNewest = (x, y) => (x.day < y.day ? 1 : x.day > y.day ? -1 : y.id - x.id);
+function bkSorted(list, keys) {
+  const b = S.bk, key = keys[b.sort] || keys.latest, sign = b.dir === "asc" ? 1 : -1;
+  return list.slice().sort((x, y) => { const p = key(x), q = key(y); return (p < q ? -1 : p > q ? 1 : 0) * sign || (x.lines ? (x.name < y.name ? -1 : 1) : bkNewest(x, y)); });
 }
 /* the sessions of the window, newest first, with each side's value (a line with no price adds nothing to a value) */
 function bkSessions(lines) {
@@ -1543,21 +1599,24 @@ function bkSessions(lines) {
   }
   return [...m.values()].sort((a, c) => (a.day < c.day ? 1 : -1));
 }
+const bkDirWords = (k, dir) => k === "latest" ? (dir === "desc" ? "newest first" : "oldest first") : k === "name" ? (dir === "asc" ? "A to Z" : "Z to A") : (dir === "desc" ? "highest first" : "lowest first");
 function bkChips(label, opts, cur, pick) {
   const g = el("div", "chips"); g.setAttribute("role", "group"); g.setAttribute("aria-label", label);
   for (const [v, t] of opts) { const c = el("button", "chip", t); c.type = "button"; c.setAttribute("aria-pressed", String(cur === v)); c.addEventListener("click", () => pick(v)); g.appendChild(c); }
   return g;
 }
 function bkTile(label, big, sub) { const d = el("div", "bk-tile"); d.append(el("div", "k", label), el("div", "v", big), el("div", "mut", sub)); return d; }
-const bkSide = s => el("span", "tag side" + (s === "SELL" ? " sell" : ""), s === "BUY" ? "Buy" : "Sell");
+const bkTag = s => el("span", "tag side" + (s === "SELL" ? " sell" : ""), s === "BUY" ? "Buy" : "Sell");
+const bkDeals = n => n + (n === 1 ? " deal" : " deals");
+const bkYear = d => shortDay(d) + " " + d.getUTCFullYear();
 function bkSessionsChart(sessions) {
   const wrap = el("div", "bk-sess"), top = Math.max(0.0001, ...sessions.map(s => Math.max(s.BUY, s.SELL))), cols = sessions.slice().reverse();
   wrap.setAttribute("role", "img");
-  wrap.setAttribute("aria-label", "Bulk deal value by session, buy and sell shown separately: " + cols.map(s => shortDay(s.date) + " buy " + worth(s.BUY) + ", sell " + worth(s.SELL)).join("; "));
+  wrap.setAttribute("aria-label", "Bulk deal value by session, buy and sell shown separately: " + cols.map(s => shortDay(s.date) + " buy " + bkAmt(s.BUY) + ", sell " + bkAmt(s.SELL)).join("; "));
   const plot = el("div", "bk-plot");
   for (const s of cols) {
     const col = el("div", "bk-col"), bars = el("div", "bk-bars");
-    for (const k of ["BUY", "SELL"]) { const bar = el("i", "bk-bar " + k.toLowerCase()); bar.style.height = Math.max(s[k] > 0 ? 3 : 0, Math.round(s[k] / top * 100)) + "%"; bar.title = shortDay(s.date) + " · " + (k === "BUY" ? "Buy side " : "Sell side ") + worth(s[k]); bars.appendChild(bar); }
+    for (const k of ["BUY", "SELL"]) { const bar = el("i", "bk-bar " + k.toLowerCase()); bar.style.height = Math.max(s[k] > 0 ? 3 : 0, Math.round(s[k] / top * 100)) + "%"; bar.title = shortDay(s.date) + " · " + (k === "BUY" ? "Buy side " : "Sell side ") + bkAmt(s[k]); bars.appendChild(bar); }
     col.append(bars, el("span", "bk-d", shortDay(s.date))); plot.appendChild(col);
   }
   wrap.appendChild(plot);
@@ -1565,69 +1624,144 @@ function bkSessionsChart(sessions) {
   wrap.appendChild(key);
   return wrap;
 }
-function bkLineRow(r, withStock) {
-  const tr = el("tr", "bk-line");
-  const dt = el("td", "bk-l", shortDay(r.date));
-  tr.appendChild(dt);
-  if (withStock) { const th = el("th", "gl-c"); th.scope = "row"; th.append(el("span", "gl-m", r.name || r.ticker), el("span", "gl-s", r.ticker)); tr.appendChild(th); }
-  const cl = el("td", "bk-l bk-cl", r.client || "Client not named"); tr.appendChild(cl);
-  const sd = el("td", "bk-l"); sd.appendChild(bkSide(r.side)); tr.appendChild(sd);
-  tr.append(el("td", null, shares(r.qty)), el("td", null, r.px === null ? "—" : nf2.format(r.px)), el("td", null, r.val === null ? "—" : worth(r.val)));
-  return tr;
+/* a small per-session chart inside a card, scaled to that card's own largest value, from zero, and said in words for anyone who cannot see it */
+function bkMini(sessions, who) {
+  const wrap = el("div", "bk-mini"), cols = sessions.slice().reverse(), top = Math.max(0, ...sessions.map(s => Math.max(s.BUY, s.SELL)));
+  if (!(top > 0)) { wrap.appendChild(el("span", "mut", "No price was given, so there is no value to chart")); return wrap; }
+  wrap.setAttribute("role", "img");
+  wrap.setAttribute("aria-label", "Value by session for " + who + ", buy and sell shown separately: " + cols.map(s => shortDay(s.date) + " buy " + bkAmt(s.BUY) + ", sell " + bkAmt(s.SELL)).join("; "));
+  const plot = el("div", "bk-mp");
+  cols.forEach(s => {
+    const one = el("div", "bk-pc"), pair = el("div", "bk-pair");
+    for (const k of ["BUY", "SELL"]) { const bar = el("i", "bk-bar " + k.toLowerCase()); bar.style.height = Math.max(s[k] > 0 ? 3 : 0, Math.round(s[k] / top * 100)) + "%"; pair.appendChild(bar); }
+    if (cols.length <= 6) one.append(pair, el("span", "bk-pd", shortDay(s.date))); else one.appendChild(pair);
+    plot.appendChild(one);
+  });
+  wrap.appendChild(plot);
+  if (cols.length > 6) { const ends = el("div", "bk-me"); ends.append(el("span", null, shortDay(cols[0].date)), el("span", null, shortDay(cols[cols.length - 1].date))); wrap.appendChild(ends); }
+  return wrap;
 }
-function bkHead(cols) {
-  const tr = el("tr");
-  for (const [k, t, cls] of cols) {
-    const th = el("th", cls || ""); th.scope = "col";
-    if (k && bkSortKey[k]) {
-      th.setAttribute("aria-sort", S.bk.sort === k ? (S.bk.dir === "asc" ? "ascending" : "descending") : "none");
-      const h = el("button", "gl-h", t); h.type = "button"; h.dataset.bk = k;
-      h.addEventListener("click", () => { const b = S.bk; if (b.sort === k) b.dir = b.dir === "desc" ? "asc" : "desc"; else { b.sort = k; b.dir = k === "name" ? "asc" : "desc"; } renderWork(); const back = document.querySelector('#work [data-bk="' + k + '"]'); if (back) back.focus(); });
-      th.appendChild(h);
-    } else th.textContent = t;
-    tr.appendChild(th);
+/* the facts known about a stock: board, series and listing date for any, sector, industry, market cap and last price where they are stored (the last price only for a stock on a list) */
+function bkFacts(t, watched) {
+  const i = S.bk.info.get(t) || {}, mine = watched.has(t), s = mine ? S.stocks.get(t) : null;
+  const mcap = s && num(s.market_cap_cr) !== null ? num(s.market_cap_cr) : (i.mcap === undefined ? null : i.mcap);
+  return { label: i.label || (s ? exch(s) : ""), series: i.series || "", listed: i.listed || null, sector: (s && s.sector) || i.sector || "", industry: (s && s.industry) || i.industry || "", mcap, ltp: s ? num(s.ltp) : null, mine };
+}
+function bkAgainst(ltp, avg, word) {
+  if (ltp === null || avg === null || !(avg > 0)) return "";
+  const p = (ltp / avg - 1) * 100;
+  return (Math.abs(p) < 0.05 ? "level with" : nf1.format(Math.abs(p)) + "% " + (p > 0 ? "above" : "below")) + " the " + word + " average";
+}
+/* one side of a card: its value, and its deals, shares, average price, price range, and either the clients or the stocks it spans */
+function bkSideBox(k, o, by) {
+  const box = el("div", "bk-side " + k.toLowerCase());
+  box.append(el("div", "bk-sk", k === "BUY" ? "Buy side" : "Sell side"), el("div", "bk-sv" + (o.n ? "" : " mut"), bkHas(o) ? worth(o.v) : "—"));
+  if (!o.n) { box.appendChild(el("div", "bk-sd mut", "No deals")); return box; }
+  const dl = el("dl", "bk-facts"), row = (t, d) => dl.append(el("dt", null, t), el("dd", null, d));
+  row("Deals", String(o.n)); row("Shares", shares(o.q));
+  row("Average price", o.avg === null ? "—" : "₹ " + price(o.avg));
+  if (o.lo !== Infinity && o.lo !== o.hi) row("Price range", price(o.lo) + " – " + price(o.hi));
+  if (o.blank) row("Without a price", String(o.blank));
+  if (by === "client") { row("Clients", String(o.clients.size)); if (o.top && o.clients.size > 1) row("Largest", o.top.name); else if (o.top) row("Client", o.top.name); }
+  else row("Stocks", String(o.stocks.size));
+  box.appendChild(dl);
+  return box;
+}
+/* a client that is on both sides of the same stock in the window is only counted, never netted */
+function bkBoth(sums) { let n = 0; for (const k of sums.BUY.clients.keys()) if (sums.SELL.clients.has(k)) n++; return n; }
+function bkLineItem(r, withStock) {
+  const li = el("li", "bk-ln"), head = el("div", "bk-lh"), foot = el("div", "bk-lf");
+  head.append(el("span", "bk-ld", shortDay(r.date)), bkTag(r.side), el("span", "bk-lc", withStock ? (r.name || r.ticker) + " · " + (r.client || "Client not named") : (r.client || "Client not named")));
+  foot.append(el("span", null, shares(r.qty) + " shares"), el("span", null, r.px === null ? "price not given" : "at ₹ " + nf2.format(r.px)), el("span", "bk-lv", r.val === null ? "—" : worth(r.val)));
+  li.append(head, foot);
+  return li;
+}
+function bkLinesList(lines, withStock, id) {
+  const ul = el("ul", "bk-lines"), sorted = lines.slice().sort(bkNewest);
+  ul.id = id;
+  for (const r of sorted.slice(0, BK_LINES)) ul.appendChild(bkLineItem(r, withStock));
+  if (sorted.length > BK_LINES) { const li = el("li", "bk-ln mut", "Showing the latest " + BK_LINES + " of " + nf0.format(sorted.length) + " deals."); ul.appendChild(li); }
+  return ul;
+}
+/* the button that opens a card's own deals; the page is drawn again, so the keyboard is put back on it */
+function bkToggle(g, openKey, id, n) {
+  const b = S.bk, open = b.open.has(openKey), t = el("button", "bk-tg", open ? "Hide deals" : "Show " + bkDeals(n));
+  t.type = "button"; t.dataset.k = openKey; t.setAttribute("aria-expanded", String(open)); if (open) t.setAttribute("aria-controls", id);
+  t.addEventListener("click", () => {
+    if (b.open.has(openKey)) b.open.delete(openKey); else b.open.add(openKey);
+    renderWork(); const back = [...document.querySelectorAll("#work .bk-tg")].find(x => x.dataset.k === openKey); if (back) back.focus();
+  });
+  return t;
+}
+function bkStockCard(g, n, watched) {
+  const f = bkFacts(g.ticker, watched), li = el("li", "bk-card bk-stock"), sums = g.sums, sessions = bkSessions(g.lines), id = "bk-l-" + n, open = S.bk.open.has(g.ticker);
+  const head = el("div", "bk-ch"), who = el("div", "bk-who"), h = el("h3", "bk-n"), nm = el("span", "bk-co", g.name); nm.dataset.t = g.ticker; h.appendChild(nm);
+  who.appendChild(h);
+  const idl = [g.ticker]; if (f.series) idl.push("Series " + f.series); if (f.listed) idl.push("Listed " + bkYear(f.listed));
+  who.appendChild(el("div", "bk-id", idl.join(" · ")));
+  const biz = [f.sector, f.industry].filter(Boolean); if (f.mcap !== null) biz.push(worth(f.mcap) + " market cap");
+  if (biz.length) who.appendChild(el("div", "bk-id", biz.join(" · ")));
+  head.appendChild(who);
+  if (/SME/.test(f.label)) head.appendChild(el("span", "tag", "SME"));
+  li.appendChild(head);
+  li.appendChild(el("div", "bk-meta", "Latest " + shortDay(g.date) + " · " + bkDeals(g.lines.length) + " in " + sessions.length + (sessions.length === 1 ? " session" : " sessions")));
+  const sides = el("div", "bk-sides"); sides.append(bkSideBox("BUY", sums.BUY, "client"), bkSideBox("SELL", sums.SELL, "client")); li.appendChild(sides);
+  const both = bkBoth(sums);
+  if (both) li.appendChild(el("div", "bk-note", both + (both === 1 ? " client appears" : " clients appear") + " on both sides in this period. Each side is totalled on its own."));
+  li.appendChild(bkMini(sessions, g.name));
+  if (f.ltp !== null) {
+    const cmp = [bkAgainst(f.ltp, sums.BUY.avg, "buy side"), bkAgainst(f.ltp, sums.SELL.avg, "sell side")].filter(Boolean);
+    li.appendChild(el("div", "bk-px", "Last price " + pxText(S.stocks.get(g.ticker)) + (cmp.length ? " · " + cmp.join(" · ") : "")));
   }
-  const hd = el("thead"); hd.appendChild(tr); return hd;
+  const foot = el("div", "bk-foot");
+  if (f.mine) { const go = el("button", "bk-go", "On your list · open"); go.type = "button"; go.setAttribute("aria-label", "Open " + g.name + " on your list"); go.addEventListener("click", () => openStock(g.ticker)); foot.appendChild(go); }
+  foot.appendChild(bkToggle(g, g.ticker, id, g.lines.length));
+  li.appendChild(foot);
+  if (open) li.appendChild(bkLinesList(g.lines, false, id));
+  return li;
 }
-function bkStockTable(stocks) {
-  const b = S.bk, wrap = el("div", "gl-wrap"), tab = el("table", "gl-tab bk-tab"), watched = bkWatched(), body = el("tbody");
-  tab.appendChild(el("caption", "sr", "Bulk deals by stock: each stock's deals in the chosen period, buy side and sell side totalled separately"));
-  tab.appendChild(bkHead([["name", "Stock", "gl-c"], ["latest", "Latest"], ["deals", "Deals"], ["buy", "Buy side"], ["sell", "Sell side"]]));
-  for (const s of bkSorted(stocks).slice(0, b.shown)) {
-    const open = b.open.has(s.ticker), tr = el("tr", "gl-row"), th = el("th", "gl-c"); th.scope = "row";
-    const nm = el("button", "gl-co bk-co", s.name); nm.type = "button"; nm.setAttribute("aria-expanded", String(open)); nm.setAttribute("aria-label", (open ? "Hide" : "Show") + " the deals in " + s.name);
-    nm.addEventListener("click", () => { if (b.open.has(s.ticker)) b.open.delete(s.ticker); else b.open.add(s.ticker); renderWork(); const back = [...document.querySelectorAll("#work .bk-co")].find(x => x.dataset.t === s.ticker); if (back) back.focus(); });
-    nm.dataset.t = s.ticker;
-    th.append(nm, el("span", "gl-s", s.ticker));
-    if (watched.has(s.ticker)) { const go = el("button", "bk-go", "On your list · open"); go.type = "button"; go.setAttribute("aria-label", "Open " + s.name + " on your list"); go.addEventListener("click", () => openStock(s.ticker)); th.appendChild(go); }
-    tr.appendChild(th);
-    tr.appendChild(el("td", null, shortDay(s.date)));
-    tr.appendChild(el("td", null, String(s.lines.length)));
-    for (const k of ["BUY", "SELL"]) {
-      const o = s.sums[k], td = el("td", "gl-n");
-      td.append(el("span", "gl-m" + (o.n ? "" : " mut"), o.n && o.blank < o.n ? worth(o.v) : "—"), el("span", "gl-s", o.n ? o.n + (o.n === 1 ? " deal" : " deals") + " · " + shares(o.q) + " shares" + (o.blank ? " · " + o.blank + " without a price" : "") : "None"));
-      tr.appendChild(td);
-    }
-    body.appendChild(tr);
-    if (open) {
-      const dr = el("tr", "bk-more"), td = el("td"); td.colSpan = 5;
-      const inner = el("table", "bk-sub"); inner.appendChild(el("caption", "sr", "Deals in " + s.name));
-      const ih = el("thead"), ihr = el("tr"); for (const t of ["Date", "Client", "Side", "Shares", "Price ₹", "Value"]) { const h = el("th", ["Date", "Client", "Side"].includes(t) ? "bk-l" : null, t); h.scope = "col"; ihr.appendChild(h); } ih.appendChild(ihr); inner.appendChild(ih);
-      const ib = el("tbody"); for (const r of s.lines.slice().sort((x, y) => (x.day < y.day ? 1 : x.day > y.day ? -1 : y.id - x.id))) ib.appendChild(bkLineRow(r, false)); inner.appendChild(ib);
-      const sc = el("div", "gl-wrap bk-subwrap"); sc.appendChild(inner); td.appendChild(sc); dr.appendChild(td); body.appendChild(dr);
-    }
-  }
-  tab.appendChild(body); wrap.appendChild(tab); return wrap;
+function bkClientCard(g, n) {
+  const li = el("li", "bk-card bk-client"), sums = g.sums, sessions = bkSessions(g.lines), id = "bk-l-" + n, okey = "c:" + g.key, open = S.bk.open.has(okey);
+  const stocks = new Map(); for (const r of g.lines) if (!stocks.has(r.ticker)) stocks.set(r.ticker, r.name || r.ticker);
+  const h = el("h3", "bk-n"), nm = el("span", "bk-co", g.name); nm.dataset.c = g.key; h.appendChild(nm);
+  li.appendChild(h);
+  li.appendChild(el("div", "bk-meta", nf0.format(stocks.size) + (stocks.size === 1 ? " stock" : " stocks") + " · latest " + shortDay(g.date) + " · " + bkDeals(g.lines.length) + " in " + sessions.length + (sessions.length === 1 ? " session" : " sessions")));
+  const sides = el("div", "bk-sides"); sides.append(bkSideBox("BUY", sums.BUY, "stock"), bkSideBox("SELL", sums.SELL, "stock")); li.appendChild(sides);
+  const names = [...stocks.values()], shown = names.slice(0, 4), tr = el("div", "bk-id", "Stocks traded: " + shown.join(", ") + (names.length > shown.length ? " and " + (names.length - shown.length) + " more" : ""));
+  li.appendChild(tr);
+  li.appendChild(bkMini(sessions, g.name));
+  const foot = el("div", "bk-foot"); foot.appendChild(bkToggle(g, okey, id, g.lines.length)); li.appendChild(foot);
+  if (open) li.appendChild(bkLinesList(g.lines, true, id));
+  return li;
 }
-function bkDealsTable(lines) {
-  const b = S.bk, wrap = el("div", "gl-wrap"), tab = el("table", "gl-tab bk-tab bk-all"), body = el("tbody");
-  tab.appendChild(el("caption", "sr", "Every bulk deal in the chosen period, newest first"));
-  tab.appendChild(bkHead([[null, "Date", "bk-l"], [null, "Stock", "gl-c"], [null, "Client", "bk-l"], [null, "Side", "bk-l"], [null, "Shares"], [null, "Price ₹"], [null, "Value"]]));
-  for (const r of lines.slice().sort((x, y) => (x.day < y.day ? 1 : x.day > y.day ? -1 : y.id - x.id)).slice(0, b.shown)) body.appendChild(bkLineRow(r, true));
-  tab.appendChild(body); wrap.appendChild(tab); return wrap;
+function bkDealCard(r, watched) {
+  const li = el("li", "bk-card bk-deal"), top = el("div", "bk-lh"), h = el("h3", "bk-n"), nm = el("span", "bk-co", r.name || r.ticker); nm.dataset.t = r.ticker; h.appendChild(nm);
+  top.append(el("span", "bk-ld", shortDay(r.date)), bkTag(r.side));
+  if (watched.has(r.ticker)) top.appendChild(el("span", "tag none", "On your list"));
+  li.append(top, h, el("div", "bk-id", r.ticker), el("div", "bk-cl", r.client || "Client not named"));
+  const dl = el("dl", "bk-facts bk-3"), row = (t, d) => { const c = el("div"); c.append(el("dt", null, t), el("dd", null, d)); dl.appendChild(c); };
+  row("Shares", shares(r.qty)); row("Price", r.px === null ? "price not given" : "₹ " + nf2.format(r.px)); row("Value", r.val === null ? "—" : worth(r.val));
+  li.appendChild(dl);
+  return li;
+}
+/* four plain facts about the view: where each side is largest, the busiest client and the busiest session (each side on its own, nothing netted); a tie is said, never settled by name */
+function bkHighlights(lines, stocks, clients) {
+  const cell = (k, main, sub) => { const d = el("div", "bk-h"); d.append(el("div", "k", k), el("div", "n", main), el("div", "mut", sub)); return d; };
+  const best = (list, side) => list.filter(g => bkHas(g.sums[side])).sort((a, c) => c.sums[side].v - a.sums[side].v || (a.name < c.name ? -1 : 1))[0] || null;
+  const hi = el("div", "bk-hi"), buy = best(stocks, "BUY"), sell = best(stocks, "SELL");
+  const stockWord = n => nf0.format(n) + (n === 1 ? " stock" : " stocks");
+  const active = clients.map(c => ({ c, n: c.lines.length, t: new Set(c.lines.map(r => r.ticker)).size })).sort((a, d) => d.n - a.n || d.t - a.t || (a.c.name < d.c.name ? -1 : 1));
+  const topC = active[0], tiedC = topC ? active.filter(x => x.n === topC.n && x.t === topC.t) : [];
+  const sessions = bkSessions(lines).sort((a, c) => c.n - a.n || (a.day < c.day ? 1 : -1)), topS = sessions[0], tiedS = topS ? sessions.filter(x => x.n === topS.n).length : 0;
+  hi.append(cell("Largest buy side", buy ? buy.name : "—", buy ? worth(buy.sums.BUY.v) + " · " + buy.ticker : "None in this view"),
+    cell("Largest sell side", sell ? sell.name : "—", sell ? worth(sell.sums.SELL.v) + " · " + sell.ticker : "None in this view"),
+    cell("Most active client", !topC ? "—" : tiedC.length > 1 ? nf0.format(tiedC.length) + " clients" : topC.c.name,
+      !topC ? "None in this view" : tiedC.length > 1 ? "Level: " + bkDeals(topC.n) + " in " + stockWord(topC.t) + " each" : bkDeals(topC.n) + " in " + stockWord(topC.t)),
+    cell("Busiest session", topS ? shortDay(topS.date) : "—", !topS ? "None in this view" : tiedS > 1 ? bkDeals(topS.n) + " · level with " + (tiedS - 1) + (tiedS === 2 ? " other session" : " other sessions") : bkDeals(topS.n) + " · buy " + bkAmt(topS.BUY) + " · sell " + bkAmt(topS.SELL)));
+  return hi;
 }
 function paintBulk(host) {
-  const b = S.bk, lines = bkLines(), win = BK_WINDOWS.find(x => x[0] === b.win), from = istDay(b.win);
+  const b = S.bk, lines = bkLines(), win = BK_WINDOWS.find(x => x[0] === b.win), from = istDay(b.win), watched = bkWatched();
   clear(host);
   const inWin = b.rows.filter(r => r.day >= from), days = new Set(inWin.map(r => r.day)), first = b.rows.reduce((m, r) => (m && m < r.day ? m : r.day), "");
   const sums = blockSums(lines), stocks = bkByStock(lines);
@@ -1635,25 +1769,30 @@ function paintBulk(host) {
     const e = el("div", "empty-work"); e.append(el("b", null, "Nothing in this view"), el("span", null, inWin.length ? "No bulk deal matches these filters in the " + win[2] + ". Clear the search or choose All." : "No bulk deals are stored for the " + win[2] + " yet."));
     host.appendChild(e); return;
   }
+  const clients = bkByClient(lines);
   const kp = el("div", "bk-kpis");
-  kp.append(bkTile("Stocks", nf0.format(stocks.length), "with a bulk deal"), bkTile("Deals", nf0.format(lines.length), "client lines in " + days.size + (days.size === 1 ? " session" : " sessions")),
+  kp.append(bkTile("Stocks", nf0.format(stocks.length), "with a bulk deal"), bkTile("Deals", nf0.format(lines.length), "client lines in " + days.size + (days.size === 1 ? " session" : " sessions") + " · " + nf0.format(clients.length) + (clients.length === 1 ? " client" : " clients")),
     bkTile("Buy side", sums.BUY.n && sums.BUY.blank < sums.BUY.n ? worth(sums.BUY.v) : "—", sums.BUY.n + (sums.BUY.n === 1 ? " deal" : " deals") + " · " + shares(sums.BUY.q) + " shares"),
     bkTile("Sell side", sums.SELL.n && sums.SELL.blank < sums.SELL.n ? worth(sums.SELL.v) : "—", sums.SELL.n + (sums.SELL.n === 1 ? " deal" : " deals") + " · " + shares(sums.SELL.q) + " shares"));
   host.appendChild(kp);
+  host.appendChild(bkHighlights(lines, stocks, clients));
   const note = [];
   if (first && first > from) note.push("The database holds bulk deals from " + shortDay(isoDay(first)) + " (NSE's daily file carries the newest session only; the morning sync adds the earlier sessions from NSE's dated report). The " + win[1].toLowerCase() + " fills in as that catches up.");
   if (b.capped) note.push("Showing the latest " + nf0.format(BK_PAGE * BK_PAGES) + " lines of the last " + BK_DAYS + " days.");
   if (note.length) { const n = el("p", "cap-note", note.join(" ")); n.setAttribute("role", "note"); host.appendChild(n); }
   const [cp, cb] = panel("Value by session", win[1] + " · " + win[2]); cb.appendChild(bkSessionsChart(bkSessions(lines))); host.appendChild(cp);
-  const total = b.view === "stock" ? stocks.length : lines.length;
-  const [tp, tb] = panel(b.view === "stock" ? "By stock" : "All deals", nf0.format(total) + (b.view === "stock" ? (total === 1 ? " stock" : " stocks") : (total === 1 ? " line" : " lines")) + " · " + win[2]);
+  const list = b.view === "deals" ? bkSorted(lines, bkDealKey) : bkSorted(b.view === "client" ? clients : stocks, bkSortKey), total = list.length, noun = b.view === "deals" ? ["line", "lines"] : b.view === "client" ? ["client", "clients"] : ["stock", "stocks"];
+  const [tp, tb] = panel(b.view === "deals" ? "All deals" : b.view === "client" ? "By client" : "By stock", nf0.format(total) + " " + noun[total === 1 ? 0 : 1] + " · " + win[2]);
   tb.classList.add("bk-tb");
-  tb.appendChild(b.view === "stock" ? bkStockTable(stocks) : bkDealsTable(lines));
+  const ul = el("ul", "bk-cards" + (b.view === "deals" ? " bk-dealgrid" : ""));
+  ul.setAttribute("aria-label", b.view === "deals" ? "Every bulk deal in the chosen period" : b.view === "client" ? "Bulk deals by client, buy side and sell side totalled separately" : "Bulk deals by stock, buy side and sell side totalled separately");
+  list.slice(0, b.shown).forEach((g, i) => ul.appendChild(b.view === "deals" ? bkDealCard(g, watched) : b.view === "client" ? bkClientCard(g, i) : bkStockCard(g, i, watched)));
+  tb.appendChild(ul);
   if (total > b.shown) { const m = el("button", "btn bk-more-btn", "Show " + Math.min(BK_SHOW, total - b.shown) + " more of " + nf0.format(total - b.shown) + " remaining"); m.type = "button"; m.addEventListener("click", () => { b.shown += BK_SHOW; renderWork(); }); tb.appendChild(m); }
   host.appendChild(tp);
   host.appendChild(el("p", "mut hist-note", "A bulk deal is one client's trades in one stock that together pass half of one per cent of the company's shares in a session, as NSE reports them after the close. "
     + "A trade can be listed for both its buyer and its seller, so the buy side and the sell side are totalled separately and never added or netted. Value is shares × the weighted average price in ₹ crore; "
-    + "a deal with no price shows a dash. NSE can revise a day's deals after publishing them. Information only."));
+    + "a deal with no price shows a dash. Board, series and listing date come from the exchange's symbol list; sector, industry, market cap and last price appear only where they are stored. NSE can revise a day's deals after publishing them. Information only."));
 }
 function renderBulk(w) {
   const b = S.bk;
@@ -1671,11 +1810,21 @@ function renderBulk(w) {
   }
   if (b.state !== "ok") { w.appendChild(el("div", "empty-work", "Loading…")); return; }
   if (!b.rows.length) { const e = el("div", "empty-work"); e.append(el("b", null, "No bulk deals stored yet"), el("span", null, "NSE reports them after the close, and the page keeps the last 180 days. The first ones appear after the next evening sync.")); w.appendChild(e); return; }
+  const kind = b.view === "deals" ? "deals" : "grouped";
+  if (!BK_SORTS[kind].some(x => x[0] === b.sort)) { b.sort = "latest"; b.dir = "desc"; }
   const ctl = el("div", "bk-ctl");
-  const pick = k => v => { b[k] = v; b.shown = BK_SHOW; renderWork(); };
-  ctl.append(bkChips("Period", BK_WINDOWS.map(x => [x[0], x[1]]), b.win, pick("win")), bkChips("View", [["stock", "By stock"], ["deals", "All deals"]], b.view, pick("view")),
+  const pick = k => v => { b[k] = v; b.shown = BK_SHOW; if (k === "view") { b.sort = "latest"; b.dir = "desc"; } renderWork(); };
+  ctl.append(bkChips("Period", BK_WINDOWS.map(x => [x[0], x[1]]), b.win, pick("win")), bkChips("View", BK_VIEWS, b.view, pick("view")),
     bkChips("Side", [["all", "All"], ["BUY", "Buy side"], ["SELL", "Sell side"]], b.side, pick("side")),
     bkChips("List", [[false, "All stocks"], [true, "On my list"]], b.mine, pick("mine")));
+  const sorter = el("div", "bk-sorter"), sl = el("label", null, "Sort by"), sel = el("select", "bk-sort"); sel.dataset.bk = "sort";
+  for (const [v, t] of BK_SORTS[kind]) { const o = el("option", null, t); o.value = v; o.selected = v === b.sort; sel.appendChild(o); }
+  sel.addEventListener("change", () => { b.sort = sel.value; b.dir = b.sort === "name" ? "asc" : "desc"; b.shown = BK_SHOW; renderWork(); const back = document.querySelector('#work [data-bk="sort"]'); if (back) back.focus(); });
+  sl.appendChild(sel);
+  const dir = el("button", "chip bk-dir", b.dir === "desc" ? "↓" : "↑"); dir.type = "button"; dir.dataset.bk = "dir";
+  dir.setAttribute("aria-label", "Order: " + bkDirWords(b.sort, b.dir) + ". Activate to reverse"); dir.title = bkDirWords(b.sort, b.dir);
+  dir.addEventListener("click", () => { b.dir = b.dir === "desc" ? "asc" : "desc"; renderWork(); const back = document.querySelector('#work [data-bk="dir"]'); if (back) back.focus(); });
+  sorter.append(sl, dir); ctl.appendChild(sorter);
   const q = el("input", "bk-q"); q.type = "search"; q.value = b.q; q.placeholder = "Search a stock, symbol or client"; q.setAttribute("aria-label", "Search bulk deals by stock, symbol or client"); q.maxLength = 60; q.autocomplete = "off";
   const body = el("div", "bk-body");
   q.addEventListener("input", () => { b.q = q.value; b.shown = BK_SHOW; paintBulk(body); });

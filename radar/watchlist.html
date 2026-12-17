@@ -534,18 +534,63 @@ th[aria-sort="descending"] .gl-h::after{content:" ▼";font-size:9px}
 .bk-k::before{content:"";width:10px;height:10px;border-radius:3px}
 .bk-k.buy::before{background:var(--brand)}
 .bk-k.sell::before{background:var(--g4)}
-.bk-tab .bk-l{text-align:left}
-.bk-tab td.gl-n .gl-s{white-space:nowrap}
-.bk-tab td.bk-cl{white-space:normal;min-width:170px;max-width:300px}
-.bk-co::before{content:"\25B8";display:inline-block;margin-right:6px;color:var(--g3);font-size:10px;transition:transform .15s}
-.bk-co[aria-expanded="true"]::before{transform:rotate(90deg)}
-.bk-go{display:block;border:0;background:none;padding:0;margin-top:2px;font-size:var(--t-xs);font-weight:500;color:var(--brand-2);text-decoration:underline;text-underline-offset:2px;text-align:left}
-.bk-more td{padding:0;background:var(--bg);text-align:left;white-space:normal}
-.bk-subwrap{margin:8px 12px 12px;border-radius:var(--r-sm)}
-.bk-sub{width:100%;border-collapse:collapse;font-size:var(--t-xs)}
+.bk-go{border:0;background:none;padding:0;font-size:var(--t-xs);font-weight:500;color:var(--brand-2);text-decoration:underline;text-underline-offset:2px;text-align:left}
 .bk-more-btn{margin-top:12px}
-@media (max-width:900px){.bk-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.bk-q{flex:1 1 100%}}
-@media (prefers-reduced-motion:reduce){.bk-co::before{transition:none}}
+.bk-sorter{display:inline-flex;align-items:center;gap:8px}
+.bk-sorter label{display:inline-flex;align-items:center;gap:8px;font-size:var(--t-xs);color:var(--muted)}
+.bk-sort{height:var(--ctl);max-width:220px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);padding:0 8px;font-size:var(--t-sm);color:var(--ink)}
+.bk-dir{min-width:36px;text-align:center}
+.bk-hi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);margin:0 0 var(--gap)}
+.bk-h{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0}
+.bk-h .k{font-size:var(--t-xs);color:var(--muted)}
+.bk-h .n{font-weight:500;color:var(--brand);overflow-wrap:anywhere;margin:2px 0;line-height:1.35}
+.bk-h .mut{font-size:var(--t-xs);overflow-wrap:anywhere}
+.bk-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:var(--gap);align-items:start}
+.bk-cards.bk-dealgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+.bk-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0;display:flex;flex-direction:column;gap:12px;font-variant-numeric:tabular-nums}
+.bk-ch{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.bk-who{min-width:0}
+.bk-n{margin:0;font-size:var(--t-md);font-weight:500;line-height:1.3;color:var(--brand);overflow-wrap:anywhere}
+.bk-id{font-size:var(--t-xs);color:var(--muted);overflow-wrap:anywhere;margin-top:2px}
+.bk-meta{font-size:var(--t-xs);color:var(--muted)}
+.bk-note{font-size:var(--t-xs);color:var(--muted);border-left:3px solid var(--g4);padding-left:10px}
+.bk-px{font-size:var(--t-xs);color:var(--muted);overflow-wrap:anywhere}
+.bk-sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bk-side{border:1px solid var(--line-2);border-top-width:3px;border-radius:var(--r-sm);padding:10px 12px;min-width:0;background:var(--bg)}
+.bk-side.buy{border-top-color:var(--brand)}
+.bk-side.sell{border-top-color:var(--g4)}
+.bk-sk{font-size:var(--t-xs);color:var(--muted)}
+.bk-sv{font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand);margin:2px 0 8px;overflow-wrap:anywhere}
+.bk-sd{font-size:var(--t-xs)}
+.bk-facts{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;font-size:var(--t-xs)}
+.bk-facts dt{color:var(--muted)}
+.bk-facts dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.bk-facts.bk-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bk-facts.bk-3 div{min-width:0}
+.bk-facts.bk-3 dd{text-align:left;font-size:var(--t-sm);font-weight:500}
+.bk-cl{font-size:var(--t-sm);overflow-wrap:anywhere}
+.bk-mini{min-width:0;font-size:var(--t-xs)}
+.bk-mp{display:flex;align-items:flex-end;justify-content:center;gap:6px;padding-top:2px}
+.bk-pc{flex:0 1 48px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bk-pair{width:100%;height:52px;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid var(--line)}
+.bk-mini .bk-bar{flex:0 1 12px;min-width:2px}
+.bk-me{display:flex;justify-content:space-between;margin-top:4px;color:var(--muted)}
+.bk-pd{min-height:14px;color:var(--muted);white-space:nowrap}
+.bk-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px}
+.bk-tg{border:0;background:none;padding:0;font-size:var(--t-xs);font-weight:500;color:var(--brand-2);margin-left:auto}
+.bk-tg::before{content:"\25B8";display:inline-block;margin-right:6px;color:var(--g3);font-size:10px;transition:transform .15s}
+.bk-tg[aria-expanded="true"]::before{transform:rotate(90deg)}
+.bk-lines{list-style:none;margin:0;padding:10px 0 0;border-top:1px solid var(--line);display:grid;gap:8px}
+.bk-ln{display:grid;gap:3px;font-size:var(--t-xs);padding-bottom:8px;border-bottom:1px solid var(--line-2)}
+.bk-ln:last-child{border-bottom:0;padding-bottom:0}
+.bk-lh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.bk-ld{font-weight:500;color:var(--brand)}
+.bk-lc{overflow-wrap:anywhere;min-width:0}
+.bk-lf{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--muted)}
+.bk-lv{margin-left:auto;font-weight:500;color:var(--ink)}
+@media (max-width:900px){.bk-kpis,.bk-hi{grid-template-columns:repeat(2,minmax(0,1fr))}.bk-q{flex:1 1 100%}}
+@media (max-width:420px){.bk-hi{grid-template-columns:minmax(0,1fr)}.bk-sides{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.bk-tg::before{transition:none}}
 .gl-foot{margin:var(--gap) 0 0;font-size:var(--t-xs);color:var(--muted);max-width:90ch}
 .subtabs + .gl-bar{margin-top:16px}
 /* ----- multi-asset terminal: the pinned market strip, asset filters, change modes, market movers, snapquote, technicals and pivot levels ----- */

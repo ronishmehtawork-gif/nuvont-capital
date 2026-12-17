@@ -2,6 +2,7 @@
 
     python -m radar.watchlist_sync            every few minutes: prices, filings, news, AI summaries
     python -m radar.watchlist_sync --daily    once a day: the same, with larger budgets, plus the symbol list and clean-up
+    python -m radar.watchlist_sync --deals    only NSE's bulk and block deal files, started by the radar on weekday evenings (see below)
     python -m radar.watchlist_sync --history  the one-time load of all-time data for every stock (price history, results
                                               history, a year of exchange announcements); run until nothing is left to do
 
@@ -16,6 +17,8 @@ What it does, in order, for the union of every stock any member (or the desk) wa
      kept for 180 days; a stock's deals appear in its company view and as a cue on the Desk Overview;
   7b. bulk deals: NSE's daily bulk-deal file (newest session only), same rules, kept 180 days; the daily run for both kinds also reads NSE's
       dated report for the last 35 days, which fills in the week and the month and puts back a session an evening run missed;
+      `--deals` is the light job behind both: it does nothing else, asks NSE nothing when the newest session is already stored, and reads the
+      dated report only for the days since the newest session it held before (see .github/workflows/watchlist-deals.yml, radar/cadence.deals_due);
   8. daily: delete news and summaries older than 180 days, block and bulk deals older than 180 days, and announcements older than a year.
 
 Price and results history (sql/watchlist_history.sql) is switched on only when the database has its tables: without them
@@ -110,11 +113,13 @@ class Plan:
     profile_s: int = 0       # seconds a history run may spend filling company profiles (book value, shareholding, balance sheet, cash flow)
     holders_s: int = 0       # seconds a history run may spend filling named shareholders (promoter entities, named funds, marquee holders)
     live_s: int = 0          # a live-quotes run: seconds it may keep asking for prices every five minutes; 0 means this is not one
+    deals: bool = False      # a deals-only run: the two deal files and nothing else (no prices, filings, news, summaries or clean-up)
 
 
 REGULAR = Plan(daily=False, nse_days=2, screener_s=150, screener_min_age_h=4, google_max=25, google_min_age_h=3, ai_max=40, activity_files=4, activity_s=120, blocks=True, bulk=True)
 DAILY = Plan(daily=True, nse_days=4, screener_s=900, screener_min_age_h=0, google_max=150, google_min_age_h=0, ai_max=120, activity_files=80, activity_s=900, blocks=True, bulk=True)
 LIVE = Plan(daily=False, nse_days=0, screener_s=0, screener_min_age_h=4, google_max=0, google_min_age_h=0, ai_max=0, live_s=LIVE_MAX_S)
+DEALS = Plan(daily=False, nse_days=0, screener_s=0, screener_min_age_h=4, google_max=0, google_min_age_h=0, ai_max=0, blocks=True, bulk=True, deals=True)
 HISTORY = Plan(daily=False, nse_days=2, screener_s=0, screener_min_age_h=4, google_max=0, google_min_age_h=0, ai_max=0, history_s=19_500,
                activity_files=300, activity_s=3_000, profile_s=1_800, holders_s=1_200)
 
@@ -259,6 +264,7 @@ class Sync:
         self.activity_on = False
         self.blocks_on = False
         self.bulk_on = False
+        self.catchup: dict[str, int] = {}   # a deals-only run: per table, how many days back the dated report is read (0 or absent: not at all)
         self._bhav_days: dict[date, dict] = {}   # the end-of-day file the price step has already read, for the activity step
         self.columns = STOCK_COLUMNS
         self.broker_on = False            # the database has upstox_key, bse_symbol and the circuit columns (sql/watchlist_broker_and_gate.sql)
@@ -735,7 +741,7 @@ class Sync:
         only after the evening publish and only while it does not yet hold the newest session's deals; the daily run always asks,
         which is how a later revision of a day's deals is picked up. A refusal or a fault changes nothing and is tried again later."""
         self._deal_file(self.blocks_on, "block_deals", "blocks", "block deals", wb.fetch)
-        self._deal_history(self.blocks_on, "block_deals", "blocks", "block deals", lambda net, today: wb.fetch_history(net, today, wb.HISTORY_DAYS, "block"))
+        self._deal_history(self.blocks_on, "block_deals", "blocks", "block deals", lambda net, today, days: wb.fetch_history(net, today, days, "block"))
 
     def bulk(self) -> None:
         """The same for NSE's bulk-deal file, which holds the newest session only: read once a day after the close, and every row kept
@@ -763,15 +769,34 @@ class Sync:
         if parsed is None or not parsed.rows:
             return
         self._keep_deals(table, label, parsed.rows, parsed.rejected)
+        if self.plan.deals:
+            self.catchup[table] = self._catchup_days(have, parsed.rows)
+
+    def _catchup_days(self, have, rows: list[dict]) -> int:
+        """A deals-only run reads NSE's dated report only to put back sessions it can see are missing: how many days back it must look, or 0.
+        The daily file lists one session; if the newest session held before it was the weekday before, nothing lies between and nothing is asked
+        (a weekend is not a gap). A weekday in between (a missed evening, or a market holiday, which costs one small request) or an empty table
+        reads from the day after the newest session held, at most wk.HISTORY_DAYS back."""
+        newest = max((wa.iso_day(r["deal_on"]) for r in rows if wa.iso_day(r["deal_on"])), default=None)
+        if newest is None:
+            return 0
+        if have is None:
+            return wb.HISTORY_DAYS
+        between = [have + timedelta(days=i) for i in range(1, (newest - have).days)]
+        if not any(d.weekday() < 5 for d in between):
+            return 0
+        return min(wb.HISTORY_DAYS, (self.today - have).days + 1)
 
     def _deal_history(self, on: bool, table: str, label: str, words: str, fetch) -> None:
         """NSE's daily file holds the newest session only, so on its own it can never fill a week or a month, and a session an evening run
         missed would be gone for good. The daily run therefore also reads NSE's dated report for the last few weeks and keeps every line it
         lists that is not stored yet (a line already stored has the same hash and adds nothing; a revised day is corrected as for the daily file).
-        A refusal or an unreadable answer changes nothing and is tried again tomorrow."""
-        if not on or not self.plan.daily:
+        A deals-only run reads it only for a gap it found (see _catchup_days). A refusal or an unreadable answer changes nothing and is tried again
+        by the next daily run."""
+        days = wb.HISTORY_DAYS if self.plan.daily else self.catchup.get(table, 0) if self.plan.deals else 0
+        if not on or not days:
             return
-        h = fetch(self.net, self.today)
+        h = fetch(self.net, self.today, days)
         self.note(label + "_history_windows", h.asked)
         self.note(label + "_history_answered", h.answered)
         if h.refused:
@@ -1392,6 +1417,9 @@ class Sync:
 
     # -- the run ------------------------------------------------------------------------------------------------
     def run(self) -> None:
+        if self.plan.deals:
+            self.run_deals()
+            return
         self.step("assets_check", self.probe_assets)
         self.step("broker_check", self.probe_broker)
         if self.plan.live_s:
@@ -1420,6 +1448,17 @@ class Sync:
         self.step("bulk", self.bulk)
         if self.plan.daily:
             self.step("prune", self.prune)
+
+    # -- the deals job: only NSE's bulk and block deals, started by the radar on weekday evenings ------------------------------------
+    def run_deals(self) -> None:
+        """Keep the bulk and block deals up to date without touching anything else, so it stays short and never holds up the other syncs: two
+        table checks, then for each kind one read of what is stored and, only when the newest session is not stored yet, one request to NSE
+        (plus the dated report for a gap, see _catchup_days). The regular sync still tries them too, which is harmless: a line already stored
+        has the same hash and is ignored."""
+        self.step("blocks_check", self.probe_blocks)
+        self.step("bulk_check", self.probe_bulk)
+        self.step("blocks", self.blocks)
+        self.step("bulk", self.bulk)
 
     # -- the live job: prices every five minutes while the market is open ------------------------------------------------------
     def set_time(self, now: datetime) -> None:
@@ -1490,7 +1529,7 @@ class Sync:
 
 def summary(sync: Sync) -> str:
     counts = ", ".join(f"{k}={v}" for k, v in sorted(sync.count.items())) or "nothing to do"
-    kind = "history" if sync.plan.history_s else "live" if sync.plan.live_s else "daily" if sync.plan.daily else "regular"
+    kind = "history" if sync.plan.history_s else "live" if sync.plan.live_s else "deals" if sync.plan.deals else "daily" if sync.plan.daily else "regular"
     return f"watchlist sync ({kind}): {counts}. {sync.net.summary()}"
 
 
@@ -1506,7 +1545,7 @@ def main(argv: list[str] | None = None, env: dict | None = None, now: datetime |
     if store is None:
         print("Team Watchlist sync is off: SUPABASE_URL and SUPABASE_SECRET_KEY are not both set.")
         return 0
-    plan = HISTORY if "--history" in argv else LIVE if "--live" in argv else DAILY if "--daily" in argv else REGULAR
+    plan = HISTORY if "--history" in argv else LIVE if "--live" in argv else DEALS if "--deals" in argv else DAILY if "--daily" in argv else REGULAR
     sync = Sync(store, net or Net(), now or datetime.now(timezone.utc), plan, env, clock, sleep)
     try:
         sync.run()
