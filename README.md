@@ -207,16 +207,23 @@ Run the market job by hand from the Actions tab: choose **market**, then **Run w
 ## Team Watchlist: Bulk Deals
 
 The Watchlist page's Desk Overview has a **Bulk Deals** tab: every stock with an NSE bulk deal (one client's trades in one stock that together pass half
-of one per cent of the company's shares in a session), for the **last 7 days** or the **last 30 days**, shown by stock or as every deal. It is market-wide, with
-a switch for "On my list". The tiles, the value-by-session chart and the tables always show the **buy side and the sell side apart**: a trade can be listed
-for both its buyer and its seller, so they are never added or netted. Value is shares x the weighted average price in rupees crore; a deal with no price shows
-a dash, never zero. Wording is information only.
+of one per cent of the company's shares in a session), for the **last 7 days** or the **last 30 days**, shown as cards **by stock**, **by client** or as
+**every deal**. It is market-wide, with a switch for "On my list". Each stock or client card, the tiles and the value-by-session charts always show the
+**buy side and the sell side apart**: a trade can be listed for both its buyer and its seller, so they are never added or netted. A stock card adds deals,
+shares, the weighted average price and price range of each side, the clients, a small chart by session, and its own deals when opened; board, series and listing
+date come from the `stocks` table, and sector, industry, market cap and last price appear only where they are stored. Value is shares x the weighted average
+price in rupees crore; a deal with no price shows a dash, never zero. Wording is information only.
 
 To switch it on, run `sql/watchlist_bulk.sql` once in the Supabase SQL editor (safe to repeat). Until then the tab says it is not set up and nothing else changes.
-The Watchlist sync (`radar/watchlist_sync.py`) then reads NSE's `bulk.csv` after the evening publish (the daily run always asks), keeps each line of a stock it
-holds for 180 days, and deletes older ones. **NSE's file carries only the newest session**, and NSE publishes no dated archive to load the past from, so the history
-builds one session a day from the day the table exists: the week and month fill in as sessions are added, and the tab says from which day it holds deals.
-Block deals (`sql/watchlist_blocks.sql`) are a different NSE report and are unchanged.
+The Watchlist sync (`radar/watchlist_sync.py`) reads NSE's `bulk.csv` after the evening publish, keeps each line of a stock it holds for 180 days, and deletes
+older ones. NSE's daily file carries only the newest session, so the daily run (06:50 IST) also reads the last 35 days from NSE's dated report and fills in any
+session that is missing.
+
+**Automatic update.** The radar starts a light, separate run, `.github/workflows/watchlist-deals.yml` (`python -m radar.watchlist_sync --deals`), at four
+weekday evening slots after NSE publishes (18:50, 19:25, 20:15 and 21:30 India time), once per slot and never while one is already queued or running. It reads
+only the bulk and block deal files, asks the dated report only for sessions it is missing, and never touches prices, filings or the other syncs, so nothing
+else waits on it. Set the repository variable `WATCHLIST_DEALS` to `off` to pause it. Block deals (`sql/watchlist_blocks.sql`) are a different NSE report and
+are updated by the same run.
 
 ## Research Desk readers
 
