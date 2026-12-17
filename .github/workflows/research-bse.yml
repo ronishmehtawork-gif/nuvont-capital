@@ -32,7 +32,7 @@ jobs:
     runs-on: [self-hosted, nuvont-india]
     timeout-minutes: 340
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # No setup-python here: on a self-hosted Mac its installer insists on creating /Users/runner, which only GitHub's own Macs have. The
       # worker needs Python 3.9 or newer, which the computer already has (Apple's developer tools). It runs in a throwaway virtual
