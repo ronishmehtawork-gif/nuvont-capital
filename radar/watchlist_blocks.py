@@ -36,6 +36,13 @@ from . import watchlist_filings as wf
 from .watchlist_net import Net
 
 BLOCK_URL = "https://nsearchives.nseindia.com/content/equities/block.csv"
+# NSE's dated report (Historical Data > Bulk Deals / Block Deals): the same eight columns as the daily file, for any range of days, as CSV.
+# The daily file holds the newest session only; this is what lets the week and the month be filled in, and what heals a session a run missed.
+HISTORY_URL = "https://www.nseindia.com/api/historicalOR/bulk-block-short-deals?optionType={kind}_deals&from={a}&to={b}&csv=true"
+HISTORY_REFERER = "https://www.nseindia.com/report-detail/display-bulk-and-block-deals"
+HISTORY_WINDOW = 7                   # calendar days one request asks for: a full week of bulk deals is about 1,500 lines, well under MAX_ROWS
+HISTORY_GAP = 2.0                    # seconds between requests to NSE's site
+HISTORY_DAYS = 35                    # block deals: the daily run reads this many days of the dated report (bulk deals: watchlist_bulk.HISTORY_DAYS)
 KEEP_DAYS = 180                      # deals older than this are deleted by the daily run
 MAX_ROWS = 3000                      # rows read from one file; a real day holds a few dozen
 MAX_CLIENT = 160                     # characters of a client name (the table's limit too)
@@ -175,3 +182,50 @@ def fetch(net: Net, today: date, url: str = BLOCK_URL, kind: str = "block") -> t
     if not parsed.layout:
         return None, "layout"
     return (parsed, "ok") if parsed.rows else (parsed, "empty")
+
+
+@dataclass
+class History:
+    rows: list[dict] = field(default_factory=list)
+    rejected: int = 0
+    asked: int = 0                   # windows asked for
+    answered: int = 0                # windows NSE answered with a readable file (an empty one counts)
+    unreadable: int = 0              # windows whose answer was a file with no recognisable columns
+    refused: bool = False            # NSE said no (403 or 429): nothing more is asked this run
+
+
+def history_windows(today: date, days: int) -> list[tuple[date, date]]:
+    """The calendar windows that cover the last `days` days up to and including today, newest first, each at most HISTORY_WINDOW days.
+    Whole days only, so one day's lines are never split between two files."""
+    out, end, first = [], today, today - timedelta(days=max(1, days) - 1)
+    while end >= first:
+        start = max(first, end - timedelta(days=HISTORY_WINDOW - 1))
+        out.append((start, end))
+        end = start - timedelta(days=1)
+    return out
+
+
+def fetch_history(net: Net, today: date, days: int, kind: str = "block") -> History:
+    """Every deal NSE's dated report lists for the last `days` days, read a week at a time through the same polite client as the daily file.
+    A window that fails or cannot be read is counted and skipped; a refusal ends the loop. The rows are exactly what parse_blocks makes of
+    the daily file (the same hash for the same line), so a day already stored is not stored twice. Nothing is written here."""
+    out, seen = History(), {}
+    for a, b in history_windows(today, days):
+        out.asked += 1
+        url = HISTORY_URL.format(kind=kind, a=a.strftime("%d-%m-%Y"), b=b.strftime("%d-%m-%Y"))
+        r = net.get(url, gap=HISTORY_GAP, headers={"Referer": HISTORY_REFERER, "Accept": "text/csv,*/*"}, timeout=45)
+        if r.status in (403, 429):
+            out.refused = True
+            break
+        if not r.ok:
+            continue
+        parsed = parse_blocks(r.text, today, kind)
+        if not parsed.layout:
+            out.unreadable += 1
+            continue
+        out.answered += 1
+        out.rejected += parsed.rejected
+        for row in parsed.rows:
+            seen[row["source_hash"]] = row
+    out.rows = list(seen.values())
+    return out

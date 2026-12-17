@@ -6,6 +6,7 @@ import re
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 
@@ -19,6 +20,7 @@ from tests.watchlist_fakes import FakeResp, FakeWeb
 
 FRAG = "nsearchives.nseindia.com/content/equities/bulk.csv"
 BLOCK_FRAG = "nsearchives.nseindia.com/content/equities/block.csv"
+HIST = "api/historicalOR/bulk-block-short-deals"
 SQL = Path(__file__).resolve().parent.parent / "sql" / "watchlist_bulk.sql"
 
 
@@ -213,6 +215,131 @@ def test_a_regular_run_never_prunes_and_the_history_load_does_not_read_bulk_deal
     assert len(db.t["bulk_deals"]) == 1
     _, w = run(world(), web(FILE), argv=["--history"])
     assert asked(w) == 0
+
+
+# ============================================================================== NSE's dated report: the week and the month ===
+def history_route(days, status=200, hits=None, skip=()):
+    """NSE's dated report: each window is answered with the lines of the days that fall inside it. `days` maps a printed day to its lines;
+    `skip` lists the first days of windows that get a 404 instead."""
+    def answer(url, headers):
+        q = parse_qs(urlparse(url).query)
+        a, b = (datetime.strptime(q[k][0], "%d-%m-%Y").date() for k in ("from", "to"))
+        if hits is not None:
+            hits.append((q["optionType"][0], a, b, dict(headers), url))
+        if status != 200 or a in skip:
+            return FakeResp(404 if a in skip else status, "", "text/csv")
+        return FakeResp(200, blk(*[ln for d, rows in days.items() if a <= datetime.strptime(d, "%d-%b-%Y").date() <= b for ln in rows]), "text/csv")
+    return answer
+
+
+DAYS = {"27-NOV-2026": [bulk(day="27-NOV-2026", client="Demo Fund P", qty="30000", price="20.00")],
+        "30-NOV-2026": [bulk(sym="SMARTEN", day="30-NOV-2026", client="Demo Fund Q", qty="50000", price="40.00", name="Smarten Power Systems Limited"),
+                        bulk(sym="NOSUCH", day="30-NOV-2026", client="Demo Fund R", qty="1000", price="5.00")],
+        "01-DEC-2026": FILE.splitlines()[1:]}
+
+
+def web_h(text=FILE, days=DAYS, **kw) -> Web:
+    return Web(routes(**{FRAG: FakeResp(200, text, "text/csv"), BLOCK_FRAG: FakeResp(200, HEAD + "\n", "text/csv"), HIST: history_route(days, **kw)}))
+
+
+def test_the_history_windows_cover_every_day_once_newest_first_a_week_at_most():
+    w = wb.history_windows(date(2026, 12, 17), 35)
+    assert w[0] == (date(2026, 12, 11), date(2026, 12, 17)) and w[-1][0] == date(2026, 11, 13) and len(w) == 5
+    days = [a + timedelta(i) for a, b in w for i in range((b - a).days + 1)]
+    assert len(days) == len(set(days)) == 35 and all((b - a).days <= 6 for a, b in w)
+    assert wb.history_windows(date(2026, 12, 17), 1) == [(date(2026, 12, 17), date(2026, 12, 17))]
+    assert wb.history_windows(date(2026, 12, 17), 10) == [(date(2026, 12, 11), date(2026, 12, 17)), (date(2026, 12, 8), date(2026, 12, 10))]
+
+
+def test_the_dated_report_is_asked_a_week_at_a_time_for_the_right_kind_with_one_polite_header_set():
+    hits = []
+    w = FakeWeb({HIST: history_route(DAYS, hits=hits)})
+    h = wk.fetch_history(wn.Net(w, sleep=lambda _x: None), date(2026, 12, 1))
+    assert (h.asked, h.answered, h.unreadable, h.refused) == (5, 5, 0, False)
+    assert {r["deal_on"] for r in h.rows} == {"2026-11-27", "2026-11-30", "2026-12-01"} and len(h.rows) == 3 + 5
+    kinds = {k for k, *_ in hits}
+    assert kinds == {"bulk_deals"} and hits[0][1:3] == (date(2026, 11, 25), date(2026, 12, 1))
+    url = hits[0][4]
+    assert url.startswith("https://www.nseindia.com/api/historicalOR/bulk-block-short-deals?") and "csv=true" in url and "from=25-11-2026&to=01-12-2026" in url
+    assert hits[0][3]["Referer"].startswith("https://www.nseindia.com/") and "text/csv" in hits[0][3]["Accept"]
+    hits.clear()
+    wb.fetch_history(wn.Net(w, sleep=lambda _x: None), date(2026, 12, 1), 7, "block")
+    assert {k for k, *_ in hits} == {"block_deals"} and len(hits) == 1
+
+
+def test_a_line_read_from_the_dated_report_has_the_hash_of_the_same_line_in_the_daily_file():
+    daily = {r["source_hash"] for r in wk.parse_bulk(FILE, TODAY).rows}
+    h = wk.fetch_history(wn.Net(FakeWeb({HIST: history_route({"01-DEC-2026": FILE.splitlines()[1:]})}), sleep=lambda _x: None), TODAY)
+    assert daily <= {r["source_hash"] for r in h.rows} and len(h.rows) == len(daily)
+
+
+def test_a_refusal_ends_the_loop_a_gap_in_the_answers_does_not_and_an_empty_week_is_an_answer():
+    w = FakeWeb({HIST: history_route(DAYS, status=403)})
+    h = wk.fetch_history(wn.Net(w, sleep=lambda _x: None), date(2026, 12, 1))
+    assert h.refused and h.asked == 1 and h.answered == 0 and not h.rows and len(w.calls) == 1, "nothing is retried or worked around"
+    w = FakeWeb({HIST: history_route(DAYS, skip=(date(2026, 11, 18),))})
+    h = wk.fetch_history(wn.Net(w, sleep=lambda _x: None), date(2026, 12, 1))
+    assert (h.asked, h.answered, h.refused) == (5, 4, False) and len(h.rows) == 8
+    w = FakeWeb({HIST: lambda url, hd: FakeResp(200, "a,b\n1,2\n", "text/csv")})
+    h = wk.fetch_history(wn.Net(w, sleep=lambda _x: None), date(2026, 12, 1))
+    assert (h.asked, h.answered, h.unreadable) == (5, 0, 5) and not h.rows
+    w = FakeWeb({HIST: history_route({})})
+    h = wk.fetch_history(wn.Net(w, sleep=lambda _x: None), date(2026, 12, 1))
+    assert (h.asked, h.answered) == (5, 5) and not h.rows
+
+
+def test_the_daily_run_fills_the_week_and_the_month_from_the_dated_report_without_doubling_the_day_it_has(capsys):
+    db = world()
+    code, w = run(db, web_h(), argv=["--daily"])
+    out = capsys.readouterr().out
+    assert code == 0 and asked(w, HIST + "?optionType=bulk_deals") == 5 and asked(w, HIST + "?optionType=block_deals") == 5
+    rows = stored(db)
+    assert sorted({r["deal_on"] for r in rows}) == ["2026-11-27", "2026-11-30", "2026-12-01"], "earlier sessions are now held, not only the newest"
+    assert [(r["ticker"], r["deal_on"]) for r in rows if r["deal_on"] != "2026-12-01"] == [("RELIANCE", "2026-11-27"), ("SMARTEN", "2026-11-30")]
+    assert len([r for r in rows if r["deal_on"] == "2026-12-01"]) == 4, "the day the daily file already stored is not stored twice"
+    assert len({r["source_hash"] for r in rows}) == len(rows) == 6
+    assert "bulk_history_rows=" in out and "bulk_history_unmatched=2" in out and "bulk_history_answered=5" in out
+    before = stored(db)
+    run(db, web_h(), argv=["--daily"])
+    assert stored(db) == before, "a second run changes nothing"
+
+
+def test_a_session_an_evening_run_missed_is_put_back_by_the_next_daily_run():
+    db = world()
+    run(db, web_h(days={"27-NOV-2026": DAYS["27-NOV-2026"]}), argv=["--daily"])
+    assert {r["deal_on"] for r in stored(db)} == {"2026-11-27", "2026-12-01"}
+    run(db, web_h(), argv=["--daily"])
+    assert {r["deal_on"] for r in stored(db)} == {"2026-11-27", "2026-11-30", "2026-12-01"}
+
+
+def test_a_revised_day_in_the_dated_report_replaces_the_lines_it_corrects():
+    db = world()
+    run(db, web_h(days={"27-NOV-2026": [bulk(day="27-NOV-2026", qty="30000", price="20.00")]}), argv=["--daily"])
+    run(db, web_h(days={"27-NOV-2026": [bulk(day="27-NOV-2026", qty="30000", price="20.50")]}), argv=["--daily"])
+    assert [r["price"] for r in stored(db) if r["deal_on"] == "2026-11-27"] == [20.5]
+
+
+def test_only_the_daily_run_reads_the_dated_report():
+    for argv, now in (((), EVENING), (("--history",), EVENING)):
+        _, w = run(world(), web_h(), argv=list(argv), now=now)
+        assert asked(w, HIST) == 0
+
+
+def test_a_refused_or_failed_report_never_spoils_the_daily_file_and_says_so(capsys):
+    for status, words in ((403, "refused the request"), (500, "answered 0 of 5")):
+        db = world()
+        code, w = run(db, web_h(status=status), argv=["--daily"])
+        out = capsys.readouterr().out
+        assert code == 0 and len(stored(db)) == 4 and words in out and "bulk deals: NSE's dated report" in out
+        assert db.t["stocks"]["RELIANCE"].get("ltp") is not None
+
+
+def test_the_logs_about_the_dated_report_name_no_stock_no_client_and_no_amount(capsys):
+    run(world(), web_h(status=403), argv=["--daily"])
+    run(world(), web_h(), argv=["--daily"])
+    out = capsys.readouterr().out
+    for word in ("RELIANCE", "SMARTEN", "Demo Fund", "Demo Name", "1.9877", "540000"):
+        assert word not in out
 
 
 # ====================================================================================================== the table ===

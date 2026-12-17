@@ -14,7 +14,8 @@ What it does, in order, for the union of every stock any member (or the desk) wa
   6. the AI summary of what changed, only for stocks whose sources changed (and only with a GEMINI_API_KEY);
   7. block deals: NSE's daily block-deal file (one small request, after the evening publish; the daily run always asks),
      kept for 180 days; a stock's deals appear in its company view and as a cue on the Desk Overview;
-  7b. bulk deals: NSE's daily bulk-deal file (newest session only, so the history builds a session at a time), same rules, kept 180 days;
+  7b. bulk deals: NSE's daily bulk-deal file (newest session only), same rules, kept 180 days; the daily run for both kinds also reads NSE's
+      dated report for the last 35 days, which fills in the week and the month and puts back a session an evening run missed;
   8. daily: delete news and summaries older than 180 days, block and bulk deals older than 180 days, and announcements older than a year.
 
 Price and results history (sql/watchlist_history.sql) is switched on only when the database has its tables: without them
@@ -734,11 +735,14 @@ class Sync:
         only after the evening publish and only while it does not yet hold the newest session's deals; the daily run always asks,
         which is how a later revision of a day's deals is picked up. A refusal or a fault changes nothing and is tried again later."""
         self._deal_file(self.blocks_on, "block_deals", "blocks", "block deals", wb.fetch)
+        self._deal_history(self.blocks_on, "block_deals", "blocks", "block deals", lambda net, today: wb.fetch_history(net, today, wb.HISTORY_DAYS, "block"))
 
     def bulk(self) -> None:
         """The same for NSE's bulk-deal file, which holds the newest session only: read once a day after the close, and every row kept
-        with the security name the file prints. The history is whatever has been read since this was switched on."""
+        with the security name the file prints. The daily run then also reads NSE's dated report for the last wk.HISTORY_DAYS days, which is how
+        the week and the month are filled in, and how a session an evening run missed is put back."""
         self._deal_file(self.bulk_on, "bulk_deals", "bulk", "bulk deals", wk.fetch)
+        self._deal_history(self.bulk_on, "bulk_deals", "bulk", "bulk deals", wk.fetch_history)
 
     def _deal_file(self, on: bool, table: str, label: str, words: str, fetch) -> None:
         if not on:
@@ -758,10 +762,32 @@ class Sync:
             return
         if parsed is None or not parsed.rows:
             return
-        self.note(label + "_rejected", parsed.rejected)
-        known = {s["ticker"] for s in self.store.select_in("stocks", "ticker", {r["ticker"] for r in parsed.rows}, {"select": "ticker"})}
-        rows = [r for r in parsed.rows if r["ticker"] in known]
-        self.note(label + "_unmatched", len(parsed.rows) - len(rows))
+        self._keep_deals(table, label, parsed.rows, parsed.rejected)
+
+    def _deal_history(self, on: bool, table: str, label: str, words: str, fetch) -> None:
+        """NSE's daily file holds the newest session only, so on its own it can never fill a week or a month, and a session an evening run
+        missed would be gone for good. The daily run therefore also reads NSE's dated report for the last few weeks and keeps every line it
+        lists that is not stored yet (a line already stored has the same hash and adds nothing; a revised day is corrected as for the daily file).
+        A refusal or an unreadable answer changes nothing and is tried again tomorrow."""
+        if not on or not self.plan.daily:
+            return
+        h = fetch(self.net, self.today)
+        self.note(label + "_history_windows", h.asked)
+        self.note(label + "_history_answered", h.answered)
+        if h.refused:
+            self.note(label + "_history_refused")
+            self.warn(f"{words}: NSE's dated report refused the request, so earlier sessions were not checked this run")
+        elif h.answered < h.asked:
+            self.warn(f"{words}: NSE's dated report answered {h.answered} of {h.asked} requests ({h.unreadable} unreadable), so some earlier sessions were not checked this run")
+        if h.rows:
+            self._keep_deals(table, label + "_history", h.rows, h.rejected)
+
+    def _keep_deals(self, table: str, label: str, parsed_rows: list[dict], rejected: int) -> None:
+        """Store the deals of a file or a report that are for stocks we hold, and correct any day whose lines were revised."""
+        self.note(label + "_rejected", rejected)
+        known = {s["ticker"] for s in self.store.select_in("stocks", "ticker", {r["ticker"] for r in parsed_rows}, {"select": "ticker"})}
+        rows = [r for r in parsed_rows if r["ticker"] in known]
+        self.note(label + "_unmatched", len(parsed_rows) - len(rows))
         by_day: dict[str, set[str]] = {}
         for r in rows:
             by_day.setdefault(r["deal_on"], set()).add(r["source_hash"])

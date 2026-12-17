@@ -83,7 +83,7 @@ def test_the_month_adds_the_older_lines_leaves_out_what_is_older_still_and_says_
     t = tiles(page)
     assert t[1][:2] == ["Deals", "9"] and "5 sessions" in t[1][2]
     note = page.inner_text("#work .cap-note")
-    assert "holds bulk deals from 5 Nov" in note and "newest session only" in note and "month fills in" in note
+    assert "holds bulk deals from 5 Nov" in note and "newest session only" in note and "dated report" in note and "month fills in" in note
     assert "last 30 days (since 1 Nov)" in page.inner_text("#work .bk-top .d-s")
     chip(page, "Period", "Week")
     wait_until(page, "document.querySelectorAll('#work .bk-tile .v')[1].textContent === '7' && !document.querySelector('#work .cap-note')")

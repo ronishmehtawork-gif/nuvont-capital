@@ -1481,8 +1481,8 @@ function blocksPanel(d) {
 }
 
 /* ---------- Bulk Deals: NSE's daily file of one client's trades in one stock above half of one per cent of its shares ---------- */
-/* A market-wide view on the Desk Overview: every stock with a bulk deal in the last 7 or 30 days, not only the stocks on a list. NSE's file holds the newest
-   session only, so the database keeps what each evening's file listed (180 days); a week or a month is therefore whatever has been stored so far, and the page
+/* A market-wide view on the Desk Overview: every stock with a bulk deal in the last 7 or 30 days, not only the stocks on a list. NSE's daily file holds the newest
+   session only, so the database keeps what each evening's file listed (180 days) and the morning sync adds the earlier sessions from NSE's dated report (35 days back); a week or a month is therefore whatever has been stored so far, and the page
    says how many sessions that is. Buy and sell are totalled separately and never netted or added, a price NSE leaves blank leaves the value blank (never zero),
    and the value is shares x the weighted average price in ₹ crore. The table may not exist yet, or may be empty: both are said in words, and nothing else depends on it. */
 const BK_COLS = "id,ticker,name,deal_on,client,side,quantity,price,value_cr", BK_PAGE = 1000, BK_PAGES = 5, BK_DAYS = 30, BK_REFRESH = 15 * 60e3, BK_SHOW = 25;
@@ -1641,7 +1641,7 @@ function paintBulk(host) {
     bkTile("Sell side", sums.SELL.n && sums.SELL.blank < sums.SELL.n ? worth(sums.SELL.v) : "—", sums.SELL.n + (sums.SELL.n === 1 ? " deal" : " deals") + " · " + shares(sums.SELL.q) + " shares"));
   host.appendChild(kp);
   const note = [];
-  if (first && first > from) note.push("The database holds bulk deals from " + shortDay(isoDay(first)) + " (NSE's file carries the newest session only, so each evening adds one). The " + win[1].toLowerCase() + " fills in as sessions are added.");
+  if (first && first > from) note.push("The database holds bulk deals from " + shortDay(isoDay(first)) + " (NSE's daily file carries the newest session only; the morning sync adds the earlier sessions from NSE's dated report). The " + win[1].toLowerCase() + " fills in as that catches up.");
   if (b.capped) note.push("Showing the latest " + nf0.format(BK_PAGE * BK_PAGES) + " lines of the last " + BK_DAYS + " days.");
   if (note.length) { const n = el("p", "cap-note", note.join(" ")); n.setAttribute("role", "note"); host.appendChild(n); }
   const [cp, cb] = panel("Value by session", win[1] + " · " + win[2]); cb.appendChild(bkSessionsChart(bkSessions(lines))); host.appendChild(cp);
