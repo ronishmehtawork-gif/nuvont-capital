@@ -886,7 +886,8 @@
    "gmp": 0.0,
    "seen": "2026-12-18",
    "ip": 136.0,
-   "gmp_pct": 0.0
+   "gmp_pct": 0.0,
+   "sz": 134.64
   },
   {
    "n": "Sagar Defence Engineering",
@@ -897,7 +898,7 @@
     "Kotak Mahindra Capital",
     "Ubs Securities India"
    ],
-   "sz": 3412.0,
+   "sz": 3409.29,
    "ip": 98.0,
    "ls": "2026-12-30",
    "o": "2026-12-22",
