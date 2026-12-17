@@ -214,7 +214,7 @@ def fetch_history(net: Net, today: date, days: int, kind: str = "block") -> Hist
         out.asked += 1
         url = HISTORY_URL.format(kind=kind, a=a.strftime("%d-%m-%Y"), b=b.strftime("%d-%m-%Y"))
         r = net.get(url, gap=HISTORY_GAP, headers={"Referer": HISTORY_REFERER, "Accept": "text/csv,*/*"}, timeout=45)
-        if r.status in (403, 429):
+        if r.status in (403, 429) or "refused earlier" in r.error:      # NSE said no (now, or to an earlier request this run): ask no more
             out.refused = True
             break
         if not r.ok:

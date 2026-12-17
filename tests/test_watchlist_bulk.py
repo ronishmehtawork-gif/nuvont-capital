@@ -277,6 +277,10 @@ def test_a_refusal_ends_the_loop_a_gap_in_the_answers_does_not_and_an_empty_week
     w = FakeWeb({HIST: history_route(DAYS, status=403)})
     h = wk.fetch_history(wn.Net(w, sleep=lambda _x: None), date(2026, 12, 1))
     assert h.refused and h.asked == 1 and h.answered == 0 and not h.rows and len(w.calls) == 1, "nothing is retried or worked around"
+    net = wn.Net(FakeWeb({HIST: history_route(DAYS)}), sleep=lambda _x: None)
+    net.refused.add("www.nseindia.com")                                # an earlier request this run was refused: the host is not asked again
+    h = wk.fetch_history(net, date(2026, 12, 1))
+    assert h.refused and h.asked == 1 and not h.rows
     w = FakeWeb({HIST: history_route(DAYS, skip=(date(2026, 11, 18),))})
     h = wk.fetch_history(wn.Net(w, sleep=lambda _x: None), date(2026, 12, 1))
     assert (h.asked, h.answered, h.refused) == (5, 4, False) and len(h.rows) == 8
