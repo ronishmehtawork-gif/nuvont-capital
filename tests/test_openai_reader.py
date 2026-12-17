@@ -41,13 +41,13 @@ class Net:
 @pytest.fixture(autouse=True)
 def reset_second_reader():
     saved = dict(sc.ALT)
-    sc.ALT.update(key="", model="", left=0, on=False, used=0)
+    sc.ALT.update(key="", model="", left=0, on=False, used=0, why="")
     yield
     sc.ALT.update(saved)
 
 
 def on(left=5):
-    sc.ALT.update(key="sk-test-key-123456789012345", model="gpt-4.1-mini", left=left, on=False, used=0)
+    sc.ALT.update(key="sk-test-key-123456789012345", model="gpt-4.1-mini", left=left, on=False, used=0, why="")
 
 
 def ask(net, fallback="gemini-fallback", body=BODY, **kw):
@@ -136,6 +136,8 @@ def test_an_account_with_no_credit_ends_its_use_for_the_run_without_spending_mor
     net = Net({sc.GEMINI_HOST: [(429, DAY), (429, DAY)], oa.HOST: [(429, BILLING)]})
     obj, diag, tally = ask(net)
     assert obj is None and tally["refused"] is True and sc.ALT["left"] == 0 and diag["story"] == "refused"
+    assert sc.ALT["why"] == "HTTP 429, the account has no credit or has reached its spending limit" and "sk-test" not in sc.ALT["why"]
+    assert "second reader then stopped: HTTP 429, the account has no credit" in rw.Report().line()
     assert "sk-test" not in json.dumps(diag)
 
 
