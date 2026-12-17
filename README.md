@@ -120,8 +120,13 @@ for visitors who ask their device for reduced motion. Addresses look like `#v=fi
 old links to `#v=ipos`, `#v=flow` and `#v=commodities` still open a real page.
 
 **Filings** puts the filings table first (three quarters of the width) and the summary on the left (one quarter):
-counts, filings over time, listing venues, sectors, lead managers and cities. Every table column has its own filter
-(company, sector, status, listing, latest filing, lead manager, documents), plus a CSV download. The **Lead managers**
+counts, filings over time, listing venues, sectors, lead managers and cities. One wide search bar sits over the table and
+stays in view while the rows scroll (press `/` to jump to it, `Esc` to put the suggestions away and then clear it). Every word
+typed has to be found, in any order, in the company, sector, city, lead manager or exchange, and the words are picked out in the
+rows. Suggestions are grouped as companies, sectors, cities and lead managers; choosing a sector or a lead manager sets that
+filter. A line under the bar counts the matches and, when the period (90 days by default) hides more, offers them in one click.
+Chips name every filter that is on and each takes its own filter off. Every table column keeps its own filter (sector, status,
+listing, latest filing, lead manager, documents), plus a CSV download. The **Lead managers**
 switch opens the directory: every lead manager the radar has found, SME and mainboard, ranked by filings, with the
 split, approvals noted, recent activity, IPOs seen on the IPO Desk and their size in crores. Opening one shows its
 IPO record, sectors, exchanges, co-managers and every filing.
