@@ -324,6 +324,29 @@ def demo_blocks() -> list[dict]:
     return rows
 
 
+def _bulk(i: int, ticker: str, name: str, day: str, side: str, qty: int, price: float | None, client: str) -> dict:
+    """One invented line of NSE's bulk-deal file as the database holds it: the security name the file prints, value in rupees crore, NULL when there is no price."""
+    return {"id": i, "ticker": ticker, "name": name, "deal_on": day, "client": client, "side": side, "quantity": qty, "price": price,
+            "value_cr": None if price is None else round(qty * price / 1e7, 4)}
+
+
+def demo_bulk() -> list[dict]:
+    """Market-wide, as the file is: DEMOFORGE and DEMOPHARMA are on the demo lists, DEMOWOVEN and DEMOSME are not. On the demo clock (Tuesday 1 Dec 2026) the week
+    reaches back to 24 Nov and the month to 1 Nov; the 18 Oct line is outside both. One line has no price."""
+    return [
+        _bulk(1, "DEMOFORGE", "Demo Forge Limited", "2026-11-30", "BUY", 600_000, 1265.5, "Demo Growth Fund A"),
+        _bulk(2, "DEMOFORGE", "Demo Forge Limited", "2026-11-30", "SELL", 610_000, 1266.1, "Demo Capital Partners LLP"),
+        _bulk(3, "DEMOFORGE", "Demo Forge Limited", "2026-11-27", "BUY", 150_000, 1240.0, "Demo Insurance Co Ltd"),
+        _bulk(4, "DEMOFORGE", "Demo Forge Limited", "2026-11-12", "SELL", 90_000, 1215.0, "Demo Promoter Family Trust"),
+        _bulk(5, "DEMOPHARMA", "Demo Pharma Limited", "2026-11-26", "SELL", 300_000, 880.0, "Demo Mutual Fund B"),
+        _bulk(6, "DEMOPHARMA", "Demo Pharma Limited", "2026-11-05", "BUY", 120_000, 860.0, "Demo Mutual Fund C"),
+        _bulk(7, "DEMOWOVEN", "Demo Woven Goods Limited", "2026-11-30", "BUY", 2_000_000, 45.2, "Demo Overseas Fund"),
+        _bulk(8, "DEMOSME", "Demo SME Foods Limited", "2026-11-27", "BUY", 250_000, 98.0, "Demo Trading LLP"),
+        _bulk(9, "DEMOSME", "Demo SME Foods Limited", "2026-11-27", "SELL", 20_000, None, "Demo Trading LLP (price not given)"),
+        _bulk(10, "DEMOWOVEN", "Demo Woven Goods Limited", "2026-10-18", "SELL", 500_000, 44.0, "Demo Old Fund"),
+    ]
+
+
 def demo_older_filings() -> list[dict]:
     out = []
     for i in range(55):
@@ -394,6 +417,9 @@ class Backend:
         self.history, self.financials = demo_history()
         self.activity = demo_activity()
         self.blocks = demo_blocks()
+        self.bulk = demo_bulk()
+        self.missing_tables: set[str] = set()      # a table the database does not have yet answers 404, as PostgREST does
+        self.failing_tables: set[str] = set()      # a table whose reads fail with a server error
         self.signals: list[dict] = []   # the optional read-only view (public.watchlist_signals); empty until a test fills it
         # public.research_dossiers (sql/research_desk.sql) and its private bucket research-models. A signed-in member reads; only a desk admin writes.
         self.research: list[dict] = []
@@ -533,7 +559,7 @@ class Backend:
             return sorted((dict(r) for r in self.research_images), key=lambda r: r.get("idx", 0))
         return {"stocks": list(self.stocks.values()), "announcements": self.anns, "news_items": self.news, "stock_briefs": self.briefs,
                 "stock_history": list(self.history.values()), "stock_financials": list(self.financials.values()),
-                "stock_activity": list(self.activity.values()), "block_deals": self.blocks, "watchlist_signals": self.signals}.get(table, [])
+                "stock_activity": list(self.activity.values()), "block_deals": self.blocks, "bulk_deals": self.bulk, "watchlist_signals": self.signals}.get(table, [])
 
     def _filter(self, rows: list[dict], q: dict) -> list[dict]:
         out = list(rows)
@@ -560,6 +586,10 @@ class Backend:
         return out
 
     def _get(self, table, q, body, user):
+        if table in self.missing_tables:
+            return 404, {"code": "PGRST205", "message": "Could not find the table 'public.%s' in the schema cache" % table}
+        if table in self.failing_tables:
+            return 500, {"code": "XX000", "message": "server error"}
         if self.missing_columns.get(table) and set((q.get("select") or "").split(",")) & self.missing_columns[table]:
             return 400, {"code": "42703", "message": "column does not exist"}
         rows = self._filter(self._rows(table, user), q)

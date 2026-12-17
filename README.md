@@ -204,6 +204,20 @@ How the backend protects the page (`radar/market.py`, `radar/ipowatch.py`):
 Run the market job by hand from the Actions tab: choose **market**, then **Run workflow**. Data files: `data/market.json`,
 `data/fno.json` (cached F&O list), `data/ipos.json`, `data/flows.json` (FII and DII history), `data/diagnostics.json`.
 
+## Team Watchlist: Bulk Deals
+
+The Watchlist page's Desk Overview has a **Bulk Deals** tab: every stock with an NSE bulk deal (one client's trades in one stock that together pass half
+of one per cent of the company's shares in a session), for the **last 7 days** or the **last 30 days**, shown by stock or as every deal. It is market-wide, with
+a switch for "On my list". The tiles, the value-by-session chart and the tables always show the **buy side and the sell side apart**: a trade can be listed
+for both its buyer and its seller, so they are never added or netted. Value is shares x the weighted average price in rupees crore; a deal with no price shows
+a dash, never zero. Wording is information only.
+
+To switch it on, run `sql/watchlist_bulk.sql` once in the Supabase SQL editor (safe to repeat). Until then the tab says it is not set up and nothing else changes.
+The Watchlist sync (`radar/watchlist_sync.py`) then reads NSE's `bulk.csv` after the evening publish (the daily run always asks), keeps each line of a stock it
+holds for 180 days, and deletes older ones. **NSE's file carries only the newest session**, and NSE publishes no dated archive to load the past from, so the history
+builds one session a day from the day the table exists: the week and month fill in as sessions are added, and the tab says from which day it holds deals.
+Block deals (`sql/watchlist_blocks.sql`) are a different NSE report and are unchanged.
+
 ## Research Desk readers
 
 The worker (`radar/research_worker.py`) reads each offer document with an AI model and then checks every figure against what the document prints; a
