@@ -308,6 +308,8 @@ function rdFinancials(c, host) {
   const fin = c.financials || {}, M = RM.metrics(fin);
   if (!M.n || !(fin.pl || []).length) { host.appendChild(el("p", "rd-empty", "No financial statements are stored for this company yet.")); return; }
   host.appendChild(el("p", "rd-unit", "Amounts in ₹ Cr unless stated. " + (fin.entity && fin.entity !== "corporate" ? "Bank or NBFC: EBITDA, ROCE and working-capital days do not apply and show n.a." : "")));
+  const gone = [["bs", "balance sheet", "net worth, debt, ROE, ROCE and working-capital days"], ["cf", "cash flow statement", "operating cash flow and cash conversion"]].filter(x => !(fin[x[0]] || []).length);
+  if (gone.length) host.appendChild(el("p", "rd-gap", "Not read from the offer document: " + gone.map(x => "the " + x[1] + " (so " + x[2] + " show n.m.)").join("; ") + ". The scanner tries the document again; nothing here is estimated."));
   host.appendChild(rdKpis(M));
   const chart = rvFinChart(M, c); if (chart) host.appendChild(chart);
   const st = rvStatementCharts(M, fin, c); if (st) host.appendChild(st);

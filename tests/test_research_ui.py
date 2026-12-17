@@ -454,6 +454,25 @@ def _writes(be):
     return [r for r in be.log if r["path"].startswith(("/rest/v1/research_dossiers", "/storage/")) and r.get("method", "GET") != "GET"]
 
 
+def test_a_dossier_whose_balance_sheet_was_not_read_says_so_instead_of_a_bare_n_m(gate, gate_site):
+    fin = copy.deepcopy(SEED["financials"])
+    fin["bs"] = []
+    be = _backend(gate_site, [_vinir_row(financials=fin)])
+    ctx, be = gate.context(VIEWPORTS[0], be)
+    page = gate.page_in(ctx, be)
+    _open_vinir(page, "&rt=f")
+    page.wait_for_selector(".rd-kpis")
+    note = page.locator(".rd-gap")
+    assert note.count() == 1
+    text = note.inner_text()
+    assert "balance sheet" in text and "n.m." in text and "nothing here is estimated" in text and "cash flow statement" not in text
+    ctx2, be2 = gate.context(VIEWPORTS[0], _backend(gate_site, [_vinir_row()]))
+    page2 = gate.page_in(ctx2, be2)
+    _open_vinir(page2, "&rt=f")
+    page2.wait_for_selector(".rd-kpis")
+    assert page2.locator(".rd-gap").count() == 0, "a dossier with all three statements shows no such note"
+
+
 @pytest.mark.parametrize("viewport", VIEWPORTS)
 def test_a_listed_company_gets_coverage_built_on_demand_and_nothing_is_stored(gate, gate_site, viewport):
     be = _backend(gate_site, [_vinir_row()])

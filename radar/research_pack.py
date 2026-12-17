@@ -45,7 +45,7 @@ def _num(x: Any) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and x == x and abs(x) < 1e13
 
 
-def statement_problems(fin: dict, key: str, periods: list) -> list[str]:
+def statement_problems(fin: dict, key: str, periods: list, lenient: bool = False) -> list[str]:
     rows = fin.get(key)
     out: list[str] = []
     if not isinstance(rows, list) or not rows:
@@ -70,7 +70,7 @@ def statement_problems(fin: dict, key: str, periods: list) -> list[str]:
         if not isinstance(v, list) or len(v) != len(periods) or not all(x is None or _num(x) for x in v):
             out.append(f"{key}: row {r.get('label')!r} does not have one number or null per period")
     for need in REQUIRED[key]:
-        if need not in seen:
+        if need not in seen and not lenient:
             out.append(f"{key}: missing {need}")
     return out
 
@@ -88,8 +88,9 @@ def balance_gap(fin: dict) -> float | None:
     return gap
 
 
-def validate(pack: Any) -> list[str]:
-    """Every structural problem found. An empty list means the pack is safe to store and to draw."""
+def validate(pack: Any, lenient: bool = False) -> list[str]:
+    """Every structural problem found. An empty list means the pack is safe to store and to draw. lenient=True is the scanner's own check on a statement it read from a document: a key line
+    the document did not print is not a reason to throw the whole statement away (the dossier's tier says it is not complete), only a malformed row or period is."""
     if not isinstance(pack, dict):
         return ["pack is not an object"]
     p: list[str] = []
@@ -134,7 +135,7 @@ def validate(pack: Any) -> list[str]:
         else:
             for key in ("pl", "bs", "cf"):
                 if key in fin:
-                    p += [x for x in statement_problems(fin, key, periods) if not x.endswith("no rows")] if fin[key] else []
+                    p += [x for x in statement_problems(fin, key, periods, lenient) if not x.endswith("no rows")] if fin[key] else []
     return p
 
 

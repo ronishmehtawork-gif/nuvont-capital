@@ -72,6 +72,7 @@ OWNS = {   # the blocks each pass may write; whatever else the model adds to its
 }
 LATE = ("glossary", "deep_a", "deep_b", "deep_c")       # the deeper passes: run with a full scan, and brought to an earlier dossier by one catch-up per document
 LATE_V = 1
+STMTS_V = 1                                             # the version of the statements locator and reader; a dossier whose statements did not all come out is read again once
 PICS_V = 1                                              # the version of the picture reader
 EXTRA_SECTIONS = {   # read when the document has them; a missing one is not a failure
     "management": ("OUR MANAGEMENT",),
@@ -170,16 +171,36 @@ CF_KEYS = (("cfo", "Net cash from operating activities", "total"), ("cfi", "Net 
            ("net_change", "Net change in cash", "line"), ("open_cash", "Opening cash", "line"), ("close_cash", "Closing cash", "line"))
 KEYS = {"pl": PL_KEYS, "bs": BS_KEYS, "cf": CF_KEYS}
 TITLES = {
-    "pl": re.compile(r"statement\s+of\s+(?:[a-z, ]{0,40})?profit\s*(?:and|&)\s*loss|profit\s*(?:and|&)\s*loss\s+statement|summary\s+statement\s+of\s+profit", re.I),
-    "bs": re.compile(r"statement\s+of\s+(?:[a-z, ]{0,40})?assets\s*(?:and|&)\s*liabilities|balance\s+sheet", re.I),
+    "pl": re.compile(r"statement\s+of\s+(?:[a-z, ]{0,40})?profit\s*(?:and|&)\s*loss|profit\s*(?:and|&)\s*loss\s+(?:statement|account)|summary\s+statement\s+of\s+profit"
+                     r"|statement\s+of\s+(?:[a-z, ]{0,40})?income\b|income\s+statement", re.I),
+    "bs": re.compile(r"statement\s+of\s+(?:[a-z, ]{0,40})?assets\s*(?:and|&)\s*liabilities|balance\s+sheet|statement\s+of\s+(?:[a-z, ]{0,40})?financial\s+position", re.I),
     "cf": re.compile(r"cash\s+flows?\s+statement|statement\s+of\s+(?:[a-z, ]{0,40})?cash\s+flows?", re.I),
 }
-NEED = {"pl": ("total income", "revenue from operations", "profit before tax"), "bs": ("total assets", "total equity and liabilities", "total liabilities"),
+NEED = {"pl": ("total income", "total revenue", "revenue from operations", "profit before tax", "profit before"),
+        "bs": ("total assets", "total equity and liabilities", "total equity & liabilities", "total liabilities", "share capital", "trade payables"),
         "cf": ("operating activities", "investing activities")}
+# The vocabulary of each statement. A page that carries enough different lines of one statement is that statement even when it prints no title in its head
+# or closes with a bare "TOTAL" (older small-company layouts print neither "Total assets" nor "Total equity and liabilities").
+VOCAB = {
+    "bs": [re.compile(x, re.I) for x in (r"share\s+capital", r"reserves\s*(?:and|&)\s*surplus|other\s+equity", r"shareholders.{0,3}\s*(?:funds|equity)|net\s+worth|total\s+equity",
+                                          r"trade\s+payables|sundry\s+creditors", r"trade\s+receivables|sundry\s+debtors", r"inventor(?:y|ies)",
+                                          r"cash\s+and\s+(?:cash\s+)?(?:equivalents|bank)", r"non.?current\s+liabilit|long.?term\s+(?:borrowings|liabilit|provisions)",
+                                          r"current\s+liabilit|short.?term\s+(?:borrowings|provisions)", r"non.?current\s+assets|fixed\s+assets|property,?\s+plant", r"current\s+assets",
+                                          r"borrowings", r"total\s+assets|total\s+equity\s*(?:and|&)\s*liabilities|total\s+liabilities", r"deferred\s+tax", r"capital\s+work.in.progress",
+                                          r"other\s+(?:current|non.?current)\s+(?:assets|liabilities)")],
+    "pl": [re.compile(x, re.I) for x in (r"revenue\s+from\s+operations", r"other\s+income", r"total\s+(?:income|revenue)", r"cost\s+of\s+(?:materials|goods)|purchases?\s+of\s+(?:stock|traded)",
+                                          r"employee\s+benefit", r"finance\s+costs?", r"depreciation", r"other\s+expenses", r"total\s+expenses", r"profit\s*(?:/\s*\(?loss\)?\s*)?before",
+                                          r"tax\s+expense|current\s+tax|deferred\s+tax", r"profit\s*(?:/\s*\(?loss\)?\s*)?(?:for\s+the\s+(?:year|period)|after\s+tax)|net\s+profit",
+                                          r"earnings\s+per")],
+    "cf": [re.compile(x, re.I) for x in (r"operating\s+activities", r"investing\s+activities", r"financing\s+activities", r"cash\s+and\s+cash\s+equivalents", r"depreciation",
+                                          r"working\s+capital", r"purchase\s+of\s+(?:property|fixed\s+assets|plant)", r"proceeds\s+from", r"net\s+(?:increase|decrease|change)",
+                                          r"interest\s+(?:paid|received)|finance\s+costs?")],
+}
+VOCAB_MIN = {"bs": 7, "pl": 7, "cf": 5}
 ENDS = {"pl": re.compile(r"earnings\s+per|total\s+comprehensive\s+income|profit\s*/?\s*\(?loss\)?\s*for\s+the\s+(?:year|period)|profit\s+for\s+the\s+(?:year|period)", re.I),
         "bs": re.compile(r"total\s+equity\s*(?:and|&)\s*liabilities|total\s+liabilities\s*(?:and|&)\s*equity", re.I),
         "cf": re.compile(r"cash\s+and\s+cash\s+equivalents\s+(?:at\s+)?(?:the\s+)?(?:end|closing)|closing\s+(?:balance\s+of\s+)?cash|end\s+of\s+the\s+(?:year|period)", re.I)}
-STATEMENT_CHARS = 14_000
+STATEMENT_CHARS = 18_000
 TO_CRORE = {"crore": 1.0, "crores": 1.0, "lakh": 0.01, "lakhs": 0.01, "lac": 0.01, "lacs": 0.01, "million": 0.1, "millions": 0.1, "thousand": 0.0001, "thousands": 0.0001, "rupees": 1e-7}
 UNIT_WORDS = {"lakh": "lakh", "lakhs": "lakh", "lac": "lakh", "lacs": "lakh", "million": "million", "millions": "million", "mn": "million", "crore": "crore", "crores": "crore",
               "thousand": "thousand", "thousands": "thousand"}
@@ -318,7 +339,11 @@ SYSTEM_FINANCIALS = (
     "\"periods\": [labels, oldest first], \"pl\": {key: [number or null per period]}, \"bs\": {...}, \"cf\": {...}}. Period labels: FY26 for a fiscal year ended 31 March 2026, "
     "Q1 FY27 for three months, H1 FY27 for six months. Numbers are exactly as printed in the document, in its own unit (do not convert; a bracketed figure is negative; a dash is null). "
     "Keys for pl: " + ", ".join(k for k, _, _ in PL_KEYS) + ". Keys for bs: " + ", ".join(k for k, _, _ in BS_KEYS) + ". Keys for cf: " + ", ".join(k for k, _, _ in CF_KEYS) + ". "
-    "Include only keys the document prints. Use the consolidated statements when both are given and never mix consolidated and standalone columns. Never compute or estimate a figure."
+    "Include only keys the document prints. Use the consolidated statements when both are given and never mix consolidated and standalone columns. Never compute or estimate a figure. "
+    "Small-company statements often use the older layout: 'Shareholders' funds' holds share capital (share_cap), reserves and surplus (other_equity) and its printed total (total_equity); "
+    "'Long-term borrowings' is bor_nc and 'Short-term borrowings' is bor_c; a single 'Trade payables' line is pay_other; the bare 'TOTAL' that closes the equity and liabilities side is total_el "
+    "and the bare 'TOTAL' that closes the assets side is total_assets (the two are equal). Read every page of the balance sheet, assets as well as liabilities, and give each line you can see. "
+    "In the profit and loss, tax is the printed total tax expense (current plus deferred, less any credit), and pbt and pat are the printed lines."
 )
 SYSTEM_QUESTIONS = (
     "You write diligence questions for the research desk of an Indian equity firm, from a short fact sheet about one company drawn from its draft or red herring prospectus. "
@@ -375,6 +400,7 @@ class Doc:
     span: dict[str, tuple[int, int]] = field(default_factory=dict)
     stmt: dict[str, list[int]] = field(default_factory=dict)
     missing: list[str] = field(default_factory=list)
+    how: dict[str, str] = field(default_factory=dict)      # which road found each statement: title, vocab, loose or none
 
     def tag(self, section: str) -> str:
         letter = "R" if self.stage == "RHP" else "D"
@@ -433,22 +459,39 @@ def _digits(text: str) -> int:
     return len(re.findall(r"\d[\d,]*\.?\d*", text))
 
 
+def vocab_score(low: str, key: str) -> int:
+    """How many different lines of one statement a page's text carries."""
+    return sum(1 for rx in VOCAB[key] if rx.search(low))
+
+
 def statement_pages(doc: Doc, key: str) -> list[int]:
-    """The page window that carries one restated statement: a page whose head names it and that holds its lines and plenty of numbers, then on to the page holding its closing line."""
+    """The page window that carries one restated statement: a page whose head names it and that holds its lines and plenty of numbers, then on to the page holding its closing line.
+    When no page is titled that way, the page that carries the most of the statement's own lines (doc.how[key] says which road found it)."""
     n = len(doc.pages)
     fin = doc.span.get("finfo", (doc.toc_end + 1, n))[0]
     cands = []
     for i in range(doc.toc_end + 1, n):
         low = doc.pages[i].lower()
-        if TITLES[key].search(low[:1500]) and any(w in low for w in NEED[key]) and _digits(low) >= 12:
+        if TITLES[key].search(low[:1500]) and (any(w in low for w in NEED[key]) or vocab_score(low, key) >= VOCAB_MIN[key] - 2) and _digits(low) >= 12:
             cands.append(i)
     inside = [i for i in cands if i >= fin]
     pool = inside or cands
-    if not pool:   # no titled page: the best number-dense page that has the statement's lines
+    how = "title"
+    if not pool:   # no titled page: the page that carries the most lines of this statement and is full of numbers
+        scored = [(vocab_score(doc.pages[i].lower(), key), _digits(doc.pages[i]), i) for i in range(doc.toc_end + 1, n)]
+        good = [t for t in scored if t[0] >= VOCAB_MIN[key] and t[1] >= 30]
+        if good:
+            inside_good = [t for t in good if t[2] >= fin]
+            best = max(inside_good or good, key=lambda t: (t[0], t[1]))
+            pool, how = [best[2]], "vocab"
+    if not pool:   # the last resort: a number-dense page that has two of the statement's closing lines
         loose = [i for i in range(doc.toc_end + 1, n) if sum(w in doc.pages[i].lower() for w in NEED[key]) >= 2 and _digits(doc.pages[i]) >= 40]
         pool = [max(loose, key=lambda i: _digits(doc.pages[i]))] if loose else []
+        how = "loose"
     if not pool:
+        doc.how[key] = "none"
         return []
+    doc.how[key] = how
     start = max(pool[:6], key=lambda i: _digits(doc.pages[i])) if len(pool) > 1 else pool[0]
     out = [start]
     for i in range(start, min(n, start + 3)):
@@ -996,6 +1039,57 @@ def repair_total(fin: dict) -> None:
     fin["bs"] = [r for r in fin["bs"] if r.get("k") != "total_el"] + [row]
 
 
+def _isnum(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def complete_lines(fin: dict) -> list[str]:
+    """Fill the key lines a statement did not print by themselves but whose value follows exactly from lines it did print, in the same period: total equity from share capital and other equity,
+    total assets from non-current and current assets, total equity and liabilities from its three parts, tax from profit before tax less profit after tax, and the like. A line is added only when
+    every figure it needs exists for at least one period; periods where one is missing stay empty. Returns the keys added ('bs.total_equity'), which the log keeps."""
+    added: list[str] = []
+    rows = {s: {r["k"]: r for r in fin.get(s) or [] if isinstance(r, dict) and r.get("k")} for s in ("pl", "bs", "cf")}
+    n = len(fin.get("periods") or [])
+
+    def val(stmt: str, k: str, i: int):
+        r = rows[stmt].get(k)
+        v = r["v"][i] if r and isinstance(r.get("v"), list) and i < len(r["v"]) else None
+        return v if _isnum(v) else None
+
+    def add(stmt: str, k: str, label: str, kind: str, f) -> None:
+        if k in rows[stmt] or not fin.get(stmt):
+            return
+        vals = [f(i) for i in range(n)]
+        if not any(v is not None for v in vals):
+            return
+        tag = next((r.get("tag") for r in rows[stmt].values() if r.get("tag")), None)
+        row = {"k": k, "label": label, "v": [None if v is None else round(v, 3) for v in vals], "kind": kind, "tag": tag}
+        fin[stmt] = list(fin[stmt]) + [row]
+        rows[stmt][k] = row
+        added.append(f"{stmt}.{k}")
+
+    def total(stmt: str, keys: tuple[str, ...], i: int):
+        parts = [val(stmt, k, i) for k in keys]
+        return None if any(p is None for p in parts) else sum(parts)
+    if fin.get("bs"):
+        add("bs", "total_equity", "Total equity (share capital plus other equity)", "total", lambda i: total("bs", ("share_cap", "other_equity"), i))
+        add("bs", "total_assets", "Total assets (non-current plus current assets)", "total", lambda i: total("bs", ("total_nca", "total_ca"), i))
+        add("bs", "total_el", "Total equity and liabilities (equity, non-current and current liabilities)", "total", lambda i: total("bs", ("total_equity", "total_ncl", "total_cl"), i))
+    if fin.get("pl"):
+        add("pl", "tax", "Tax expense (profit before tax less profit after tax)", "line", lambda i: None if val("pl", "pbt", i) is None or val("pl", "pat", i) is None else val("pl", "pbt", i) - val("pl", "pat", i))
+        add("pl", "pat", "Profit after tax (profit before tax less tax)", "total", lambda i: None if val("pl", "pbt", i) is None or val("pl", "tax", i) is None else val("pl", "pbt", i) - val("pl", "tax", i))
+        add("pl", "pbt", "Profit before tax (profit after tax plus tax)", "total", lambda i: None if val("pl", "pat", i) is None or val("pl", "tax", i) is None else val("pl", "pat", i) + val("pl", "tax", i))
+    if fin.get("cf"):
+        for k, label in (("cfo", "Net cash from operating activities"), ("cfi", "Net cash from investing activities"), ("cff", "Net cash from financing activities")):
+            others = tuple(x for x in ("cfo", "cfi", "cff") if x != k)
+
+            def f(i, others=others):
+                net, parts = val("cf", "net_change", i), [val("cf", o, i) for o in others]
+                return None if net is None or any(p is None for p in parts) else net - sum(parts)
+            add("cf", k, label + " (net change less the other two)", "total", f)
+    return added
+
+
 def identities(fin: dict) -> tuple[int, int]:
     """(periods whose arithmetic holds, periods where it clearly does not): the balance sheet balances; profit before tax less tax is profit after tax."""
     ok = bad = 0
@@ -1056,13 +1150,25 @@ def build_statements(raw, text: str, tag: str, info: dict | None = None) -> tupl
         ta = next((r["v"] for r in out.get("bs", []) if r["k"] == "total_assets"), None)
         tl = next((r["v"] for r in out.get("bs", []) if r["k"] == "total_el"), None)
         info.update(share=round(share, 2), ok=ok, bad=bad, rows=sum(len(out.get(k) or []) for k in ("pl", "bs", "cf")), periods=len(labels), unit=unit_word or claimed or "?")
+
         if ta and tl and isinstance(ta[-1], (int, float)) and isinstance(tl[-1], (int, float)) and ta[-1]:
             info["el_over_ta"] = round(tl[-1] / ta[-1], 3)
     # accepted when the text confirms the figures, or when the text layer is partly unreadable (some matches, or hardly any numbers at all) and the statements' own arithmetic holds
     if share < 0.9 and not (ok >= 2 and bad == 0 and (share >= 0.4 or len(nums) < 40)):
         return None, "unmatched"
     if bad:
+        if info is not None and (out.get("pl") or out.get("cf")):      # the balance sheet does not balance: it is left out, and the statements that read cleanly are kept as a fallback
+            keep = {k: v for k, v in out.items() if k != "bs"}
+            keep["bs"] = []
+            info["_salvage"] = keep
         return None, "unbalanced"
+    added = complete_lines(out)                  # after the checks: a derived line is never evidence for the statements
+    if info is not None:
+        if added:
+            info["derived"] = added[:8]
+        gone = [f"{st}.{need}" for st in ("pl", "bs", "cf") if out.get(st) for need in rp.REQUIRED[st] if not any(r.get("k") == need for r in out[st])]
+        if gone:
+            info["missing"] = gone[:10]
     out["notes"] = ["Restated statements as printed in the offer document, converted to rupees crore by the scanner; figures were matched to the document text or to the statements' own arithmetic."]
     return out, "ok"
 
@@ -1510,6 +1616,59 @@ def pictures(doc: Doc) -> list[dict]:
     return [{"page": f["page"], "w": f["w"], "h": f["h"], "b64": base64.b64encode(f["raw"]).decode("ascii")} for f in keep]
 
 
+def read_statements(doc: Doc, net, pacer: Pacer, key: str, model: str, base: dict, diag: dict, tally: dict, fallback: str = FALLBACK_MODEL) -> dict | None:
+    """The restated statements of one outlined document as rows in rupees crore, or None: the located pages as text first, then the same pages as a PDF excerpt when the text
+    did not check out; when neither does but one statement read cleanly (a balance sheet that does not balance is left out) that one is kept. diag says which road was taken."""
+    stext, found = statements_text(doc)
+    fin = None
+    salvage = None
+    tag = doc.tag("finfo")
+    if stext.strip() and not tally["refused"]:
+        obj = ask(net, pacer, key, model, request(SYSTEM_FINANCIALS, {**base, "statements": stext}, 16_000), diag, "statements", tally, fallback)
+        info: dict = {}
+        fin, why = build_statements(obj, stext, tag, info) if obj else (None, "no-answer")
+        salvage = info.pop("_salvage", None)
+        diag["statements_check"] = why
+        if info:
+            diag["statements_info"] = info
+        if fin is None and doc.data and not tally["refused"]:
+            idxs = [i for k in ("pl", "bs", "cf") for i in doc.stmt.get(k, [])]
+            part = pdf_excerpt(doc.data, idxs)
+            if part:
+                body = request(SYSTEM_FINANCIALS, {**base, "note": "The statements are in the attached PDF pages."}, 16_000)
+                body["contents"][0]["parts"].append({"inlineData": {"mimeType": "application/pdf", "data": base64.b64encode(part).decode("ascii")}})
+                obj = ask(net, pacer, key, model, body, diag, "statements_pdf", tally, fallback)
+                info2: dict = {}
+                fin, why = build_statements(obj, stext, tag, info2) if obj else (None, "no-answer")
+                salvage = salvage or info2.pop("_salvage", None)
+                info2.pop("_salvage", None)
+                diag["statements_pdf_check"] = why
+                if info2:
+                    diag["statements_pdf_info"] = info2
+        if fin is None and salvage:
+            fin = salvage
+            fin["notes"] = ["Restated statements as printed in the offer document, converted to rupees crore by the scanner. The balance sheet is not shown: it did not balance when read."]
+            diag["statements_check"] = "ok-no-bs"
+    else:
+        diag["statements"] = "no-pages"
+    diag["found"] = {k: bool(v) for k, v in doc.stmt.items()}
+    diag["how"] = {k: v for k, v in doc.how.items() if k in ("pl", "bs", "cf")}
+    return fin
+
+
+class StatementsScan:
+    def __init__(self, fin: dict | None, diag: dict, calls: int, refused: bool):
+        self.fin, self.diag, self.calls, self.model_refused = fin, diag, calls, refused
+
+
+def scan_statements(c, doc: Doc, net, key: str, model: str, fallback: str = FALLBACK_MODEL) -> StatementsScan:
+    """Only the statements over an already outlined document: one model call (two when the PDF road is needed), for a dossier whose balance sheet or other statement did not come out."""
+    diag: dict = {"statements_only": True}
+    tally = {"calls": 0, "refused": False}
+    fin = read_statements(doc, net, Pacer(net), key, model, {"company": c.name, "stage": c.stage}, diag, tally, fallback)
+    return StatementsScan(fin, diag, tally["calls"], tally["refused"])
+
+
 def scan(c, doc: Doc, net, key: str, model: str, verify=None, fallback: str = FALLBACK_MODEL) -> Scan:
     """Run every pass over one outlined document and assemble the pack. `c` needs .slug, .name, .stage, .url, .filed_on, .sector."""
     diag: dict = {"pipeline": PIPELINE, "sections": sorted(doc.span), "missing": list(doc.missing)}
@@ -1606,31 +1765,7 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None, fallback: str = FA
     diag["offer_val_keys"] = len([k for k, v in (val_raw or {}).items() if v]) if isinstance(val_raw, dict) else 0
 
     # statements: the text path first, then the same pages handed over as a PDF excerpt
-    stext, found = statements_text(doc)
-    fin = None
-    tag = doc.tag("finfo")
-    if stext.strip() and not tally["refused"]:
-        obj = ask(net, pacer, key, model, request(SYSTEM_FINANCIALS, {**base, "statements": stext}, 16_000), diag, "statements", tally, fallback)
-        info: dict = {}
-        fin, why = build_statements(obj, stext, tag, info) if obj else (None, "no-answer")
-        diag["statements_check"] = why
-        if info:
-            diag["statements_info"] = info
-        if fin is None and doc.data and not tally["refused"]:
-            idxs = [i for k in ("pl", "bs", "cf") for i in doc.stmt.get(k, [])]
-            part = pdf_excerpt(doc.data, idxs)
-            if part:
-                body = request(SYSTEM_FINANCIALS, {**base, "note": "The statements are in the attached PDF pages."}, 16_000)
-                body["contents"][0]["parts"].append({"inlineData": {"mimeType": "application/pdf", "data": base64.b64encode(part).decode("ascii")}})
-                obj = ask(net, pacer, key, model, body, diag, "statements_pdf", tally, fallback)
-                info2: dict = {}
-                fin, why = build_statements(obj, stext, tag, info2) if obj else (None, "no-answer")
-                diag["statements_pdf_check"] = why
-                if info2:
-                    diag["statements_pdf_info"] = info2
-    else:
-        diag["statements"] = "no-pages"
-    diag["found"] = {k: bool(v) for k, v in doc.stmt.items()}
+    fin = read_statements(doc, net, pacer, key, model, base, diag, tally, fallback)
 
     letter = "R" if doc.stage == "RHP" else "D"
     blocks = [b for bid in ORDER if bid in raw_blocks and (b := build_block(bid, raw_blocks[bid], doc, grounds.get(bid), corpora.get(bid)))]

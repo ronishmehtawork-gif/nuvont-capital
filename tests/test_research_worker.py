@@ -128,12 +128,15 @@ def test_too_few_peers_or_blocks_is_a_dissection_not_a_complete_dossier(pdf, mon
     assert store.upserts[0][1][0]["dossier_tier"] == "DRHP_DISSECTION"
 
 
-def test_a_balance_sheet_that_does_not_balance_is_not_stored_as_financials(pdf, monkeypatch, tmp_path):
+def test_a_balance_sheet_that_does_not_balance_is_left_out_but_the_other_statements_are_kept(pdf, monkeypatch, tmp_path):
     import copy
     bad = copy.deepcopy(fx.GOOD_FIN)
     bad["bs"]["total_el"] = [30000.0, 25000.0, 20000.0]
     _, store, _, _ = go(tmp_path, pdf, monkeypatch, fin=bad)
-    assert store.upserts[0][1][0]["financials"] == {} and store.upserts[0][1][0]["dossier_tier"] == "DRHP_DISSECTION"
+    row = store.upserts[0][1][0]
+    assert row["financials"]["bs"] == [] and row["financials"]["pl"] and row["financials"]["cf"]
+    assert row["dossier_tier"] == "DRHP_DISSECTION" and row["source"]["diag"]["statements_check"] == "ok-no-bs"
+    assert not any(r["k"] in ("total_assets", "total_el") for r in row["financials"]["bs"]), "a balance sheet that does not balance is never stored"
 
 
 def test_a_document_that_keeps_failing_is_parked_so_it_cannot_hold_up_the_queue_or_spend_the_quota(pdf, monkeypatch, tmp_path):
@@ -805,7 +808,7 @@ def old_dossier(pdf, **src):
     old = {"id": "objects", "no": 8, "group": "Process and footprint", "title": "Objects of the offer", "kind": "table", "cols": ["Item", "Rs Cr"], "rows": [["Capital expenditure", "95.00"]]}
     biz = {"id": "business", "no": 1, "group": "Business and journey", "title": "What the company does", "kind": "text", "paras": ["It makes parts."]}
     last = {"id": "risks", "no": 3, "group": "Peers and diligence", "title": "Risk register", "kind": "table", "cols": ["a", "b"], "rows": [["x", "y"]]}
-    rows = have(pdf, card={"blocks": 3, "peers": 0, "stmts": 0}, **src)
+    rows = have(pdf, card={"blocks": 3, "peers": 0, "stmts": 3}, **src)
     rows[0]["source"].pop("objects_v", None)
     full = {SLUG: {"research": {"blocks": [biz, old, last]}, "source": rows[0]["source"]}}
     return rows, full
@@ -862,6 +865,75 @@ def test_the_catch_up_is_capped_per_run(pdf, monkeypatch, tmp_path):
         rows += r; full.update(f)
     report, store, net, calls = go(tmp_path, pdf, monkeypatch, n=n, store=FakeStore(rows, full=full), env={"RESEARCH_MAX_OBJECTS": "2"})
     assert report.objects_added == 2 and net.opened == 2 and len(calls) == 2
+
+
+# ------------------------------------------------------------------------------------------------------- statements catch-up ----
+
+def thin_dossier(pdf, found_bs=False, **src):
+    """A dossier stored with only a profit and loss: its balance sheet and cash flow never came out."""
+    pl = [{"k": "rev_ops", "label": "Revenue from operations", "v": [100.0, 120.0], "kind": "line", "tag": "[D]"}, {"k": "pat", "label": "Profit after tax", "v": [10.0, 12.0], "kind": "total", "tag": "[D]"}]
+    fin = {"entity": "corporate", "unit": "INR Cr", "periods": ["FY25", "FY26"], "pl": pl}
+    rows = have(pdf, card={"blocks": 3, "peers": 0, "stmts": 1}, diag={"found": {"pl": True, "bs": found_bs, "cf": True}, "statements_check": "ok"}, **src)
+    rows[0]["source"].pop("stmts_v", None)
+    full = {SLUG: {"research": {"blocks": []}, "source": rows[0]["source"], "financials": fin, "peers": [], "valuation": {}, "dossier_tier": "DRHP_DISSECTION"}}
+    return rows, full
+
+
+def test_a_dossier_without_its_balance_sheet_is_read_again_and_gains_the_statements(pdf, monkeypatch, tmp_path):
+    rows, full = thin_dossier(pdf)
+    report, store, net, calls = go(tmp_path, pdf, monkeypatch, store=FakeStore(rows, full=full))
+    assert report.stmts_better == 1 and report.dissected == 0 and store.upserts == [] and len(calls) == 1 and net.opened == 1, "one download and one model call"
+    (_t, params, values), = store.updates
+    assert params == {"slug": f"eq.{SLUG}"}
+    fin = values["financials"]
+    assert fin["periods"] == ["FY24", "FY25", "FY26"] and fin["pl"] and fin["bs"] and fin["cf"] and values["dossier_tier"] in ("DRHP_DISSECTION", "COMPLETE_DOSSIER")
+    assert values["source"]["stmts_v"] == sc.STMTS_V and values["source"]["card"]["stmts"] == 3 and values["source"]["diag"]["found"] == {"pl": True, "bs": True, "cf": True}
+    assert values["source"]["diag"]["statements_check"] == "ok" and values["source"]["pipeline"] == sc.PIPELINE and "stmts_try" not in values["source"]
+    assert "financial statements read again for 1 earlier dossiers (1 gained lines" in report.line()
+    rows2 = have(pdf, **{k: v for k, v in values["source"].items() if k not in ("auto", "doc", "bytes")})            # a second run finds nothing to do
+    report2, store2, net2, calls2 = go(tmp_path, pdf, monkeypatch, store=FakeStore(rows2))
+    assert report2.stmts_better == 0 and calls2 == [] and net2.opened == 0 and store2.updates == []
+
+
+def test_a_statements_read_that_gives_nothing_uses_a_try_and_changes_nothing_else(pdf, monkeypatch, tmp_path):
+    rows, full = thin_dossier(pdf)
+    report, store, _, calls = go(tmp_path, pdf, monkeypatch, store=FakeStore(rows, full=full), fin=None)
+    assert report.stmts_failed == 1 and report.stmts_better == 0 and calls
+    (_t, _p, values), = store.updates
+    assert "financials" not in values and "dossier_tier" not in values and values["source"]["stmts_try"] == 1 and "stmts_v" not in values["source"]
+
+
+def test_a_dossier_is_asked_again_only_while_a_statement_is_missing_and_only_a_few_times():
+    base = {"auto": True, "pipeline": sc.PIPELINE}
+    assert w.stmts_due({**base, "card": {"stmts": 2}}) and w.stmts_due({**base, "card": {"stmts": 0}, "stmts_try": 1})
+    assert not w.stmts_due({**base, "card": {"stmts": 3}}) and not w.stmts_due({**base, "card": {"stmts": 1}, "stmts_try": w.STMTS_TRIES})
+    assert not w.stmts_due({**base, "card": {"stmts": 1}, "stmts_v": sc.STMTS_V}) and not w.stmts_due({"pipeline": sc.PIPELINE, "card": {"stmts": 1}}), "a curated dossier is never touched"
+    assert w.stmts_due({**base, "diag": {"found": {"pl": True, "bs": False, "cf": True}}}) and not w.stmts_due({**base, "diag": {"found": {"pl": True, "bs": True, "cf": True}}})
+    assert not w.stmts_due(base), "nothing is known about its statements: it is left alone"
+
+
+def test_a_read_that_finds_less_never_replaces_a_better_set():
+    rich = {"pl": [{"k": "rev_ops"}, {"k": "pbt"}, {"k": "tax"}, {"k": "pat"}, {"k": "x"}], "bs": [{"k": "total_assets"}]}
+    thin = {"pl": [{"k": "rev_ops"}]}
+    assert w.stmts_rank(rich) > w.stmts_rank(thin) > w.stmts_rank({})
+    assert w.stmts_rank({"pl": [{"k": "rev_ops"}], "bs": [{"k": "total_assets"}]}) < w.stmts_rank(rich), "as many statements but fewer key lines is not better"
+    assert w.stmts_rank({"pl": [{"k": "rev_ops"}], "bs": [{"k": "total_assets"}]}) > w.stmts_rank(thin), "more statements is better"
+
+
+def test_a_statement_with_a_malformed_row_is_dropped_alone_and_the_others_survive():
+    pack = {"slug": "x", "name": "X", "stage": "DRHP", "research": {"blocks": []}, "peers": [],
+            "financials": {"entity": "corporate", "periods": ["FY25", "FY26"],
+                           "pl": [{"k": "rev_ops", "label": "R", "v": [1.0, 2.0]}],
+                           "bs": [{"k": "total_assets", "label": "T", "v": [1.0]}],            # one number for two periods: malformed
+                           "cf": [{"k": "cfo", "label": "C", "v": [1.0, 2.0]}]}}
+    w.trim_pack(pack)
+    assert pack["financials"]["bs"] == [] and pack["financials"]["pl"] and pack["financials"]["cf"] and not rp.validate({**pack, "ticker": None}, lenient=True)
+    bad = {"slug": "x", "name": "X", "stage": "DRHP", "research": {"blocks": []}, "peers": [], "financials": {"entity": "corporate", "periods": ["nonsense"], "pl": [{"k": "rev_ops", "label": "R", "v": [1.0]}]}}
+    w.trim_pack(bad)
+    assert bad["financials"] == {}, "a period list that does not read takes the statements with it"
+    missing = {"slug": "x", "name": "X", "stage": "DRHP", "research": {"blocks": []}, "peers": [], "financials": {"entity": "corporate", "periods": ["FY26"], "pl": [{"k": "rev_ops", "label": "R", "v": [1.0]}]}}
+    w.trim_pack(missing)
+    assert missing["financials"]["pl"], "a missing key line is not a reason to throw the statement away"
 
 
 # ------------------------------------------------------------------------------------- one odd answer must not end the run ----

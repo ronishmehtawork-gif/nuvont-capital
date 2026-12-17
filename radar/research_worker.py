@@ -61,6 +61,8 @@ MAX_OBJECTS = 30                # dossiers stored before the objects reader exis
 OBJECTS_TRIES = 3
 LATE_TRIES = 3                  # the deeper passes (glossary, ownership, compliance, business reads) a dossier is brought up to date with: tries before it is left as it is
 PICS_TRIES = 2
+STMTS_DIAG = ("statements", "statements_check", "statements_info", "statements_pdf", "statements_pdf_check", "statements_pdf_info", "found", "how")
+STMTS_TRIES = 2                 # the statements catch-up: tries before a dossier whose statements still do not come out is left as it is
 WATCH_LINES = (("rev_ops", "Revenue from operations", "pl"), ("pat", "Profit after tax", "pl"), ("total_assets", "Total assets", "bs"),
                ("total_equity", "Total equity", "bs"), ("cfo", "Cash from operations", "cf"))
 
@@ -99,6 +101,9 @@ class Report:
     late_added: int = 0           # earlier dossiers that gained deeper sections this run
     late_failed: int = 0
     pics_added: int = 0           # dossiers that gained pictures from their offer document this run
+    stmts_better: int = 0         # earlier dossiers whose financial statements were read again and came out with more
+    stmts_same: int = 0           # read again, nothing more to be had
+    stmts_failed: int = 0         # could not be read this time
 
     def line(self) -> str:
         if not self.configured:
@@ -110,6 +115,8 @@ class Report:
             tail += f"; objects of the offer brought up to date on {self.objects_added} earlier dossiers ({self.objects_none} have no such section, {self.objects_failed} could not be read this time)"
         if self.late_added or self.late_failed or self.pics_added:
             tail += f"; deeper sections added to {self.late_added} earlier dossiers ({self.late_failed} could not be read this time), pictures stored for {self.pics_added}"
+        if self.stmts_better or self.stmts_same or self.stmts_failed:
+            tail += f"; financial statements read again for {self.stmts_better + self.stmts_same + self.stmts_failed} earlier dossiers ({self.stmts_better} gained lines, {self.stmts_same} unchanged, {self.stmts_failed} could not be read this time)"
         if sc.ALT["used"]:
             tail += f"; the second reader ({sc.ALT['model']}) made {sc.ALT['used']} of the model calls after Gemini's daily quota was spent"
         return (f"research worker: {self.candidates} filings with a document, {self.unchanged} unchanged, {self.curated} left to their editors, {self.downloaded} opened, "
@@ -502,6 +509,25 @@ def note_attempt(store: Store, c: Candidate, have: dict | None, src: dict, why: 
 
 # ------------------------------------------------------------------------------------------------------------------------- the run ----
 
+def trim_pack(pack: dict) -> None:
+    """Bring a scanned pack inside the contract with the least loss. A key line the document did not print (a balance sheet with no 'total equity') is not a defect: the statement is kept,
+    and the tier says the dossier is not complete. A statement that is malformed is dropped on its own, so the others survive; only a malformed period list takes the financials, then the peers."""
+    def bad() -> list[str]:
+        return rp.validate({**pack, "ticker": None}, lenient=True)
+    if not bad():
+        return
+    fin = pack.get("financials") or {}
+    for key in ("pl", "bs", "cf"):
+        if fin.get(key) and any(x.startswith(f"{key}:") for x in bad()):
+            fin[key] = []
+    if fin and not any(fin.get(k) for k in ("pl", "bs", "cf")):
+        pack["financials"] = fin = {}
+    for part, empty in (("financials", {}), ("peers", [])):
+        if not bad():
+            return
+        pack[part] = empty
+
+
 def process(c: Candidate, data: bytes, net: Net, key: str, model: str, store: Store | None, report: Report, fallback: str = "") -> dict | None:
     pages = page_texts(data)
     if len(pages) < 5 or sum(len(p) for p in pages) < 5_000:
@@ -521,13 +547,8 @@ def process(c: Candidate, data: bytes, net: Net, key: str, model: str, store: St
         return None
     for p in pack["peers"]:
         p.setdefault("end_markets", [])
-    if rp.validate({**pack, "ticker": None}):
-        # a pack that does not pass the contract is trimmed back to what does: drop the financials, then the peers, then re-check
-        for part, empty in (("financials", {}), ("peers", [])):
-            if not rp.validate({**pack, "ticker": None}):
-                break
-            pack[part] = empty
-    if rp.validate({**pack, "ticker": None}):
+    trim_pack(pack)
+    if rp.validate({**pack, "ticker": None}, lenient=True):
         report.failed += 1
         return None
     pack["source"]["diag"] = result.diag
@@ -552,8 +573,27 @@ def pics_due(src: dict) -> bool:
     return src.get("auto") is True and src.get("pipeline") == sc.PIPELINE and src.get("pics_v") != sc.PICS_V and int(src.get("pics_try") or 0) < PICS_TRIES
 
 
+def stmts_due(src: dict) -> bool:
+    """A scanned dossier whose three statements did not all come out (stored with fewer than three, or with a statement the locator never found), within its tries."""
+    if src.get("auto") is not True or src.get("pipeline") != sc.PIPELINE or src.get("stmts_v") == sc.STMTS_V or int(src.get("stmts_try") or 0) >= STMTS_TRIES:
+        return False
+    card = src.get("card") if isinstance(src.get("card"), dict) else {}
+    if isinstance(card.get("stmts"), int):
+        return card["stmts"] < 3
+    found = (src.get("diag") or {}).get("found") if isinstance(src.get("diag"), dict) else None
+    return isinstance(found, dict) and not all(found.get(k) for k in ("pl", "bs", "cf"))
+
+
 def extras_due(src: dict) -> bool:
-    return objects_due(src) or bool(late_missing(src)) or pics_due(src)
+    return objects_due(src) or bool(late_missing(src)) or pics_due(src) or stmts_due(src)
+
+
+def stmts_rank(fin: dict | None) -> tuple[int, int, int]:
+    """What a set of statements is worth: how many statements it has, how many of the key lines they carry, how many rows in all (so a re-read never replaces a better set)."""
+    fin = fin or {}
+    have = [k for k in ("pl", "bs", "cf") if isinstance(fin.get(k), list) and fin.get(k)]
+    keys = sum(1 for k in have for need in rp.REQUIRED[k] if any(isinstance(r, dict) and r.get("k") == need for r in fin[k]))
+    return len(have), keys, sum(len(fin[k]) for k in have)
 
 
 def store_pictures(store: Store, slug: str, pics: list[dict], report: Report) -> bool:
@@ -573,7 +613,7 @@ def store_pictures(store: Store, slug: str, pics: list[dict], report: Report) ->
 def refresh_extras(c: Candidate, data: bytes, net: Net, key: str, model: str, store: Store, report: Report, src: dict, fallback: str = "") -> None:
     """Bring one earlier dossier up to date: the objects-of-the-offer block, the deeper sections and the pictures, whichever it lacks. One download, one pass over the document for each missing
     reader, the new blocks merged into the stored ones and nothing else touched."""
-    want_obj, want_late, want_pics = objects_due(src), late_missing(src), pics_due(src)
+    want_obj, want_late, want_pics, want_stmts = objects_due(src), late_missing(src), pics_due(src), stmts_due(src)
 
     def bump(patch: dict) -> None:
         try:
@@ -584,7 +624,7 @@ def refresh_extras(c: Candidate, data: bytes, net: Net, key: str, model: str, st
     if len(pages) < 5 or sum(len(p) for p in pages) < 5_000:
         report.objects_failed += int(want_obj)
         report.late_failed += int(bool(want_late))
-        bump({k: int(src.get(k) or 0) + 1 for k, w in (("objects_try", want_obj), ("late_try", bool(want_late)), ("pics_try", want_pics)) if w})
+        bump({k: int(src.get(k) or 0) + 1 for k, w in (("objects_try", want_obj), ("late_try", bool(want_late)), ("pics_try", want_pics), ("stmts_try", want_stmts)) if w})
         return
     doc = sc.outline(pages, c.stage, data)
     del pages
@@ -607,6 +647,22 @@ def refresh_extras(c: Candidate, data: bytes, net: Net, key: str, model: str, st
             patch["objects_try"] = int(src.get("objects_try") or 0) + 1
             patch["objects_why"] = str(res.diag.get("objects_why") or "unknown")[:40]
             report.objects_failed += 1
+    stmts_fin: dict | None = None
+    stmts_diag: dict = {}
+    stmts_read = False
+    if want_stmts and not refused:                               # first: a dossier without its balance sheet is worth more than any deeper section
+        st = sc.scan_statements(c, doc, net, key, model, fallback)
+        report.calls += st.calls
+        if st.model_refused:
+            refused = report.model_refused = True
+        else:
+            stmts_fin, stmts_diag = st.fin, st.diag
+            stmts_read = bool(st.fin) or stmts_diag.get("statements") == "no-pages" or stmts_diag.get("statements_check") not in (None, "no-answer", "unreadable")
+            if stmts_read:
+                patch["stmts_v"] = sc.STMTS_V                      # one read per version of the reader: what it could not find, the document does not print
+            else:                                                  # the model gave nothing usable: a try is used up, and the dossier is parked after STMTS_TRIES
+                patch["stmts_try"] = int(src.get("stmts_try") or 0) + 1
+                report.stmts_failed += 1
     if want_late and not refused:
         late = sc.scan_late(c, doc, net, key, model, want_late, fallback)
         report.calls += late.calls
@@ -633,7 +689,7 @@ def refresh_extras(c: Candidate, data: bytes, net: Net, key: str, model: str, st
     if not patch:
         return
     try:
-        prior = store.select("research_dossiers", {"select": "research,source", "slug": f"eq.{c.slug}"})
+        prior = store.select("research_dossiers", {"select": "research,source,financials,peers,valuation,dossier_tier", "slug": f"eq.{c.slug}"})
     except StoreError:
         report.failed += 1
         return
@@ -648,7 +704,24 @@ def refresh_extras(c: Candidate, data: bytes, net: Net, key: str, model: str, st
         new_src.pop("late_try", None)
     if "pics_v" in patch:
         new_src.pop("pics_try", None)
+    if "stmts_v" in patch:
+        new_src.pop("stmts_try", None)
     values: dict = {"source": new_src}
+    if want_stmts and stmts_read:
+        fin_old = prior[0].get("financials") or {}
+        peers = prior[0].get("peers") or []
+        pack = {"slug": c.slug, "name": c.name, "stage": c.stage, "research": research, "peers": peers, "valuation": prior[0].get("valuation") or {}, "financials": stmts_fin or {}}
+        trim_pack(pack)
+        fin_new = pack["financials"]
+        if fin_new and stmts_rank(fin_new) > stmts_rank(fin_old):
+            tier, _why = rp.classify({"slug": c.slug, "stage": c.stage, "research": research, "peers": peers, "financials": fin_new})
+            values.update(financials=fin_new, dossier_tier=tier)
+            kept = {k: v for k, v in (new_src.get("diag") or {}).items() if k not in STMTS_DIAG}
+            new_src["diag"] = dict(kept, **{k: v for k, v in stmts_diag.items() if k in STMTS_DIAG})
+            new_src["card"] = card_of({"financials": fin_new, "research": research, "peers": peers, "valuation": pack["valuation"]})
+            report.stmts_better += 1
+        else:
+            report.stmts_same += 1
     if new_blocks:
         have_ids = {b["id"] for b in new_blocks}
         blocks = [b for b in research.get("blocks") or [] if isinstance(b, dict) and b.get("id") not in have_ids] + new_blocks
@@ -751,6 +824,7 @@ def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None
     except StoreError:
         report.failed += 1
         return report
+    cands.sort(key=lambda c: 0 if stmts_due(((existing.get(c.slug) or {}).get("source")) or {}) else 1)       # a dossier missing a statement is brought up first (the sort keeps the rest in order)
     net = net or PdfNet()
     opened, pinged, refreshed = 0, False, 0
     try:

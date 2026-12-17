@@ -114,7 +114,7 @@ def early(pdf, **src):
     """A dossier stored before the deeper passes and pictures existed: it has the older blocks only."""
     biz = {"id": "business", "no": 1, "group": "Business and journey", "title": "What the company does", "kind": "text", "paras": ["It makes parts."]}
     risks = {"id": "risks", "no": 2, "group": "Peers and diligence", "title": "Risk register", "kind": "table", "cols": ["a", "b"], "rows": [["x", "y"]]}
-    rows = have(pdf, card={"blocks": 2, "peers": 0, "stmts": 0}, **src)
+    rows = have(pdf, card={"blocks": 2, "peers": 0, "stmts": 3}, **src)
     rows[0]["source"].pop("late", None)
     rows[0]["source"].pop("pics_v", None)
     return rows, {SLUG: {"research": {"blocks": [biz, risks]}, "source": rows[0]["source"]}}

@@ -90,6 +90,69 @@ def test_without_a_titled_page_the_best_number_dense_page_with_the_statements_li
     assert [i + 1 for i in d.stmt["cf"]] == [4]
 
 
+# a small company's older layout: no title in the head of the page, no "Total assets", no "Total equity and liabilities", only a bare TOTAL under each side
+OLD_BS = ["Particulars Note As at 31 March 2026 As at 31 March 2025 As at 31 March 2024", "EQUITY AND LIABILITIES", "Shareholders' funds",
+          "Share capital 2 500.00 400.00 300.00", "Reserves and surplus 3 1,900.20 1,400.10 900.05", "Non-current liabilities", "Long-term borrowings 4 600.30 700.40 800.50",
+          "Deferred tax liabilities (net) 5 40.10 35.20 30.30", "Current liabilities", "Short-term borrowings 6 300.60 250.70 200.80", "Trade payables 7 450.25 400.35 350.45",
+          "Other current liabilities 8 120.15 110.25 100.35", "TOTAL 3,911.00 3,296.00 2,682.00", "ASSETS", "Non-current assets", "Property, plant and equipment 9 1,500.50 1,400.40 1,300.30",
+          "Capital work-in-progress 9 100.10 90.20 80.30", "Current assets", "Inventories 10 900.40 800.50 700.60", "Trade receivables 11 700.70 600.80 500.90",
+          "Cash and cash equivalents 12 200.20 150.30 100.40", "Other current assets 13 509.10 254.80 0.00", "TOTAL 3,911.00 3,296.00 2,682.00"]
+
+
+def test_a_small_company_balance_sheet_with_no_title_in_its_head_and_a_bare_total_is_still_found():
+    d = sc.outline(["cover", "TABLE OF CONTENTS", FILLER, "FINANCIAL INFORMATION\n" + FILLER, "\n".join(OLD_BS), FILLER, "LEGAL AND OTHER INFORMATION\n" + FILLER])
+    assert [i + 1 for i in d.stmt["bs"]] == [5] and d.how["bs"] == "vocab"
+    assert "bs" not in d.missing
+
+
+def test_a_titled_statement_of_financial_position_is_found_by_its_title():
+    page = "\n".join(["STATEMENT OF FINANCIAL POSITION", "Total assets", *[f"Line {i} {i}1.10 {i}2.20 {i}3.30" for i in range(1, 16)]])
+    d = sc.outline(["cover", "TABLE OF CONTENTS", FILLER, page, FILLER])
+    assert [i + 1 for i in d.stmt["bs"]] == [4] and d.how["bs"] == "title"
+
+
+def test_a_page_of_narrative_that_only_mentions_a_balance_sheet_is_not_a_statement():
+    d = sc.outline(["cover", "TABLE OF CONTENTS", "The balance sheet shows borrowings and share capital as discussed. " * 30, FILLER])
+    assert d.stmt["bs"] == [] and d.how["bs"] == "none" and "bs" in d.missing
+
+
+def test_the_lines_a_statement_does_not_print_are_filled_in_only_where_the_printed_lines_give_them():
+    fin = {"periods": ["FY25", "FY26"],
+           "pl": [{"k": "rev_ops", "label": "R", "v": [100.0, 120.0]}, {"k": "pbt", "label": "P", "v": [20.0, 30.0]}, {"k": "pat", "label": "A", "v": [15.0, None]}],
+           "bs": [{"k": "share_cap", "label": "S", "v": [5.0, 5.0]}, {"k": "other_equity", "label": "O", "v": [40.0, 55.0]}, {"k": "total_ncl", "label": "N", "v": [10.0, 10.0]},
+                  {"k": "total_cl", "label": "C", "v": [20.0, 25.0]}, {"k": "total_assets", "label": "T", "v": [75.0, 95.0]}],
+           "cf": [{"k": "cfo", "label": "O", "v": [10.0, 12.0]}, {"k": "cfi", "label": "I", "v": [-8.0, -9.0]}, {"k": "net_change", "label": "N", "v": [3.0, 4.0]}]}
+    added = sc.complete_lines(fin)
+    pick = lambda st, k: next(r["v"] for r in fin[st] if r["k"] == k)
+    assert pick("pl", "tax") == [5.0, None] and pick("bs", "total_equity") == [45.0, 60.0] and pick("bs", "total_el") == [75.0, 95.0] and pick("cf", "cff") == [1.0, 1.0]
+    assert sorted(added) == ["bs.total_el", "bs.total_equity", "cf.cff", "pl.tax"]
+    assert sc.complete_lines(fin) == [], "nothing is added twice"
+    none = {"periods": ["FY25"], "pl": [{"k": "rev_ops", "label": "R", "v": [1.0]}], "bs": [], "cf": []}
+    assert sc.complete_lines(none) == [] and "tax" not in [r["k"] for r in none["pl"]], "a figure that cannot be worked out is left out"
+
+
+def test_a_statement_missing_a_key_line_is_kept_and_the_log_names_what_is_missing():
+    raw = copy.deepcopy(fx.GOOD_FIN)
+    del raw["pl"]["tax"], raw["bs"]["total_equity"], raw["bs"]["share_cap"]
+    info: dict = {}
+    fin, why = sc.build_statements(raw, stext(), "[D p.13]", info)
+    assert why == "ok" and fin["pl"] and fin["bs"] and fin["cf"]
+    assert next(r["v"] for r in fin["pl"] if r["k"] == "tax") == [round((5810.65 - 4310.55) * 0.01, 3), round((4173.75 - 3073.55) * 0.01, 3), round((4760.90 - 3510.60) * 0.01, 3)][::-1]
+    assert info["missing"] == ["bs.total_equity"] and "pl.tax" in info["derived"]
+    assert rp.validate({"slug": "x", "name": "X", "stage": "DRHP", "financials": fin}, lenient=True) == []
+    assert any("missing total_equity" in x for x in rp.validate({"slug": "x", "name": "X", "stage": "DRHP", "financials": fin})), "the strict contract still says so"
+
+
+def test_a_balance_sheet_that_does_not_balance_is_left_out_and_the_clean_statements_are_the_fallback():
+    raw = copy.deepcopy(fx.GOOD_FIN)
+    raw["bs"]["total_el"] = [30000.0, 25000.0, 20000.0]
+    info: dict = {}
+    fin, why = sc.build_statements(raw, stext(), "[D p.13]", info)
+    assert fin is None and why == "unbalanced"
+    salvage = info.pop("_salvage")
+    assert salvage["bs"] == [] and salvage["pl"] and salvage["cf"]
+
+
 # ----------------------------------------------------------------------------------------------------------------------- gathering ----
 
 def test_gather_returns_the_pages_that_talk_about_the_topic_with_page_markers(doc):

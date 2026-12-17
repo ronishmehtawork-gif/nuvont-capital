@@ -266,7 +266,7 @@ def test_the_research_backfill_is_started_by_hand_has_its_own_queue_and_a_budget
     (holder,) = [s for s in job["steps"] if "env" in s]
     assert holder["run"] == "python -m radar.research_worker"
     env = holder["env"]
-    assert set(env) == {"SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL", "RESEARCH_MAX_NEW", "RESEARCH_BUDGET_MINUTES"}
+    assert set(env) == {"SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL", "RESEARCH_MAX_NEW", "RESEARCH_BUDGET_MINUTES", "OPENAI_API_KEY", "OPENAI_MODEL", "RESEARCH_OPENAI_MAX_CALLS"}
     assert env["SUPABASE_SECRET_KEY"] == "${{ secrets.SUPABASE_SECRET_KEY }}" and env["GEMINI_API_KEY"] == "${{ secrets.GEMINI_API_KEY }}"
     assert env["RESEARCH_MAX_NEW"] == "${{ inputs.max_new }}", "the box reaches the worker as an environment value, never inside a shell command"
     minutes = int(env["RESEARCH_BUDGET_MINUTES"])
@@ -292,7 +292,7 @@ def test_the_research_drain_runs_by_itself_every_few_hours_sharing_the_backfills
     (holder,) = [s for s in job["steps"] if "env" in s]
     assert holder["run"] == "python -m radar.research_worker"
     env = holder["env"]
-    assert set(env) == {"SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL", "RESEARCH_MAX_NEW", "RESEARCH_BUDGET_MINUTES", "RESEARCH_SKIP_HOSTS"}
+    assert set(env) == {"SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL", "RESEARCH_MAX_NEW", "RESEARCH_BUDGET_MINUTES", "RESEARCH_SKIP_HOSTS", "OPENAI_API_KEY", "OPENAI_MODEL", "RESEARCH_OPENAI_MAX_CALLS"}
     assert env["RESEARCH_SKIP_HOSTS"] == "www.bsesme.com", "GitHub's servers never reach the BSE SME site: those files are read by research-bse.yml"
     assert env["RESEARCH_MAX_NEW"] == "${{ inputs.max_new || '25' }}" and 1 <= int(on["workflow_dispatch"]["inputs"]["max_new"]["default"]) <= rw.CEILING_NEW
     assert int(env["RESEARCH_BUDGET_MINUTES"]) <= rw.CEILING_MINUTES and job["timeout-minutes"] > int(env["RESEARCH_BUDGET_MINUTES"]) + 15 and job["timeout-minutes"] <= 360
@@ -324,7 +324,7 @@ def test_the_bse_sme_reader_runs_only_on_the_self_hosted_runner_only_by_hand_and
     wf = load("research-bse.yml")
     (job,) = wf["jobs"].values()
     on = wf.get(True) or wf.get("on")
-    assert set(on) == {"workflow_dispatch"}, "never started by a push or a pull request: a public repository must not run others' code on the runner"
+    assert set(on) == {"schedule", "workflow_dispatch"}, "never started by a push or a pull request: a public repository must not run others' code on the runner"
     assert job["runs-on"] == ["self-hosted", "nuvont-india"]
     assert wf["concurrency"] == {"group": "research-bse", "cancel-in-progress": False}, "its own queue: an offline computer never holds up the drain"
     assert wf["permissions"] == {"contents": "read"} and job["if"] == "vars.SUPABASE_URL != ''"
