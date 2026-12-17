@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-17T23:01:11+05:30"
+  "home_at": "2026-12-17T23:32:21+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1380,
+   "failures": 1381,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "17 Dec 2026, 11:01 PM IST"
+  "updated": "17 Dec 2026, 11:32 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
