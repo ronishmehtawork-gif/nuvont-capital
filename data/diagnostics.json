@@ -112,8 +112,8 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 327,
-    "on_a_tile": 308,
+    "active_drhps": 326,
+    "on_a_tile": 307,
     "top_unmatched": {
       "Paper and Stationery": 7,
       "no sector stated": 12
@@ -130,11 +130,11 @@
     "ipoplatform": {
       "failures": 0,
       "last_ok": "2026-12-17",
-      "note": "sme: 288 read by the layout-free reader (the cards changed shape); mainboard: 241 read by the layout-free reader (the cards changed shape)",
+      "note": "sme: 288 read by the layout-free reader (the cards changed shape); mainboard: 239 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1332,
+      "failures": 1333,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
