@@ -75,8 +75,8 @@
    "lp": 192.0,
    "lps": "nse",
    "ns": "FOODLINK",
-   "cp": 180.89,
-   "cpd": "2026-12-16"
+   "cp": 187.41,
+   "cpd": "2026-12-17"
   },
   {
    "n": "Airpro Technology",
@@ -94,8 +94,8 @@
    "lp": 99.9,
    "lps": "nse",
    "ns": "AIRPRO",
-   "cp": 82.55,
-   "cpd": "2026-12-16"
+   "cp": 80.1,
+   "cpd": "2026-12-17"
   },
   {
    "n": "A J Packaging",
@@ -113,8 +113,8 @@
    "lp": 200.0,
    "lps": "nse",
    "ns": "AJPACK",
-   "cp": 220.15,
-   "cpd": "2026-12-16"
+   "cp": 218.9,
+   "cpd": "2026-12-17"
   },
   {
    "n": "Matangi Rubber",
@@ -172,7 +172,7 @@
    "lps": "nse",
    "ns": "BNALTD",
    "cp": 500.0,
-   "cpd": "2026-12-16"
+   "cpd": "2026-12-17"
   },
   {
    "n": "Encube Ethicals",
@@ -192,8 +192,8 @@
    "lp": 945.0,
    "lps": "nse",
    "ns": "ENCUBE",
-   "cp": 930.8,
-   "cpd": "2026-12-16"
+   "cp": 991.9,
+   "cpd": "2026-12-17"
   },
   {
    "n": "Vishwas Refoils & Consumer",
@@ -250,7 +250,7 @@
    "lps": "feed",
    "ns": "BNALTD",
    "cp": 500.0,
-   "cpd": "2026-12-16"
+   "cpd": "2026-12-17"
   },
   {
    "n": "Tmc Transformers",
@@ -326,8 +326,8 @@
    "lp": 152.0,
    "lps": "nse",
    "ns": "GUJVICTORY",
-   "cp": 148.22,
-   "cpd": "2026-12-16"
+   "cp": 163.59,
+   "cpd": "2026-12-17"
   },
   {
    "n": "Shreyas Fabtech",
@@ -455,8 +455,8 @@
    "lp": 105.9,
    "lps": "nse",
    "ns": "ACOL",
-   "cp": 105.8,
-   "cpd": "2026-12-16"
+   "cp": 100.55,
+   "cpd": "2026-12-17"
   },
   {
    "n": "InCred Holdings",
@@ -535,7 +535,10 @@
    "gmp_pct": 24.17,
    "seen": "2026-12-17",
    "lp": 500.0,
-   "lps": "feed"
+   "lps": "nse",
+   "ns": "BNALTD",
+   "cp": 500.0,
+   "cpd": "2026-12-17"
   },
   {
    "n": "Social Worth Technologies",
@@ -554,7 +557,7 @@
    "gmp_pct": 0.84,
    "seen": "2026-12-17",
    "lp": 177.95,
-   "lps": "feed"
+   "lps": "nse"
   },
   {
    "n": "Atomberg Technologies",

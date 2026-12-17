@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-17T17:17:59+05:30"
+  "home_at": "2026-12-17T17:49:06+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1368,
+   "failures": 1369,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "17 Dec 2026, 05:17 PM IST"
+  "updated": "17 Dec 2026, 05:49 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -1689,7 +1689,7 @@
   "apar advertisers|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T14:31:16+05:30",
+   "ch_checked": "2026-12-17T17:49:06+05:30",
    "company": "Apar Advertisers Limited",
    "documents": [
     {
@@ -1716,7 +1716,7 @@
   "apar advertisers|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T14:31:16+05:30",
+   "ch_checked": "2026-12-17T17:49:06+05:30",
    "company": "Apar Advertisers Limited",
    "documents": [
     {
@@ -6164,7 +6164,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T14:31:16+05:30",
+   "ch_checked": "2026-12-17T17:49:06+05:30",
    "company": "Detailed Review Apar Advertisers Limited",
    "documents": [
     {
@@ -6189,7 +6189,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T14:31:16+05:30",
+   "ch_checked": "2026-12-17T17:49:06+05:30",
    "company": "Detailed Review Apar Advertisers Limited",
    "documents": [
     {
@@ -10560,7 +10560,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T14:31:16+05:30",
+   "ch_checked": "2026-12-17T17:49:06+05:30",
    "company": "Detailed Review Govindah Nutrition Limited",
    "documents": [
     {
@@ -14688,7 +14688,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T14:31:16+05:30",
+   "ch_checked": "2026-12-17T17:49:06+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -14713,7 +14713,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T14:31:16+05:30",
+   "ch_checked": "2026-12-17T17:49:06+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -15721,7 +15721,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T14:31:16+05:30",
+   "ch_checked": "2026-12-17T17:49:06+05:30",
    "company": "Detailed Review Neptune Holidays Limited",
    "documents": [
     {
@@ -26606,7 +26606,7 @@
   "govindah nutrition|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T14:31:16+05:30",
+   "ch_checked": "2026-12-17T17:49:06+05:30",
    "company": "Govindah Nutrition Limited",
    "documents": [
     {
@@ -31700,7 +31700,7 @@
   "meta tech ventures|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T14:31:16+05:30",
+   "ch_checked": "2026-12-17T17:49:06+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -31727,7 +31727,7 @@
   "meta tech ventures|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T14:31:16+05:30",
+   "ch_checked": "2026-12-17T17:49:06+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -32942,7 +32942,7 @@
   "neptune holidays|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T14:31:16+05:30",
+   "ch_checked": "2026-12-17T17:49:06+05:30",
    "company": "Neptune Holidays Limited",
    "documents": [
     {
