@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-17T07:53:42+05:30"
+  "home_at": "2026-12-17T08:25:23+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1317,
+   "failures": 1318,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "17 Dec 2026, 07:53 AM IST"
+  "updated": "17 Dec 2026, 08:25 AM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -736,7 +736,7 @@
   "aditya creative ornaments|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T05:17:56+05:30",
+   "ch_checked": "2026-12-17T08:25:23+05:30",
    "company": "Aditya Creative Ornaments Limited",
    "documents": [
     {
@@ -1689,7 +1689,7 @@
   "apar advertisers|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T05:17:56+05:30",
+   "ch_checked": "2026-12-17T08:25:23+05:30",
    "company": "Apar Advertisers Limited",
    "documents": [
     {
@@ -1716,7 +1716,7 @@
   "apar advertisers|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T05:17:56+05:30",
+   "ch_checked": "2026-12-17T08:25:23+05:30",
    "company": "Apar Advertisers Limited",
    "documents": [
     {
@@ -5440,7 +5440,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T05:17:56+05:30",
+   "ch_checked": "2026-12-17T08:25:23+05:30",
    "company": "Detailed Review Aditya Creative Ornaments Limited",
    "documents": [
     {
@@ -5465,7 +5465,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T05:17:56+05:30",
+   "ch_checked": "2026-12-17T08:25:23+05:30",
    "company": "Detailed Review Aditya Creative Ornaments Limited",
    "documents": [
     {
@@ -6164,7 +6164,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T05:17:56+05:30",
+   "ch_checked": "2026-12-17T08:25:23+05:30",
    "company": "Detailed Review Apar Advertisers Limited",
    "documents": [
     {
@@ -6189,7 +6189,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T05:17:56+05:30",
+   "ch_checked": "2026-12-17T08:25:23+05:30",
    "company": "Detailed Review Apar Advertisers Limited",
    "documents": [
     {
@@ -10512,7 +10512,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T05:17:56+05:30",
+   "ch_checked": "2026-12-17T08:25:23+05:30",
    "company": "Detailed Review Govindah Nutrition Limited",
    "documents": [
     {
@@ -10823,7 +10823,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T05:17:56+05:30",
+   "ch_checked": "2026-12-17T08:25:23+05:30",
    "company": "Detailed Review Harit Industries Limited",
    "documents": [
     {
@@ -14615,7 +14615,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T05:17:56+05:30",
+   "ch_checked": "2026-12-17T08:25:23+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -14640,7 +14640,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T05:17:56+05:30",
+   "ch_checked": "2026-12-17T08:25:23+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -15648,7 +15648,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T05:17:56+05:30",
+   "ch_checked": "2026-12-17T08:25:23+05:30",
    "company": "Detailed Review Neptune Holidays Limited",
    "documents": [
     {
@@ -26533,7 +26533,7 @@
   "govindah nutrition|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T05:17:56+05:30",
+   "ch_checked": "2026-12-17T08:25:23+05:30",
    "company": "Govindah Nutrition Limited",
    "documents": [
     {
@@ -26846,7 +26846,7 @@
   "harit industries|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T05:17:56+05:30",
+   "ch_checked": "2026-12-17T08:25:23+05:30",
    "company": "Harit Industries Limited",
    "documents": [
     {
@@ -31604,7 +31604,7 @@
   "meta tech ventures|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T05:17:56+05:30",
+   "ch_checked": "2026-12-17T08:25:23+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -31631,7 +31631,7 @@
   "meta tech ventures|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T05:17:56+05:30",
+   "ch_checked": "2026-12-17T08:25:23+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -32845,7 +32845,7 @@
   "neptune holidays|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T05:17:56+05:30",
+   "ch_checked": "2026-12-17T08:25:23+05:30",
    "company": "Neptune Holidays Limited",
    "documents": [
     {
