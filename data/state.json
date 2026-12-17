@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-17T20:25:48+05:30"
+  "home_at": "2026-12-17T20:56:39+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1374,
+   "failures": 1375,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "17 Dec 2026, 08:25 PM IST"
+  "updated": "17 Dec 2026, 08:56 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -1689,7 +1689,7 @@
   "apar advertisers|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T17:49:06+05:30",
+   "ch_checked": "2026-12-17T20:56:39+05:30",
    "company": "Apar Advertisers Limited",
    "documents": [
     {
@@ -1716,7 +1716,7 @@
   "apar advertisers|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T17:49:06+05:30",
+   "ch_checked": "2026-12-17T20:56:39+05:30",
    "company": "Apar Advertisers Limited",
    "documents": [
     {
@@ -3061,6 +3061,20 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/bhagya-machine-tools-ipo/4807"
+   }
+  },
+  "bhagya machine tools|drhp_refiled": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Bhagya Machine Tools Ltd.",
+   "event": "drhp_refiled",
+   "exchange": "BSE SME",
+   "filed_on": "",
+   "first_seen": "2026-12-17T20:56:39+05:30",
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "chittorgarh": "https://www.chittorgarh.com/news-detail/ipo/upcoming-ipo/bhagya-machine-tools-ipo/32475/"
    }
   },
   "bharat pet|approval": {
@@ -6164,7 +6178,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T17:49:06+05:30",
+   "ch_checked": "2026-12-17T20:56:39+05:30",
    "company": "Detailed Review Apar Advertisers Limited",
    "documents": [
     {
@@ -6189,7 +6203,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T17:49:06+05:30",
+   "ch_checked": "2026-12-17T20:56:39+05:30",
    "company": "Detailed Review Apar Advertisers Limited",
    "documents": [
     {
@@ -10560,7 +10574,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T17:49:06+05:30",
+   "ch_checked": "2026-12-17T20:56:39+05:30",
    "company": "Detailed Review Govindah Nutrition Limited",
    "documents": [
     {
@@ -14688,7 +14702,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T17:49:06+05:30",
+   "ch_checked": "2026-12-17T20:56:39+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -14713,7 +14727,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T17:49:06+05:30",
+   "ch_checked": "2026-12-17T20:56:39+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -15721,7 +15735,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-17T17:49:06+05:30",
+   "ch_checked": "2026-12-17T20:56:39+05:30",
    "company": "Detailed Review Neptune Holidays Limited",
    "documents": [
     {
@@ -26557,6 +26571,20 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/goflex-ipo/3696"
    }
   },
+  "goldenbricks consumer products|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Goldenbricks Consumer Products Ltd.",
+   "event": "drhp_filed",
+   "exchange": "BSE SME",
+   "filed_on": "",
+   "first_seen": "2026-12-17T20:56:39+05:30",
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "chittorgarh": "https://www.chittorgarh.com/news-detail/ipo/upcoming-ipo/goldenbri-goldenbricks-consumer-products-ipo-ipo/32474/"
+   }
+  },
   "goldi solar|drhp_filed": {
    "alerted": false,
    "baseline": true,
@@ -26606,7 +26634,7 @@
   "govindah nutrition|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T17:49:06+05:30",
+   "ch_checked": "2026-12-17T20:56:39+05:30",
    "company": "Govindah Nutrition Limited",
    "documents": [
     {
@@ -31700,7 +31728,7 @@
   "meta tech ventures|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T17:49:06+05:30",
+   "ch_checked": "2026-12-17T20:56:39+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -31727,7 +31755,7 @@
   "meta tech ventures|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T17:49:06+05:30",
+   "ch_checked": "2026-12-17T20:56:39+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -32942,7 +32970,7 @@
   "neptune holidays|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-17T17:49:06+05:30",
+   "ch_checked": "2026-12-17T20:56:39+05:30",
    "company": "Neptune Holidays Limited",
    "documents": [
     {
