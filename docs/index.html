@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hLpKcflcEITo0YDSTjlmEM7cx+sXi1QahDeP1DBZoNg='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-s7aSWTMnmtt6fO++CZyCeJp/hYGsfbKRaObQybMKoEg='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Indian IPO filings, DRHP radar, grey market premiums, FII/DII flows, and Nifty 500 sector outlook.">
@@ -540,7 +540,51 @@ body:not(.home) #gate{display:none}
 .t tr.cf input,.t tr.cf select{width:100%;height:30px;font-size:var(--t-sm);padding-left:8px;border:1px solid var(--line);border-radius:7px;background-color:var(--panel)}
 @media (min-width:721px){.t tr.cf th:nth-child(1){min-width:200px}.t tr.cf th:nth-child(4){min-width:126px}}
 .t tr.cf select{padding-right:22px;background-position:right 7px center}
-.cf-stack{display:grid;gap:5px}
+/* Filings search: one wide bar over the table, kept in view while the rows scroll */
+.fs{position:sticky;top:var(--bar-live,var(--bar-h));z-index:25;background:var(--panel);border-bottom:1px solid var(--line);padding:14px var(--pad) 12px}
+.fs-box{position:relative}
+.fs-i{position:absolute;left:15px;top:50%;margin-top:-9px;color:var(--g3);pointer-events:none}
+.fs input#c-q{display:block;width:100%;height:48px;padding:0 52px 0 46px;font:inherit;font-size:var(--t-md);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:var(--r);outline:0;-webkit-appearance:none;appearance:none}
+.fs input#c-q::placeholder{color:var(--faint)}
+.fs input#c-q::-webkit-search-cancel-button,.fs input#c-q::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+.fs input#c-q:focus-visible{border-color:var(--g3);background:var(--panel);box-shadow:0 0 0 3px var(--acc-wash)}
+.fs-x{position:absolute;right:10px;top:50%;margin-top:-15px;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;padding:0}
+.fs-x:hover{background:var(--line-2);color:var(--brand)}
+.fs-x:focus-visible{outline:2px solid var(--g3);outline-offset:1px}
+.fs-key{position:absolute;right:13px;top:50%;margin-top:-11px;min-width:22px;height:22px;padding:0 6px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--faint);font-size:var(--t-xs);line-height:1;pointer-events:none}
+.fs.has-q .fs-key,.fs-box:focus-within .fs-key{display:none}
+@media (hover:none){.fs-key{display:none}}
+.fs-pop{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:3;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 14px 34px rgba(6,54,49,.16);max-height:min(430px,62vh);overflow:auto;padding:6px}
+.fs-pop[hidden]{display:none}
+.fs-pop ul{list-style:none;margin:0;padding:0}
+.fs-g{padding:8px 10px 4px;font-size:var(--t-xs);font-weight:500;color:var(--faint)}
+.fs-o{display:flex;align-items:baseline;gap:6px 12px;padding:9px 10px;border-radius:var(--r-sm);cursor:pointer;font-size:var(--t-sm);color:var(--ink)}
+.fs-o b{font-weight:500;color:var(--brand);min-width:0;overflow-wrap:anywhere}
+.fs-o .m{margin-left:auto;padding-left:8px;font-size:var(--t-xs);color:var(--muted);text-align:right}
+.fs-o:hover,.fs-o[aria-selected="true"]{background:var(--acc-wash)}
+mark{background:var(--acc-wash);color:var(--brand);border-radius:3px;box-shadow:0 0 0 1px #cfe0dc}
+.fs-meta{padding:0 var(--pad)}
+.fs-info{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:10px;font-size:var(--t-sm);color:var(--muted)}
+.fs-info:empty,.fs-chips:empty{display:none}
+.fs-info b{color:var(--ink);font-weight:500}
+.fs-lk{border:0;background:none;padding:0;font:inherit;font-weight:500;color:var(--brand-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.fs-lk:hover{color:var(--brand)}
+.fs-lk:focus-visible{outline:2px solid var(--g3);outline-offset:2px;border-radius:3px}
+.fs-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:10px}
+.fc{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px 0 11px;border:1px solid #cfe0dc;background:var(--acc-wash);color:var(--brand-2);border-radius:999px;font-size:var(--t-xs);font-weight:500;cursor:pointer;white-space:nowrap}
+.fc:hover{border-color:var(--g3)}
+.fc:focus-visible{outline:2px solid var(--g3);outline-offset:2px}
+.fc i{font-style:normal;font-weight:400;color:var(--muted)}
+.fc svg{flex:none}
+@media (max-width:720px){
+  .fs{padding:10px 12px}
+  .fs-meta{padding:0 12px}
+  .fs input#c-q{height:46px;font-size:16px}
+  .fs-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .fs-chips::-webkit-scrollbar{display:none}
+  .fc{flex:none}
+}
+@media print{.fs{position:static}.fs-pop,.fs-key,.fs-x{display:none}}
 .lm{border:0;background:none;padding:0;font:inherit;color:var(--brand-2);cursor:pointer;text-align:left}
 .t td.bks .lm{display:block;margin:0 0 2px}
 .lm:hover{text-decoration:underline}
@@ -771,6 +815,10 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
   .gate-foot a,.links a,.links button.ics,.cal-ics{display:inline-flex;align-items:center;min-height:40px}
   .lk a.wa,.co-n a.wl-go{display:inline-flex;align-items:center;min-height:36px}
   .t td.bks .lm{padding:7px 0}
+  .fc{height:36px;padding:0 10px 0 13px}
+  .fs-x{width:40px;height:40px;margin-top:-20px;right:6px}
+  .fs-lk{display:inline-flex;align-items:center;min-height:36px}
+  .fs-o{padding:12px 10px}
 }
 /* ---- Research Desk: company dossiers. Brand tokens only, hairlines, tabular numerals. ---- */
 body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
@@ -1460,16 +1508,29 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
       <section class="panel" aria-labelledby="h-tb">
         <div class="ph"><div><h2 id="h-tb">Filings</h2><p id="tb-sub"></p></div>
           <div class="tools"><button class="btn" id="reset" type="button">Reset filters</button><button class="btn" id="csv" type="button">Download CSV</button></div></div>
+        <div class="fs" id="fs">
+          <div class="fs-box" role="search">
+            <svg class="fs-i" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12.8 12.8l4.4 4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <input id="c-q" type="search" role="combobox" aria-label="Search filings by company, sector, city or lead manager" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="fs-list" placeholder="Search a company, sector, city or lead manager" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+            <button class="fs-x" id="fs-x" type="button" aria-label="Clear search" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+            <kbd class="fs-key" aria-hidden="true">/</kbd>
+            <div class="fs-pop" id="fs-pop" hidden><ul id="fs-list" role="listbox" aria-label="Suggestions"></ul></div>
+          </div>
+        </div>
+        <div class="fs-meta">
+          <div class="fs-info" id="fs-info" role="status" aria-live="polite"></div>
+          <div class="fs-chips" id="fs-chips" role="group" aria-label="Active filters"></div>
+        </div>
         <div class="triage" id="triage" role="group" aria-label="Quick filters"></div>
         <div class="tw"><table class="t" id="tbl"><thead>
           <tr class="hd"><th><button data-k="n" type="button">Company</button></th><th>Status</th><th>Listing</th>
             <th><button data-k="d" type="button">Latest filing</button></th><th>Lead managers</th><th>Documents</th></tr>
           <tr class="cf">
-            <th data-l="Company"><div class="cf-stack"><input id="c-q" type="search" placeholder="Search filings" aria-label="Search company, sector, city or lead manager" autocomplete="off"><select id="c-s" aria-label="Filter by sector"></select></div></th>
+            <th data-l="Sector"><select id="c-s" aria-label="Filter by sector"></select></th>
             <th data-l="Status"><select id="c-k" aria-label="Filter by status"></select></th>
             <th data-l="Listing"><select id="c-l" aria-label="Filter by segment or exchange"></select></th>
             <th data-l="Latest filing"><select id="c-r" aria-label="Filter by latest filing date"></select></th>
-            <th data-l="Lead managers"><input id="c-b" type="search" list="bk-list" placeholder="Search" aria-label="Filter by lead manager" autocomplete="off"><datalist id="bk-list"></datalist></th>
+            <th data-l="Lead managers"><input id="c-b" type="search" list="bk-list" placeholder="Any lead manager" aria-label="Filter by lead manager" autocomplete="off"><datalist id="bk-list"></datalist></th>
             <th data-l="Documents"><select id="c-d" aria-label="Filter by documents"></select></th>
           </tr>
         </thead><tbody id="tb"></tbody></table></div>
@@ -2374,10 +2435,13 @@ function match(c, skipTriage) {
   if (S.dc === "doc" && !hasDoc) return false;
   if (S.dc === "page" && !hasPage) return false;
   if (S.dc === "none" && (hasDoc || hasPage)) return false;
-  const q = S.q.trim().toLowerCase();
-  return !q || c._h.includes(q);
+  return words().every(w => c._h.includes(w));
 }
 const inWin = (c, w) => c.d && c.d >= w.from && c.d <= w.to;
+/* The words typed in the search bar. Every word has to be found, in any order and in any of company, sector, city, lead manager or exchange,
+   so "vinir hosur" and "hosur vinir" give the same filings. Split once per change of text, not once per company. */
+let qKey = null, qWords = [];
+function words() { if (qKey !== S.q) { qKey = S.q; qWords = S.q.toLowerCase().split(/\s+/).filter(Boolean); } return qWords; }
 
 /* ---------- tooltip ---------- */
 const tip = $("#tip");
@@ -2431,8 +2495,9 @@ function buildFilters() {
   $("#c-q").value = S.q; $("#c-b").value = S.b;
   $("#c-l").addEventListener("change", e => { const v = e.target.value; S.g = "all"; S.x = "all"; if (v.startsWith("g:")) S.g = v.slice(2); else if (v.startsWith("x:")) S.x = v.slice(2); shown = 25; render(); });
   for (const [id, key] of [["#c-k", "k"], ["#c-s", "s"], ["#c-r", "r"], ["#c-d", "dc"]]) $(id).addEventListener("change", e => { S[key] = e.target.value; shown = 25; render(); });
-  for (const [id, key] of [["#c-q", "q"], ["#c-b", "b"]]) { let timer; $(id).addEventListener("input", e => { clearTimeout(timer); timer = setTimeout(() => { S[key] = e.target.value; shown = 25; render(); }, 120); }); }
-  $("#reset").addEventListener("click", () => { for (const k of ["r", "g", "x", "k", "s", "q", "b", "dc", "ch"]) S[k] = DEF[k]; shown = 25; render(); });
+  { let timer; $("#c-b").addEventListener("input", e => { clearTimeout(timer); timer = setTimeout(() => { S.b = e.target.value; shown = 25; render(); }, 120); }); }
+  wireSearch();
+  $("#reset").addEventListener("click", resetFilters);
   $("#triage").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     const v = b.dataset.v; S.ch = v === "fresh" || v === "rhp" ? v : "all"; S.g = v === "sme" ? "S" : v === "main" ? "M" : "all"; S.x = "all"; shown = 25; render();
@@ -2443,9 +2508,154 @@ function syncFilters() {
   setSel("#c-l", listingValue()); setSel("#c-k", S.k); setSel("#c-s", S.s); setSel("#c-r", S.r); setSel("#c-d", S.dc);
   if (document.activeElement !== $("#c-q")) $("#c-q").value = S.q;
   if (document.activeElement !== $("#c-b")) $("#c-b").value = S.b;
+  syncSearchBox();
   for (const b of $("#f-mode").children) b.setAttribute("aria-pressed", String(b.dataset.v === S.m));
 }
 
+
+/* ---------- Filings search: suggestions, highlighted words, active filters ---------- */
+const FILTER_KEYS = ["r", "g", "x", "k", "s", "q", "b", "dc", "ch"];
+function resetFilters() { for (const k of FILTER_KEYS) S[k] = DEF[k]; shown = 25; render(); }
+/* A text with the typed words picked out. Built from text nodes and mark elements only, so a hostile company name stays text. */
+function hl(text, ws) {
+  const out = document.createDocumentFragment(), str = String(text == null ? "" : text), low = str.toLowerCase();
+  if (!ws.length || low.length !== str.length) { out.appendChild(document.createTextNode(str)); return out; }
+  const cuts = [];
+  for (const w of ws) { let i = low.indexOf(w); while (i !== -1) { cuts.push([i, i + w.length]); i = low.indexOf(w, i + w.length); } }
+  cuts.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const spans = [];
+  for (const c of cuts) { const last = spans[spans.length - 1]; if (last && c[0] <= last[1]) last[1] = Math.max(last[1], c[1]); else spans.push(c.slice()); }
+  let at = 0;
+  for (const [a, b] of spans) { if (a > at) out.appendChild(document.createTextNode(str.slice(at, a))); out.appendChild(el("mark", null, str.slice(a, b))); at = b; }
+  if (at < str.length) out.appendChild(document.createTextNode(str.slice(at)));
+  return out;
+}
+let SUGG = null, sugList = [], sugAt = -1, qTimer = 0;
+function suggData() {
+  if (SUGG) return SUGG;
+  const lm = new Map();
+  for (const c of C) for (const n of new Set(c.b)) lm.set(n, (lm.get(n) || 0) + 1);
+  SUGG = {
+    names: C.map(c => ({ n: c.n, lo: c.n.toLowerCase(), sub: [c.sec, c.c].filter(Boolean).join(" · ") })),
+    sectors: countBy(C, c => c.sec || "Unspecified").map(([n, k]) => ({ n, lo: n.toLowerCase(), k })),
+    cities: countBy(C, c => c.c).map(([n, k]) => ({ n, lo: n.toLowerCase(), k })),
+    bankers: [...lm].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([n, k]) => ({ n, lo: n.toLowerCase(), k }))
+  };
+  return SUGG;
+}
+/* 0 when the name starts with the first word, 1 when a word of it does, 2 when the words are found elsewhere in it, -1 when one is missing. */
+function fit(lo, ws) {
+  if (!ws.every(w => lo.includes(w))) return -1;
+  return lo.startsWith(ws[0]) ? 0 : lo.includes(" " + ws[0]) ? 1 : 2;
+}
+function suggest() {
+  const ws = words(); if (!ws.length) return [];
+  const d = suggData(), out = [];
+  const top = (list, cap) => list.map(x => [fit(x.lo, ws), x]).filter(r => r[0] >= 0).sort((a, b) => a[0] - b[0]).slice(0, cap).map(r => r[1]);
+  for (const x of top(d.names, 5)) out.push({ kind: "Companies", label: x.n, meta: x.sub, apply() { S.q = x.n; } });
+  for (const x of top(d.sectors, 3)) out.push({ kind: "Sectors", label: x.n, meta: cos(x.k), apply() { S.s = x.n; S.q = ""; } });
+  for (const x of top(d.cities, 3)) out.push({ kind: "Cities", label: x.n, meta: cos(x.k), apply() { S.q = x.n; } });
+  for (const x of top(d.bankers, 4)) out.push({ kind: "Lead managers", label: x.n, meta: cos(x.k), apply() { S.b = x.n; S.q = ""; } });
+  return out;
+}
+function closeSug() { $("#fs-pop").hidden = true; $("#c-q").setAttribute("aria-expanded", "false"); $("#c-q").removeAttribute("aria-activedescendant"); sugAt = -1; }
+function drawSug() {
+  const inp = $("#c-q"), ul = $("#fs-list"), ws = words();
+  sugList = suggest(); sugAt = -1; ul.textContent = "";
+  if (!sugList.length || document.activeElement !== inp) { closeSug(); return; }
+  let last = "";
+  sugList.forEach((x, i) => {
+    if (x.kind !== last) { last = x.kind; const g = el("li", "fs-g", x.kind); g.setAttribute("role", "presentation"); ul.appendChild(g); }
+    const li = el("li", "fs-o"); li.id = "fs-o" + i; li.dataset.i = String(i); li.setAttribute("role", "option"); li.setAttribute("aria-selected", "false");
+    const b = el("b"); b.appendChild(hl(x.label, ws)); li.appendChild(b);
+    if (x.meta) li.appendChild(el("span", "m", x.meta));
+    ul.appendChild(li);
+  });
+  $("#fs-pop").hidden = false; inp.setAttribute("aria-expanded", "true");
+}
+function moveSug(d) {
+  const n = sugList.length; if (!n) return;
+  sugAt = sugAt < 0 ? (d > 0 ? 0 : n - 1) : (sugAt + d + n) % n;
+  for (const li of $("#fs-list").querySelectorAll(".fs-o")) li.setAttribute("aria-selected", String(+li.dataset.i === sugAt));
+  const cur = $("#fs-o" + sugAt); $("#c-q").setAttribute("aria-activedescendant", cur.id); cur.scrollIntoView({ block: "nearest" });
+}
+function applyQ() { clearTimeout(qTimer); S.q = $("#c-q").value; shown = 25; render(); }
+function pickSug(i) {
+  const x = sugList[i]; if (!x) return;
+  clearTimeout(qTimer); x.apply(); $("#c-q").value = S.q; shown = 25; closeSug(); render(); $("#c-q").focus();
+}
+function clearSearch() { clearTimeout(qTimer); $("#c-q").value = ""; S.q = ""; shown = 25; closeSug(); render(); $("#c-q").focus(); }
+function syncSearchBox() {
+  const has = $("#c-q").value.length > 0;
+  $("#fs-x").hidden = !has; $("#fs").classList.toggle("has-q", has);
+}
+function wireSearch() {
+  const inp = $("#c-q"), box = $(".fs-box");
+  // the top bar is taller on a phone, where its tabs wrap: the search bar sticks just under whatever height it has
+  const mq = matchMedia("(max-width:720px)"), ph = () => { inp.placeholder = mq.matches ? "Search filings" : "Search a company, sector, city or lead manager"; };
+  ph(); if (mq.addEventListener) mq.addEventListener("change", ph);
+  const bar = $(".appbar");
+  if (bar) { const set = () => document.documentElement.style.setProperty("--bar-live", Math.round(bar.getBoundingClientRect().height) + "px"); set(); if (window.ResizeObserver) new ResizeObserver(set).observe(bar); else addEventListener("resize", set); }
+  inp.addEventListener("input", () => { S.q = inp.value; syncSearchBox(); drawSug(); clearTimeout(qTimer); qTimer = setTimeout(applyQ, 90); });
+  inp.addEventListener("keydown", e => {
+    const open = !$("#fs-pop").hidden;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (!open) drawSug(); if ($("#fs-pop").hidden) return; e.preventDefault(); moveSug(e.key === "ArrowDown" ? 1 : -1); }
+    else if (e.key === "Enter") { e.preventDefault(); if (open && sugAt >= 0) pickSug(sugAt); else { closeSug(); applyQ(); } }
+    else if (e.key === "Escape") { if (open) { e.preventDefault(); closeSug(); } else if (inp.value) { e.preventDefault(); clearSearch(); } else inp.blur(); }
+    else if (e.key === "Tab") closeSug();
+  });
+  inp.addEventListener("focus", () => { if (inp.value) drawSug(); });
+  box.addEventListener("focusout", e => { if (!box.contains(e.relatedTarget)) closeSug(); });
+  $("#fs-pop").addEventListener("mousedown", e => e.preventDefault());
+  $("#fs-pop").addEventListener("click", e => { const li = e.target.closest(".fs-o"); if (li) pickSug(+li.dataset.i); });
+  $("#fs-x").addEventListener("click", clearSearch);
+  // "/" jumps to the search from anywhere on the Filings list, as long as no other box has the cursor
+  document.addEventListener("keydown", e => {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || page !== "filings" || S.m !== "filings") return;
+    const t = e.target; if (t && t.closest && t.closest("input,textarea,select,[contenteditable]")) return;
+    e.preventDefault(); inp.focus(); inp.select();
+  });
+}
+/* The line under the bar says what the words found and, when the period is hiding more, offers the rest in one click. Chips name every
+   filter that is on, so it is clear what is narrowing the list even when the header has scrolled away. */
+function svgX(size) {
+  const NS = "http://www.w3.org/2000/svg", x = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
+  x.setAttribute("viewBox", "0 0 16 16"); x.setAttribute("width", String(size)); x.setAttribute("height", String(size)); x.setAttribute("aria-hidden", "true");
+  p.setAttribute("d", "M3.5 3.5l9 9M12.5 3.5l-9 9"); p.setAttribute("fill", "none"); p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "2"); p.setAttribute("stroke-linecap", "round");
+  x.appendChild(p); return x;
+}
+function renderSearch(items, base, w) {
+  const info = $("#fs-info"), chips = $("#fs-chips");
+  info.textContent = ""; chips.textContent = "";
+  const hunting = !!(words().length || S.b.trim() || S.s !== "all"), outside = base.length - items.length;
+  if (hunting) {
+    const per = (PERIODS.find(p => p[0] === S.r) || [0, ""])[1].toLowerCase();
+    const head = el("span"); head.appendChild(el("b", null, String(items.length))); head.appendChild(document.createTextNode(items.length === 1 ? " match" : " matches"));
+    if (w.n && per) head.appendChild(document.createTextNode(", " + per));
+    info.appendChild(head);
+    if (w.n && outside > 0) {
+      const b = el("button", "fs-lk", "Include " + outside + " earlier " + (outside === 1 ? "filing" : "filings")); b.type = "button";
+      b.addEventListener("click", () => { S.r = "all"; shown = 25; render(); }); info.appendChild(b);
+    } else if (!items.length && words().length) info.appendChild(el("span", null, "Try fewer words, or check the spelling."));
+  }
+  const pick = (list, v) => (list.find(o => o[0] === v) || [0, v])[1];
+  const on = [];
+  if (S.r !== "all") on.push(["Period", pick(PERIODS, S.r), () => { S.r = "all"; }]);
+  if (S.ch !== "all") on.push(["Quick filter", pick(TRIAGE, S.ch), () => { S.ch = "all"; }]);
+  if (S.g !== "all") on.push(["Listing", (SEG[S.g] || { name: S.g }).name, () => { S.g = "all"; }]);
+  if (S.x !== "all") on.push(["Exchange", S.x, () => { S.x = "all"; }]);
+  if (S.k !== "all") on.push(["Status", STATUS[S.k] || S.k, () => { S.k = "all"; }]);
+  if (S.s !== "all") on.push(["Sector", S.s, () => { S.s = "all"; }]);
+  if (S.b.trim()) on.push(["Lead manager", S.b.trim(), () => { S.b = ""; }]);
+  if (S.dc !== "all") on.push(["Documents", pick(DOCF, S.dc), () => { S.dc = "all"; }]);
+  for (const [k, v, off] of on) {
+    const b = el("button", "fc"); b.type = "button"; b.setAttribute("aria-label", "Remove filter " + k + ": " + v);
+    b.appendChild(el("i", null, k + ":")); b.appendChild(document.createTextNode(" " + v)); b.appendChild(svgX(10));
+    b.addEventListener("click", () => { off(); shown = 25; render(); });
+    chips.appendChild(b);
+  }
+  if (on.length && FILTER_KEYS.filter(k => S[k] !== DEF[k]).length > 1) { const r = el("button", "fs-lk", "Reset all"); r.type = "button"; r.addEventListener("click", resetFilters); chips.appendChild(r); }
+}
 
 /* ---------- quick filters, filing pace and pipeline capital ---------- */
 const TRIAGE = [["all", "All Filings"], ["fresh", "Fresh 72h"], ["rhp", "RHP / Price Band"], ["sme", "SME Only"], ["main", "Mainboard Only"]];
@@ -2681,22 +2891,22 @@ function renderTable(items) {
   const rows = items.slice().sort((a, b) => { const x = k === "n" ? a.n.toLowerCase() : (a.d || ""), y = k === "n" ? b.n.toLowerCase() : (b.d || ""); return (x < y ? -1 : x > y ? 1 : a.n.localeCompare(b.n)) * dir; });
   for (const b of document.querySelectorAll("th button")) b.removeAttribute("data-dir");
   const act = $('th button[data-k="' + k + '"]'); if (act) act.dataset.dir = dir < 0 ? "↓" : "↑";
-  const tb = $("#tb"); tb.textContent = "";
+  const tb = $("#tb"); tb.textContent = ""; const qs = words();
   $("#tb-sub").textContent = rows.length ? "Newest first. " + cos(rows.length) + " of " + C.length + " match the filters." : "";
   if (!rows.length) { const tr = el("tr"), td = el("td"); td.colSpan = 6; td.appendChild(el("div", "empty", "No filings match these filters. Widen the period or reset the filters.")); tr.appendChild(td); tb.appendChild(tr); $("#more").textContent = ""; return; }
   for (const c of rows.slice(0, shown)) {
     const tr = el("tr");
-    const co = el("td", "co"); const n = el("div", "co-n", c.n);
+    const co = el("td", "co"); const n = el("div", "co-n"); n.appendChild(hl(c.n, qs));
     if (isFresh(c)) { const nb = el("span", "new", "New"); nb.title = "Filed or first seen in the last 72 hours"; n.appendChild(nb); }
     const wg = wlLink(c); if (wg) n.appendChild(wg);
     const rg = rdRowLink(c.n); if (rg) n.appendChild(rg);
-    co.appendChild(n); co.appendChild(el("div", "co-s", [c.sec, c.c].filter(Boolean).join(" · ") || " ")); tr.appendChild(co);
+    const sub = el("div", "co-s"); sub.appendChild(hl([c.sec, c.c].filter(Boolean).join(" · ") || " ", qs)); co.appendChild(n); co.appendChild(sub); tr.appendChild(co);
     const st = el("td"); st.dataset.l = "Status"; const bs = el("div", "badges"); for (const s of c.st) bs.appendChild(badge(s)); st.appendChild(bs); tr.appendChild(st);
     const ls = el("td"); ls.dataset.l = "Listing"; const l = el("div", "lst"); l.appendChild(el("i", "sw " + SEG[c.g].cls)); const lt = el("div"); lt.appendChild(el("div", null, SEG[c.g].name)); if (c.x) lt.appendChild(el("div", "muted", c.x)); l.appendChild(lt); ls.appendChild(l); tr.appendChild(ls);
     const dt = el("td"); dt.dataset.l = "Latest filing"; if (c.d) { dt.appendChild(el("div", null, fmt(c.d))); dt.appendChild(el("div", "muted", ago(c.d))); } else dt.textContent = "Not stated"; tr.appendChild(dt);
     const bk = el("td", "bks"); bk.dataset.l = "Lead managers";
     if (!c.b.length) { bk.textContent = "Not stated"; bk.className = "muted"; }
-    else c.b.forEach(n => { const b = el("button", "lm", n); b.type = "button"; b.title = "Open " + n + " in the merchant bankers directory"; b.addEventListener("click", () => openBanker(n)); bk.appendChild(b); });
+    else c.b.forEach(n => { const b = el("button", "lm"); b.appendChild(hl(n, qs)); b.type = "button"; b.title = "Open " + n + " in the merchant bankers directory"; b.addEventListener("click", () => openBanker(n)); bk.appendChild(b); });
     if (c.b.length && moreN(c.bm)) bk.appendChild(moreLm(moreN(c.bm)));
     tr.appendChild(bk);
     const dc = el("td"); dc.dataset.l = "Documents"; const lk = el("div", "lk");
@@ -2755,7 +2965,7 @@ function render() {
   renderRank("#sec-body", tally(items, c => [c.sec]), 8);
   renderRank("#bk-body", tally(items, c => c.b), 8, openBanker);
   renderRank("#ct-body", tally(items, c => [c.c]), 8);
-  renderTable(items);
+  renderTable(items); renderSearch(items, base, w);
   $("#csv").onclick = () => exportCsv(items.slice().sort((a, b) => (b.d || "").localeCompare(a.d || "")));
 }
 /* ---------- shared helpers for the data pages ---------- */
