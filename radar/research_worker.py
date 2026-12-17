@@ -119,6 +119,8 @@ class Report:
             tail += f"; financial statements read again for {self.stmts_better + self.stmts_same + self.stmts_failed} earlier dossiers ({self.stmts_better} gained lines, {self.stmts_same} unchanged, {self.stmts_failed} could not be read this time)"
         if sc.ALT["used"]:
             tail += f"; the second reader ({sc.ALT['model']}) made {sc.ALT['used']} of the model calls after Gemini's daily quota was spent"
+            if sc.ALT["why"]:
+                tail += f"; the second reader then stopped: {sc.ALT['why']}"
         return (f"research worker: {self.candidates} filings with a document, {self.unchanged} unchanged, {self.curated} left to their editors, {self.downloaded} opened, "
                 f"{self.dissected} scanned ({self.complete} complete, {self.dissection} dissection, {self.kept} kept the richer earlier scan), {self.unreadable} unreadable, "
                 f"{self.failed} failed, {self.parked} parked after repeated failures, {self.calls} model calls{tail}")
@@ -782,7 +784,7 @@ def configure_second_reader(env) -> None:
     except ValueError:
         cap = ALT_CALLS
     on = bool(key) and bool(openai_reader.MODEL_RE.match(model))
-    sc.ALT.update(key=key if on else "", model=model if on else "", left=cap if on else 0, on=False, used=0)
+    sc.ALT.update(key=key if on else "", model=model if on else "", left=cap if on else 0, on=False, used=0, why="")
 
 
 def run(env=None, state_path: str | Path = "data/state.json", net: PdfNet | None = None, store: Store | None = None, today: date | None = None) -> Report:

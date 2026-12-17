@@ -1315,7 +1315,7 @@ def why_failed(net) -> str:
 
 # The second reader (OpenAI), set up by the worker from the environment. It takes over, for the rest of the run, only once both Gemini models have said their
 # daily quota is spent, and it stops for good when "left" calls are used or the account is out of credit. "used" counts the calls it made.
-ALT = {"key": "", "model": "", "left": 0, "on": False, "used": 0}
+ALT = {"key": "", "model": "", "left": 0, "on": False, "used": 0, "why": ""}
 
 
 def alt_ready() -> bool:
@@ -1346,7 +1346,9 @@ def ask_alt(net, pacer: Pacer, body: dict, diag: dict, name: str, tally: dict) -
         if outcome == "refused":
             net.refused.discard(openai_reader.HOST)
             refused += 1
-            if openai_reader.quota_kind((getattr(net, "last", None) or {}).get("note", "")) == "billing" or refused >= 2:
+            kind = openai_reader.quota_kind((getattr(net, "last", None) or {}).get("note", ""))
+            if kind == "billing" or refused >= 2:
+                ALT["why"] = f"HTTP {(getattr(net, 'last', None) or {}).get('status') or '?'}, " + ("the account has no credit or has reached its spending limit" if kind == "billing" else "a rate limit that did not clear")
                 ALT["left"] = 0                       # no credit, or the limit stays: the rest of the run is not asked again
                 tally["refused"] = True
                 break
