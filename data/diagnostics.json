@@ -17,8 +17,7 @@
       "A": 860,
       "M": 118,
       "S": 111
-    },
-    "skipped": true
+    }
   },
   "filings_quality": {
     "all_caps_names": 0,
@@ -30,7 +29,8 @@
   "flows": {
     "asof": "2026-12-16",
     "days": 16,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -55,7 +55,7 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 20,
+    "official": 13,
     "ok": true,
     "priced": 24,
     "tracked": 26
@@ -63,11 +63,11 @@
   "market": {
     "asof": "2026-12-16",
     "bars_per_date": {
-      "2026-12-10": 496,
       "2026-12-11": 496,
       "2026-12-14": 496,
       "2026-12-15": 496,
-      "2026-12-16": 496
+      "2026-12-16": 496,
+      "2026-12-17": 496
     },
     "dropped": {
       "no_data": 0,
@@ -97,9 +97,9 @@
       "unfilled": []
     },
     "stock_last_sessions": [
-      "2026-12-14",
       "2026-12-15",
-      "2026-12-16"
+      "2026-12-16",
+      "2026-12-17"
     ],
     "stocks_with_prices": 496,
     "universe": 496,
@@ -133,7 +133,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1319,
+      "failures": 1320,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
