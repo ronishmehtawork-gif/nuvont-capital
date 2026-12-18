@@ -41,8 +41,8 @@
     "ok": true,
     "rows": 20,
     "shown": 20,
-    "subscription_read": 8,
-    "subscription_unreadable": 4,
+    "subscription_read": 9,
+    "subscription_unreadable": 3,
     "with_allotment": 19,
     "with_bankers": 20,
     "with_gmp": 20,
@@ -64,44 +64,36 @@
   "market": {
     "asof": "2026-12-18",
     "bars_per_date": {
-      "2026-12-14": 486,
-      "2026-12-15": 486,
-      "2026-12-16": 486,
-      "2026-12-17": 486,
-      "2026-12-18": 486
+      "2026-12-14": 496,
+      "2026-12-15": 496,
+      "2026-12-16": 496,
+      "2026-12-17": 496,
+      "2026-12-18": 496
     },
     "dropped": {
-      "no_data": 10,
+      "no_data": 0,
       "outlier": [
-        "HEGAM"
+        "HEGAM",
+        "VEDL"
       ],
       "short": 0,
       "stale": 0
     },
-    "failure_examples": [
-      "ANURAS: HTTP 401",
-      "DLF: HTTP 401",
-      "ENDURANCE: HTTP 401",
-      "LTTS: HTTP 401",
-      "PHOENIXLTD: HTTP 401"
-    ],
-    "fetch_failures": {
-      "HTTP 401": 10
-    },
-    "fetched": 486,
+    "fetch_failures": {},
+    "fetched": 496,
     "flow": {
       "listed": 218,
-      "stocks": 211
+      "stocks": 216
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "gaps": [],
     "live": true,
     "note": "saved",
     "ok": true,
-    "priced": 485,
+    "priced": 494,
     "repair": {
       "repaired": {
-        "2026-12-17": 186
+        "2026-12-17": 191
       },
       "unfilled": []
     },
@@ -110,17 +102,14 @@
       "2026-12-17",
       "2026-12-18"
     ],
-    "stocks_with_prices": 486,
+    "stocks_with_prices": 496,
     "universe": 496,
     "universe_note": "universe fetched from nsearchives.nseindia.com"
   },
   "sector_indices": {
-    "answered": 19,
+    "answered": 21,
     "asked": 21,
-    "missing": [
-      "Nifty IT",
-      "Nifty Pharma"
-    ]
+    "missing": []
   },
   "sector_match": {
     "active_drhps": 326,
@@ -145,7 +134,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1410,
+      "failures": 1411,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
