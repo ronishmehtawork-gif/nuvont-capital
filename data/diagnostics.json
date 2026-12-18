@@ -30,12 +30,13 @@
   "flows": {
     "asof": "2026-12-18",
     "days": 18,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 14,
-    "detail_skipped": 6,
+    "detail_fetched": 6,
+    "detail_skipped": 0,
     "note": "saved",
     "ok": true,
     "rows": 20,
@@ -131,7 +132,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1463,
+      "failures": 1464,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
