@@ -30,23 +30,22 @@
   "flows": {
     "asof": "2026-12-18",
     "days": 18,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
-    "detail_skipped": 0,
+    "detail_fetched": 14,
+    "detail_skipped": 6,
     "note": "saved",
     "ok": true,
     "rows": 20,
     "shown": 20,
     "subscription_read": 12,
     "subscription_unreadable": 0,
-    "with_allotment": 19,
+    "with_allotment": 20,
     "with_bankers": 20,
     "with_gmp": 20,
-    "with_listing": 19,
+    "with_listing": 20,
     "with_lot": 20,
     "with_sector": 20,
     "with_size": 19,
@@ -59,7 +58,7 @@
     "official": 23,
     "ok": true,
     "priced": 27,
-    "tracked": 28
+    "tracked": 27
   },
   "market": {
     "asof": "2026-12-18",
@@ -110,8 +109,8 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 325,
-    "on_a_tile": 306,
+    "active_drhps": 324,
+    "on_a_tile": 305,
     "top_unmatched": {
       "Paper and Stationery": 7,
       "no sector stated": 12
@@ -121,31 +120,31 @@
   "sources": {
     "chittorgarh": {
       "failures": 0,
-      "last_ok": "2026-12-18",
+      "last_ok": "2026-12-19",
       "note": "12 headlines matched",
       "ok": true
     },
     "ipoplatform": {
       "failures": 0,
-      "last_ok": "2026-12-18",
+      "last_ok": "2026-12-19",
       "note": "sme: 287 read by the layout-free reader (the cards changed shape); mainboard: 238 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1462,
+      "failures": 1463,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
     },
     "sebi": {
       "failures": 0,
-      "last_ok": "2026-12-18",
+      "last_ok": "2026-12-19",
       "note": "24 entries parsed",
       "ok": true
     },
     "sebi_rhp": {
       "failures": 0,
-      "last_ok": "2026-12-18",
+      "last_ok": "2026-12-19",
       "note": "23 entries parsed",
       "ok": true
     }
