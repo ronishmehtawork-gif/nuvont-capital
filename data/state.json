@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-18T18:55:19+05:30"
+  "home_at": "2026-12-18T19:26:27+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1452,
+   "failures": 1453,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "18 Dec 2026, 06:55 PM IST"
+  "updated": "18 Dec 2026, 07:26 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -9225,7 +9225,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-18T16:09:24+05:30",
+   "ch_checked": "2026-12-18T19:26:27+05:30",
    "company": "Detailed Review Ecofuel Systems (India) Limited",
    "documents": [
     {
@@ -24988,7 +24988,7 @@
   "ecofuel systems india|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-18T16:09:24+05:30",
+   "ch_checked": "2026-12-18T19:26:27+05:30",
    "company": "Ecofuel Systems (India) Limited",
    "documents": [
     {
