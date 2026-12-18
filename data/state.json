@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-18T16:09:24+05:30"
+  "home_at": "2026-12-18T16:49:10+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1447,
+   "failures": 1448,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "18 Dec 2026, 04:18 PM IST"
+  "updated": "18 Dec 2026, 04:49 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -5813,6 +5813,29 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/alcobrew-distilleries-india-ipo/4397"
    }
   },
+  "detailed review alde medi impex|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Alde Medi Impex Limited",
+   "documents": [
+    {
+     "label": "DRHP file on NSE",
+     "url": "https://nsearchives.nseindia.com/emerge/corporates/content/Registration_14092026205627_FinalDRHP.pdf"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE Emerge",
+   "filed_on": "2026-09-14",
+   "first_seen": "2026-12-18T16:49:10+05:30",
+   "info": {
+    "bankers": "Corporate Professionals Ca..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/alde-medi-impex-ipo/4813"
+   }
+  },
   "detailed review alde medi impex|drhp_filed": {
    "alerted": false,
    "backfill": true,
@@ -8693,6 +8716,29 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/curefoods-india-ipo/4211"
+   }
+  },
+  "detailed review dain colour chem|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Dain Colour Chem Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on BSE",
+     "url": "https://www.bsesme.com/download/303558/SME_IPO%20InPrinciple/Draft_Red_Herring_Prospectus_Draft_Abridged_Prospectus_20260821200515.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "BSE SME",
+   "filed_on": "2026-08-21",
+   "first_seen": "2026-12-18T16:49:10+05:30",
+   "info": {
+    "bankers": "Horizon Management Private..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/dain-colour-chem-ipo/4786"
    }
   },
   "detailed review dain colour chem|drhp_filed": {
@@ -14151,7 +14197,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-18T13:41:34+05:30",
+   "ch_checked": "2026-12-18T16:49:10+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -14176,7 +14222,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-18T13:41:34+05:30",
+   "ch_checked": "2026-12-18T16:49:10+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -16647,6 +16693,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/pp-books-ipo/4874"
+   }
+  },
+  "detailed review panchratan steels|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Panchratan Steels Limited",
+   "documents": [
+    {
+     "label": "DRHP file on NSE",
+     "url": "https://nsearchives.nseindia.com/emerge/corporates/content/Registration_31082026215143_Draft_Prospectus_31082026_Panchratan.pdf"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE Emerge",
+   "filed_on": "2026-08-31",
+   "first_seen": "2026-12-18T16:49:10+05:30",
+   "info": {
+    "bankers": "Grow House Wealth Manageme..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/panchratan-steels-ipo/4795"
    }
   },
   "detailed review panchratan steels|drhp_filed": {
@@ -23432,6 +23501,29 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/universal-contractors-and-engineers-ipo/4379"
    }
   },
+  "detailed review uranus stone products|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Uranus Stone Products Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on BSE",
+     "url": "https://www.bsesme.com/download/373397/SME_IPO%20InPrinciple/UranusDRHP_20261106200603.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "BSE SME",
+   "filed_on": "2026-11-06",
+   "first_seen": "2026-12-18T16:49:10+05:30",
+   "info": {
+    "bankers": "Indcap Advisors Private Li..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/uranus-stone-products-ipo/4941"
+   }
+  },
   "detailed review uranus stone products|drhp_filed": {
    "alerted": true,
    "baseline": false,
@@ -24125,6 +24217,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/wagons-learning-ipo/3686"
+   }
+  },
+  "detailed review warivo electric mobility|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Warivo Electric Mobility Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.com/emerge/corporates/content/Registration_30062026234836_Warivo.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE Emerge",
+   "filed_on": "2026-06-30",
+   "first_seen": "2026-12-18T16:49:10+05:30",
+   "info": {
+    "bankers": "Hem Securities Limited, So..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/warivo-electric-mobility-ipo/4713"
    }
   },
   "detailed review warivo electric mobility|drhp_filed": {
@@ -30918,7 +31033,7 @@
   "maharaja polyfab|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-18T13:41:34+05:30",
+   "ch_checked": "2026-12-18T16:49:10+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -30945,7 +31060,7 @@
   "maharaja polyfab|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-18T13:41:34+05:30",
+   "ch_checked": "2026-12-18T16:49:10+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
