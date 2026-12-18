@@ -41,8 +41,8 @@
     "ok": true,
     "rows": 20,
     "shown": 20,
-    "subscription_read": 9,
-    "subscription_unreadable": 3,
+    "subscription_read": 11,
+    "subscription_unreadable": 1,
     "with_allotment": 19,
     "with_bankers": 20,
     "with_gmp": 20,
@@ -50,7 +50,7 @@
     "with_lot": 20,
     "with_sector": 20,
     "with_size": 19,
-    "with_subscription": 11
+    "with_subscription": 13
   },
   "listings": {
     "awaiting_price": [],
@@ -134,7 +134,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1414,
+      "failures": 1415,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
