@@ -30,7 +30,8 @@
   "flows": {
     "asof": "2026-12-17",
     "days": 17,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -40,8 +41,8 @@
     "ok": true,
     "rows": 20,
     "shown": 20,
-    "subscription_read": 9,
-    "subscription_unreadable": 3,
+    "subscription_read": 8,
+    "subscription_unreadable": 4,
     "with_allotment": 19,
     "with_bankers": 20,
     "with_gmp": 20,
@@ -57,42 +58,50 @@
     "note": "saved",
     "official": 11,
     "ok": true,
-    "priced": 26,
+    "priced": 27,
     "tracked": 28
   },
   "market": {
     "asof": "2026-12-18",
     "bars_per_date": {
-      "2026-12-14": 496,
-      "2026-12-15": 496,
-      "2026-12-16": 496,
-      "2026-12-17": 496,
-      "2026-12-18": 496
+      "2026-12-14": 486,
+      "2026-12-15": 486,
+      "2026-12-16": 486,
+      "2026-12-17": 486,
+      "2026-12-18": 486
     },
     "dropped": {
-      "no_data": 0,
+      "no_data": 10,
       "outlier": [
-        "HEGAM",
-        "VEDL"
+        "HEGAM"
       ],
       "short": 0,
       "stale": 0
     },
-    "fetch_failures": {},
-    "fetched": 496,
+    "failure_examples": [
+      "ANURAS: HTTP 401",
+      "DLF: HTTP 401",
+      "ENDURANCE: HTTP 401",
+      "LTTS: HTTP 401",
+      "PHOENIXLTD: HTTP 401"
+    ],
+    "fetch_failures": {
+      "HTTP 401": 10
+    },
+    "fetched": 486,
     "flow": {
       "listed": 218,
-      "stocks": 216
+      "stocks": 211
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "gaps": [],
     "live": true,
     "note": "saved",
     "ok": true,
-    "priced": 494,
+    "priced": 485,
     "repair": {
       "repaired": {
-        "2026-12-17": 191
+        "2026-12-17": 186
       },
       "unfilled": []
     },
@@ -101,14 +110,17 @@
       "2026-12-17",
       "2026-12-18"
     ],
-    "stocks_with_prices": 496,
+    "stocks_with_prices": 486,
     "universe": 496,
     "universe_note": "universe fetched from nsearchives.nseindia.com"
   },
   "sector_indices": {
-    "answered": 21,
+    "answered": 19,
     "asked": 21,
-    "missing": []
+    "missing": [
+      "Nifty IT",
+      "Nifty Pharma"
+    ]
   },
   "sector_match": {
     "active_drhps": 326,
@@ -133,7 +145,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1409,
+      "failures": 1410,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false

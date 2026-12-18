@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-18T10:01:44+05:30"
+  "home_at": "2026-12-18T10:41:17+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1409,
+   "failures": 1410,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -52,13 +52,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -0.54,
-      "1M": 2.22,
-      "1W": 0.53,
-      "1Y": 1.6,
-      "3M": 6.09,
-      "3Y": 70.5,
-      "6M": 5.55
+      "1D": -0.59,
+      "1M": 2.17,
+      "1W": 0.48,
+      "1Y": 1.55,
+      "3M": 6.04,
+      "3Y": 70.42,
+      "6M": 5.5
      },
      "symbol": "^CNXAUTO"
     }
@@ -67,13 +67,13 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -0.16,
-      "1M": 2.32,
-      "1W": -1.66,
-      "1Y": 7.19,
-      "3M": 12.77,
-      "3Y": 46.1,
-      "6M": 10.24
+      "1D": -0.13,
+      "1M": 2.35,
+      "1W": -1.64,
+      "1Y": 7.22,
+      "3M": 12.8,
+      "3Y": 46.14,
+      "6M": 10.27
      },
      "symbol": "^NSEBANK"
     },
@@ -81,11 +81,11 @@
      "name": "PSU Banks",
      "returns": {
       "1D": 0.71,
-      "1M": -1.99,
-      "1W": -5.03,
+      "1M": -2.0,
+      "1W": -5.04,
       "1Y": 10.92,
-      "3M": 13.96,
-      "3Y": 78.76,
+      "3M": 13.95,
+      "3Y": 78.74,
       "6M": 8.57
      },
      "symbol": "^CNXPSUBANK"
@@ -106,13 +106,13 @@
     {
      "name": "Financial Services",
      "returns": {
-      "1D": 0.13,
-      "1M": 1.46,
-      "1W": 0.29,
-      "1Y": 2.6,
-      "3M": 14.08,
-      "3Y": 45.04,
-      "6M": 8.19
+      "1D": 0.2,
+      "1M": 1.53,
+      "1W": 0.35,
+      "1Y": 2.67,
+      "3M": 14.15,
+      "3Y": 45.14,
+      "6M": 8.26
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -121,13 +121,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": -0.57,
-      "1M": 1.73,
-      "1W": -1.22,
-      "1Y": -12.26,
-      "3M": 8.04,
-      "3Y": -7.54,
-      "6M": -2.43
+      "1D": -0.33,
+      "1M": 1.97,
+      "1W": -0.99,
+      "1Y": -12.05,
+      "3M": 8.3,
+      "3Y": -7.32,
+      "6M": -2.2
      },
      "symbol": "^CNXFMCG"
     },
@@ -147,31 +147,18 @@
     {
      "name": "India Consumption",
      "returns": {
-      "1D": -0.35,
-      "1M": 1.64,
-      "1W": 0.18,
-      "1Y": -0.28,
-      "3M": 9.38,
-      "3Y": 42.44,
-      "6M": 7.45
+      "1D": -0.23,
+      "1M": 1.75,
+      "1W": 0.29,
+      "1Y": -0.17,
+      "3M": 9.51,
+      "3Y": 42.61,
+      "6M": 7.57
      },
      "symbol": "^CNXCONSUM"
     }
    ],
    "HEALTHCARE": [
-    {
-     "name": "Nifty Pharma",
-     "returns": {
-      "1D": 1.88,
-      "1M": 11.47,
-      "1W": 3.73,
-      "1Y": 36.78,
-      "3M": 19.85,
-      "3Y": 98.57,
-      "6M": 29.93
-     },
-     "symbol": "^CNXPHARMA"
-    },
     {
      "name": "Nifty Healthcare",
      "returns": {
@@ -190,13 +177,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -0.16,
-      "1M": -7.2,
-      "1W": -1.0,
-      "1Y": 12.45,
-      "3M": -8.22,
-      "3Y": 71.19,
-      "6M": -9.73
+      "1D": 0.02,
+      "1M": -7.03,
+      "1W": -0.81,
+      "1Y": 12.66,
+      "3M": -8.05,
+      "3Y": 71.51,
+      "6M": -9.56
      },
      "symbol": "^CNXMETAL"
     },
@@ -218,13 +205,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": 0.78,
-      "1M": -1.95,
-      "1W": -0.77,
-      "1Y": 4.23,
-      "3M": -1.87,
-      "3Y": 28.57,
-      "6M": -8.68
+      "1D": 0.8,
+      "1M": -1.93,
+      "1W": -0.75,
+      "1Y": 4.25,
+      "3M": -1.85,
+      "3Y": 28.59,
+      "6M": -8.66
      },
      "symbol": "^CNXENERGY"
     },
@@ -246,13 +233,13 @@
     {
      "name": "Nifty PSE",
      "returns": {
-      "1D": 0.21,
-      "1M": 0.63,
-      "1W": -0.32,
-      "1Y": -1.59,
-      "3M": 0.34,
-      "3Y": 47.29,
-      "6M": -5.18
+      "1D": 0.25,
+      "1M": 0.68,
+      "1W": -0.28,
+      "1Y": -1.55,
+      "3M": 0.38,
+      "3Y": 47.36,
+      "6M": -5.13
      },
      "symbol": "^CNXPSE"
     },
@@ -272,13 +259,13 @@
     {
      "name": "Nifty MNC",
      "returns": {
-      "1D": -0.9,
-      "1M": 1.34,
-      "1W": -1.0,
-      "1Y": 1.98,
-      "3M": -0.78,
-      "3Y": 38.8,
-      "6M": -5.08
+      "1D": -0.76,
+      "1M": 1.49,
+      "1W": -0.86,
+      "1Y": 2.13,
+      "3M": -0.64,
+      "3Y": 39.0,
+      "6M": -4.94
      },
      "symbol": "^CNXMNC"
     }
@@ -287,44 +274,31 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": -0.96,
-      "1M": 1.52,
-      "1W": 0.49,
-      "1Y": 5.31,
-      "3M": 15.51,
-      "3Y": 37.7,
-      "6M": 14.97
+      "1D": -0.73,
+      "1M": 1.75,
+      "1W": 0.72,
+      "1Y": 5.55,
+      "3M": 15.78,
+      "3Y": 38.02,
+      "6M": 15.24
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": 0.12,
-      "1M": -2.5,
-      "1W": 0.15,
-      "1Y": -2.25,
-      "3M": 4.66,
-      "3Y": 45.88,
-      "6M": -1.07
+      "1D": 0.28,
+      "1M": -2.34,
+      "1W": 0.32,
+      "1Y": -2.09,
+      "3M": 4.83,
+      "3Y": 46.12,
+      "6M": -0.9
      },
      "symbol": "^CNXINFRA"
     }
    ],
    "TECHNOLOGY & TELECOM": [
-    {
-     "name": "Nifty IT",
-     "returns": {
-      "1D": 0.62,
-      "1M": 3.82,
-      "1W": -5.07,
-      "1Y": -14.88,
-      "3M": 11.59,
-      "3Y": -0.33,
-      "6M": 12.66
-     },
-     "symbol": "^CNXIT"
-    },
     {
      "name": "Nifty Media",
      "returns": {
@@ -340,7 +314,7 @@
     }
    ]
   },
-  "updated": "18 Dec 2026, 10:31 AM IST"
+  "updated": "18 Dec 2026, 10:41 AM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -14126,7 +14100,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-18T07:18:47+05:30",
+   "ch_checked": "2026-12-18T10:41:17+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -14151,7 +14125,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-18T07:18:47+05:30",
+   "ch_checked": "2026-12-18T10:41:17+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -30893,7 +30867,7 @@
   "maharaja polyfab|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-18T07:18:47+05:30",
+   "ch_checked": "2026-12-18T10:41:17+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -30920,7 +30894,7 @@
   "maharaja polyfab|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-18T07:18:47+05:30",
+   "ch_checked": "2026-12-18T10:41:17+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
