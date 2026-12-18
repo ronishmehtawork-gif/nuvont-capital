@@ -17,7 +17,8 @@
       "A": 862,
       "M": 118,
       "S": 111
-    }
+    },
+    "skipped": true
   },
   "filings_quality": {
     "all_caps_names": 0,
@@ -55,7 +56,7 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 13,
+    "official": 11,
     "ok": true,
     "priced": 26,
     "tracked": 28
@@ -133,7 +134,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1403,
+      "failures": 1404,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
