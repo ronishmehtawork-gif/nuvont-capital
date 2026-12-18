@@ -131,16 +131,16 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1450,
+      "failures": 1451,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
     },
     "sebi": {
-      "failures": 1,
+      "failures": 0,
       "last_ok": "2026-12-18",
-      "note": "ReadTimeout",
-      "ok": false
+      "note": "24 entries parsed",
+      "ok": true
     },
     "sebi_rhp": {
       "failures": 0,
