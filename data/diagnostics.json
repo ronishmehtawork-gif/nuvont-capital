@@ -3,13 +3,13 @@
     "banks": 182,
     "blocked": false,
     "complete": 182,
-    "deals": 2500,
+    "deals": 2503,
     "failed": 0,
     "ok": true,
     "pending": 0,
-    "queued": 0,
-    "saved": 0,
-    "tried": 0
+    "queued": 11,
+    "saved": 11,
+    "tried": 11
   },
   "directories": {
     "ok": true,
