@@ -590,7 +590,9 @@
    "o": "2026-12-11",
    "gmp": 1.0,
    "gmp_pct": 0.56,
-   "seen": "2026-12-18"
+   "seen": "2026-12-18",
+   "lp": 249.15,
+   "lps": "feed"
   },
   {
    "n": "Oravel Stays (Oyo)",
@@ -863,19 +865,6 @@
    "seen": "2026-12-18"
   },
   {
-   "n": "Transline Technologies",
-   "sg": "M",
-   "bk": [
-    "Motilal Oswal Investment Advisors"
-   ],
-   "ip": 280.0,
-   "ls": "2026-12-29",
-   "o": "2026-12-21",
-   "gmp": 7.0,
-   "gmp_pct": 2.5,
-   "seen": "2026-12-18"
-  },
-  {
    "n": "Krishna Buildspace",
    "sg": "M",
    "bk": [
@@ -919,6 +908,18 @@
    "seen": "2026-12-18",
    "ip": 142.0,
    "gmp_pct": 0.0
+  },
+  {
+   "n": "Transline Technologies",
+   "sg": "M",
+   "bk": [
+    "Motilal Oswal Investment Advisors"
+   ],
+   "ip": 280.0,
+   "o": "2026-12-28",
+   "gmp": 7.0,
+   "gmp_pct": 2.5,
+   "seen": "2026-12-18"
   }
  ]
 }
