@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-19T11:22:13+05:30"
+  "home_at": "2026-12-19T12:23:11+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1477,
+   "failures": 1478,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "19 Dec 2026, 11:22 AM IST"
+  "updated": "19 Dec 2026, 12:23 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -9225,7 +9225,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-19T09:20:16+05:30",
+   "ch_checked": "2026-12-19T12:23:11+05:30",
    "company": "Detailed Review Ecofuel Systems (India) Limited",
    "documents": [
     {
@@ -10645,7 +10645,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-19T09:20:16+05:30",
+   "ch_checked": "2026-12-19T12:23:11+05:30",
    "company": "Detailed Review Govindah Nutrition Limited",
    "documents": [
     {
@@ -14197,7 +14197,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-19T09:20:16+05:30",
+   "ch_checked": "2026-12-19T12:23:11+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -14222,7 +14222,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-19T09:20:16+05:30",
+   "ch_checked": "2026-12-19T12:23:11+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -14773,7 +14773,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-19T09:20:16+05:30",
+   "ch_checked": "2026-12-19T12:23:11+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -14798,7 +14798,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-19T09:20:16+05:30",
+   "ch_checked": "2026-12-19T12:23:11+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -15806,7 +15806,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-19T09:20:16+05:30",
+   "ch_checked": "2026-12-19T12:23:11+05:30",
    "company": "Detailed Review Neptune Holidays Limited",
    "documents": [
     {
@@ -24988,7 +24988,7 @@
   "ecofuel systems india|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-19T09:20:16+05:30",
+   "ch_checked": "2026-12-19T12:23:11+05:30",
    "company": "Ecofuel Systems (India) Limited",
    "documents": [
     {
@@ -26774,7 +26774,7 @@
   "govindah nutrition|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-19T09:20:16+05:30",
+   "ch_checked": "2026-12-19T12:23:11+05:30",
    "company": "Govindah Nutrition Limited",
    "documents": [
     {
@@ -31033,7 +31033,7 @@
   "maharaja polyfab|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-19T09:20:16+05:30",
+   "ch_checked": "2026-12-19T12:23:11+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -31060,7 +31060,7 @@
   "maharaja polyfab|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-19T09:20:16+05:30",
+   "ch_checked": "2026-12-19T12:23:11+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -31868,7 +31868,7 @@
   "meta tech ventures|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-19T09:20:16+05:30",
+   "ch_checked": "2026-12-19T12:23:11+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -31895,7 +31895,7 @@
   "meta tech ventures|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-19T09:20:16+05:30",
+   "ch_checked": "2026-12-19T12:23:11+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -33110,7 +33110,7 @@
   "neptune holidays|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-19T09:20:16+05:30",
+   "ch_checked": "2026-12-19T12:23:11+05:30",
    "company": "Neptune Holidays Limited",
    "documents": [
     {
