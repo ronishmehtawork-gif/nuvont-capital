@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1558,
+   "failures": 1559,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -52,13 +52,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -0.63,
-      "1M": -1.34,
-      "1W": -1.6,
-      "1Y": 2.99,
-      "3M": 3.9,
-      "3Y": 66.92,
-      "6M": 5.5
+      "1D": -0.68,
+      "1M": -1.39,
+      "1W": -1.64,
+      "1Y": 2.94,
+      "3M": 3.85,
+      "3Y": 66.83,
+      "6M": 5.45
      },
      "symbol": "^CNXAUTO"
     }
@@ -67,12 +67,12 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -1.27,
+      "1D": -1.28,
       "1M": 0.05,
-      "1W": -2.01,
+      "1W": -2.02,
       "1Y": 7.01,
-      "3M": 12.56,
-      "3Y": 44.79,
+      "3M": 12.55,
+      "3Y": 44.78,
       "6M": 8.85
      },
      "symbol": "^NSEBANK"
@@ -80,13 +80,13 @@
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": -3.06,
-      "1M": -4.9,
-      "1W": -3.25,
-      "1Y": 12.5,
-      "3M": 12.34,
-      "3Y": 83.27,
-      "6M": 5.83
+      "1D": -3.03,
+      "1M": -4.88,
+      "1W": -3.22,
+      "1Y": 12.52,
+      "3M": 12.37,
+      "3Y": 83.31,
+      "6M": 5.86
      },
      "symbol": "^CNXPSUBANK"
     },
@@ -106,13 +106,13 @@
     {
      "name": "Financial Services",
      "returns": {
-      "1D": -0.71,
+      "1D": -0.72,
       "1M": 0.71,
-      "1W": -1.64,
-      "1Y": 3.46,
+      "1W": -1.65,
+      "1Y": 3.45,
       "3M": 12.57,
-      "3Y": 45.76,
-      "6M": 7.22
+      "3Y": 45.75,
+      "6M": 7.21
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -121,13 +121,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": -1.18,
-      "1M": -0.08,
-      "1W": -0.56,
-      "1Y": -10.99,
-      "3M": 6.48,
-      "3Y": -8.02,
-      "6M": -2.27
+      "1D": -1.26,
+      "1M": -0.17,
+      "1W": -0.65,
+      "1Y": -11.07,
+      "3M": 6.39,
+      "3Y": -8.1,
+      "6M": -2.36
      },
      "symbol": "^CNXFMCG"
     },
@@ -147,13 +147,13 @@
     {
      "name": "India Consumption",
      "returns": {
-      "1D": -0.62,
-      "1M": 0.5,
-      "1W": -0.67,
-      "1Y": 1.3,
-      "3M": 7.77,
-      "3Y": 40.61,
-      "6M": 6.03
+      "1D": -0.66,
+      "1M": 0.46,
+      "1W": -0.71,
+      "1Y": 1.26,
+      "3M": 7.73,
+      "3Y": 40.55,
+      "6M": 5.99
      },
      "symbol": "^CNXCONSUM"
     }
@@ -162,13 +162,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": -1.38,
-      "1M": 10.16,
-      "1W": 2.06,
-      "1Y": 38.77,
-      "3M": 17.59,
-      "3Y": 94.5,
-      "6M": 28.72
+      "1D": -1.52,
+      "1M": 10.01,
+      "1W": 1.92,
+      "1Y": 38.57,
+      "3M": 17.43,
+      "3Y": 94.22,
+      "6M": 28.53
      },
      "symbol": "^CNXPHARMA"
     },
@@ -190,13 +190,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -1.57,
-      "1M": -6.86,
-      "1W": -1.89,
-      "1Y": 13.28,
-      "3M": -10.91,
-      "3Y": 68.37,
-      "6M": -11.95
+      "1D": -1.55,
+      "1M": -6.85,
+      "1W": -1.88,
+      "1Y": 13.3,
+      "3M": -10.9,
+      "3Y": 68.4,
+      "6M": -11.94
      },
      "symbol": "^CNXMETAL"
     },
@@ -218,13 +218,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": -0.73,
-      "1M": -2.96,
-      "1W": -0.97,
-      "1Y": 4.71,
-      "3M": -2.89,
-      "3Y": 28.21,
-      "6M": -10.28
+      "1D": -0.77,
+      "1M": -3.0,
+      "1W": -1.02,
+      "1Y": 4.66,
+      "3M": -2.94,
+      "3Y": 28.15,
+      "6M": -10.32
      },
      "symbol": "^CNXENERGY"
     },
@@ -246,13 +246,13 @@
     {
      "name": "Nifty PSE",
      "returns": {
-      "1D": -0.16,
-      "1M": 0.38,
-      "1W": -0.17,
-      "1Y": 0.68,
-      "3M": -0.02,
-      "3Y": 47.34,
-      "6M": -6.23
+      "1D": -0.21,
+      "1M": 0.34,
+      "1W": -0.21,
+      "1Y": 0.63,
+      "3M": -0.06,
+      "3Y": 47.28,
+      "6M": -6.27
      },
      "symbol": "^CNXPSE"
     },
@@ -272,13 +272,13 @@
     {
      "name": "Nifty MNC",
      "returns": {
-      "1D": -0.91,
-      "1M": -0.66,
-      "1W": -1.48,
-      "1Y": 2.75,
-      "3M": -2.18,
-      "3Y": 36.58,
-      "6M": -6.27
+      "1D": -0.92,
+      "1M": -0.67,
+      "1W": -1.49,
+      "1Y": 2.74,
+      "3M": -2.19,
+      "3Y": 36.57,
+      "6M": -6.28
      },
      "symbol": "^CNXMNC"
     }
@@ -287,26 +287,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": -0.53,
-      "1M": 0.18,
-      "1W": -3.7,
-      "1Y": 6.32,
-      "3M": 10.85,
-      "3Y": 33.51,
-      "6M": 12.75
+      "1D": -0.54,
+      "1M": 0.17,
+      "1W": -3.72,
+      "1Y": 6.3,
+      "3M": 10.84,
+      "3Y": 33.48,
+      "6M": 12.73
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": -0.67,
-      "1M": -3.84,
-      "1W": -1.15,
-      "1Y": -1.81,
-      "3M": 3.24,
-      "3Y": 44.02,
-      "6M": -2.52
+      "1D": -0.76,
+      "1M": -3.93,
+      "1W": -1.24,
+      "1Y": -1.9,
+      "3M": 3.15,
+      "3Y": 43.89,
+      "6M": -2.61
      },
      "symbol": "^CNXINFRA"
     }
@@ -315,13 +315,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": -0.16,
-      "1M": 5.57,
-      "1W": -3.82,
-      "1Y": -13.63,
-      "3M": 11.95,
-      "3Y": 0.83,
-      "6M": 14.66
+      "1D": -0.38,
+      "1M": 5.33,
+      "1W": -4.03,
+      "1Y": -13.82,
+      "3M": 11.71,
+      "3Y": 0.61,
+      "6M": 14.41
      },
      "symbol": "^CNXIT"
     },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "21 Dec 2026, 12:29 PM IST"
+  "updated": "21 Dec 2026, 12:39 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -8261,6 +8261,29 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/commtel-networks-ipo/4363"
    }
   },
+  "detailed review conceptia technologies|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Conceptia Technologies Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.com/emerge/corporates/content/AD_IPO_7799_30092026011058.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE Emerge",
+   "filed_on": "2026-09-29",
+   "first_seen": "2026-12-21T12:39:22+05:30",
+   "info": {
+    "bankers": "GYR Capital Advisors Priva..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/conceptia-technologies-ipo/4853"
+   }
+  },
   "detailed review conceptia technologies|drhp_filed": {
    "alerted": false,
    "backfill": true,
@@ -13400,6 +13423,29 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/kian-m-exports-ipo/4838"
    }
   },
+  "detailed review kmc aluminium|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review KMC Aluminium Limited",
+   "documents": [
+    {
+     "label": "DRHP file on BSE",
+     "url": "https://www.bsesme.com/download/363717/SME_IPO%20InPrinciple/DRHP_KMC_Final_20260930015842.pdf"
+    }
+   ],
+   "event": "approval",
+   "exchange": "BSE SME",
+   "filed_on": "2026-09-30",
+   "first_seen": "2026-12-21T12:39:22+05:30",
+   "info": {
+    "bankers": "GYR Capital Advisors Priva..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/kmc-aluminium-ipo/4880"
+   }
+  },
   "detailed review kmc aluminium|drhp_filed": {
    "alerted": false,
    "backfill": true,
@@ -13854,6 +13900,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/larisa-hotels-and-resorts-ipo/4563"
+   }
+  },
+  "detailed review laser technologies|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Laser Technologies Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.com/emerge/corporates/content/Registration_30092026170005_DRHPLASER.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE Emerge",
+   "filed_on": "2026-09-30",
+   "first_seen": "2026-12-21T12:39:22+05:30",
+   "info": {
+    "bankers": "GYR Capital Advisors Priva..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/laser-technologies-ipo/4873"
    }
   },
   "detailed review laser technologies|drhp_filed": {
@@ -14312,6 +14381,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/maharaja-polyfab-ipo/4814"
+   }
+  },
+  "detailed review maharashtra oil extractions|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Maharashtra Oil Extractions Limited",
+   "documents": [
+    {
+     "label": "DRHP file on NSE",
+     "url": "https://nsearchives.nseindia.com/corporate/Registration_13092026191059_MOELDRHP.pdf"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE",
+   "filed_on": "2026-09-13",
+   "first_seen": "2026-12-21T12:39:22+05:30",
+   "info": {
+    "bankers": "Idbi Capital Market Servic..."
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/maharashtra-oil-extractions-ipo/4810"
    }
   },
   "detailed review maharashtra oil extractions|drhp_filed": {
@@ -15259,6 +15351,10 @@
     {
      "label": "DRHP file on BSE",
      "url": "https://www.bsesme.com/download/348068/SME_IPO%20InPrinciple/DRHP_MRC_Infracon_Limited_September_30_2025_20250930205252.pdf"
+    },
+    {
+     "label": "DRHP file on BSE",
+     "url": "https://www.bsesme.com/download/348068/SME_IPO%20InPrinciple/DRHP_MRC_20261219024531.pdf"
     }
    ],
    "event": "drhp_filed",
@@ -16763,6 +16859,29 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/oswal-energies-ipo/4238"
+   }
+  },
+  "detailed review p p books|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review P.P. Books Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on BSE",
+     "url": "https://www.bsesme.com/download/321258/SME_IPO%20InPrinciple/DRHP_20260929235015.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "BSE SME",
+   "filed_on": "2026-09-29",
+   "first_seen": "2026-12-21T12:39:22+05:30",
+   "info": {
+    "bankers": "Socradamus Capital Private..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/pp-books-ipo/4874"
    }
   },
   "detailed review p p books|drhp_filed": {
@@ -22444,6 +22563,29 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/swaraj-green-power-fuel-ipo/4615"
+   }
+  },
+  "detailed review swid renewables|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Swid Renewables Limited",
+   "documents": [
+    {
+     "label": "DRHP file on NSE",
+     "url": "https://nsearchives.nseindia.com/emerge/corporates/content/Registration_20092026232140_DRHPSwidFinal.pdf"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE Emerge",
+   "filed_on": "2026-09-20",
+   "first_seen": "2026-12-21T12:39:22+05:30",
+   "info": {
+    "bankers": "GYR Capital Advisors Priva..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/swid-renewables-ipo/4828"
    }
   },
   "detailed review swid renewables|drhp_filed": {
