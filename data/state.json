@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1549,
+   "failures": 1550,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -52,13 +52,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -0.59,
-      "1M": -1.3,
-      "1W": -1.55,
-      "1Y": 3.03,
-      "3M": 3.94,
-      "3Y": 66.99,
-      "6M": 5.55
+      "1D": -0.5,
+      "1M": -1.22,
+      "1W": -1.47,
+      "1Y": 3.12,
+      "3M": 4.03,
+      "3Y": 67.13,
+      "6M": 5.63
      },
      "symbol": "^CNXAUTO"
     }
@@ -67,26 +67,26 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -1.03,
-      "1M": 0.3,
-      "1W": -1.77,
-      "1Y": 7.28,
-      "3M": 12.84,
-      "3Y": 45.15,
-      "6M": 9.12
+      "1D": -1.16,
+      "1M": 0.17,
+      "1W": -1.9,
+      "1Y": 7.14,
+      "3M": 12.69,
+      "3Y": 44.96,
+      "6M": 8.98
      },
      "symbol": "^NSEBANK"
     },
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": -2.65,
-      "1M": -4.5,
-      "1W": -2.84,
-      "1Y": 12.97,
-      "3M": 12.82,
-      "3Y": 84.04,
-      "6M": 6.28
+      "1D": -2.97,
+      "1M": -4.81,
+      "1W": -3.16,
+      "1Y": 12.6,
+      "3M": 12.45,
+      "3Y": 83.44,
+      "6M": 5.93
      },
      "symbol": "^CNXPSUBANK"
     },
@@ -106,13 +106,13 @@
     {
      "name": "Financial Services",
      "returns": {
-      "1D": -0.53,
-      "1M": 0.9,
-      "1W": -1.46,
-      "1Y": 3.65,
-      "3M": 12.79,
-      "3Y": 46.03,
-      "6M": 7.42
+      "1D": -0.57,
+      "1M": 0.86,
+      "1W": -1.5,
+      "1Y": 3.61,
+      "3M": 12.74,
+      "3Y": 45.97,
+      "6M": 7.38
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -121,11 +121,11 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": -1.15,
+      "1D": -1.16,
       "1M": -0.06,
       "1W": -0.54,
-      "1Y": -10.97,
-      "3M": 6.51,
+      "1Y": -10.98,
+      "3M": 6.5,
       "3Y": -8.0,
       "6M": -2.25
      },
@@ -147,13 +147,13 @@
     {
      "name": "India Consumption",
      "returns": {
-      "1D": -0.51,
-      "1M": 0.61,
-      "1W": -0.57,
-      "1Y": 1.41,
-      "3M": 7.89,
-      "3Y": 40.76,
-      "6M": 6.14
+      "1D": -0.5,
+      "1M": 0.62,
+      "1W": -0.56,
+      "1Y": 1.42,
+      "3M": 7.9,
+      "3Y": 40.77,
+      "6M": 6.15
      },
      "symbol": "^CNXCONSUM"
     }
@@ -162,13 +162,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": -0.86,
-      "1M": 10.75,
-      "1W": 2.61,
-      "1Y": 39.51,
-      "3M": 18.22,
-      "3Y": 95.53,
-      "6M": 29.4
+      "1D": -0.94,
+      "1M": 10.66,
+      "1W": 2.52,
+      "1Y": 39.4,
+      "3M": 18.12,
+      "3Y": 95.37,
+      "6M": 29.3
      },
      "symbol": "^CNXPHARMA"
     },
@@ -190,13 +190,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -1.0,
-      "1M": -6.33,
-      "1W": -1.33,
-      "1Y": 13.93,
-      "3M": -10.4,
-      "3Y": 69.34,
-      "6M": -11.44
+      "1D": -1.04,
+      "1M": -6.37,
+      "1W": -1.37,
+      "1Y": 13.88,
+      "3M": -10.43,
+      "3Y": 69.27,
+      "6M": -11.48
      },
      "symbol": "^CNXMETAL"
     },
@@ -218,13 +218,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": -0.52,
-      "1M": -2.75,
-      "1W": -0.76,
-      "1Y": 4.93,
-      "3M": -2.69,
-      "3Y": 28.48,
-      "6M": -10.09
+      "1D": -0.57,
+      "1M": -2.8,
+      "1W": -0.82,
+      "1Y": 4.88,
+      "3M": -2.74,
+      "3Y": 28.41,
+      "6M": -10.13
      },
      "symbol": "^CNXENERGY"
     },
@@ -246,13 +246,13 @@
     {
      "name": "Nifty PSE",
      "returns": {
-      "1D": 0.0,
-      "1M": 0.55,
-      "1W": -0.0,
-      "1Y": 0.85,
-      "3M": 0.15,
-      "3Y": 47.59,
-      "6M": -6.07
+      "1D": 0.03,
+      "1M": 0.58,
+      "1W": 0.02,
+      "1Y": 0.87,
+      "3M": 0.17,
+      "3Y": 47.63,
+      "6M": -6.05
      },
      "symbol": "^CNXPSE"
     },
@@ -272,13 +272,13 @@
     {
      "name": "Nifty MNC",
      "returns": {
-      "1D": -0.67,
-      "1M": -0.42,
-      "1W": -1.23,
-      "1Y": 3.0,
-      "3M": -1.95,
-      "3Y": 36.92,
-      "6M": -6.04
+      "1D": -0.71,
+      "1M": -0.46,
+      "1W": -1.27,
+      "1Y": 2.96,
+      "3M": -1.98,
+      "3Y": 36.86,
+      "6M": -6.08
      },
      "symbol": "^CNXMNC"
     }
@@ -287,26 +287,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": -0.75,
-      "1M": -0.04,
-      "1W": -3.92,
-      "1Y": 6.08,
-      "3M": 10.6,
-      "3Y": 33.2,
-      "6M": 12.5
+      "1D": -0.79,
+      "1M": -0.08,
+      "1W": -3.96,
+      "1Y": 6.04,
+      "3M": 10.56,
+      "3Y": 33.15,
+      "6M": 12.45
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": -0.4,
-      "1M": -3.58,
-      "1W": -0.87,
-      "1Y": -1.54,
-      "3M": 3.53,
-      "3Y": 44.42,
-      "6M": -2.25
+      "1D": -0.43,
+      "1M": -3.61,
+      "1W": -0.91,
+      "1Y": -1.57,
+      "3M": 3.49,
+      "3Y": 44.37,
+      "6M": -2.28
      },
      "symbol": "^CNXINFRA"
     }
@@ -315,13 +315,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": 0.43,
-      "1M": 6.19,
-      "1W": -3.25,
-      "1Y": -13.11,
-      "3M": 12.62,
-      "3Y": 1.43,
-      "6M": 15.34
+      "1D": 0.28,
+      "1M": 6.03,
+      "1W": -3.4,
+      "1Y": -13.25,
+      "3M": 12.45,
+      "3Y": 1.28,
+      "6M": 15.17
      },
      "symbol": "^CNXIT"
     },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "21 Dec 2026, 11:05 AM IST"
+  "updated": "21 Dec 2026, 11:14 AM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -3886,6 +3886,31 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/chandan-steel-ipo/4732"
+   }
+  },
+  "chandan steel|drhp_refiled": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Chandan Steel Limited",
+   "documents": [
+    {
+     "label": "1 (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797831455581.pdf"
+    },
+    {
+     "label": "Draft  Abridged Prospectus (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Chandan%20Steel%20Limited%20-%20Draft%20Abridged%20Prospectus_p.pdf"
+    }
+   ],
+   "event": "drhp_refiled",
+   "exchange": "SEBI",
+   "filed_on": "2026-12-21",
+   "first_seen": "2026-12-21T11:14:45+05:30",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/chandan-steel-limited-udrhp-1_106383.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi": "https://www.sebi.gov.in/filings/public-issues/dec-2026/chandan-steel-limited-udrhp-1_106383.html"
    }
   },
   "chandrani pearls|drhp_filed": {
