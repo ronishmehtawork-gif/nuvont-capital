@@ -55,7 +55,7 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 13,
+    "official": 23,
     "ok": true,
     "priced": 27,
     "tracked": 27
@@ -131,7 +131,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1586,
+      "failures": 1587,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
