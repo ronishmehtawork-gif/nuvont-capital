@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-21T14:12:17+05:30"
+  "home_at": "2026-12-21T14:49:25+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1573,
+   "failures": 1574,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -52,13 +52,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -0.8,
-      "1M": -1.51,
+      "1D": -0.79,
+      "1M": -1.5,
       "1W": -1.76,
       "1Y": 2.82,
-      "3M": 3.72,
+      "3M": 3.73,
       "3Y": 66.64,
-      "6M": 5.32
+      "6M": 5.33
      },
      "symbol": "^CNXAUTO"
     }
@@ -67,26 +67,26 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -1.5,
-      "1M": -0.18,
-      "1W": -2.24,
-      "1Y": 6.76,
-      "3M": 12.3,
-      "3Y": 44.45,
-      "6M": 8.6
+      "1D": -1.53,
+      "1M": -0.21,
+      "1W": -2.27,
+      "1Y": 6.74,
+      "3M": 12.27,
+      "3Y": 44.42,
+      "6M": 8.57
      },
      "symbol": "^NSEBANK"
     },
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": -4.11,
-      "1M": -5.94,
-      "1W": -4.3,
-      "1Y": 11.27,
-      "3M": 11.11,
-      "3Y": 81.27,
-      "6M": 4.68
+      "1D": -4.2,
+      "1M": -6.03,
+      "1W": -4.39,
+      "1Y": 11.17,
+      "3M": 11.01,
+      "3Y": 81.1,
+      "6M": 4.58
      },
      "symbol": "^CNXPSUBANK"
     },
@@ -111,7 +111,7 @@
       "1W": -1.83,
       "1Y": 3.26,
       "3M": 12.36,
-      "3Y": 45.48,
+      "3Y": 45.49,
       "6M": 7.02
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
@@ -121,13 +121,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": -1.15,
-      "1M": -0.05,
-      "1W": -0.53,
-      "1Y": -10.97,
-      "3M": 6.51,
-      "3Y": -7.99,
-      "6M": -2.24
+      "1D": -1.13,
+      "1M": -0.03,
+      "1W": -0.51,
+      "1Y": -10.95,
+      "3M": 6.53,
+      "3Y": -7.97,
+      "6M": -2.22
      },
      "symbol": "^CNXFMCG"
     },
@@ -147,13 +147,13 @@
     {
      "name": "India Consumption",
      "returns": {
-      "1D": -0.57,
-      "1M": 0.55,
-      "1W": -0.62,
-      "1Y": 1.35,
-      "3M": 7.83,
-      "3Y": 40.68,
-      "6M": 6.08
+      "1D": -0.58,
+      "1M": 0.54,
+      "1W": -0.64,
+      "1Y": 1.34,
+      "3M": 7.81,
+      "3Y": 40.66,
+      "6M": 6.07
      },
      "symbol": "^CNXCONSUM"
     }
@@ -167,7 +167,7 @@
       "1W": 1.95,
       "1Y": 38.61,
       "3M": 17.46,
-      "3Y": 94.27,
+      "3Y": 94.28,
       "6M": 28.57
      },
      "symbol": "^CNXPHARMA"
@@ -190,13 +190,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -1.36,
-      "1M": -6.67,
-      "1W": -1.69,
-      "1Y": 13.52,
-      "3M": -10.72,
-      "3Y": 68.72,
-      "6M": -11.77
+      "1D": -1.45,
+      "1M": -6.75,
+      "1W": -1.78,
+      "1Y": 13.41,
+      "3M": -10.8,
+      "3Y": 68.57,
+      "6M": -11.85
      },
      "symbol": "^CNXMETAL"
     },
@@ -218,13 +218,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": -0.78,
-      "1M": -3.0,
-      "1W": -1.02,
-      "1Y": 4.66,
-      "3M": -2.94,
-      "3Y": 28.15,
-      "6M": -10.32
+      "1D": -0.89,
+      "1M": -3.12,
+      "1W": -1.14,
+      "1Y": 4.54,
+      "3M": -3.06,
+      "3Y": 28.0,
+      "6M": -10.43
      },
      "symbol": "^CNXENERGY"
     },
@@ -246,13 +246,13 @@
     {
      "name": "Nifty PSE",
      "returns": {
-      "1D": -0.14,
-      "1M": 0.4,
-      "1W": -0.15,
-      "1Y": 0.7,
-      "3M": -0.0,
-      "3Y": 47.37,
-      "6M": -6.21
+      "1D": -0.27,
+      "1M": 0.27,
+      "1W": -0.28,
+      "1Y": 0.57,
+      "3M": -0.13,
+      "3Y": 47.18,
+      "6M": -6.33
      },
      "symbol": "^CNXPSE"
     },
@@ -272,13 +272,13 @@
     {
      "name": "Nifty MNC",
      "returns": {
-      "1D": -0.81,
-      "1M": -0.55,
-      "1W": -1.37,
-      "1Y": 2.86,
-      "3M": -2.08,
-      "3Y": 36.73,
-      "6M": -6.17
+      "1D": -0.84,
+      "1M": -0.59,
+      "1W": -1.4,
+      "1Y": 2.83,
+      "3M": -2.11,
+      "3Y": 36.69,
+      "6M": -6.2
      },
      "symbol": "^CNXMNC"
     }
@@ -287,26 +287,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": -0.26,
-      "1M": 0.45,
-      "1W": -3.45,
-      "1Y": 6.6,
-      "3M": 11.15,
-      "3Y": 33.86,
-      "6M": 13.05
+      "1D": -0.35,
+      "1M": 0.36,
+      "1W": -3.53,
+      "1Y": 6.51,
+      "3M": 11.05,
+      "3Y": 33.74,
+      "6M": 12.95
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": -0.8,
-      "1M": -3.97,
-      "1W": -1.27,
-      "1Y": -1.94,
-      "3M": 3.11,
-      "3Y": 43.84,
-      "6M": -2.65
+      "1D": -0.85,
+      "1M": -4.02,
+      "1W": -1.33,
+      "1Y": -1.99,
+      "3M": 3.06,
+      "3Y": 43.76,
+      "6M": -2.7
      },
      "symbol": "^CNXINFRA"
     }
@@ -315,13 +315,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": -0.2,
-      "1M": 5.52,
-      "1W": -3.87,
-      "1Y": -13.67,
-      "3M": 11.9,
-      "3Y": 0.79,
-      "6M": 14.61
+      "1D": -0.29,
+      "1M": 5.43,
+      "1W": -3.94,
+      "1Y": -13.74,
+      "3M": 11.81,
+      "3Y": 0.71,
+      "6M": 14.52
      },
      "symbol": "^CNXIT"
     },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "21 Dec 2026, 02:40 PM IST"
+  "updated": "21 Dec 2026, 02:49 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -4269,7 +4269,7 @@
   "conceptia technologies|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-21T11:43:01+05:30",
+   "ch_checked": "2026-12-21T14:49:25+05:30",
    "company": "Conceptia Technologies Limited",
    "documents": [
     {
@@ -8289,7 +8289,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-21T11:43:01+05:30",
+   "ch_checked": "2026-12-21T14:49:25+05:30",
    "company": "Detailed Review Conceptia Technologies Limited",
    "documents": [
     {
@@ -14338,7 +14338,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-21T11:43:01+05:30",
+   "ch_checked": "2026-12-21T14:49:25+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -14363,7 +14363,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-21T11:43:01+05:30",
+   "ch_checked": "2026-12-21T14:49:25+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -14937,7 +14937,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-21T11:43:01+05:30",
+   "ch_checked": "2026-12-21T14:49:25+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -14962,7 +14962,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-21T11:43:01+05:30",
+   "ch_checked": "2026-12-21T14:49:25+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -31270,7 +31270,7 @@
   "maharaja polyfab|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-21T11:43:01+05:30",
+   "ch_checked": "2026-12-21T14:49:25+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -31297,7 +31297,7 @@
   "maharaja polyfab|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-21T11:43:01+05:30",
+   "ch_checked": "2026-12-21T14:49:25+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -32105,7 +32105,7 @@
   "meta tech ventures|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-21T11:43:01+05:30",
+   "ch_checked": "2026-12-21T14:49:25+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -32132,7 +32132,7 @@
   "meta tech ventures|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-21T11:43:01+05:30",
+   "ch_checked": "2026-12-21T14:49:25+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
