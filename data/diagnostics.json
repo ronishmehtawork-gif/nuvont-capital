@@ -17,8 +17,7 @@
       "A": 867,
       "M": 118,
       "S": 111
-    },
-    "skipped": true
+    }
   },
   "filings_quality": {
     "all_caps_names": 0,
@@ -30,7 +29,8 @@
   "flows": {
     "asof": "2026-12-18",
     "days": 18,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -131,7 +131,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1551,
+      "failures": 1552,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
