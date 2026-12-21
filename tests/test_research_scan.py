@@ -1010,3 +1010,38 @@ def test_the_objects_pass_alone_reads_one_block_and_says_so_when_the_document_ha
     calls.clear()
     none = sc.scan_objects(CAND, bare, w.PdfNet(sleep=lambda s: None), "k", "gemini-3.5-flash-lite")
     assert none.block is None and none.diag["objects"] == "no-text" and none.calls == 0 == len(calls), "no model call is spent on a document without the section"
+
+
+def test_an_amount_carries_the_unit_printed_beside_it_and_a_missing_unit_is_never_guessed_as_crore():
+    nums = sc.printed_numbers("Fresh issue ₹ 9,250.00 million. Repayment 3,857.60 thousand. General corporate purposes 120.00 Issue expenses 410.00")
+    raw = {"issue": {"fresh": "₹ 9,250.00 million", "unit": "crore"},
+           "uses": [{"item": "Repayment of borrowings", "amount": "₹ 3,857.60 thousand"}, {"item": "General corporate purposes", "amount": 120.0, "unit": "million"}]}
+    b = sc.build_offer(raw, nums)
+    assert b["issue"] == {"fresh": 925.0}, "the unit printed with the number beats the unit the model supplied"
+    assert [(u["cls"], u["cr"]) for u in b["uses"]] == [("debt", 0.39), ("general", 12.0)]
+    # the SME case: every figure printed in rupees thousand, the model leaving the unit out
+    sme_nums = sc.printed_numbers("Fresh issue 38,576.00 Working capital 1,856.00 Issue expenses 410.00 (Rs. in thousands)")
+    sme = {"issue": {"fresh": 38576.0}, "uses": [{"item": "Funding working capital requirements", "amount": 1856.0}, {"item": "Issue expenses", "amount": 410.0}]}
+    assert sc.build_offer(sme, sme_nums, default_unit="thousand")["issue"] == {"fresh": 3.86}, "the extract's own heading decides when the model gave no unit"
+    assert sc.build_offer(sme, sme_nums, default_unit=None) is None, "no unit anywhere: nothing is invented, so the amounts are dropped"
+    assert sc.offer_unit("(Rs. in thousands) Fresh issue") == "thousand" and sc.offer_unit("aggregating up to 50 crore") == "crore" and sc.offer_unit("no unit named") is None
+
+
+def test_an_amount_that_cannot_be_a_rupee_figure_is_dropped_and_the_issue_lines_must_agree_with_each_other():
+    nums = sc.printed_numbers("Fresh issue 48,09,600 equity shares. Fresh issue 4,500.00 lakh. Capex 90.00 Gross 4,500.00 lakh Net 4,090.00 lakh Expenses 410.00 lakh Total 99,999,999")
+    raw = {"issue": {"fresh": "4809600 equity shares", "unit": "lakh"}, "uses": [{"item": "Capital expenditure", "amount": 90.0, "unit": "crore"}]}
+    assert sc.build_offer(raw, nums)["issue"] == {}, "a share count is not a rupee amount"
+    big = {"issue": {"fresh": 99999999, "unit": "crore"}, "uses": [{"item": "Capital expenditure", "amount": 90.0, "unit": "crore"}]}
+    assert sc.build_offer(big, nums)["issue"] == {}, "a figure above ₹1,00,000 crore is a slip of unit, not an offer"
+    ok = {"issue": {"fresh": 4500.0, "gross": 4500.0, "net": 4090.0, "expenses": 410.0, "unit": "lakh"}, "uses": [{"item": "Capital expenditure", "amount": 90.0, "unit": "crore"}]}
+    assert sc.build_offer(ok, nums)["issue"] == {"fresh": 45.0, "gross": 45.0, "net": 40.9, "expenses": 4.1}
+    odd = dict(ok, issue={"fresh": 4500.0, "gross": 4090.0, "net": 4500.0, "expenses": 4500.0, "unit": "lakh"})
+    assert sc.build_offer(odd, nums)["issue"] == {"fresh": 45.0}, "gross, net and expenses that contradict the fresh issue are not kept"
+
+
+def test_the_objects_reader_asks_for_units_and_no_prompt_lets_a_part_year_stand_beside_a_full_year():
+    assert sc.OBJECTS_V == 2
+    obj = sc.pass_system("objects")
+    assert "do NOT convert" in obj and "never give a number of equity shares" in obj and "issue expenses" in obj and "general corporate purposes" in obj
+    for text in (sc.BASE, sc.pass_system("objects")):
+        assert "part-year" in text and "same part of the previous year" in text

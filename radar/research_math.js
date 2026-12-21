@@ -4,10 +4,13 @@
    - A line that does not apply (EBITDA or working-capital days for a bank, say) is flagged in M.na and printed "n.a.".
    - EBITDA = profit before tax + finance costs + depreciation, the house workbook's convention (so it includes other income); a statement
      may carry its own "ebitda" line, which wins. Margins are on revenue from operations.
-   - Averages: opening and closing balance where a prior period exists, else the closing balance.
+   - Averages: opening and closing balance where the previous full year exists, else the closing balance.
    - ROCE = (PBT + finance costs) / capital employed, capital employed = total assets - current liabilities, or equity + borrowings when the
      statement has no current-liabilities line. ROE = PAT / equity.
    - DuPont (3-factor) = PAT margin x asset turnover x financial leverage, all on the same averages, so it equals ROE exactly.
+   - Periods: a full fiscal year (FY26) is compared only with the full year before it. A part-year column (Q1 FY27, H1 FY27, a month-end such as Dec 2025,
+     or a year that ends after the filing date) is compared only with the same part of the year before, when the document prints it; it is never set against a full year,
+     and return, turnover and working-capital-day ratios, which need a whole year of flow, are not worked out for it.
    - Valuation is arithmetic on stated inputs: no forecast, no target price, no verdict. */
 const RM = (() => {
   const isN = x => typeof x === "number" && Number.isFinite(x);
@@ -19,13 +22,42 @@ const RM = (() => {
   const at = (m, k, i) => { const a = m[k]; return a && isN(a[i]) ? a[i] : null; };
   const has = (m, k) => Array.isArray(m[k]);
   const sumOf = (m, keys, i) => { let t = 0, any = false; for (const k of keys) { const v = at(m, k, i); if (v != null) { t += v; any = true; } } return any ? t : null; };
-  const avg2 = (a, i) => (isN(a[i]) ? (i > 0 && isN(a[i - 1]) ? (a[i] + a[i - 1]) / 2 : a[i]) : null);
   const DEBT = ["bor_nc", "bor_c", "borrowings"];
   const CASH = ["cash", "bank_other", "liquid_inv"];
   const PAY = ["pay_msme", "pay_other", "payables"];
 
-  function metrics(fin) {
+  /* ---- periods: what each column covers, and which earlier column it can fairly be set against ---- */
+  const MON_NO = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  /* asOfMs is the filing date: a column labelled FY27 in a document filed in 2026 cannot be a whole year, because FY27 ends on 31 March 2027 */
+  function periodInfo(label, asOfMs) {
+    const s = String(label == null ? "" : label).trim();
+    let m = /^FY(\d{2})$/.exec(s);
+    if (m) {
+      const fyN = Number(m[1]), open = isN(asOfMs) && Date.UTC(2000 + fyN, 2, 31) > asOfMs;
+      return { label: s, kind: open ? "part" : "fy", fy: fyN, key: open ? "FY" : "" };
+    }
+    m = /^(Q[1-4]|H[12]) FY(\d{2})$/.exec(s);
+    if (m) return { label: s, kind: "part", fy: Number(m[2]), key: m[1] };
+    m = /^([A-Za-z]{3}) (\d{4})$/.exec(s);
+    if (m && MON_NO[m[1].toLowerCase()]) {
+      const mo = MON_NO[m[1].toLowerCase()], yr = Number(m[2]), fyN = (mo <= 3 ? yr : yr + 1) % 100;
+      return mo === 3 ? { label: s, kind: "fy", fy: fyN, key: "" } : { label: s, kind: "part", fy: fyN, key: m[1].toLowerCase() };
+    }
+    return { label: s, kind: "fy", fy: null, key: "" };
+  }
+  /* the index of the column a column is fairly compared with, or -1: a full year with the full year before it, a part-year with the same part of the year before */
+  function priorIndex(info, i) {
+    const x = info[i];
+    if (!x || x.fy == null || x.key === "FY") return -1;
+    return info.findIndex(y => y.kind === x.kind && y.key === x.key && y.fy === x.fy - 1);
+  }
+
+  function metrics(fin, asOfMs) {
     const P = (fin && fin.periods) || [], n = P.length, ent = (fin && fin.entity) || "corporate", corp = ent === "corporate";
+    const info = P.map(p => periodInfo(p, asOfMs)), prior = info.map((_, i) => priorIndex(info, i)), part = info.map(x => x.kind === "part");
+    const fyIdx = info.map((x, i) => (x.kind === "fy" ? i : -1)).filter(i => i >= 0), last = fyIdx.length ? fyIdx[fyIdx.length - 1] : n - 1;
+    const fyOnly = f => per(i => (part[i] ? null : f(i)));            // a ratio that needs a whole year of flow is left blank for a part-year column
+    const avgP = (a, i) => (isN(a[i]) ? (prior[i] >= 0 && isN(a[prior[i]]) ? (a[i] + a[prior[i]]) / 2 : a[i]) : null);   // opening balance is the previous year's closing, never a part-year's
     const pl = idx(fin && fin.pl), bs = idx(fin && fin.bs), cf = idx(fin && fin.cf);
     const per = f => P.map((_, i) => f(i));
     const rev = per(i => at(pl, "rev_ops", i)), pbt = per(i => at(pl, "pbt", i)), pat = per(i => at(pl, "pat", i));
@@ -57,39 +89,55 @@ const RM = (() => {
     const de = per(i => (ent === "bank" ? null : div(debt[i], nw[i])));
     const netDebt = per(i => (isN(debt[i]) && isN(cash[i]) ? debt[i] - cash[i] : null));
     const netDe = per(i => (ent === "bank" || netDebt[i] == null || !pos(nw[i]) ? null : netDebt[i] / nw[i]));
-    const roce = per(i => (corp ? pc(ebit[i], avg2(capEmp, i)) : null));
-    const roe = per(i => pc(pat[i], avg2(nw, i)));
+    const roce = fyOnly(i => (corp ? pc(ebit[i], avgP(capEmp, i)) : null));
+    const roe = fyOnly(i => pc(pat[i], avgP(nw, i)));
     const cfoPat = per(i => pc(cfo[i], pat[i]));
     const cfoEbitda = per(i => (corp ? pc(cfo[i], ebitda[i]) : null));
-    const dso = per(i => (corp && has(bs, "receivables") ? days(avg2(recv, i), rev[i]) : null));
-    const dio = per(i => (corp && has(bs, "inventories") ? days(avg2(inv, i), cogs[i]) : null));
-    const dpo = per(i => (corp && PAY.some(k => has(bs, k)) ? days(avg2(pay, i), cogs[i]) : null));
+    const dso = fyOnly(i => (corp && has(bs, "receivables") ? days(avgP(recv, i), rev[i]) : null));
+    const dio = fyOnly(i => (corp && has(bs, "inventories") ? days(avgP(inv, i), cogs[i]) : null));
+    const dpo = fyOnly(i => (corp && PAY.some(k => has(bs, k)) ? days(avgP(pay, i), cogs[i]) : null));
     const ccc = per(i => (isN(dso[i]) && isN(dio[i]) && isN(dpo[i]) ? dso[i] + dio[i] - dpo[i] : null));
-    const turn = per(i => div(rev[i], avg2(ta, i)));
-    const lev = per(i => div(avg2(ta, i), avg2(nw, i)));
+    const turn = fyOnly(i => div(rev[i], avgP(ta, i)));
+    const lev = fyOnly(i => div(avgP(ta, i), avgP(nw, i)));
     const dupont = per(i => (patM[i] == null || turn[i] == null || lev[i] == null ? null : patM[i] * turn[i] * lev[i]));
-    const yoy = a => per(i => (i > 0 && pos(a[i - 1]) && isN(a[i]) ? (a[i] / a[i - 1] - 1) * 100 : null));
+    const yoy = a => per(i => (prior[i] >= 0 && pos(a[prior[i]]) && isN(a[i]) ? (a[i] / a[prior[i]] - 1) * 100 : null));
     const wc = corp && has(bs, "receivables") && has(bs, "inventories") && PAY.some(k => has(bs, k)) && cogs.some(isN);
     const na = {
       ebitda: !corp || !ebitda.some(isN), ebitdaM: !corp || !ebitda.some(isN), roce: !corp || !capEmp.some(isN),
       de: ent === "bank", netDe: ent === "bank" || !cash.some(isN), cfoEbitda: !corp || !ebitda.some(isN),
       dso: !corp || !has(bs, "receivables"), dio: !wc, dpo: !wc, ccc: !wc,
     };
-    return { periods: P, n, entity: ent, rev, pbt, pat, ebitda, ebit, nw, ta, debt, cash, capEmp, cogs, recv, inv, pay, cfo, ebitdaM, patM, de, netDebt, netDe,
+    return { periods: P, n, info, prior, part, last, entity: ent, rev, pbt, pat, ebitda, ebit, nw, ta, debt, cash, capEmp, cogs, recv, inv, pay, cfo, ebitdaM, patM, de, netDebt, netDe,
       roce, roe, cfoPat, cfoEbitda, dso, dio, dpo, ccc, turn, lev, dupont, revYoy: yoy(rev), patYoy: yoy(pat), na };
   }
 
   /* DuPont reconciles to ROE in every period where both exist (tolerance for floating point only). */
   const dupontGap = M => Math.max(0, ...M.periods.map((_, i) => (isN(M.roe[i]) && isN(M.dupont[i]) ? Math.abs(M.roe[i] - M.dupont[i]) : 0)));
 
+  /* the same figures with the part-year columns left out, for the charts that set one period beside another */
+  const fullYears = M => {
+    const keep = M.periods.map((_, i) => i).filter(i => !M.part[i]);
+    if (keep.length === M.n) return M;
+    const o = Object.assign({}, M);
+    for (const k of Object.keys(M)) if (Array.isArray(M[k]) && M[k].length === M.n) o[k] = keep.map(i => M[k][i]);
+    o.n = keep.length; o.last = Math.max(0, keep.length - 1); o.keep = keep;
+    return o;
+  };
   const cagr = (first, last, years) => (pos(first) && pos(last) && years > 0 ? (Math.pow(last / first, 1 / years) - 1) * 100 : null);
-  const patCagr = M => (M.n >= 2 ? cagr(M.pat[0], M.pat[M.n - 1], M.n - 1) : null);
+  /* compound growth between the first and last full-year columns, over the years between them; part-year columns are not part of it */
+  const patSpan = M => {
+    const fy = M.info.map((x, i) => (x.kind === "fy" ? i : -1)).filter(i => i >= 0);
+    if (fy.length < 2) return null;
+    const a = fy[0], b = fy[fy.length - 1];
+    return { a, b, years: M.info[a].fy != null && M.info[b].fy != null ? M.info[b].fy - M.info[a].fy : b - a };
+  };
+  const patCagr = M => { const s = patSpan(M); return s ? cagr(M.pat[s.a], M.pat[s.b], s.years) : null; };
 
   /* One row of valuation arithmetic at a given post-issue (or current) market capitalisation. fresh = fresh-issue proceeds, which are netted
      out of enterprise value so the cash they bring is not counted twice. */
   function valuationAt(M, v, mcap) {
     if (!pos(mcap)) mcap = null;   // a zero or negative market capitalisation is not a price: every multiple is n.m.
-    const L = M.n - 1, fresh = isN(v && v.fresh_issue_cr) ? v.fresh_issue_cr : 0;
+    const L = M.last, fresh = isN(v && v.fresh_issue_cr) ? v.fresh_issue_cr : 0;
     const cashL = M.cash[L], debtL = M.debt[L];
     const ev = M.entity === "corporate" && isN(mcap) && isN(debtL) ? mcap - fresh + debtL - (isN(cashL) ? cashL : 0) : null;   // a bank's borrowings are its funding, so EV is not defined
     const bv = isN(M.nw[L]) ? M.nw[L] + fresh : null;
@@ -151,7 +199,7 @@ const RM = (() => {
   }
 
   function livePeer(stock, row) {
-    const f = fromScreener(row), M = metrics(f), L = M.n - 1;
+    const f = fromScreener(row), M = metrics(f), L = M.last;
     if (L < 0) return null;
     const mcap = stock && isN(Number(stock.market_cap_cr)) && Number(stock.market_cap_cr) > 0 ? Number(stock.market_cap_cr) : null;
     const pe = stock && isN(Number(stock.pe)) && Number(stock.pe) > 0 ? Number(stock.pe) : div(mcap, M.pat[L]);
@@ -237,5 +285,70 @@ const RM = (() => {
     return [why.length ? "DRHP_DISSECTION" : "COMPLETE_DOSSIER", why];
   }
 
-  return { isN, pos, div, pc, days, idx, metrics, dupontGap, cagr, patCagr, valuationAt, bandRows, priceRows, median, mean, peerStats, PEER_KEYS, fromScreener, livePeer, mergePeer, fy, validate, classify };
+  /* ---- the offer document's own figures set against each other: does the issue add up? Only figures the document printed are compared; nothing is estimated. ---- */
+  const OFFER_TOL = 0.02;                                   // rupees crore: figures are printed to two places, so a few of them added can drift by a hundredth
+  function gcpCeiling(text, fresh, expenses) {                // "shall not exceed 15% of the Gross Proceeds or Rs 10.00 crore, whichever is lesser"
+    const t = String(text || ""); if (!t) return null;
+    const pm = t.match(/(\d+(?:\.\d+)?)\s*(?:%|per\s?cent)/i), am = t.match(/(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d+)?)\s*(crore|cr\b|la[ck]h|la[ck]s?\b|million|mn\b)/i);
+    let amt = null;
+    if (am) { const v = parseFloat(am[1].replace(/,/g, "")), u = am[2].toLowerCase(); amt = /^cr/.test(u) ? v : /^la/.test(u) ? v / 100 : v / 10; }
+    const net = /net\s+proceeds/i.test(t), base = net ? (isN(fresh) && isN(expenses) ? fresh - expenses : null) : (isN(fresh) ? fresh : null);
+    const pctAmt = pm && base != null ? base * parseFloat(pm[1]) / 100 : null;
+    const lower = /lesser|lower|less\s+of|whichever\s+is\s+less/i.test(t), higher = /greater|higher|more\s+of|whichever\s+is\s+more/i.test(t);
+    if (pctAmt != null && amt != null) return higher ? Math.max(pctAmt, amt) : Math.min(pctAmt, amt);
+    if (amt != null && lower) return amt;                      // the percentage could not be worked out, but the amount is still an upper bound
+    if (pctAmt != null && amt == null) return pctAmt;
+    if (amt != null && pctAmt == null && !pm) return amt;
+    return null;
+  }
+  /* An issue size read in the wrong unit (₹ thousand read as crore) makes every check meaningless, so it is told apart from a real shortfall: no offer is above OFFER_CAP crore, the issue size and the
+     objects do not differ by more than OFFER_SCALE times, and the issue size agrees with the one read from the same document by the filing summary (ref, crore). Any of the three failing holds the checks back. */
+  const OFFER_CAP = 100000, OFFER_SCALE = 25, OFFER_REF_TOL = 0.02;
+  function offerDoubt(b, assigned, ref) {
+    const iss = (b && b.issue) || {}, fresh = isN(iss.fresh) && iss.fresh > 0 ? iss.fresh : null;
+    if (["total", "fresh", "ofs"].some(k => isN(iss[k]) && iss[k] > OFFER_CAP)) return { why: "size" };
+    if (fresh != null && assigned > 0 && (fresh / assigned > OFFER_SCALE || assigned / fresh > OFFER_SCALE)) return { why: "scale" };
+    const r = isN(ref) ? ref : isN(b && b._ref) ? b._ref : null;
+    if (fresh != null && r != null && r > 0 && Math.abs(fresh - r) > OFFER_REF_TOL * r) return { why: "conflict", ref: r };
+    return null;
+  }
+  function offerRecon(b, ref) {
+    const iss = (b && b.issue) || {}, uses = (b && Array.isArray(b.uses) ? b.uses : []).filter(u => u && isN(u.cr) && u.cr > 0), tol = OFFER_TOL;
+    const assigned0 = uses.reduce((a, u) => a + u.cr, 0), doubt = offerDoubt(b, assigned0, ref);
+    if (doubt) return { assigned: assigned0, target: null, gap: null, tol, gcp: null, exp: null, ceiling: null, checks: [], doubt };
+    const fresh = isN(iss.fresh) ? iss.fresh : null, ofs = isN(iss.ofs) ? iss.ofs : null, total = isN(iss.total) ? iss.total : null;
+    const assigned = assigned0, target = fresh, gap = target != null ? target - assigned : null;
+    const sumOf = cls => { const m = uses.filter(u => u.cls === cls); return m.length ? m.reduce((a, u) => a + u.cr, 0) : null; };
+    const gcp = sumOf("general"), exp = sumOf("expenses"), ceiling = gcpCeiling(b && b.gcp_limit, fresh, exp);
+    const checks = [];
+    // 1. fresh issue plus offer for sale against the total offer
+    if (total != null && (fresh != null || ofs != null)) {
+      const f = fresh != null ? fresh : total - ofs, o = ofs != null ? ofs : total - f;
+      if (fresh != null && ofs != null) checks.push({ id: "split", label: "Fresh issue plus offer for sale", ok: Math.abs(fresh + ofs - total) <= tol, data: { fresh, ofs, total } });
+      else if (fresh != null) checks.push({ id: "split", label: "Fresh issue plus offer for sale", ok: total - fresh <= tol, data: { fresh, ofs: total - fresh <= tol ? 0 : null, total, implied: total - fresh } });
+      else checks.push({ id: "split", label: "Fresh issue plus offer for sale", ok: null, data: { fresh: f, ofs: o, total } });
+    } else checks.push({ id: "split", label: "Fresh issue plus offer for sale", ok: null, data: {} });
+    // 2. the objects against the fresh issue
+    checks.push({ id: "objects", label: "Objects against the fresh issue", ok: gap == null ? null : Math.abs(gap) <= tol, data: { assigned, target, gap } });
+    // 3. general corporate purposes and its stated limit
+    if (gcp != null || ceiling != null || (b && b.gcp_limit)) checks.push({ id: "gcp", label: "General corporate purposes", ok: gcp != null && ceiling != null ? gcp <= ceiling + tol : null, data: { amount: gcp, ceiling } });
+    // 4. issue expenses
+    checks.push({ id: "expenses", label: "Offer expenses", ok: exp != null ? true : null, w: ["Listed", "Does not match", "Not listed"], data: { amount: exp } });
+    // 5. what is left over once general corporate purposes take their ceiling
+    if (gap != null && gap > tol) { const head = gcp == null && ceiling != null ? ceiling : 0, remain = Math.max(0, gap - head); checks.push({ id: "remain", label: "Amount still unmatched", ok: remain <= tol, w: ["Accounted for", "Not accounted for", "Not stated"], data: { remain, gap, head } }); }
+    // 6. the selling holders against the offer for sale
+    if (ofs != null && ofs > tol) {
+      const sl = b && Array.isArray(b.sellers) ? b.sellers : [], all = sl.length && sl.every(x => x && isN(x.cr)), sum = sl.reduce((a, x) => a + (x && isN(x.cr) ? x.cr : 0), 0);
+      checks.push({ id: "sellers", label: "Selling holders against the offer for sale", ok: all ? Math.abs(sum - ofs) <= tol : null, data: { ofs, sum } });
+    }
+    // 7. the reserved portions
+    const rs = b && Array.isArray(b.reservation) ? b.reservation.filter(x => x && isN(x.pct)) : [];
+    if (rs.length) { const sum = rs.reduce((a, x) => a + x.pct, 0); checks.push({ id: "reservation", label: "Reserved portions", ok: Math.abs(sum - 100) <= 0.5, data: { sum } }); }
+    // 8. each object's year-wise schedule against its amount
+    const sch = uses.filter(u => Array.isArray(u.fy) && u.fy.length);
+    if (sch.length) { const bad = sch.filter(u => Math.abs(u.fy.reduce((a, x) => a + (isN(x[1]) ? x[1] : 0), 0) - u.cr) > tol).map(u => u.item); checks.push({ id: "schedule", label: "Year-wise schedules", ok: !bad.length, data: { names: bad } }); }
+    return { assigned, target, gap, tol, gcp, exp, ceiling, checks };
+  }
+
+  return { isN, pos, div, pc, days, idx, periodInfo, metrics, dupontGap, fullYears, cagr, patSpan, patCagr, valuationAt, bandRows, priceRows, median, mean, peerStats, offerRecon, offerDoubt, gcpCeiling, PEER_KEYS, fromScreener, livePeer, mergePeer, fy, validate, classify };
 })();

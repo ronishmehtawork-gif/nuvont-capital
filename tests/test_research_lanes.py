@@ -1,11 +1,10 @@
 """The Research Desk home (a search bar, the latest prepared dossiers newest first, and one small desk panel of what is being read and what is in line), the objects of the offer drawn as a structure, the balance-sheet, cash-flow and valuation-range
-charts, the icons and arrows, and saving a chart as a picture. Real browser, invented companies, the stand-in database."""
+charts, the icons and arrows, and the offer checklist and side cards. Real browser, invented companies, the stand-in database."""
 from __future__ import annotations
 
 import copy
 import os
 import re
-import struct
 
 import pytest
 
@@ -148,7 +147,7 @@ def _row_with_offer():
 
 
 @pytest.mark.parametrize("viewport", VIEWPORTS)
-def test_objects_of_the_offer_are_drawn_as_issue_tiles_use_bars_a_year_table_sellers_reservation_terms_and_plain_facts(gate, gate_site, viewport):
+def test_objects_of_the_offer_show_issue_tiles_a_checklist_use_bars_a_year_table_and_side_cards(gate, gate_site, viewport):
     be = wb.Backend(wb.ANALYST)
     be.publish(gate_site.built.payload)
     be.research = [_row_with_offer()]
@@ -161,29 +160,135 @@ def test_objects_of_the_offer_are_drawn_as_issue_tiles_use_bars_a_year_table_sel
     tiles = blk.locator(".rv-itile").all_inner_texts()
     assert len(tiles) == 3 and "₹ 244.00 Cr" in tiles[0] and "₹ 184.00 Cr" in tiles[1] and "75.4% of the offer" in tiles[1] and "₹ 60.00 Cr" in tiles[2] and "24.6% of the offer" in tiles[2]
     assert blk.locator(".rv-offer > .rv-stack").count() == 2, "one bar for fresh versus sale, one for the purposes"
+    # does the issue add up? every line says what was compared and whether it matched, in words
+    chk = blk.locator(".rv-chk li")
+    assert chk.count() == 7
+    rows = {r.locator("b").inner_text(): r.inner_text() for r in chk.all()}
+    assert "Matches" in rows["Fresh issue plus offer for sale"] and "₹ 244.00 Cr" in rows["Fresh issue plus offer for sale"]
+    assert "Matches" in rows["Objects against the fresh issue"] and "the whole fresh issue" in rows["Objects against the fresh issue"]
+    assert "Matches" in rows["General corporate purposes"] and "within the ceiling of ₹ 46.00 Cr" in rows["General corporate purposes"]
+    assert "Not listed" in rows["Offer expenses"]
+    assert "Matches" in rows["Selling holders against the offer for sale"] and "Matches" in rows["Year-wise schedules"]
+    assert "Does not match" in rows["Reserved portions"] and "85.0%" in rows["Reserved portions"], "only two reserved portions were read, so they do not add to 100%"
+    assert blk.locator(".rv-ochk-v").inner_text() == "1 of 6 checks does not match the document's figures."
     uses = blk.locator(".rv-use")
     assert uses.count() == 3
     first = uses.first.inner_text()
     assert "Capital expenditure" in first and "₹ 95.00 Cr · 51.6%" in first and "₹ 10.00 Cr already deployed" in first
     assert uses.first.locator("svg.rv-ic").count() == 1 and uses.first.locator(".rv-track i").count() == 1
+    assert blk.locator(".rv-use-gap").count() == 0 and blk.locator(".rv-seg-gap").count() == 0, "nothing is left unmatched, so no open segment is drawn"
     yr = blk.locator("table").first
     heads = yr.locator("thead th").all_inner_texts()
     assert heads[:1] == ["Object"] and "FY27" in heads and "FY28" in heads and heads[-1] == "Scheduled"
     assert "Total scheduled" not in yr.inner_text(), "a single scheduled object has no total row"
+    side = blk.locator(".rv-oside .rv-ocard")
+    assert side.count() == 4, "who is selling, how it is reserved, the issue terms and the limit on general corporate purposes"
     assert "A Promoter" in blk.locator(".rv-sellers").inner_text() and "₹ 60.00 Cr" in blk.locator(".rv-sellers").inner_text()
     resv = blk.locator(".rv-resv .rv-bar-i").all_inner_texts()
     assert len(resv) == 2 and "Qualified institutional buyers" in resv[0] and "50.0%" in resv[0]
     assert "Lot size" in blk.locator(".rv-kvgrid").inner_text() and "100 shares" in blk.locator(".rv-kvgrid").inner_text()
-    facts = blk.locator(".rv-facts li")
-    assert facts.count() == len(_offer_block()["checks"]) >= 4 and "shall not exceed 25% of the gross proceeds" in blk.locator(".rv-facts").inner_text()
+    assert "shall not exceed 25% of the gross proceeds" in blk.locator(".rv-ogcp-t").inner_text()
     text = blk.inner_text().lower()
     for banned in (r"target price", r"undervalued", r"subscribe", r"\bavoid\b", r"\bbuy\b", r"\bsell\b"):
         assert not re.search(banned, text), banned
     assert blk.locator("details.rv-raw summary").inner_text() == "Show the table"
-    assert blk.locator(".rv-pic-b").count() >= 1
+    assert blk.locator(".rv-pic-b").count() == 0
     assert page.evaluate("document.querySelector('#rb-objects').scrollWidth <= document.querySelector('#rb-objects').clientWidth + 1"), "nothing in the block spills sideways"
     assert _no_overflow(page) and page.problems == [] and be.foreign == []
     _shoot(page, f"research-objects-{viewport[0]}")
+
+
+def _row_with_gap():
+    row = copy.deepcopy(_row_with_offer())
+    for b in row["research"]["blocks"]:
+        if b["id"] == "objects":
+            b["uses"] = b["uses"][:2]      # general corporate purposes were not read
+            b["gcp_limit"] = "General corporate purposes shall not exceed 15% of the gross proceeds of the issue or ₹ 10.00 crore, whichever is lesser"
+    return row
+
+
+@pytest.mark.parametrize("viewport", [(1440, 900), (390, 844)])
+def test_an_issue_with_objects_missing_says_how_much_is_not_matched_and_leaves_that_part_open(gate, gate_site, viewport):
+    be = wb.Backend(wb.ANALYST)
+    be.publish(gate_site.built.payload)
+    be.research = [_row_with_gap()]
+    ctx, be = gate.context(viewport, be)
+    page = gate.page_in(ctx, be)
+    _open_vinir(page)
+    blk = page.locator("#rb-objects")
+    blk.scroll_into_view_if_needed()
+    rows = {r.locator("b").inner_text(): r.inner_text() for r in blk.locator(".rv-chk li").all()}
+    assert "Does not match" in rows["Objects against the fresh issue"] and "₹ 145.00 Cr of the ₹ 184.00 Cr fresh issue (78.8%)" in rows["Objects against the fresh issue"] and "₹ 39.00 Cr (21.2%) is not matched" in rows["Objects against the fresh issue"]
+    assert "Not stated" in rows["General corporate purposes"] and "up to ₹ 10.00 Cr" in rows["General corporate purposes"]
+    assert "Not accounted for" in rows["Amount still unmatched"] and "₹ 29.00 Cr" in rows["Amount still unmatched"]
+    assert blk.locator(".rv-seg-gap").count() == 1 and blk.locator(".rv-use-gap").count() == 1 and "₹ 39.00 Cr · 21.2%" in blk.locator(".rv-use-gap").inner_text()
+    assert blk.locator(".rv-ochk-v.is-gap").count() == 1
+    assert page.locator(".rd-rail .rr-meter").inner_text().strip().startswith("₹ 145.00 Cr of ₹ 184.00 Cr (78.8%) is matched to objects")
+    assert _no_overflow(page) and page.problems == [] and be.foreign == []
+
+
+def _row_with_unit_slip(kind):
+    """An issue size stored in the wrong unit: ₹ thousand read as crore ("scale"), or an issue that disagrees with the filing summary ("conflict")."""
+    row = copy.deepcopy(_row_with_offer())
+    for b in row["research"]["blocks"]:
+        if b["id"] == "objects":
+            b["issue"] = {"fresh": 18400.0} if kind == "scale" else {"fresh": 1840.0, "ofs": 200.0, "total": 2040.0}
+            b["uses"] = b["uses"][:2]
+    row["valuation"] = dict(row.get("valuation") or {}, **({"fresh_issue_cr": 184.0} if kind == "conflict" else {}))
+    return row
+
+
+@pytest.mark.parametrize("kind", ["scale", "conflict"])
+def test_an_issue_size_in_the_wrong_unit_is_not_shown_and_the_page_says_it_is_being_read_again(gate, gate_site, kind):
+    be = wb.Backend(wb.ANALYST)
+    be.publish(gate_site.built.payload)
+    be.research = [_row_with_unit_slip(kind)]
+    ctx, be = gate.context((1440, 900), be)
+    page = gate.page_in(ctx, be)
+    _open_vinir(page)
+    blk = page.locator("#rb-objects")
+    blk.scroll_into_view_if_needed()
+    note = blk.locator(".rv-odoubt")
+    assert note.count() == 1 and "The issue size is being read again" in note.inner_text() and "held back" in note.inner_text()
+    assert blk.locator(".rv-itiles").count() == 0 and blk.locator(".rv-chk").count() == 0 and blk.locator(".rv-seg-gap").count() == 0, "no tiles, checks or open bar are drawn from a wrong unit"
+    assert "18,400" not in blk.inner_text() and "1,840" not in blk.inner_text(), "the mis-scaled issue size is not printed"
+    assert blk.locator(".rv-use").count() == 2, "the objects themselves are still listed"
+    rail = page.locator(".rd-rail").first.inner_text()
+    assert "does not agree with the other figures" in rail and "18,400" not in rail and page.locator(".rd-rail .rr-meter").count() == 0
+    assert _no_overflow(page) and page.problems == [] and be.foreign == []
+
+
+@pytest.mark.parametrize("viewport", VIEWPORTS)
+def test_the_dossier_has_a_column_of_side_cards_that_fills_the_right_of_the_page_on_wide_screens(gate, gate_site, viewport):
+    be = wb.Backend(wb.ANALYST)
+    be.publish(gate_site.built.payload)
+    be.research = [_row_with_offer()]
+    ctx, be = gate.context(viewport, be)
+    page = gate.page_in(ctx, be)
+    _open_vinir(page)
+    rail = page.locator(".rd-res.has-rail > .rd-rail")
+    assert rail.count() == 1
+    heads = [h.strip() for h in rail.locator(".rr-h").all_inner_texts()]
+    assert heads[0] == "The offer at a glance" and heads[1].startswith("Balance sheet and cash, FY") and "How this was read" in heads
+    assert "₹ 244.00 Cr" in rail.inner_text() and "Net worth" in rail.inner_text()
+    assert "Save as picture" not in page.inner_text("body")
+    if viewport[0] >= 1280:
+        box, body = rail.bounding_box(), page.locator(".rd-res > .rd-blocks").bounding_box()
+        assert box["x"] > body["x"] + body["width"] - 2, "on a wide screen the cards stand to the right of the sections"
+        assert box["x"] + box["width"] <= viewport[0] + 1
+    else:
+        box, body = rail.bounding_box(), page.locator(".rd-res > .rd-blocks").bounding_box()
+        assert box["y"] >= body["y"] + body["height"] - 2, "on a narrower screen the cards sit under the sections"
+    read = page.locator("#rb-business .rd-read .rd-read-row")
+    if read.count() >= 2:
+        a, b = read.nth(0).bounding_box(), read.nth(1).bounding_box()
+        assert a["y"] == pytest.approx(b["y"], abs=2) or viewport[0] < 560, "the read-through cards sit side by side"
+    assert _no_overflow(page) and page.problems == [] and be.foreign == []
+    # the offer card's link jumps to the checks, and the financials link opens the Financials tab
+    rail.locator("a.rr-link", has_text="See every check").click()
+    assert page.evaluate("location.hash").startswith("#v=research")
+    rail.locator("button.rr-link", has_text="Open all the financials").click()
+    page.wait_for_selector(".rd-kpis")
 
 
 def test_an_older_objects_table_without_the_new_structure_still_draws_as_before(gate, gate_site):
@@ -220,7 +325,7 @@ def test_the_financials_side_has_icons_arrows_balance_sheet_and_cash_flow_charts
     assert "Borrowings" in st.inner_text() and "Operating" in st.inner_text()
     assert st.locator("details.rv-raw table tbody tr").count() >= 5
     assert page.locator("svg.rv-fin-chart").count() == 1, "the growth and margins chart is unchanged"
-    assert page.locator(".rv-fin .rv-pic-b").count() >= 3
+    assert page.locator(".rv-pic-b").count() == 0 and "Save as picture" not in page.inner_text("body") and "Copy as picture" not in page.inner_text("body"), "the picture buttons are gone"
     page.click('.rd-subtabs button[data-k="pc"]')
     page.wait_for_selector(".rv-vr")
     vr = page.locator(".rv-vr")
@@ -230,71 +335,12 @@ def test_the_financials_side_has_icons_arrows_balance_sheet_and_cash_flow_charts
     assert "only the peer range and median are drawn" in vtext or "price band" in vtext
     for banned in (r"target price", r"undervalued", r"overvalued", r"subscribe", r"\bbuy\b", r"\bavoid\b"):
         assert not re.search(banned, vtext), banned
-    assert page.locator(".rv-peerbars .rv-pic-b").count() >= 1 and page.locator(".rv-peerbars h3").inner_text() == "Peers against the company"
+    assert page.locator(".rv-peerbars h3").inner_text() == "Peers against the company"
     assert _no_overflow(page) and page.problems == [] and be.foreign == []
     _shoot(page, f"research-valuation-range-{viewport[0]}")
     page.click('.rd-subtabs button[data-k="s"]')
     page.locator(".rv-st").scroll_into_view_if_needed()
     _shoot(page, f"research-statement-charts-{viewport[0]}")
-
-
-def _png_size(data: bytes):
-    assert data[:8] == b"\x89PNG\r\n\x1a\n", "a real PNG"
-    return struct.unpack(">II", data[16:24])
-
-
-def test_a_chart_is_saved_as_a_png_picture_that_carries_its_title(gate, gate_site, tmp_path):
-    be = wb.Backend(wb.ANALYST)
-    be.publish(gate_site.built.payload)
-    be.research = [_vinir_row()]
-    ctx, be = gate.context((1440, 900), be)
-    page = gate.page_in(ctx, be)
-    _open_vinir(page, "&rt=f")
-    page.wait_for_selector(".rv-st")
-    btn = page.locator(".rv-st .rv-panel").nth(0).locator(".rv-pic-b", has_text="Save as picture")
-    btn.scroll_into_view_if_needed()
-    with page.expect_download(timeout=8000) as dl:
-        btn.click()
-    d = dl.value
-    assert d.suggested_filename == "balance-sheet-vinir-engineering-limited.png"
-    path = tmp_path / d.suggested_filename
-    d.save_as(str(path))
-    data = path.read_bytes()
-    w, h = _png_size(data)
-    assert w >= 700 and h >= 400 and len(data) > 8_000, (w, h, len(data))
-    assert "Saved as balance-sheet-vinir-engineering-limited.png" in page.locator(".rv-st .rv-panel").nth(0).inner_text()
-    # the growth chart and the offer bars use the same path
-    with page.expect_download(timeout=8000) as dl2:
-        page.locator(".rv-fin:not(.rv-st) .rv-pic-b", has_text="Save as picture").first.click()
-    assert dl2.value.suggested_filename == "growth-and-margins-vinir-engineering-limited.png"
-    assert page.problems == [] and be.foreign == []
-
-
-def test_a_picture_can_also_be_drawn_for_the_offer_bars_and_peer_bars(gate, gate_site, tmp_path):
-    be = wb.Backend(wb.ANALYST)
-    be.publish(gate_site.built.payload)
-    be.research = [_row_with_offer()]
-    _add_live_peers(be)
-    ctx, be = gate.context((1440, 900), be)
-    page = gate.page_in(ctx, be)
-    _open_vinir(page)
-    b = page.locator("#rb-objects .rv-pic-b", has_text="Save as picture").first
-    b.scroll_into_view_if_needed()
-    with page.expect_download(timeout=8000) as dl:
-        b.click()
-    p = tmp_path / "o.png"
-    dl.value.save_as(str(p))
-    w, h = _png_size(p.read_bytes())
-    assert dl.value.suggested_filename == "objects-of-the-offer.png" and w >= 600 and h >= 150
-    page.evaluate("location.hash = '#v=research&c=vinir-engineering-limited&rt=f&rf=pc'")
-    page.wait_for_selector(".rv-peerbars")
-    with page.expect_download(timeout=8000) as dl2:
-        page.locator(".rv-peerbars .rv-pic-b", has_text="Save as picture").click()
-    p2 = tmp_path / "p.png"
-    dl2.value.save_as(str(p2))
-    w2, h2 = _png_size(p2.read_bytes())
-    assert dl2.value.suggested_filename == "peers-vinir-engineering-limited.png" and w2 >= 600 and h2 >= 200
-    assert page.problems == []
 
 
 def _ipo(name, st="open", **kw):

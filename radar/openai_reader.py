@@ -19,7 +19,7 @@ HOST = "api.openai.com"
 DEFAULT_MODEL = "gpt-4.1-mini"      # a small, inexpensive model that takes a temperature and a JSON reply; OPENAI_MODEL overrides it
 MODEL_RE = re.compile(r"^[a-z0-9][a-z0-9.\-_:]{2,59}$")
 GAP = 1.0
-REASONING = re.compile(r"^(o\d|gpt-5)")        # these take no temperature and count their thinking against the token limit
+REASONING = re.compile(r"^(o\d|gpt-[5-9])")    # these (the gpt-5 and gpt-6 families, Luna included) take no temperature and count their thinking against the token limit
 
 
 def to_chat(model: str, body: dict) -> dict | None:

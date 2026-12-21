@@ -724,6 +724,10 @@ def refresh_extras(c: Candidate, data: bytes, net: Net, key: str, model: str, st
             report.stmts_better += 1
         else:
             report.stmts_same += 1
+    old_obj = next((b for b in research.get("blocks") or [] if isinstance(b, dict) and b.get("id") == "objects"), None)
+    fresh_obj = next((b for b in new_blocks if b.get("id") == "objects"), None)
+    if old_obj and fresh_obj and len(old_obj.get("uses") or []) > len(fresh_obj.get("uses") or []) and not sc.offer_doubt(old_obj):
+        new_blocks = [b for b in new_blocks if b is not fresh_obj]       # a re-read that lists fewer objects than a sound earlier read never replaces it
     if new_blocks:
         have_ids = {b["id"] for b in new_blocks}
         blocks = [b for b in research.get("blocks") or [] if isinstance(b, dict) and b.get("id") not in have_ids] + new_blocks

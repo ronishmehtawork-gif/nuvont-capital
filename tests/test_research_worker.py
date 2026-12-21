@@ -832,6 +832,39 @@ def test_an_earlier_dossier_gets_only_the_objects_block_added_with_one_model_cal
     assert report2.objects_added == 0 and calls2 == [] and net2.opened == 0 and store2.updates == []
 
 
+def _earlier_offer(uses):
+    """A stored dossier whose objects block is an offer block read by the first reader (objects_v 1), with this many objects listed."""
+    biz = {"id": "business", "no": 1, "group": "Business and journey", "title": "What the company does", "kind": "text", "paras": ["It makes parts."]}
+    old = {"id": "objects", "no": 2, "group": "The offer", "title": "Objects of the offer", "kind": "offer", "issue": {"fresh": 184.0, "ofs": 60.0, "total": 244.0},
+           "uses": [{"item": f"Object {i}", "cls": "other", "cr": 10.0} for i in range(uses)], "cols": [], "rows": [], "checks": []}
+    return biz, old
+
+
+def test_a_re_read_that_lists_fewer_objects_never_replaces_a_sound_earlier_read(pdf, monkeypatch, tmp_path):
+    biz, old = _earlier_offer(5)                                  # five objects listed, 50 Cr against a 184 Cr fresh issue: not a unit slip
+    rows = have(pdf)
+    rows[0]["source"]["objects_v"] = 1
+    full = {SLUG: {"research": {"blocks": [biz, old]}, "source": rows[0]["source"]}}
+    report, store, _net, calls = go(tmp_path, pdf, monkeypatch, store=FakeStore(rows, full=full))
+    assert calls, "the document was read again"
+    (_t, _p, values), = store.updates
+    kept = [b for b in (values.get("research") or {}).get("blocks", [{"id": "objects", "uses": old["uses"]}]) if b["id"] == "objects"]
+    assert len(kept[0]["uses"]) == 5, "the earlier, longer list stays"
+    assert values["source"]["objects_v"] == sc.OBJECTS_V, "and the dossier is marked as read by the new reader so it is not asked again"
+
+
+def test_a_re_read_replaces_an_earlier_read_that_cannot_be_right(pdf, monkeypatch, tmp_path):
+    biz, old = _earlier_offer(5)
+    old["issue"] = {"fresh": 38576.0, "ofs": 0.0, "total": 38576.0}   # in thousand, read as crore: far above the objects it lists
+    rows = have(pdf)
+    rows[0]["source"]["objects_v"] = 1
+    full = {SLUG: {"research": {"blocks": [biz, old]}, "source": rows[0]["source"]}}
+    report, store, _net, calls = go(tmp_path, pdf, monkeypatch, store=FakeStore(rows, full=full))
+    (_t, _p, values), = store.updates
+    objects, = [b for b in values["research"]["blocks"] if b["id"] == "objects"]
+    assert objects["issue"]["fresh"] == 184.0 and len(objects["uses"]) == 3, "the new, consistent read stands"
+
+
 def test_the_catch_up_leaves_the_old_table_alone_when_the_model_cannot_answer_and_stops_after_three_tries(pdf, monkeypatch, tmp_path):
     rows, full = old_dossier(pdf)
     report, store, _, calls = go(tmp_path, pdf, monkeypatch, store=FakeStore(rows, full=full), objects=None)

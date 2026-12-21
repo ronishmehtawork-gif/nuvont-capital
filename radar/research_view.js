@@ -90,13 +90,89 @@ function rdBlock(b, blocks) {
   return sec;
 }
 
+/* ---- the right-hand column: small cards that sit beside the sections, so the page has no empty side. Every figure is read from what the dossier already stores. ---- */
+const rdJump = id => { const t = $("#rb-" + id); if (t) t.scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); };
+function rdRailCard(title, icon) {
+  const card = el("section", "rr-card"), h = el("h3", "rr-h"); h.appendChild(rvIc(icon)); h.appendChild(document.createTextNode(title)); card.appendChild(h); return card;
+}
+function rdRailRows(rows) {
+  const dl = el("dl", "rr-rows");
+  for (const [k, v, extra] of rows) { const r = el("div", "rr-row"); r.appendChild(el("dt", null, k)); const dd = el("dd"); dd.appendChild(document.createTextNode(v)); if (extra) dd.appendChild(extra); r.appendChild(dd); dl.appendChild(r); }
+  return dl;
+}
+function rdRailLink(text, id) {
+  const a = el("a", "rr-link", text); a.href = "#rb-" + id; a.addEventListener("click", e => { e.preventDefault(); rdJump(id); }); return a;
+}
+function rdRail(c, blocks) {
+  const rail = el("aside", "rd-rail"); rail.setAttribute("aria-label", "At a glance");
+  const cr = x => "₹ " + rdN(x, 2) + " Cr";
+  // 1. the offer: how it splits, and how much of the fresh issue the objects account for
+  const ob = blocks.find(b => b && b.id === "objects" && b.kind === "offer" && b.issue);
+  if (ob) {
+    const iss = ob.issue, rec = RM.offerRecon(ob), card = rdRailCard("The offer at a glance", "rupee"), rows = [];
+    if (rec.doubt) {
+      card.appendChild(el("p", "rr-note", "The issue size read for this company does not agree with the other figures read from the same document, so it is not shown here. It is queued to be read again."));
+      card.appendChild(rdRailLink("See the objects as read", "objects")); rail.appendChild(card);
+    } else {
+    if (RM.isN(iss.total)) rows.push(["Total offer", cr(iss.total)]);
+    if (RM.isN(iss.fresh)) rows.push(["Fresh issue", cr(iss.fresh), RM.isN(iss.total) && iss.total ? el("small", null, rdN(iss.fresh / iss.total * 100, 1) + "%") : null]);
+    if (RM.isN(iss.ofs) && iss.ofs > 0) rows.push(["Offer for sale", cr(iss.ofs), RM.isN(iss.total) && iss.total ? el("small", null, rdN(iss.ofs / iss.total * 100, 1) + "%") : null]);
+    if (rows.length) card.appendChild(rdRailRows(rows));
+    if (rec.target) {
+      const pct = Math.max(0, Math.min(100, rec.assigned / rec.target * 100)), done = Math.abs(rec.gap) <= rec.tol;
+      const m = el("div", "rr-meter"), t = rvTrack(pct, "rv-f"); t.setAttribute("role", "img"); t.setAttribute("aria-label", "Fresh issue matched to objects: " + rdN(pct, 1) + "%"); m.appendChild(t);
+      m.appendChild(el("p", null, done ? "The objects listed account for the whole fresh issue." : cr(rec.assigned) + " of " + cr(rec.target) + " (" + rdN(pct, 1) + "%) is matched to objects. " + cr(Math.abs(rec.gap)) + (rec.gap < 0 ? " over." : " is not matched.")));
+      card.appendChild(m);
+    }
+    card.appendChild(rdRailLink("See every check on the offer", "objects")); rail.appendChild(card);
+    }
+  }
+  // 2. the balance sheet and cash, for the latest full year (the top of the page already shows revenue, EBITDA and PAT)
+  const fin = c.financials || {}, M = (fin.periods || []).length && (fin.pl || []).length ? RM.metrics(fin, rdAsOf(c)) : null;
+  if (M && M.n) {
+    const L = M.last, pv = M.prior[L], chg = arr => (pv >= 0 && RM.pos(arr[pv]) && RM.isN(arr[L]) ? (arr[L] / arr[pv] - 1) * 100 : null);
+    const card = rdRailCard("Balance sheet and cash, " + (M.periods[L] || ""), "balance"), rows = [];
+    const amt = v => (v !== 0 && Math.abs(v) < 1 ? "₹ " + rdN(v * 100, 2) + " lakh" : cr(v));   // an amount under one crore is shown in lakh
+    const add = (k, arr, withDelta) => { if (!RM.isN(arr[L])) return; rows.push([k, amt(arr[L]), withDelta ? rvDelta(chg(arr)) : null]); };
+    add("Net worth", M.nw, true); add("Total debt", M.debt, false);
+    if (!M.na.de && RM.isN(M.de[L])) rows.push(["Debt to equity", rdN(M.de[L], 2) + "x"]);
+    add("Operating cash flow", M.cfo, false);
+    if (!M.na.cfoEbitda && RM.isN(M.cfoEbitda[L])) rows.push(["Cash flow / EBITDA", rdCell("pct", M.cfoEbitda[L])]);
+    if (rows.length) {
+      card.appendChild(rdRailRows(rows));
+      const go = el("button", "rr-link", "Open all the financials"); go.type = "button"; go.addEventListener("click", () => { const b = document.querySelector('.rd-tabs button[data-k="f"]'); if (b) b.click(); window.scrollTo(0, 0); }); card.appendChild(go);
+      rail.appendChild(card);
+    }
+  }
+  // 3. how the dossier was read
+  {
+    const vs = rdVersOf(c), last = vs[vs.length - 1] || {}, tagged = blocks.filter(b => b && b.tag).length, card = rdRailCard("How this was read", "doc");
+    const rows = [["Sections", String(blocks.length)], ["Carrying a page reference", tagged + " of " + blocks.length]];
+    if (vs.length) rows.push(["Offer documents read", String(vs.length)]);
+    if (last.scanned) rows.push(["Latest read", fmt(String(last.scanned).slice(0, 10))]);
+    card.appendChild(rdRailRows(rows));
+    card.appendChild(el("p", "rr-note", "A tag such as [D p.9] gives the page of the offer document a figure was taken from. Tags marked [CALC] are worked out here from those figures."));
+    rail.appendChild(card);
+  }
+  // 4. terms this company's own document defines
+  const gl = blocks.find(b => b && b.id === "glossary"), terms = gl && Array.isArray(gl.items) ? gl.items.filter(x => x && typeof x.t === "string" && x.t && typeof x.d === "string" && x.d) : [];
+  if (terms.length >= 3) {
+    const card = rdRailCard("Terms in this company's document", "terms"), ul = el("ul", "rr-terms");
+    terms.slice(0, 6).forEach(x => { const li = el("li"); li.appendChild(el("b", null, x.t)); li.appendChild(el("span", null, x.d.length > 96 ? x.d.slice(0, 93).replace(/\s+\S*$/, "") + "…" : x.d)); ul.appendChild(li); });
+    card.appendChild(ul); card.appendChild(rdRailLink(terms.length > 6 ? "All " + terms.length + " terms" : "The full glossary", "glossary")); rail.appendChild(card);
+  }
+  return rail.children.length ? rail : null;
+}
+
 function rdResearch(c) {
   const wrap = el("div", "rd-res"), blocks = (c.research && c.research.blocks) || [];
   if (!blocks.length) { wrap.appendChild(el("p", "rd-empty", "No research sections are stored for this company yet.")); return wrap; }
   const nav = el("nav", "rd-index"); nav.setAttribute("aria-label", "Sections of this dossier");
   nav.appendChild(el("span", "rd-index-h", "In this dossier"));
   const body = el("div", "rd-blocks"); let grp = null;
-  const link = (id, label) => { const a = el("a", null, label); a.href = "#rb-" + id; a.addEventListener("click", e => { e.preventDefault(); const t = $("#rb-" + id); if (t) t.scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); }); nav.appendChild(a); };
+  const ref = Number((c.valuation || {}).fresh_issue_cr);       // the issue size the filing summary read from the same document: the objects block is checked against it, never saved with it
+  for (const b of blocks) if (b && b.id === "objects" && b.kind === "offer") Object.defineProperty(b, "_ref", { value: ref > 0 ? ref : null, enumerable: false, configurable: true, writable: true });
+  const link = (id, label) => { const a = el("a", null, label); a.href = "#rb-" + id; a.addEventListener("click", e => { e.preventDefault(); rdJump(id); }); nav.appendChild(a); };
   const src = c.source || {}, late = Array.isArray(src.late) ? src.late : [];
   if (src.auto === true && RD_LATE.some(n => !late.includes(n))) body.appendChild(el("p", "rd-deepnote", "More sections for this company (a glossary of its own terms, people, order book, shareholding, litigation, related parties and more) are still being read and will appear here when they are ready."));
   for (const b of blocks) {
@@ -104,10 +180,28 @@ function rdResearch(c) {
     link(b.id, (b.no != null ? b.no + ". " : "") + b.title); body.appendChild(rdBlock(b, blocks));
     if (b.id === "business" && Array.isArray(c.pics) && c.pics.length) { link("pictures", "Pictures from the offer document"); body.appendChild(rvPictures(c.pics)); }
   }
-  wrap.appendChild(nav); wrap.appendChild(body); return wrap;
+  wrap.appendChild(nav); wrap.appendChild(body);
+  let rail = null; try { rail = rdRail(c, blocks); } catch (e) { rail = null; }   // the side cards are a convenience: if one cannot be drawn the sections still show
+  if (rail) { wrap.appendChild(rail); wrap.classList.add("has-rail"); }
+  return wrap;
 }
 
 /* ---- Financials Side ---- */
+/* the filing date of the newest offer document read for a company: a year that ends after it cannot be a whole year, so it is treated as a part-year column */
+const rdAsOf = c => { const ds = rdVersOf(c).map(v => Date.parse(String(v && v.date || "").slice(0, 10))).filter(Number.isFinite); return ds.length ? Math.max(...ds) : Date.now(); };
+/* a part-year cell is left blank for the ratios that need a whole year, never filled with a figure that would read as a fall */
+const rdPcell = (M, i, kind, v, na) => (M.part[i] && !RM.isN(v) && !na ? "–" : rdCell(kind, v, na));
+/* one short note under a statement or the key figures when a column covers only part of a year, saying what each such column is set against */
+function rdPartNote(M) {
+  const cols = M.periods.map((p, i) => i).filter(i => M.part[i]);
+  if (!cols.length) return null;
+  const bits = cols.map(i => {
+    const p = M.periods[i], j = M.prior[i], y = M.revYoy[i];
+    return j >= 0 && RM.isN(y) ? p + " revenue is " + (y >= 0 ? "up " : "down ") + rdN(Math.abs(y), 1) + "% against " + M.periods[j] : p + " has no matching earlier part-year column printed, so no growth is shown for it";
+  });
+  return el("p", "rd-foot rd-partnote", cols.map(i => M.periods[i]).join(", ") + (cols.length > 1 ? " cover" : " covers") + " part of a year. A part-year is set only against the same part of the year before (" + bits.join("; ") + "), never against a full year. Return, turnover and working-capital-day ratios need a whole year, so they are not worked out for it.");
+}
+
 function rdStatement(fin, key, M) {
   const P = fin.periods || [], rows = fin[key] || [], out = el("div");
   if (!rows.length) { out.appendChild(el("p", "rd-empty", "This statement is not stored for this company.")); return out; }
@@ -118,14 +212,15 @@ function rdStatement(fin, key, M) {
     return { cells, cls: r.kind === "total" ? "rd-sumrow" : r.kind === "sub" ? "rd-subrow" : "" };
   });
   const calc = [];
-  const add = (label, arr, kind, na) => { if (!na && arr.some(RM.isN)) calc.push({ cells: [label].concat(arr.map(v => rdTd(rdCell(kind, v)))).concat([(() => { const t = el("td", "rd-src"); t.appendChild(rdTag("[CALC]")); return t; })()]), cls: "rd-calc" }); };
+  const add = (label, arr, kind, na) => { if (!na && arr.some(RM.isN)) calc.push({ cells: [label].concat(arr.map((v, i) => rdTd(rdPcell(M, i, kind, v)))).concat([(() => { const t = el("td", "rd-src"); t.appendChild(rdTag("[CALC]")); return t; })()]), cls: "rd-calc" }); };
   if (key === "cf") { add("CFO / EBITDA", M.cfoEbitda, "pct", M.na.cfoEbitda); add("CFO / PAT", M.cfoPat, "pct"); }
-  if (key === "pl") { add("Revenue growth, year on year", M.revYoy, "pct"); add("EBITDA (profit before tax + finance costs + depreciation)", M.ebitda, "cr", M.na.ebitda); add("EBITDA margin", M.ebitdaM, "pct", M.na.ebitdaM); add("PAT margin", M.patM, "pct"); }
+  if (key === "pl") { add("Revenue growth, year on year (a part-year against the same part of the year before)", M.revYoy, "pct"); add("EBITDA (profit before tax + finance costs + depreciation)", M.ebitda, "cr", M.na.ebitda); add("EBITDA margin", M.ebitdaM, "pct", M.na.ebitdaM); add("PAT margin", M.patM, "pct"); }
   out.appendChild(rdTable(["₹ Cr"].concat(P, ["Source"]), trs.concat(calc), { num: P.map((_, i) => i + 1), cap: key === "pl" ? "Profit and loss" : key === "bs" ? "Balance sheet" : "Cash flow" }));
   if (key === "bs") {
     const a = RM.idx(rows).total_assets, b = RM.idx(rows).total_el;
     if (a && b) { const gap = Math.max(0, ...a.map((x, i) => (RM.isN(x) && RM.isN(b[i]) ? Math.abs(x - b[i]) : 0))); out.appendChild(el("p", "rd-foot", gap < 0.0015 ? "Check: total assets equal total equity and liabilities in every period." : "Check: total assets and total equity and liabilities differ by up to ₹ " + FMT.cr(gap) + " Cr.")); }
   }
+  const pn = rdPartNote(M); if (pn) out.appendChild(pn);
   for (const n of fin.notes || []) out.appendChild(el("p", "rd-foot", n));
   return out;
 }
@@ -136,11 +231,11 @@ const rdTile = (label, big, sub, na, icon, delta) => {
   const s2 = el("span", "rd-ts", sub || " "); if (delta) { s2.appendChild(document.createTextNode(" ")); s2.appendChild(delta); } t.appendChild(s2); return t;
 };
 function rdKpis(M) {
-  const L = M.n - 1, p = M.periods[L] || "", g = (a, k, na) => rdCell(k, a[L], na);
-  const strip = el("div", "rd-kpis"); strip.setAttribute("role", "group"); strip.setAttribute("aria-label", "Key figures, " + p);
+  const L = M.last, p = M.periods[L] || "", g = (a, k, na) => rdCell(k, a[L], na);
+  const strip = el("div", "rd-kpis"); strip.setAttribute("role", "group"); strip.setAttribute("aria-label", "Key figures, " + p + (M.part.some(Boolean) ? ", latest full year" : ""));
   const small = (a, na) => !na && RM.isN(a[L]) && a[L] !== 0 && Math.abs(a[L]) < 1;     // an amount under one crore is shown in lakh
   const cr = (a, na) => (small(a, na) ? rdN(a[L] * 100, 2) : na ? "n.a." : rdCell("cr", a[L])), u = (a, na) => (small(a, na) ? "₹ lakh" : "₹ Cr");
-  const chg = arr => (L > 0 && RM.pos(arr[L - 1]) && RM.isN(arr[L]) ? (arr[L] / arr[L - 1] - 1) * 100 : null);
+  const pv = M.prior[L], chg = arr => (pv >= 0 && RM.pos(arr[pv]) && RM.isN(arr[L]) ? (arr[L] / arr[pv] - 1) * 100 : null);
   strip.appendChild(rdTile("Topline", cr(M.rev), u(M.rev) + " · " + p, false, "rupee", rvDelta(M.revYoy[L], "y/y")));
   strip.appendChild(rdTile("EBITDA", cr(M.ebitda, M.na.ebitda), M.na.ebitda ? "Not applicable" : u(M.ebitda, M.na.ebitda) + " · margin " + g(M.ebitdaM, "pct", M.na.ebitdaM), false, "chart", M.na.ebitda ? null : rvDelta(chg(M.ebitda), "y/y")));
   strip.appendChild(rdTile("PAT", cr(M.pat), u(M.pat) + " · margin " + g(M.patM, "pct"), false, "percent", rvDelta(M.patYoy[L], "y/y")));
@@ -163,7 +258,7 @@ function rdBars(title, M, series) {
     M.periods.forEach((p, i) => {
       const v = s.v[i], line = el("div", "rd-bar"); line.appendChild(el("span", "rd-bar-p", p));
       const tr = el("span", "rd-bar-t"), fill = el("i"); fill.style.width = RM.isN(v) ? Math.max(1.5, Math.abs(v) / max * 100).toFixed(1) + "%" : "0"; fill.className = "c" + (i % 4) + (RM.isN(v) && v < 0 ? " neg" : "");
-      tr.appendChild(fill); line.appendChild(tr); line.appendChild(el("span", "rd-bar-v", s.na ? "n.a." : rdCell(s.kind, v))); set.appendChild(line);
+      tr.appendChild(fill); line.appendChild(tr); line.appendChild(el("span", "rd-bar-v", s.na ? "n.a." : rdPcell(M, i, s.kind, v))); set.appendChild(line);
     });
     row.appendChild(set); box.appendChild(row);
   }
@@ -171,10 +266,10 @@ function rdBars(title, M, series) {
 }
 
 function rdSummary(c, M, stats) {
-  const out = el("div", "rd-sum"), P = M.periods, L = M.n - 1;
+  const out = el("div", "rd-sum"), P = M.periods;
   const med = (k) => (stats && stats[k] && stats[k].n ? stats[k].median : null);
   const lines = [
-    ["Revenue from operations (₹ Cr)", M.rev, "cr", false, null], ["Revenue growth, year on year", M.revYoy, "pct", false, null],
+    ["Revenue from operations (₹ Cr)", M.rev, "cr", false, null], ["Revenue growth, year on year (a part-year against the same part of the year before)", M.revYoy, "pct", false, null],
     ["EBITDA (₹ Cr)", M.ebitda, "cr", M.na.ebitda, null], ["EBITDA margin", M.ebitdaM, "pct", M.na.ebitdaM, "ebitda_pct"],
     ["PAT (₹ Cr)", M.pat, "cr", false, null], ["PAT margin", M.patM, "pct", false, "pat_pct"],
     ["ROCE", M.roce, "pct", M.na.roce, "roce_pct"], ["ROE", M.roe, "pct", false, "roe_pct"],
@@ -184,10 +279,11 @@ function rdSummary(c, M, stats) {
   ].filter(l => l[1].some(RM.isN) || l[3]);
   const rows = lines.map(([label, arr, kind, na, pk]) => {
     const m = pk ? med(pk) : null, pm = pk ? (m == null ? "–" : FMT[kind === "r" ? "r" : "pct"](m)) : "–";
-    return { cells: [label].concat(arr.map(v => rdTd(rdCell(kind, v, na)))).concat([rdTd(pm, "rd-peer")]) };
+    return { cells: [label].concat(arr.map((v, i) => rdTd(rdPcell(M, i, kind, v, na)))).concat([rdTd(pm, "rd-peer")]) };
   });
   out.appendChild(el("h3", "rd-sh", "Multi-year summary"));
   out.appendChild(rdTable(["₹ Cr unless stated"].concat(P, ["Listed peer median, latest"]), rows, { num: P.map((_, i) => i + 1).concat([P.length + 1]), cap: "Multi-year summary" }));
+  { const pn = rdPartNote(M); if (pn) out.appendChild(pn); }
   out.appendChild(el("p", "rd-foot", "The peer median column is the median of the latest figure for each listed peer that has one" + (stats && stats.pat_pct && stats.pat_pct.n ? " (" + stats.pat_pct.n + " peers with PAT margin)" : "") + "; a dash means no peer figure is stored. The debt-to-equity peer median is gross borrowings to net worth for live peers."));
   const bars = el("div", "rd-bars-grid");
   bars.appendChild(rdBars("Margins", M, [{ label: "EBITDA margin", v: M.ebitdaM, kind: "pct", na: M.na.ebitdaM }, { label: "PAT margin", v: M.patM, kind: "pct" }]));
@@ -197,21 +293,21 @@ function rdSummary(c, M, stats) {
   if (M.na.ccc) out.appendChild(el("p", "rd-empty", "Working-capital days are not shown: " + (M.entity !== "corporate" ? "they do not apply to a bank or NBFC." : "this company's stored statements lack receivables, inventory or payables lines.")));
   else {
     out.appendChild(rdTable(["Days"].concat(P), [
-      { cells: ["Debtor days (receivables / revenue × 365)"].concat(M.dso.map(v => rdTd(rdCell("d", v)))) },
-      { cells: ["Inventory days (inventory / cost of goods × 365)"].concat(M.dio.map(v => rdTd(rdCell("d", v)))) },
-      { cells: ["Payable days (trade payables / cost of goods × 365)"].concat(M.dpo.map(v => rdTd(rdCell("d", v)))) },
-      { cells: ["Cash conversion cycle (debtor + inventory − payable)"].concat(M.ccc.map(v => rdTd(rdCell("d", v)))), cls: "rd-sumrow" },
+      { cells: ["Debtor days (receivables / revenue × 365)"].concat(M.dso.map((v, i) => rdTd(rdPcell(M, i, "d", v)))) },
+      { cells: ["Inventory days (inventory / cost of goods × 365)"].concat(M.dio.map((v, i) => rdTd(rdPcell(M, i, "d", v)))) },
+      { cells: ["Payable days (trade payables / cost of goods × 365)"].concat(M.dpo.map((v, i) => rdTd(rdPcell(M, i, "d", v)))) },
+      { cells: ["Cash conversion cycle (debtor + inventory − payable)"].concat(M.ccc.map((v, i) => rdTd(rdPcell(M, i, "d", v)))), cls: "rd-sumrow" },
     ], { num: P.map((_, i) => i + 1), cap: "Working capital cycle" }));
     out.appendChild(rdBars("Days outstanding", M, [{ label: "Debtor days", v: M.dso, kind: "d" }, { label: "Inventory days", v: M.dio, kind: "d" }, { label: "Payable days", v: M.dpo, kind: "d" }, { label: "Cash conversion cycle", v: M.ccc, kind: "d" }]));
   }
   out.appendChild(el("h3", "rd-sh", "DuPont analysis, three factors"));
   const gap = RM.dupontGap(M);
   out.appendChild(rdTable(["Component"].concat(P), [
-    { cells: ["PAT margin (PAT / revenue)"].concat(M.patM.map(v => rdTd(rdCell("pct", v)))) },
-    { cells: ["× Asset turnover (revenue / average assets)"].concat(M.turn.map(v => rdTd(v == null ? "n.m." : rdN(v, 2) + "x"))) },
-    { cells: ["× Financial leverage (average assets / average equity)"].concat(M.lev.map(v => rdTd(v == null ? "n.m." : rdN(v, 2) + "x"))) },
-    { cells: ["= Return on equity"].concat(M.dupont.map(v => rdTd(rdCell("pct", v)))), cls: "rd-sumrow" },
-    { cells: ["ROE from the summary (check)"].concat(M.roe.map(v => rdTd(rdCell("pct", v)))), cls: "rd-calc" },
+    { cells: ["PAT margin (PAT / revenue)"].concat(M.patM.map((v, i) => rdTd(rdPcell(M, i, "pct", v)))) },
+    { cells: ["× Asset turnover (revenue / average assets)"].concat(M.turn.map((v, i) => rdTd(v == null ? (M.part[i] ? "–" : "n.m.") : rdN(v, 2) + "x"))) },
+    { cells: ["× Financial leverage (average assets / average equity)"].concat(M.lev.map((v, i) => rdTd(v == null ? (M.part[i] ? "–" : "n.m.") : rdN(v, 2) + "x"))) },
+    { cells: ["= Return on equity"].concat(M.dupont.map((v, i) => rdTd(rdPcell(M, i, "pct", v)))), cls: "rd-sumrow" },
+    { cells: ["ROE from the summary (check)"].concat(M.roe.map((v, i) => rdTd(rdPcell(M, i, "pct", v)))), cls: "rd-calc" },
   ], { num: P.map((_, i) => i + 1), cap: "DuPont analysis" }));
   out.appendChild(el("p", "rd-foot", gap < 1e-6 ? "The three factors multiply to the ROE shown in the summary in every period." : "The three factors differ from the summary ROE by up to " + rdN(gap, 3) + " points."));
   out.appendChild(fine("How these are calculated", "EBITDA is profit before tax plus finance costs plus depreciation (it includes other income), the house workbook's convention; where a statement carries its own EBITDA line, that line is used. Margins are on revenue from operations. Averages use the opening and closing balance where a prior period exists, otherwise the closing balance. ROCE is EBIT over capital employed (total assets less current liabilities, or equity plus borrowings where current liabilities are not stored). A ratio with a zero, negative or missing base shows n.m.; a line that does not apply to the company type shows n.a."));
@@ -223,7 +319,7 @@ const PC_COLS = [["mcap", "Market cap (₹ Cr)", "cr"], ["ev", "Implied EV (₹ 
   ["roe_pct", "ROE %", "pct"], ["net_de", "Net D/E (x)", "r"], ["pe", "P/E (x)", "x"], ["ev_ebitda", "EV/EBITDA (x)", "x"], ["pb", "P/B (x)", "x"], ["ps", "P/S (x)", "x"], ["peg", "PEG (x)", "x"]];
 
 function rdSubjectFigures(c, M) {
-  const L = M.n - 1, v = c.valuation || {}, base = { revenue: M.rev[L], ebitda_pct: M.ebitdaM[L], pat_pct: M.patM[L], roce_pct: M.roce[L], roe_pct: M.roe[L], net_de: M.de[L] };
+  const L = M.last, v = c.valuation || {}, base = { revenue: M.rev[L], ebitda_pct: M.ebitdaM[L], pat_pct: M.patM[L], roce_pct: M.roce[L], roe_pct: M.roe[L], net_de: M.de[L] };
   let basis = "No price yet: see Part B";
   let mcap = null;
   if (c.stage === "LISTED" && c.listed) { mcap = RM.isN(Number(c.listed.market_cap_cr)) && Number(c.listed.market_cap_cr) > 0 ? Number(c.listed.market_cap_cr) : null; basis = "At market capitalisation" + (c.listed.ltp ? " (price ₹ " + FMT.r(Number(c.listed.ltp)) + ")" : ""); }
@@ -264,7 +360,7 @@ function rdValRows(titleText, rows, med, withPrice) {
 }
 
 function rdValuation(c, M, stats, peers) {
-  const out = el("div"), v = c.valuation || {}, L = M.n - 1;
+  const out = el("div"), v = c.valuation || {}, L = M.last;
   out.appendChild(el("h3", "rd-sh", "Part B. Subject valuation sensitivity"));
   out.appendChild(el("p", "rd-intro", "Arithmetic on stated inputs only. These grids show what multiples a given market capitalisation implies on the latest financials, next to the peer median. They are not forecasts, price targets or views on value."));
   const med = { ev: stats.ev, pe: stats.pe, ev_ebitda: stats.ev_ebitda, pb: stats.pb, ps: stats.ps, peg: stats.peg };
@@ -284,7 +380,7 @@ function rdValuation(c, M, stats, peers) {
   }
   if (!priceRows.length && !bands.length && !(c.stage === "LISTED" && c.listed)) out.appendChild(el("p", "rd-empty", "No price band, market price or valuation bands are stored for this company, so there is nothing to compute here."));
   const g = RM.patCagr(M), basis = M.periods[L];
-  out.appendChild(el("p", "rd-foot", "Basis: " + basis + " PAT, EBITDA, revenue and net worth; P/B uses net worth" + (RM.isN(v.fresh_issue_cr) && v.fresh_issue_cr ? " plus the ₹ " + FMT.cr(v.fresh_issue_cr) + " Cr fresh issue" : "") + ". EV deducts the fresh-issue proceeds so the cash they bring is not counted twice, adds borrowings and subtracts cash and bank balances where stored. PEG divides P/E by the " + (M.n - 1) + "-year PAT CAGR (" + (g == null ? "n.m., so PEG is n.m." : rdN(g, 1) + "%") + "). " + (v.note || "")));
+  out.appendChild(el("p", "rd-foot", "Basis: " + basis + " PAT, EBITDA, revenue and net worth; P/B uses net worth" + (RM.isN(v.fresh_issue_cr) && v.fresh_issue_cr ? " plus the ₹ " + FMT.cr(v.fresh_issue_cr) + " Cr fresh issue" : "") + ". EV deducts the fresh-issue proceeds so the cash they bring is not counted twice, adds borrowings and subtracts cash and bank balances where stored. PEG divides P/E by the " + (RM.patSpan(M) ? RM.patSpan(M).years : 0) + "-year PAT CAGR (" + (g == null ? "n.m., so PEG is n.m." : rdN(g, 1) + "%") + "). " + (v.note || "")));
   return out;
 }
 
@@ -305,12 +401,13 @@ async function rdPeers(c) {
 }
 
 function rdFinancials(c, host) {
-  const fin = c.financials || {}, M = RM.metrics(fin);
+  const fin = c.financials || {}, M = RM.metrics(fin, rdAsOf(c));
   if (!M.n || !(fin.pl || []).length) { host.appendChild(el("p", "rd-empty", "No financial statements are stored for this company yet.")); return; }
   host.appendChild(el("p", "rd-unit", "Amounts in ₹ Cr unless stated. " + (fin.entity && fin.entity !== "corporate" ? "Bank or NBFC: EBITDA, ROCE and working-capital days do not apply and show n.a." : "")));
   const gone = [["bs", "balance sheet", "net worth, debt, ROE, ROCE and working-capital days"], ["cf", "cash flow statement", "operating cash flow and cash conversion"]].filter(x => !(fin[x[0]] || []).length);
   if (gone.length) host.appendChild(el("p", "rd-gap", "Not read from the offer document: " + gone.map(x => "the " + x[1] + " (so " + x[2] + " show n.m.)").join("; ") + ". The scanner tries the document again; nothing here is estimated."));
   host.appendChild(rdKpis(M));
+  { const pn = rdPartNote(M); if (pn) host.appendChild(pn); }
   const chart = rvFinChart(M, c); if (chart) host.appendChild(chart);
   const st = rvStatementCharts(M, fin, c); if (st) host.appendChild(st);
   const tabs = el("div", "rd-subtabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Financial statements");
@@ -346,7 +443,7 @@ function rdActions(c) {
   return r;
 }
 function rdHeader(c, fil) {
-  const fin = c.financials || {}, M = (fin.periods || []).length && (fin.pl || []).length ? RM.metrics(fin) : null;
+  const fin = c.financials || {}, M = (fin.periods || []).length && (fin.pl || []).length ? RM.metrics(fin, rdAsOf(c)) : null;
   return rvHero(c, fil, M && M.n ? M : null, rdActions(c));
 }
 
@@ -379,7 +476,9 @@ function rdHistory(c) {
 }
 
 function rdCompany(c) {
+  RS.asOf = rdAsOf(c);
   const host = $("#rd-co"); host.textContent = ""; host.hidden = false; $("#rd-home").hidden = true;
+  $("#v-research").classList.add("is-co");
   const fil = c.stage === "LISTED" ? null : rvFiling(c);
   host.appendChild(rdHeader(c, fil));
   const body = el("div", "rd-body");
@@ -477,13 +576,16 @@ const rdVersOf = d => (Array.isArray(d.vers) ? d.vers : (d.source && Array.isArr
 const rdLastNum = (arr, upto) => { if (!Array.isArray(arr)) return null; for (let i = Math.min(arr.length, upto) - 1; i >= 0; i--) if (RM.isN(arr[i])) return [i, arr[i]]; return null; };
 function rdFigures(d) {
   const k = rdCardOf(d); if (!k) return null;
-  const n = Array.isArray(k.p) ? k.p.length : 0, rev = rdLastNum(k.rev, n), pat = rdLastNum(k.pat, n), ebd = rdLastNum(k.ebitda, n);
+  const n = Array.isArray(k.p) ? k.p.length : 0, at = rdAsOf(d);
+  const full = (k.p || []).map((p, i) => (RM.periodInfo(p, at).kind === "fy" ? i : -1)).filter(i => i >= 0), upto = full.length ? full[full.length - 1] + 1 : n;   // the list shows the latest full year, never a part-year beside it
+  const rev = rdLastNum(k.rev, upto), pat = rdLastNum(k.pat, upto), ebd = rdLastNum(k.ebitda, upto);
   const out = [];
   if (RM.isN(k.issue)) out.push(["Fresh issue", rdMoney(k.issue)]);
   if (rev) out.push(["Revenue " + k.p[rev[0]], rdMoney(rev[1])]);
   if (ebd && rev && RM.isN(rev[1]) && rev[1] > 0 && ebd[0] === rev[0]) out.push(["EBITDA margin", rdN(100 * ebd[1] / rev[1], 1) + "%"]);
   if (pat && rev && rev[1] > 0 && pat[0] === rev[0]) out.push(["PAT margin", rdN(100 * pat[1] / rev[1], 1) + "%"]);
-  return { items: out.slice(0, 4), spark: Array.isArray(k.rev) && k.rev.filter(RM.isN).length > 1 ? rvSpark(k.rev, "Revenue trend") : null, blocks: k.blocks || 0, stmts: k.stmts || 0, peers: k.peers || 0 };
+  const trend = Array.isArray(k.rev) ? k.rev.filter((_, i) => i < upto && (full.length ? full.includes(i) : true)) : [];
+  return { items: out.slice(0, 4), spark: trend.filter(RM.isN).length > 1 ? rvSpark(trend, "Revenue trend") : null, blocks: k.blocks || 0, stmts: k.stmts || 0, peers: k.peers || 0 };
 }
 const rdAgo = iso => { const t = Date.parse(iso || ""); if (!t) return ""; const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? "today" : d === 1 ? "yesterday" : d < 30 ? d + " days ago" : fmt(String(iso).slice(0, 10)); };
 const rdIsStub = r => Boolean(r) && (r.pl === 0 || (r.source && r.source.pipeline === 0 && !(r.source.card && r.source.card.blocks)));
@@ -652,6 +754,7 @@ function rdHashParams(p) {
 function rdMessage(text) { const m = $("#rd-msg"); m.textContent = text || ""; m.hidden = !text; }
 async function renderResearch() {
   const my = ++RS.token; rdFromHash();
+  $("#v-research").classList.remove("is-co");
   $("#rd-q").value = RS.q; $("#rd-co").hidden = true; $("#rd-home").hidden = false; rdMessage("");
   if (!rdOn()) { rdMessage("The Research Desk reads from the secured database. This copy of the page has no database connection, so there is nothing to show."); $("#rd-find").hidden = true; return; }
   $("#rd-find").hidden = false;

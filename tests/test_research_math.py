@@ -283,3 +283,92 @@ def test_the_seed_is_a_complete_dossier_and_each_missing_piece_lowers_it_to_a_di
             if rp.validate(pack):
                 continue
             assert rp.classify(pack)[0] == "DRHP_DISSECTION", name
+
+
+# ------------------------------------------------------------------------------------------------------------- part-years and the offer's arithmetic ----
+PART = {
+    "entity": "corporate", "periods": ["FY24", "FY25", "FY26", "Q1 FY26", "Q1 FY27"],
+    "pl": [{"k": "rev_ops", "label": "r", "v": [100, 120, 150, 30, 40]}, {"k": "pbt", "label": "p", "v": [10, 12, 15, 3, 5]}, {"k": "fin", "label": "f", "v": [1, 1, 1, 0.2, 0.2]},
+           {"k": "dep", "label": "d", "v": [2, 2, 2, 0.5, 0.5]}, {"k": "tax", "label": "t", "v": [2, 3, 4, 1, 1]}, {"k": "pat", "label": "pat", "v": [8, 9, 11, 2, 4]}],
+    "bs": [{"k": "total_equity", "label": "e", "v": [50, 59, 70, 72, 75]}, {"k": "total_assets", "label": "a", "v": [100, 120, 140, 141, 150]}, {"k": "total_el", "label": "a", "v": [100, 120, 140, 141, 150]}], "cf": [],
+}
+
+
+def test_a_part_year_is_set_against_the_same_part_of_the_year_before_never_against_a_full_year():
+    out = js("const M = RM.metrics(input); return {prior: M.prior, part: M.part, last: M.last, yoy: M.revYoy, roe: M.roe};", PART)
+    assert out["prior"] == [-1, 0, 1, -1, 3] and out["part"] == [False, False, False, True, True] and out["last"] == 2
+    assert out["yoy"][4] == pytest.approx((40 / 30 - 1) * 100) and out["yoy"][3] is None, "Q1 FY27 against Q1 FY26 (+33.3%), not against FY26"
+    assert out["yoy"][2] == pytest.approx((150 / 120 - 1) * 100)
+    assert out["roe"][3] is None and out["roe"][4] is None, "a return ratio needs a whole year, so it is left blank for a part-year"
+
+
+def test_a_column_called_a_full_year_whose_year_end_is_after_the_filing_date_is_a_part_year():
+    fin = copy.deepcopy(PART)
+    fin["periods"] = ["FY24", "FY25", "FY26", "FY27"]
+    for sec in ("pl", "bs"):
+        for r in fin[sec]:
+            r["v"] = r["v"][:3] + [r["v"][3]]
+    asof = "Date.UTC(2026, 11, 10)"
+    out = js(f"const M = RM.metrics(input, {asof}); return {{part: M.part, last: M.last, prior: M.prior}};", fin)
+    assert out["part"] == [False, False, False, True] and out["last"] == 2 and out["prior"][3] == -1, "FY27 ends on 31 March 2027, after the filing, so it covers part of a year"
+
+
+def test_growth_and_the_cagr_use_full_years_only():
+    out = js("const M = RM.metrics(input); return {cagr: RM.patCagr(M), span: RM.patSpan(M), keep: RM.fullYears(M).periods};", PART)
+    assert out["span"]["years"] == 2 and out["cagr"] == pytest.approx(((11 / 8) ** 0.5 - 1) * 100, rel=1e-6)
+    assert out["keep"] == ["FY24", "FY25", "FY26"]
+
+
+OFFER_FULL = {
+    "issue": {"fresh": 100, "ofs": 20, "total": 120},
+    "uses": [{"item": "Capex", "cls": "capex", "cr": 60, "fy": [["FY27", 40], ["FY28", 20]]}, {"item": "General", "cls": "general", "cr": 15}, {"item": "Issue expenses", "cls": "expenses", "cr": 9}, {"item": "Working capital", "cls": "working_capital", "cr": 16}],
+    "sellers": [{"name": "P", "kind": "Promoter", "cr": 20}], "reservation": [{"category": "QIB", "pct": 50}, {"category": "NII", "pct": 15}, {"category": "Retail", "pct": 35}],
+    "gcp_limit": "General corporate purposes shall not exceed 25% of the gross proceeds of the issue",
+}
+
+
+def test_an_offer_whose_objects_add_to_the_fresh_issue_matches_on_every_check():
+    out = js("const r = RM.offerRecon(input); return {gap: r.gap, ceiling: r.ceiling, checks: r.checks.map(c => [c.id, c.ok])};", OFFER_FULL)
+    assert out["gap"] == 0 and out["ceiling"] == 25
+    assert out["checks"] == [["split", True], ["objects", True], ["gcp", True], ["expenses", True], ["sellers", True], ["reservation", True], ["schedule", True]]
+
+
+def test_an_offer_that_lists_only_part_of_the_fresh_issue_says_so_and_names_the_room_general_purposes_could_take():
+    harit = {"issue": {"fresh": 70, "ofs": 0, "total": 70}, "uses": [{"item": "Repay loans", "cls": "debt", "cr": 48.78}], "reservation": [{"category": "Market Maker", "pct": 5.02}],
+             "gcp_limit": "General Corporate Purposes shall not exceed 15% of the Gross Proceeds of the Issue or ₹10.00 crore, whichever is lesser"}
+    out = js("const r = RM.offerRecon(input); const c = Object.fromEntries(r.checks.map(x => [x.id, x])); return {gap: r.gap, ceiling: r.ceiling, ok: Object.fromEntries(r.checks.map(x => [x.id, x.ok])), remain: c.remain && c.remain.data.remain};", harit)
+    assert out["gap"] == pytest.approx(21.22) and out["ceiling"] == 10, "15% of 70 is 10.5, the amount is 10.00, and the document says whichever is lesser"
+    assert out["ok"]["objects"] is False and out["ok"]["gcp"] is None and out["ok"]["expenses"] is None and out["ok"]["remain"] is False and out["ok"]["reservation"] is False and out["ok"]["split"] is True
+    assert out["remain"] == pytest.approx(11.22), "even with general corporate purposes at their ceiling, this much is not matched to anything read"
+
+
+@pytest.mark.parametrize("text,fresh,exp,want", [
+    ("shall not exceed 15% of the gross proceeds or Rs. 10 crore, whichever is higher", 100, None, 15),
+    ("shall not exceed 25% of the net proceeds", 100, 8, 23),
+    ("shall not exceed 25% of the net proceeds", 100, None, None),
+    ("up to ₹ 5.00 crore", 100, None, 5),
+    ("", 100, None, None),
+])
+def test_the_general_purposes_ceiling_is_read_from_the_documents_own_words(text, fresh, exp, want):
+    got = js("return RM.gcpCeiling(input.t, input.f, input.e);", {"t": text, "f": fresh, "e": exp})
+    assert got == (pytest.approx(want) if want is not None else None)
+
+
+@pytest.mark.parametrize("name,block,ref,why", [
+    ("thousand read as crore", {"issue": {"fresh": 38576.0}, "uses": [{"item": "Working capital", "cls": "working_capital", "cr": 18.56}]}, None, "scale"),
+    ("not a rupee amount", {"issue": {"fresh": 27000000.0}, "uses": [{"item": "Capital expenditure", "cls": "capex", "cr": 27500.0}]}, None, "size"),
+    ("million read as crore, disagreeing with the filing summary", {"issue": {"fresh": 9250.0, "ofs": 1750.0, "total": 11000.0}, "uses": [{"item": "Capital expenditure", "cls": "capex", "cr": 6642.36}]}, 925.0, "conflict"),
+    ("the object list reads as a hundredth of the issue", {"issue": {"fresh": 300.0}, "uses": [{"item": "Repay loans", "cls": "debt", "cr": 10.0}]}, None, "scale"),
+])
+def test_an_issue_size_in_the_wrong_unit_holds_the_checks_back_instead_of_reporting_a_huge_shortfall(name, block, ref, why):
+    out = js("const r = RM.offerRecon(input.b, input.ref); return {doubt: r.doubt, checks: r.checks.length, gap: r.gap, target: r.target};", {"b": block, "ref": ref})
+    assert out["doubt"] and out["doubt"]["why"] == why, name
+    assert out["checks"] == 0 and out["gap"] is None and out["target"] is None, name
+
+
+def test_an_issue_that_agrees_with_the_objects_and_the_filing_summary_is_checked_as_before():
+    good = {"issue": {"fresh": 70.0, "total": 70.0}, "uses": [{"item": "Repay loans", "cls": "debt", "cr": 48.78}, {"item": "General corporate purposes", "cls": "general", "cr": 10.0}]}
+    out = js("const r = RM.offerRecon(input.b, input.ref); return {doubt: r.doubt, gap: r.gap, n: r.checks.length};", {"b": good, "ref": 70.0})
+    assert out.get("doubt") is None and out["gap"] == pytest.approx(11.22) and out["n"] >= 3, "a real shortfall is still reported as one"
+    near = js("const r = RM.offerRecon(input.b, input.ref); return {doubt: r.doubt};", {"b": good, "ref": 72.0})
+    assert near["doubt"] and near["doubt"]["why"] == "conflict", "a filing-summary figure more than 2% away is a disagreement"

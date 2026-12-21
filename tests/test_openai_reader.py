@@ -70,6 +70,15 @@ def test_a_thinking_model_takes_no_temperature_and_a_bigger_token_limit_and_json
     assert "json" in c["messages"][0]["content"].lower()
 
 
+def test_the_gpt_5_and_gpt_6_families_are_treated_as_thinking_models_and_gpt_4_is_not():
+    for model in ("gpt-5-mini", "gpt-5.4-nano", "gpt-6-luna", "gpt-6.2-sol"):
+        c = oa.to_chat(model, sc.request("Write the sections.", {"a": 1}, 1000))
+        assert "temperature" not in c and c["max_completion_tokens"] == 3000, model
+    for model in ("gpt-4.1-mini", "gpt-4o-mini"):
+        c = oa.to_chat(model, sc.request("Write the sections.", {"a": 1}, 1000))
+        assert c["temperature"] == 0.1 and c["max_completion_tokens"] == 1000, model
+
+
 def test_a_request_that_carries_a_pdf_cannot_be_sent():
     pdf = {"contents": [{"role": "user", "parts": [{"text": "read"}, {"inline_data": {"mime_type": "application/pdf", "data": "AAAA"}}]}]}
     assert oa.to_chat("gpt-4.1-mini", pdf) is None
