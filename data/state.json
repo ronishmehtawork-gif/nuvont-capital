@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-21T11:05:31+05:30"
+  "home_at": "2026-12-21T11:43:01+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1552,
+   "failures": 1553,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -52,13 +52,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -0.62,
-      "1M": -1.33,
-      "1W": -1.59,
-      "1Y": 3.0,
-      "3M": 3.91,
-      "3Y": 66.93,
-      "6M": 5.51
+      "1D": -0.67,
+      "1M": -1.38,
+      "1W": -1.63,
+      "1Y": 2.95,
+      "3M": 3.86,
+      "3Y": 66.85,
+      "6M": 5.46
      },
      "symbol": "^CNXAUTO"
     }
@@ -67,26 +67,26 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -1.15,
-      "1M": 0.18,
-      "1W": -1.89,
-      "1Y": 7.15,
-      "3M": 12.7,
-      "3Y": 44.97,
-      "6M": 8.99
+      "1D": -1.14,
+      "1M": 0.19,
+      "1W": -1.88,
+      "1Y": 7.16,
+      "3M": 12.72,
+      "3Y": 44.99,
+      "6M": 9.01
      },
      "symbol": "^NSEBANK"
     },
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": -2.93,
-      "1M": -4.78,
-      "1W": -3.12,
-      "1Y": 12.64,
-      "3M": 12.48,
-      "3Y": 83.5,
-      "6M": 5.97
+      "1D": -2.89,
+      "1M": -4.74,
+      "1W": -3.08,
+      "1Y": 12.69,
+      "3M": 12.53,
+      "3Y": 83.58,
+      "6M": 6.02
      },
      "symbol": "^CNXPSUBANK"
     },
@@ -106,13 +106,13 @@
     {
      "name": "Financial Services",
      "returns": {
-      "1D": -0.62,
-      "1M": 0.81,
-      "1W": -1.55,
-      "1Y": 3.55,
-      "3M": 12.68,
-      "3Y": 45.9,
-      "6M": 7.32
+      "1D": -0.64,
+      "1M": 0.79,
+      "1W": -1.57,
+      "1Y": 3.53,
+      "3M": 12.66,
+      "3Y": 45.86,
+      "6M": 7.3
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -147,13 +147,13 @@
     {
      "name": "India Consumption",
      "returns": {
-      "1D": -0.61,
-      "1M": 0.51,
-      "1W": -0.67,
-      "1Y": 1.3,
-      "3M": 7.78,
-      "3Y": 40.61,
-      "6M": 6.03
+      "1D": -0.62,
+      "1M": 0.49,
+      "1W": -0.68,
+      "1Y": 1.29,
+      "3M": 7.76,
+      "3Y": 40.59,
+      "6M": 6.02
      },
      "symbol": "^CNXCONSUM"
     }
@@ -162,13 +162,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": -1.08,
-      "1M": 10.51,
-      "1W": 2.38,
-      "1Y": 39.21,
-      "3M": 17.96,
-      "3Y": 95.11,
-      "6M": 29.12
+      "1D": -1.1,
+      "1M": 10.49,
+      "1W": 2.36,
+      "1Y": 39.18,
+      "3M": 17.94,
+      "3Y": 95.07,
+      "6M": 29.09
      },
      "symbol": "^CNXPHARMA"
     },
@@ -190,13 +190,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -1.16,
-      "1M": -6.48,
-      "1W": -1.49,
-      "1Y": 13.75,
-      "3M": -10.54,
-      "3Y": 69.06,
-      "6M": -11.59
+      "1D": -1.24,
+      "1M": -6.55,
+      "1W": -1.57,
+      "1Y": 13.66,
+      "3M": -10.61,
+      "3Y": 68.93,
+      "6M": -11.66
      },
      "symbol": "^CNXMETAL"
     },
@@ -218,13 +218,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": -0.62,
-      "1M": -2.85,
-      "1W": -0.87,
-      "1Y": 4.82,
-      "3M": -2.79,
-      "3Y": 28.35,
-      "6M": -10.18
+      "1D": -0.67,
+      "1M": -2.9,
+      "1W": -0.92,
+      "1Y": 4.77,
+      "3M": -2.84,
+      "3Y": 28.28,
+      "6M": -10.23
      },
      "symbol": "^CNXENERGY"
     },
@@ -246,13 +246,13 @@
     {
      "name": "Nifty PSE",
      "returns": {
-      "1D": -0.06,
-      "1M": 0.49,
-      "1W": -0.06,
-      "1Y": 0.79,
-      "3M": 0.09,
-      "3Y": 47.5,
-      "6M": -6.13
+      "1D": -0.01,
+      "1M": 0.53,
+      "1W": -0.02,
+      "1Y": 0.83,
+      "3M": 0.13,
+      "3Y": 47.56,
+      "6M": -6.09
      },
      "symbol": "^CNXPSE"
     },
@@ -272,13 +272,13 @@
     {
      "name": "Nifty MNC",
      "returns": {
-      "1D": -0.86,
-      "1M": -0.61,
-      "1W": -1.43,
-      "1Y": 2.8,
-      "3M": -2.13,
-      "3Y": 36.65,
-      "6M": -6.23
+      "1D": -0.88,
+      "1M": -0.62,
+      "1W": -1.44,
+      "1Y": 2.79,
+      "3M": -2.15,
+      "3Y": 36.64,
+      "6M": -6.24
      },
      "symbol": "^CNXMNC"
     }
@@ -287,26 +287,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": -0.86,
-      "1M": -0.15,
-      "1W": -4.02,
-      "1Y": 5.96,
-      "3M": 10.48,
-      "3Y": 33.06,
-      "6M": 12.38
+      "1D": -0.8,
+      "1M": -0.09,
+      "1W": -3.97,
+      "1Y": 6.02,
+      "3M": 10.55,
+      "3Y": 33.14,
+      "6M": 12.44
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": -0.55,
-      "1M": -3.72,
-      "1W": -1.02,
-      "1Y": -1.69,
-      "3M": 3.37,
-      "3Y": 44.21,
-      "6M": -2.4
+      "1D": -0.6,
+      "1M": -3.77,
+      "1W": -1.08,
+      "1Y": -1.74,
+      "3M": 3.32,
+      "3Y": 44.13,
+      "6M": -2.45
      },
      "symbol": "^CNXINFRA"
     }
@@ -315,13 +315,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": 0.02,
-      "1M": 5.76,
-      "1W": -3.65,
-      "1Y": -13.47,
-      "3M": 12.16,
-      "3Y": 1.02,
-      "6M": 14.87
+      "1D": 0.01,
+      "1M": 5.74,
+      "1W": -3.66,
+      "1Y": -13.48,
+      "3M": 12.14,
+      "3Y": 1.0,
+      "6M": 14.86
      },
      "symbol": "^CNXIT"
     },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "21 Dec 2026, 11:33 AM IST"
+  "updated": "21 Dec 2026, 11:43 AM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -4269,7 +4269,7 @@
   "conceptia technologies|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-21T08:09:19+05:30",
+   "ch_checked": "2026-12-21T11:43:01+05:30",
    "company": "Conceptia Technologies Limited",
    "documents": [
     {
@@ -4473,6 +4473,27 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/cosmic-pv-power-ipo/4643"
+   }
+  },
+  "cotec healthcare|addendum": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Cotec Healthcare Limited",
+   "documents": [
+    {
+     "label": "Addendum to DRHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797833331045.pdf"
+    }
+   ],
+   "event": "addendum",
+   "exchange": "SEBI",
+   "filed_on": "2026-12-21",
+   "first_seen": "2026-12-21T11:43:01+05:30",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/cotec-healthcare-limited-addendum-to-drhp_106388.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi": "https://www.sebi.gov.in/filings/public-issues/dec-2026/cotec-healthcare-limited-addendum-to-drhp_106388.html"
    }
   },
   "cotec healthcare|approval": {
@@ -8244,7 +8265,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-21T08:09:19+05:30",
+   "ch_checked": "2026-12-21T11:43:01+05:30",
    "company": "Detailed Review Conceptia Technologies Limited",
    "documents": [
     {
@@ -9252,7 +9273,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-21T08:40:23+05:30",
+   "ch_checked": "2026-12-21T11:43:01+05:30",
    "company": "Detailed Review Ecofuel Systems (India) Limited",
    "documents": [
     {
@@ -9275,6 +9296,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/ecofuel-systems-india-ipo/4009"
+   }
+  },
+  "detailed review ecofuel systems india|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Detailed Review Ecofuel Systems (India) Limited",
+   "documents": [
+    {
+     "label": "RHP (ZIP)",
+     "url": "https://nsearchives.nseindia.com/content/ipo/RHP_ECOFUEL.zip"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "NSE Emerge",
+   "filed_on": "2026-12-21",
+   "first_seen": "2026-12-21T11:43:01+05:30",
+   "info": {
+    "bankers": "Arihant Capital Markets Li..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "chittorgarh": "https://www.chittorgarh.com/ipo/ecofuel-systems-india-ipo/2060/"
    }
   },
   "detailed review ecom express|approval": {
@@ -14224,7 +14268,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-21T08:40:23+05:30",
+   "ch_checked": "2026-12-21T11:43:01+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -14249,7 +14293,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-21T08:40:23+05:30",
+   "ch_checked": "2026-12-21T11:43:01+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -14800,7 +14844,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-21T08:40:23+05:30",
+   "ch_checked": "2026-12-21T11:43:01+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -14825,7 +14869,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-21T08:40:23+05:30",
+   "ch_checked": "2026-12-21T11:43:01+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -15833,7 +15877,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-21T08:40:23+05:30",
+   "ch_checked": "2026-12-21T11:43:01+05:30",
    "company": "Detailed Review Neptune Holidays Limited",
    "documents": [
     {
@@ -15856,6 +15900,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/neptune-holidays-ipo/4005"
+   }
+  },
+  "detailed review neptune holidays|rhp_filed": {
+   "alerted": false,
+   "baseline": true,
+   "company": "Detailed Review Neptune Holidays Limited",
+   "documents": [
+    {
+     "label": "RHP (ZIP)",
+     "url": "https://www.bseindia.com/downloads/ipo/RHP&GIDNeptune_181220261305.zip"
+    }
+   ],
+   "event": "rhp_filed",
+   "exchange": "BSE SME",
+   "filed_on": "2026-12-21",
+   "first_seen": "2026-12-21T11:43:01+05:30",
+   "info": {
+    "bankers": "Horizon Management Private..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "chittorgarh": "https://www.chittorgarh.com/ipo/neptune-holidays-ipo/2044/"
    }
   },
   "detailed review netanalytiks technologies|drhp_filed": {
@@ -25015,7 +25082,7 @@
   "ecofuel systems india|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-21T08:40:23+05:30",
+   "ch_checked": "2026-12-21T11:43:01+05:30",
    "company": "Ecofuel Systems (India) Limited",
    "documents": [
     {
@@ -31060,7 +31127,7 @@
   "maharaja polyfab|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-21T08:40:23+05:30",
+   "ch_checked": "2026-12-21T11:43:01+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -31087,7 +31154,7 @@
   "maharaja polyfab|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-21T08:40:23+05:30",
+   "ch_checked": "2026-12-21T11:43:01+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -31895,7 +31962,7 @@
   "meta tech ventures|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-21T08:40:23+05:30",
+   "ch_checked": "2026-12-21T11:43:01+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -31922,7 +31989,7 @@
   "meta tech ventures|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-21T08:40:23+05:30",
+   "ch_checked": "2026-12-21T11:43:01+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -33137,7 +33204,7 @@
   "neptune holidays|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-21T08:40:23+05:30",
+   "ch_checked": "2026-12-21T11:43:01+05:30",
    "company": "Neptune Holidays Limited",
    "documents": [
     {
@@ -33992,6 +34059,27 @@
    "segment": "mainboard",
    "sources": {
     "sebi": "https://www.sebi.gov.in/filings/public-issues/oct-2026/oswal-cables-limited-addendum-to-drhp_105234.html"
+   }
+  },
+  "oswal cables|addendum|106389": {
+   "alerted": true,
+   "baseline": false,
+   "company": "OSWAL CABLES LIMITED",
+   "documents": [
+    {
+     "label": "Addendum DRHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797833502050.pdf"
+    }
+   ],
+   "event": "addendum",
+   "exchange": "SEBI",
+   "filed_on": "2026-12-11",
+   "first_seen": "2026-12-21T11:43:01+05:30",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/oswal-cables-limited-addendum-drhp_106389.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi": "https://www.sebi.gov.in/filings/public-issues/dec-2026/oswal-cables-limited-addendum-drhp_106389.html"
    }
   },
   "oswal cables|approval": {
