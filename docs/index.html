@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-s7aSWTMnmtt6fO++CZyCeJp/hYGsfbKRaObQybMKoEg='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-C7lmpEFRerPEhTXDKfkHUM9Akigi4WRgVZDe0zHaeFw='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Indian IPO filings, DRHP radar, grey market premiums, FII/DII flows, and Nifty 500 sector outlook.">
@@ -827,7 +827,7 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-msg[hidden],#rd-home[hidden],#rd-co[hidden],#rd-find[hidden]{display:none}
 .rd-search{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .rd-search input{flex:1 1 260px;min-width:0;max-width:520px;height:42px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);padding:0 14px;font-size:var(--t-md)}
-.rd-count{margin:14px 0 10px;color:var(--muted);font-size:var(--t-sm)}
+.rd-count{margin:12px 0 18px;color:var(--muted);font-size:var(--t-sm)}
 .rd-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
 .rd-row{display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);text-decoration:none;color:var(--ink);transition:border-color .15s,background-color .15s}
 .rd-row:hover{border-color:var(--g3);background:#fcfaf6}
@@ -838,8 +838,9 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 #rd-listed .rd-sh{margin-top:0}
 /* Research Desk home: at-a-glance tiles, filters and the richer company cards */
 /* the slim summary bar: one dark strip, each count jumps to its row */
-.rd-search{padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
-.rd-search input{background:#fcfaf6;max-width:none}
+.rd-search{padding:0;background:none;border:0}
+.rd-search input{height:48px;background:var(--panel);max-width:none;border-radius:var(--r);padding:0 18px;font-size:var(--t-md)}
+.rd-search input:focus-visible{outline:2px solid var(--brand-2);outline-offset:2px;border-color:var(--brand-2)}
 .rd-chip{padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:inherit;font-size:var(--t-sm);cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
 .rd-chip:hover{border-color:var(--g3)}
 .rd-chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
@@ -894,11 +895,33 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-gap{margin:0 0 12px;padding:8px 12px;border-left:3px solid #427872;background:#d9e6e4;color:#063631;font-size:var(--t-sm)}
 .rd-empty,.rd-wait{margin:8px 0;color:var(--muted);padding:18px 0}
 /* research side */
-.rd-res{display:grid;grid-template-columns:minmax(220px,260px) minmax(0,1fr);gap:28px;align-items:start}
+.rd-res{display:grid;grid-template-columns:minmax(210px,250px) minmax(0,1fr);gap:28px;align-items:start}
+.rd-res.has-rail{grid-template-columns:minmax(200px,230px) minmax(0,1fr) minmax(260px,300px);gap:24px}
 .rd-index{position:sticky;top:calc(var(--bar-h) + 12px);display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - var(--bar-h) - 32px);overflow:auto;padding-right:6px}
 .rd-index-h{font-size:var(--t-xs);font-weight:500;color:var(--faint);margin-bottom:6px}
 .rd-index a{padding:5px 8px;border-radius:6px;color:var(--muted);text-decoration:none;font-size:var(--t-sm);line-height:1.35}
 .rd-index a:hover{background:var(--line-2);color:var(--brand)}
+.rd-rail{position:sticky;top:calc(var(--bar-h) + 12px);display:grid;gap:12px;max-height:calc(100vh - var(--bar-h) - 32px);overflow:auto;padding:2px 4px 8px 2px;scrollbar-width:thin;align-content:start}
+.rr-card{padding:14px 16px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);min-width:0}
+.rr-h{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:500 var(--t-md)/1.3 var(--sans);color:var(--brand)}
+.rr-h .rv-ic{color:var(--g3);flex:none}
+.rr-rows{margin:0;display:grid;gap:0}
+.rr-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line-2)}
+.rr-row:first-child{border-top:0;padding-top:2px}
+.rr-row dt{margin:0;color:var(--muted);font-size:var(--t-sm)}
+.rr-row dd{margin:0;color:var(--ink);font-size:var(--t-sm);font-variant-numeric:tabular-nums;text-align:right;display:flex;gap:6px;align-items:baseline;justify-content:flex-end;flex-wrap:wrap}
+.rr-row dd small{color:var(--muted);font-size:var(--t-xs)}
+.rr-meter{margin:8px 0 2px}
+.rr-meter .rv-track{height:8px}
+.rr-meter p{margin:6px 0 0;color:var(--muted);font-size:var(--t-xs);line-height:1.5}
+.rr-note{margin:8px 0 0;color:var(--muted);font-size:var(--t-xs);line-height:1.5}
+.rr-link{display:inline-block;margin:10px 0 0;padding:0;border:0;background:none;color:var(--brand);font:500 var(--t-sm)/1.3 var(--sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.rr-link:hover{color:var(--brand-2)}
+.rr-terms{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.rr-terms li{display:grid;gap:1px;padding:7px 0;border-top:1px solid var(--line-2)}
+.rr-terms li:first-child{border-top:0;padding-top:2px}
+.rr-terms b{font-weight:500;color:var(--ink);font-size:var(--t-sm)}
+.rr-terms span{color:var(--muted);font-size:var(--t-xs);line-height:1.5}
 .rd-blocks{min-width:0}
 .rd-group{margin:34px 0 0;padding-top:16px;border-top:1px solid var(--line);font:400 var(--t-xl)/1.1 var(--serif);color:var(--brand)}
 .rd-group:first-child{margin-top:0;border-top:0;padding-top:0}
@@ -910,10 +933,9 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-q-line{margin:6px 0 8px;color:var(--faint);font-style:italic;font-size:var(--t-sm)}
 .rd-p{margin:8px 0;max-width:760px;line-height:1.65;font-size:var(--t-md)}
 .rd-ul{margin:8px 0;padding-left:20px;max-width:760px}.rd-ul li{margin:6px 0;line-height:1.6}
-.rd-read{margin:14px 0 4px;padding:12px 16px;max-width:780px;border-left:3px solid var(--g3);background:#fbf8f3;border-radius:0 10px 10px 0;display:grid;gap:8px}
-.rd-read-row{margin:0;display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 14px;font-size:var(--t-sm);line-height:1.55;color:var(--ink)}
+.rd-read{margin:16px 0 4px;padding:0;max-width:none;border:0;background:transparent;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+.rd-read-row{margin:0;display:flex;flex-direction:column;gap:5px;padding:10px 12px 12px;border:1px solid var(--line);border-top:3px solid var(--g3);border-radius:var(--r-sm);background:#fbf8f3;font-size:var(--t-sm);line-height:1.55;color:var(--ink);min-width:0;overflow-wrap:anywhere}
 .rd-read-row b{font-family:var(--serif);font-weight:400;font-size:var(--t-md);color:var(--brand)}
-@media(max-width:640px){.rd-read-row{grid-template-columns:1fr}}
 .rd-foot{margin:10px 0 4px;max-width:780px;color:var(--muted);font-size:var(--t-sm);line-height:1.6}
 .rd-steps,.rd-chain,.rd-mile,.rd-qs{margin:10px 0;padding:0;list-style:none}
 .rd-steps{counter-reset:s}
@@ -969,7 +991,6 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-group + .rd-block{margin-top:12px}
 .rd-p{font-size:16px;line-height:1.7;max-width:72ch}
 .rd-ul li{line-height:1.65}
-.rd-read{background:#f9f6f0}
 /* Research Desk home: search bar, latest prepared dossiers, one small desk panel */
 .rd-lv{margin:4px 0 20px}
 .rd-lv[hidden]{display:none}
@@ -1013,7 +1034,7 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-fr .rd-go:focus-visible{outline:2px solid var(--brand-2);outline-offset:-2px;border-radius:var(--r-sm)}
 .rd-feed .rd-empty{margin:0;padding:18px;border:1px dashed var(--line);border-radius:var(--r);background:transparent;color:var(--muted)}
 .rd-feed .rd-more{margin:12px 0 0}
-.rd-desk{padding:16px 18px 14px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--brand);border-radius:var(--r)}
+.rd-desk{padding:16px 18px 14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);position:sticky;top:calc(var(--bar-h) + 12px)}
 .rd-desk > h3{margin:0 0 4px;font:400 var(--t-lg)/1.15 var(--serif);color:var(--brand)}
 .rd-ds{padding:12px 0 2px;border-top:1px solid var(--line-2);margin-top:10px}
 .rd-desk > h3 + .rd-ds{border-top:0;margin-top:0}
@@ -1035,6 +1056,9 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 @media (max-width:900px){.rd-board{grid-template-columns:minmax(0,1fr)}#rd-deskhost{order:-1}}
 @media (max-width:560px){.rd-fr{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"m m g" "s d d";gap:6px 10px;padding:12px 14px}.rd-fr-main{grid-area:m}.rd-fr-st{grid-area:s}.rd-fr-d{grid-area:d}.rd-fr .rd-go{grid-area:g}}
 @media (prefers-reduced-motion:reduce){.rd-fr{transition:none}}
+#v-research.is-co .hero{padding-top:14px;padding-bottom:0}
+#v-research.is-co .hero h1{font-size:var(--t-lg);line-height:1.2}
+#v-research.is-co .hero > div > p{display:none}
 /* key figures */
 .rd-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden;margin-bottom:6px}
 .rd-tile{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0;min-width:0}
@@ -1069,8 +1093,12 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rd-drawer-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .rd-dmsg{min-height:1.4em;font-size:var(--t-sm);color:var(--muted)}
 .rd-dmsg.bad{color:var(--neg)}
+@media (max-width:1279px){
+  .rd-res.has-rail{grid-template-columns:minmax(200px,250px) minmax(0,1fr);gap:28px}
+  .rd-res.has-rail .rd-rail{grid-column:1 / -1;position:static;max-height:none;overflow:visible;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));padding:0;margin-top:8px}
+}
 @media (max-width:960px){
-  .rd-res{grid-template-columns:minmax(0,1fr);gap:8px}
+  .rd-res,.rd-res.has-rail{grid-template-columns:minmax(0,1fr);gap:8px}
   .rd-index{position:static;flex-direction:row;overflow-x:auto;max-height:none;padding:0 0 8px;gap:6px;scrollbar-width:none}
   .rd-index-h{display:none}
   .rd-index a{flex:none;border:1px solid var(--line);border-radius:999px;white-space:nowrap}
@@ -1275,9 +1303,32 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rv-use-note{color:var(--muted)!important;font-size:var(--t-xs)}
 .rv-sellers{list-style:none;margin:0;padding:0;display:grid;gap:0}
 .rv-sellers li{display:grid;grid-template-columns:minmax(0,1.6fr) auto auto;gap:6px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line-2)}
-.rv-facts{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.rv-facts li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;align-items:start;padding:8px 12px;border:1px solid var(--line);border-left:3px solid var(--g4);border-radius:var(--r-sm);background:var(--panel);line-height:1.5}
-.rv-fact-ic{margin-top:2px;color:var(--g3)}
+.rv-ocard{padding:14px 16px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);min-width:0}
+.rv-ocard .rv-oh{margin-top:0}
+.rv-odoubt{border-style:dashed;border-color:var(--g3);margin:0 0 14px}
+.rv-odoubt p{margin:6px 0 0;font-size:var(--t-sm)}
+.rv-oside{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;align-items:start}
+.rv-oside .rv-ocard .rv-kvgrid{grid-template-columns:1fr 1fr;margin:8px 0 0}
+.rv-ogcp-t{margin:8px 0 0;color:var(--ink);line-height:1.55;font-size:var(--t-sm)}
+.rv-ochk-v{margin:8px 0 10px;padding:8px 12px;border-radius:var(--r-sm);background:var(--acc-wash);color:var(--brand);font-weight:500;font-size:var(--t-sm)}
+.rv-ochk-v.is-gap{background:var(--panel);border:1.5px dashed var(--g3)}
+.rv-chk{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.rv-chk li{display:grid;grid-template-columns:132px minmax(0,1fr);gap:4px 14px;align-items:start;padding:9px 0;border-top:1px solid var(--line-2)}
+.rv-chk li:first-child{border-top:0}
+.rv-chk-s{display:inline-flex;align-items:center;gap:7px;font-size:var(--t-xs);font-weight:500;color:var(--brand);white-space:nowrap}
+.rv-chk-s i{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-style:normal;font-size:11px;line-height:1;background:var(--brand);color:var(--cream)}
+.rv-chk li.is-gap .rv-chk-s i{background:var(--panel);color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--brand)}
+.rv-chk li.is-na .rv-chk-s{color:var(--muted)}
+.rv-chk li.is-na .rv-chk-s i{background:var(--panel);color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line)}
+.rv-chk li.is-gap .rv-chk-s{text-decoration:underline;text-underline-offset:3px}
+.rv-chk-t{display:grid;gap:2px;min-width:0}
+.rv-chk-t b{font-weight:500;color:var(--ink)}
+.rv-chk-t span{color:var(--muted);font-size:var(--t-sm);line-height:1.5}
+.rv-seg-gap{background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--g3)}
+.rv-gap-sw{box-shadow:inset 0 0 0 1.5px var(--g3);background:var(--panel)}
+.rv-track i.rv-f-gap{background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--g3)}
+.rv-use-gap .rv-use-ic{color:var(--g3)}
+@media (max-width:560px){.rv-chk li{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:560px){.rv-sellers li{grid-template-columns:minmax(0,1fr) auto}.rv-sellers li .rv-b-v{grid-column:1 / -1;text-align:left}}
 .rv-ov{display:grid;grid-template-columns:minmax(130px,1.2fr) auto auto;gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line-2)}
 .rv-pips{display:inline-flex;gap:3px}
@@ -1309,11 +1360,6 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rv-vr-l{font:500 12px var(--sans);fill:var(--brand)}
 .rv-tick-med{fill:var(--brand);font-weight:500}
 .rv-tick-me{fill:var(--acc-ink);font-weight:500}
-.rv-pic{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:8px 0 2px}
-.rv-pic-b{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--brand);font-size:var(--t-xs);font-weight:500;cursor:pointer}
-.rv-pic-b .rv-ic{width:15px;height:15px}
-.rv-pic-b:hover{border-color:var(--g3)}
-.rv-pic-m{color:var(--muted);font-size:var(--t-xs)}
 .rd-tl{display:flex;align-items:center;gap:6px}
 .rd-tl .rv-ic{width:15px;height:15px;color:var(--g3)}
 .rd-row-ic{display:inline-block;vertical-align:-3px;margin-right:7px;color:var(--g3)}
@@ -1743,10 +1789,13 @@ const MODE = CFG.mode === "gated" || CFG.mode === "locked" ? CFG.mode : "open";
    - A line that does not apply (EBITDA or working-capital days for a bank, say) is flagged in M.na and printed "n.a.".
    - EBITDA = profit before tax + finance costs + depreciation, the house workbook's convention (so it includes other income); a statement
      may carry its own "ebitda" line, which wins. Margins are on revenue from operations.
-   - Averages: opening and closing balance where a prior period exists, else the closing balance.
+   - Averages: opening and closing balance where the previous full year exists, else the closing balance.
    - ROCE = (PBT + finance costs) / capital employed, capital employed = total assets - current liabilities, or equity + borrowings when the
      statement has no current-liabilities line. ROE = PAT / equity.
    - DuPont (3-factor) = PAT margin x asset turnover x financial leverage, all on the same averages, so it equals ROE exactly.
+   - Periods: a full fiscal year (FY26) is compared only with the full year before it. A part-year column (Q1 FY27, H1 FY27, a month-end such as Dec 2025,
+     or a year that ends after the filing date) is compared only with the same part of the year before, when the document prints it; it is never set against a full year,
+     and return, turnover and working-capital-day ratios, which need a whole year of flow, are not worked out for it.
    - Valuation is arithmetic on stated inputs: no forecast, no target price, no verdict. */
 const RM = (() => {
   const isN = x => typeof x === "number" && Number.isFinite(x);
@@ -1758,13 +1807,42 @@ const RM = (() => {
   const at = (m, k, i) => { const a = m[k]; return a && isN(a[i]) ? a[i] : null; };
   const has = (m, k) => Array.isArray(m[k]);
   const sumOf = (m, keys, i) => { let t = 0, any = false; for (const k of keys) { const v = at(m, k, i); if (v != null) { t += v; any = true; } } return any ? t : null; };
-  const avg2 = (a, i) => (isN(a[i]) ? (i > 0 && isN(a[i - 1]) ? (a[i] + a[i - 1]) / 2 : a[i]) : null);
   const DEBT = ["bor_nc", "bor_c", "borrowings"];
   const CASH = ["cash", "bank_other", "liquid_inv"];
   const PAY = ["pay_msme", "pay_other", "payables"];
 
-  function metrics(fin) {
+  /* ---- periods: what each column covers, and which earlier column it can fairly be set against ---- */
+  const MON_NO = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  /* asOfMs is the filing date: a column labelled FY27 in a document filed in 2026 cannot be a whole year, because FY27 ends on 31 March 2027 */
+  function periodInfo(label, asOfMs) {
+    const s = String(label == null ? "" : label).trim();
+    let m = /^FY(\d{2})$/.exec(s);
+    if (m) {
+      const fyN = Number(m[1]), open = isN(asOfMs) && Date.UTC(2000 + fyN, 2, 31) > asOfMs;
+      return { label: s, kind: open ? "part" : "fy", fy: fyN, key: open ? "FY" : "" };
+    }
+    m = /^(Q[1-4]|H[12]) FY(\d{2})$/.exec(s);
+    if (m) return { label: s, kind: "part", fy: Number(m[2]), key: m[1] };
+    m = /^([A-Za-z]{3}) (\d{4})$/.exec(s);
+    if (m && MON_NO[m[1].toLowerCase()]) {
+      const mo = MON_NO[m[1].toLowerCase()], yr = Number(m[2]), fyN = (mo <= 3 ? yr : yr + 1) % 100;
+      return mo === 3 ? { label: s, kind: "fy", fy: fyN, key: "" } : { label: s, kind: "part", fy: fyN, key: m[1].toLowerCase() };
+    }
+    return { label: s, kind: "fy", fy: null, key: "" };
+  }
+  /* the index of the column a column is fairly compared with, or -1: a full year with the full year before it, a part-year with the same part of the year before */
+  function priorIndex(info, i) {
+    const x = info[i];
+    if (!x || x.fy == null || x.key === "FY") return -1;
+    return info.findIndex(y => y.kind === x.kind && y.key === x.key && y.fy === x.fy - 1);
+  }
+
+  function metrics(fin, asOfMs) {
     const P = (fin && fin.periods) || [], n = P.length, ent = (fin && fin.entity) || "corporate", corp = ent === "corporate";
+    const info = P.map(p => periodInfo(p, asOfMs)), prior = info.map((_, i) => priorIndex(info, i)), part = info.map(x => x.kind === "part");
+    const fyIdx = info.map((x, i) => (x.kind === "fy" ? i : -1)).filter(i => i >= 0), last = fyIdx.length ? fyIdx[fyIdx.length - 1] : n - 1;
+    const fyOnly = f => per(i => (part[i] ? null : f(i)));            // a ratio that needs a whole year of flow is left blank for a part-year column
+    const avgP = (a, i) => (isN(a[i]) ? (prior[i] >= 0 && isN(a[prior[i]]) ? (a[i] + a[prior[i]]) / 2 : a[i]) : null);   // opening balance is the previous year's closing, never a part-year's
     const pl = idx(fin && fin.pl), bs = idx(fin && fin.bs), cf = idx(fin && fin.cf);
     const per = f => P.map((_, i) => f(i));
     const rev = per(i => at(pl, "rev_ops", i)), pbt = per(i => at(pl, "pbt", i)), pat = per(i => at(pl, "pat", i));
@@ -1796,39 +1874,55 @@ const RM = (() => {
     const de = per(i => (ent === "bank" ? null : div(debt[i], nw[i])));
     const netDebt = per(i => (isN(debt[i]) && isN(cash[i]) ? debt[i] - cash[i] : null));
     const netDe = per(i => (ent === "bank" || netDebt[i] == null || !pos(nw[i]) ? null : netDebt[i] / nw[i]));
-    const roce = per(i => (corp ? pc(ebit[i], avg2(capEmp, i)) : null));
-    const roe = per(i => pc(pat[i], avg2(nw, i)));
+    const roce = fyOnly(i => (corp ? pc(ebit[i], avgP(capEmp, i)) : null));
+    const roe = fyOnly(i => pc(pat[i], avgP(nw, i)));
     const cfoPat = per(i => pc(cfo[i], pat[i]));
     const cfoEbitda = per(i => (corp ? pc(cfo[i], ebitda[i]) : null));
-    const dso = per(i => (corp && has(bs, "receivables") ? days(avg2(recv, i), rev[i]) : null));
-    const dio = per(i => (corp && has(bs, "inventories") ? days(avg2(inv, i), cogs[i]) : null));
-    const dpo = per(i => (corp && PAY.some(k => has(bs, k)) ? days(avg2(pay, i), cogs[i]) : null));
+    const dso = fyOnly(i => (corp && has(bs, "receivables") ? days(avgP(recv, i), rev[i]) : null));
+    const dio = fyOnly(i => (corp && has(bs, "inventories") ? days(avgP(inv, i), cogs[i]) : null));
+    const dpo = fyOnly(i => (corp && PAY.some(k => has(bs, k)) ? days(avgP(pay, i), cogs[i]) : null));
     const ccc = per(i => (isN(dso[i]) && isN(dio[i]) && isN(dpo[i]) ? dso[i] + dio[i] - dpo[i] : null));
-    const turn = per(i => div(rev[i], avg2(ta, i)));
-    const lev = per(i => div(avg2(ta, i), avg2(nw, i)));
+    const turn = fyOnly(i => div(rev[i], avgP(ta, i)));
+    const lev = fyOnly(i => div(avgP(ta, i), avgP(nw, i)));
     const dupont = per(i => (patM[i] == null || turn[i] == null || lev[i] == null ? null : patM[i] * turn[i] * lev[i]));
-    const yoy = a => per(i => (i > 0 && pos(a[i - 1]) && isN(a[i]) ? (a[i] / a[i - 1] - 1) * 100 : null));
+    const yoy = a => per(i => (prior[i] >= 0 && pos(a[prior[i]]) && isN(a[i]) ? (a[i] / a[prior[i]] - 1) * 100 : null));
     const wc = corp && has(bs, "receivables") && has(bs, "inventories") && PAY.some(k => has(bs, k)) && cogs.some(isN);
     const na = {
       ebitda: !corp || !ebitda.some(isN), ebitdaM: !corp || !ebitda.some(isN), roce: !corp || !capEmp.some(isN),
       de: ent === "bank", netDe: ent === "bank" || !cash.some(isN), cfoEbitda: !corp || !ebitda.some(isN),
       dso: !corp || !has(bs, "receivables"), dio: !wc, dpo: !wc, ccc: !wc,
     };
-    return { periods: P, n, entity: ent, rev, pbt, pat, ebitda, ebit, nw, ta, debt, cash, capEmp, cogs, recv, inv, pay, cfo, ebitdaM, patM, de, netDebt, netDe,
+    return { periods: P, n, info, prior, part, last, entity: ent, rev, pbt, pat, ebitda, ebit, nw, ta, debt, cash, capEmp, cogs, recv, inv, pay, cfo, ebitdaM, patM, de, netDebt, netDe,
       roce, roe, cfoPat, cfoEbitda, dso, dio, dpo, ccc, turn, lev, dupont, revYoy: yoy(rev), patYoy: yoy(pat), na };
   }
 
   /* DuPont reconciles to ROE in every period where both exist (tolerance for floating point only). */
   const dupontGap = M => Math.max(0, ...M.periods.map((_, i) => (isN(M.roe[i]) && isN(M.dupont[i]) ? Math.abs(M.roe[i] - M.dupont[i]) : 0)));
 
+  /* the same figures with the part-year columns left out, for the charts that set one period beside another */
+  const fullYears = M => {
+    const keep = M.periods.map((_, i) => i).filter(i => !M.part[i]);
+    if (keep.length === M.n) return M;
+    const o = Object.assign({}, M);
+    for (const k of Object.keys(M)) if (Array.isArray(M[k]) && M[k].length === M.n) o[k] = keep.map(i => M[k][i]);
+    o.n = keep.length; o.last = Math.max(0, keep.length - 1); o.keep = keep;
+    return o;
+  };
   const cagr = (first, last, years) => (pos(first) && pos(last) && years > 0 ? (Math.pow(last / first, 1 / years) - 1) * 100 : null);
-  const patCagr = M => (M.n >= 2 ? cagr(M.pat[0], M.pat[M.n - 1], M.n - 1) : null);
+  /* compound growth between the first and last full-year columns, over the years between them; part-year columns are not part of it */
+  const patSpan = M => {
+    const fy = M.info.map((x, i) => (x.kind === "fy" ? i : -1)).filter(i => i >= 0);
+    if (fy.length < 2) return null;
+    const a = fy[0], b = fy[fy.length - 1];
+    return { a, b, years: M.info[a].fy != null && M.info[b].fy != null ? M.info[b].fy - M.info[a].fy : b - a };
+  };
+  const patCagr = M => { const s = patSpan(M); return s ? cagr(M.pat[s.a], M.pat[s.b], s.years) : null; };
 
   /* One row of valuation arithmetic at a given post-issue (or current) market capitalisation. fresh = fresh-issue proceeds, which are netted
      out of enterprise value so the cash they bring is not counted twice. */
   function valuationAt(M, v, mcap) {
     if (!pos(mcap)) mcap = null;   // a zero or negative market capitalisation is not a price: every multiple is n.m.
-    const L = M.n - 1, fresh = isN(v && v.fresh_issue_cr) ? v.fresh_issue_cr : 0;
+    const L = M.last, fresh = isN(v && v.fresh_issue_cr) ? v.fresh_issue_cr : 0;
     const cashL = M.cash[L], debtL = M.debt[L];
     const ev = M.entity === "corporate" && isN(mcap) && isN(debtL) ? mcap - fresh + debtL - (isN(cashL) ? cashL : 0) : null;   // a bank's borrowings are its funding, so EV is not defined
     const bv = isN(M.nw[L]) ? M.nw[L] + fresh : null;
@@ -1890,7 +1984,7 @@ const RM = (() => {
   }
 
   function livePeer(stock, row) {
-    const f = fromScreener(row), M = metrics(f), L = M.n - 1;
+    const f = fromScreener(row), M = metrics(f), L = M.last;
     if (L < 0) return null;
     const mcap = stock && isN(Number(stock.market_cap_cr)) && Number(stock.market_cap_cr) > 0 ? Number(stock.market_cap_cr) : null;
     const pe = stock && isN(Number(stock.pe)) && Number(stock.pe) > 0 ? Number(stock.pe) : div(mcap, M.pat[L]);
@@ -1976,7 +2070,72 @@ const RM = (() => {
     return [why.length ? "DRHP_DISSECTION" : "COMPLETE_DOSSIER", why];
   }
 
-  return { isN, pos, div, pc, days, idx, metrics, dupontGap, cagr, patCagr, valuationAt, bandRows, priceRows, median, mean, peerStats, PEER_KEYS, fromScreener, livePeer, mergePeer, fy, validate, classify };
+  /* ---- the offer document's own figures set against each other: does the issue add up? Only figures the document printed are compared; nothing is estimated. ---- */
+  const OFFER_TOL = 0.02;                                   // rupees crore: figures are printed to two places, so a few of them added can drift by a hundredth
+  function gcpCeiling(text, fresh, expenses) {                // "shall not exceed 15% of the Gross Proceeds or Rs 10.00 crore, whichever is lesser"
+    const t = String(text || ""); if (!t) return null;
+    const pm = t.match(/(\d+(?:\.\d+)?)\s*(?:%|per\s?cent)/i), am = t.match(/(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d+)?)\s*(crore|cr\b|la[ck]h|la[ck]s?\b|million|mn\b)/i);
+    let amt = null;
+    if (am) { const v = parseFloat(am[1].replace(/,/g, "")), u = am[2].toLowerCase(); amt = /^cr/.test(u) ? v : /^la/.test(u) ? v / 100 : v / 10; }
+    const net = /net\s+proceeds/i.test(t), base = net ? (isN(fresh) && isN(expenses) ? fresh - expenses : null) : (isN(fresh) ? fresh : null);
+    const pctAmt = pm && base != null ? base * parseFloat(pm[1]) / 100 : null;
+    const lower = /lesser|lower|less\s+of|whichever\s+is\s+less/i.test(t), higher = /greater|higher|more\s+of|whichever\s+is\s+more/i.test(t);
+    if (pctAmt != null && amt != null) return higher ? Math.max(pctAmt, amt) : Math.min(pctAmt, amt);
+    if (amt != null && lower) return amt;                      // the percentage could not be worked out, but the amount is still an upper bound
+    if (pctAmt != null && amt == null) return pctAmt;
+    if (amt != null && pctAmt == null && !pm) return amt;
+    return null;
+  }
+  /* An issue size read in the wrong unit (₹ thousand read as crore) makes every check meaningless, so it is told apart from a real shortfall: no offer is above OFFER_CAP crore, the issue size and the
+     objects do not differ by more than OFFER_SCALE times, and the issue size agrees with the one read from the same document by the filing summary (ref, crore). Any of the three failing holds the checks back. */
+  const OFFER_CAP = 100000, OFFER_SCALE = 25, OFFER_REF_TOL = 0.02;
+  function offerDoubt(b, assigned, ref) {
+    const iss = (b && b.issue) || {}, fresh = isN(iss.fresh) && iss.fresh > 0 ? iss.fresh : null;
+    if (["total", "fresh", "ofs"].some(k => isN(iss[k]) && iss[k] > OFFER_CAP)) return { why: "size" };
+    if (fresh != null && assigned > 0 && (fresh / assigned > OFFER_SCALE || assigned / fresh > OFFER_SCALE)) return { why: "scale" };
+    const r = isN(ref) ? ref : isN(b && b._ref) ? b._ref : null;
+    if (fresh != null && r != null && r > 0 && Math.abs(fresh - r) > OFFER_REF_TOL * r) return { why: "conflict", ref: r };
+    return null;
+  }
+  function offerRecon(b, ref) {
+    const iss = (b && b.issue) || {}, uses = (b && Array.isArray(b.uses) ? b.uses : []).filter(u => u && isN(u.cr) && u.cr > 0), tol = OFFER_TOL;
+    const assigned0 = uses.reduce((a, u) => a + u.cr, 0), doubt = offerDoubt(b, assigned0, ref);
+    if (doubt) return { assigned: assigned0, target: null, gap: null, tol, gcp: null, exp: null, ceiling: null, checks: [], doubt };
+    const fresh = isN(iss.fresh) ? iss.fresh : null, ofs = isN(iss.ofs) ? iss.ofs : null, total = isN(iss.total) ? iss.total : null;
+    const assigned = assigned0, target = fresh, gap = target != null ? target - assigned : null;
+    const sumOf = cls => { const m = uses.filter(u => u.cls === cls); return m.length ? m.reduce((a, u) => a + u.cr, 0) : null; };
+    const gcp = sumOf("general"), exp = sumOf("expenses"), ceiling = gcpCeiling(b && b.gcp_limit, fresh, exp);
+    const checks = [];
+    // 1. fresh issue plus offer for sale against the total offer
+    if (total != null && (fresh != null || ofs != null)) {
+      const f = fresh != null ? fresh : total - ofs, o = ofs != null ? ofs : total - f;
+      if (fresh != null && ofs != null) checks.push({ id: "split", label: "Fresh issue plus offer for sale", ok: Math.abs(fresh + ofs - total) <= tol, data: { fresh, ofs, total } });
+      else if (fresh != null) checks.push({ id: "split", label: "Fresh issue plus offer for sale", ok: total - fresh <= tol, data: { fresh, ofs: total - fresh <= tol ? 0 : null, total, implied: total - fresh } });
+      else checks.push({ id: "split", label: "Fresh issue plus offer for sale", ok: null, data: { fresh: f, ofs: o, total } });
+    } else checks.push({ id: "split", label: "Fresh issue plus offer for sale", ok: null, data: {} });
+    // 2. the objects against the fresh issue
+    checks.push({ id: "objects", label: "Objects against the fresh issue", ok: gap == null ? null : Math.abs(gap) <= tol, data: { assigned, target, gap } });
+    // 3. general corporate purposes and its stated limit
+    if (gcp != null || ceiling != null || (b && b.gcp_limit)) checks.push({ id: "gcp", label: "General corporate purposes", ok: gcp != null && ceiling != null ? gcp <= ceiling + tol : null, data: { amount: gcp, ceiling } });
+    // 4. issue expenses
+    checks.push({ id: "expenses", label: "Offer expenses", ok: exp != null ? true : null, w: ["Listed", "Does not match", "Not listed"], data: { amount: exp } });
+    // 5. what is left over once general corporate purposes take their ceiling
+    if (gap != null && gap > tol) { const head = gcp == null && ceiling != null ? ceiling : 0, remain = Math.max(0, gap - head); checks.push({ id: "remain", label: "Amount still unmatched", ok: remain <= tol, w: ["Accounted for", "Not accounted for", "Not stated"], data: { remain, gap, head } }); }
+    // 6. the selling holders against the offer for sale
+    if (ofs != null && ofs > tol) {
+      const sl = b && Array.isArray(b.sellers) ? b.sellers : [], all = sl.length && sl.every(x => x && isN(x.cr)), sum = sl.reduce((a, x) => a + (x && isN(x.cr) ? x.cr : 0), 0);
+      checks.push({ id: "sellers", label: "Selling holders against the offer for sale", ok: all ? Math.abs(sum - ofs) <= tol : null, data: { ofs, sum } });
+    }
+    // 7. the reserved portions
+    const rs = b && Array.isArray(b.reservation) ? b.reservation.filter(x => x && isN(x.pct)) : [];
+    if (rs.length) { const sum = rs.reduce((a, x) => a + x.pct, 0); checks.push({ id: "reservation", label: "Reserved portions", ok: Math.abs(sum - 100) <= 0.5, data: { sum } }); }
+    // 8. each object's year-wise schedule against its amount
+    const sch = uses.filter(u => Array.isArray(u.fy) && u.fy.length);
+    if (sch.length) { const bad = sch.filter(u => Math.abs(u.fy.reduce((a, x) => a + (isN(x[1]) ? x[1] : 0), 0) - u.cr) > tol).map(u => u.item); checks.push({ id: "schedule", label: "Year-wise schedules", ok: !bad.length, data: { names: bad } }); }
+    return { assigned, target, gap, tol, gcp, exp, ceiling, checks };
+  }
+
+  return { isN, pos, div, pc, days, idx, periodInfo, metrics, dupontGap, fullYears, cagr, patSpan, patCagr, valuationAt, bandRows, priceRows, median, mean, peerStats, offerRecon, offerDoubt, gcpCeiling, PEER_KEYS, fromScreener, livePeer, mergePeer, fy, validate, classify };
 })();
 
 /* Research Desk shapes. Pure functions, no page access: the browser runs them, and the tests run the same file in Node.
@@ -2439,7 +2598,7 @@ function match(c, skipTriage) {
 }
 const inWin = (c, w) => c.d && c.d >= w.from && c.d <= w.to;
 /* The words typed in the search bar. Every word has to be found, in any order and in any of company, sector, city, lead manager or exchange,
-   so "vinir hosur" and "hosur vinir" give the same filings. Split once per change of text, not once per company. */
+   so a search for "plant hosur" and "hosur plant" gives the same filings. Split once per change of text, not once per company. */
 let qKey = null, qWords = [];
 function words() { if (qKey !== S.q) { qKey = S.q; qWords = S.q.toLowerCase().split(/\s+/).filter(Boolean); } return qWords; }
 
@@ -4559,12 +4718,12 @@ function rvHeroTiles(c, fil, M) {
   const iss = rvIssue(c, fil);
   const mcap = c.stage === "LISTED" && c.listed && RM.pos(Number(c.listed.market_cap_cr)) ? Number(c.listed.market_cap_cr) : null;
   if (M && M.n) {
-    const L = M.n - 1, p = M.periods[L] || "";
+    const L = M.last, p = M.periods[L] || "", fyOf = a => a.filter((_, i) => !M.part[i]), fyP = M.periods.filter((_, i) => !M.part[i]);
     strip.appendChild(mcap != null ? rvTile("Market cap (₹ Cr)", rdN(mcap, 2), c.listed.ltp ? "Last price ₹ " + FMT.r(Number(c.listed.ltp)) : "From the stored quote")
       : rvTile("Issue size (₹ Cr)", iss ? rdN(iss.cr, 2) : "–", iss ? iss.basis : "Not yet stated"));
-    strip.appendChild(rvTile("Revenue (₹ Cr)", rdCell("cr", M.rev[L]), p + (RM.isN(M.revYoy[L]) ? " · " + (M.revYoy[L] > 0 ? "+" : "") + FMT.pct(M.revYoy[L]) + " y/y" : ""), rvSpark(M.rev, "Revenue, " + M.periods.join(" to "))));
-    strip.appendChild(rvTile("EBITDA margin", M.na.ebitdaM ? "n.a." : rdCell("pct", M.ebitdaM[L]), M.na.ebitda ? "Not applicable" : "EBITDA ₹ " + rdCell("cr", M.ebitda[L]) + " Cr · " + p, M.na.ebitdaM ? null : rvSpark(M.ebitdaM, "EBITDA margin, " + M.periods.join(" to "))));
-    strip.appendChild(rvTile("PAT (₹ Cr)", rdCell("cr", M.pat[L]), "ROE " + rdCell("pct", M.roe[L]) + " · margin " + rdCell("pct", M.patM[L]), rvSpark(M.pat, "Profit after tax, " + M.periods.join(" to "))));
+    strip.appendChild(rvTile("Revenue (₹ Cr)", rdCell("cr", M.rev[L]), p + (RM.isN(M.revYoy[L]) ? " · " + (M.revYoy[L] > 0 ? "+" : "") + FMT.pct(M.revYoy[L]) + " y/y" : ""), rvSpark(fyOf(M.rev), "Revenue, " + fyP.join(" to "))));
+    strip.appendChild(rvTile("EBITDA margin", M.na.ebitdaM ? "n.a." : rdCell("pct", M.ebitdaM[L]), M.na.ebitda ? "Not applicable" : "EBITDA ₹ " + rdCell("cr", M.ebitda[L]) + " Cr · " + p, M.na.ebitdaM ? null : rvSpark(fyOf(M.ebitdaM), "EBITDA margin, " + fyP.join(" to "))));
+    strip.appendChild(rvTile("PAT (₹ Cr)", rdCell("cr", M.pat[L]), "ROE " + rdCell("pct", M.roe[L]) + " · margin " + rdCell("pct", M.patM[L]), rvSpark(fyOf(M.pat), "Profit after tax, " + fyP.join(" to "))));
   } else if (fil) {
     strip.appendChild(rvTile("Issue size (₹ Cr)", iss ? rdN(iss.cr, 2) : "–", iss ? iss.basis : "Not yet stated"));
     strip.appendChild(rvTile("Filed on", fil.date ? fmt(fil.date) : "–", fil.date ? ago(fil.date) : "Not on the Filings record"));
@@ -4933,7 +5092,7 @@ function rvChip(v, unit, title) {
 }
 /* returns how many arrows were drawn: on the latest period of a row that has two periods side by side, and in every column headed growth, change or CAGR */
 function rvTrends(tb, head, rows) {
-  const per = head.map((h, i) => [i, rvYear(h)]).filter(x => x[1] != null).sort((a, c) => a[1] - c[1]), chg = head.map((h, i) => (i > 0 && /growth|cagr|change|y-?o-?y|variation/i.test(String(h)) ? i : -1)).filter(i => i > 0);
+  const per = head.map((h, i) => [i, rvYear(h)]).filter(x => x[1] != null && RM.periodInfo(String(head[x[0]]).trim(), RS.asOf).kind !== "part").sort((a, c) => a[1] - c[1]), chg = head.map((h, i) => (i > 0 && /growth|cagr|change|y-?o-?y|variation/i.test(String(h)) ? i : -1)).filter(i => i > 0);
   let n = 0; if (per.length < 2 && !chg.length) return 0;
   rows.forEach((r, ri) => {
     const tr = tb.children[ri]; if (!tr || !Array.isArray(r.cells) || r.cells.some(c => c instanceof Node)) return;
@@ -5046,12 +5205,38 @@ function rvDelta(pct, label) {
 /* ---- Objects of the offer: what the money raised is for, who is selling and on what terms (block kind "offer") ---- */
 const RV_USE_COL = { capex: 0, working_capital: 2, debt: 3, acquisition: 4, marketing: 5, general: 6, expenses: 1, other: 6 };
 const RV_USE_NAME = { capex: "Capital expenditure", working_capital: "Working capital", debt: "Repayment of borrowings", acquisition: "Acquisition or investment", marketing: "Marketing and brand building", general: "General corporate purposes", expenses: "Offer expenses", other: "Other" };
+/* the statements the checklist makes, in plain words; the figures come from RM.offerRecon, which only compares what the document printed */
+function rvCheckText(c) {
+  const cr = x => "₹ " + rvCr(x) + " Cr", d = c.data || {};
+  if (c.id === "split") return c.ok ? "The fresh issue (" + cr(d.fresh) + ") and the offer for sale (" + cr(d.ofs) + ") add up to the total offer (" + cr(d.total) + ")." : d.implied != null ? "The total offer is " + cr(d.total) + " and the fresh issue " + cr(d.fresh) + "; the other " + cr(d.implied) + " is not itemised as an offer for sale." : "Only part of the split is stated, so the fresh issue and the offer for sale cannot be added to a total.";
+  if (c.id === "objects") return d.target == null ? "The fresh issue is not stated, so the objects (" + cr(d.assigned) + " in all) cannot be compared with it." : c.ok ? "The objects listed add up to " + cr(d.assigned) + ", the whole fresh issue." : d.gap < 0 ? "The objects listed add up to " + cr(d.assigned) + ", more than the fresh issue of " + cr(d.target) + "." : cr(d.assigned) + " of the " + cr(d.target) + " fresh issue (" + rvPc(d.assigned / d.target * 100) + ") is matched to objects; " + cr(d.gap) + " (" + rvPc(d.gap / d.target * 100) + ") is not matched to any object read from the document.";
+  if (c.id === "gcp") return d.amount != null ? "General corporate purposes are listed at " + cr(d.amount) + (d.ceiling != null ? (c.ok ? ", within the ceiling of " + cr(d.ceiling) + " the document states." : ", above the ceiling of " + cr(d.ceiling) + " the document states.") : ".") : "General corporate purposes are not listed among the objects" + (d.ceiling != null ? "; the limit the document states allows up to " + cr(d.ceiling) + "." : ".");
+  if (c.id === "expenses") return d.amount != null ? "Offer expenses are listed at " + cr(d.amount) + "." : "Offer expenses are not listed among the objects.";
+  if (c.id === "remain") return d.remain > 0.005 ? "Even if general corporate purposes took their full ceiling, " + cr(d.remain) + " would still be unmatched: it is offer expenses or an object that has not been read." : "The unmatched amount is no more than the ceiling the document states for general corporate purposes.";
+  if (c.id === "sellers") return c.ok ? "The selling holders' amounts add up to the offer for sale (" + cr(d.ofs) + ")." : c.ok === false ? "The selling holders' amounts add up to " + cr(d.sum) + " against an offer for sale of " + cr(d.ofs) + "." : "The offer for sale is " + cr(d.ofs) + "; the selling holders' amounts are not itemised.";
+  if (c.id === "reservation") return c.ok ? "The reserved portions add up to 100%." : "The reserved portions add up to " + rvPc(d.sum) + ".";
+  if (c.id === "schedule") return c.ok ? "Each year-wise schedule adds up to its object's amount." : "The year-wise schedule differs from the amount for: " + (d.names || []).join("; ") + ".";
+  return "";
+}
 function rvOffer(b) {
   const uses = (Array.isArray(b.uses) ? b.uses : []).filter(u => u && u.item && RM.isN(u.cr) && u.cr > 0);
   if (!uses.length) return null;
-  const root = el("div", "rv-offer"), iss = b.issue || {}, fresh = RM.isN(iss.fresh) ? iss.fresh : null;
-  const sum = uses.reduce((a, u) => a + u.cr, 0), base = fresh || sum, head = fresh ? "% of the fresh issue" : "% of the objects listed";
+  const root = el("div", "rv-offer"), rec = RM.offerRecon(b), iss = rec.doubt ? {} : (b.issue || {}), fresh = RM.isN(iss.fresh) ? iss.fresh : null;
+  const sum = rec.assigned, base = fresh || sum, head = fresh ? "% of the fresh issue" : "% of the objects listed", hole = rec.gap != null && rec.gap > rec.tol ? rec.gap : 0;
   const sec = (title, icon) => { const h = el("h4", "rv-oh"); h.appendChild(rvIc(icon)); h.appendChild(document.createTextNode(title)); return h; };
+  const card = (title, icon, cls) => { const c = el("section", "rv-ocard" + (cls ? " " + cls : "")); c.appendChild(sec(title, icon)); return c; };
+
+  /* 0. an issue size that does not agree with the rest of what was read is held back: the checks would only compare a wrong unit with the objects */
+  if (rec.doubt) {
+    const n = el("section", "rv-ocard rv-odoubt"); n.setAttribute("role", "status");
+    n.appendChild(sec("The issue size is being read again", "info"));
+    const why = rec.doubt.why;
+    n.appendChild(el("p", null, why === "conflict" ? "The issue size read for this company differs from the one read from the same document elsewhere (₹ " + rvCr(rec.doubt.ref) + " Cr), so the two cannot both be right."
+      : why === "size" ? "The issue size read for this company is larger than any offer can be, which points to a unit slip in the earlier read."
+      : "The issue size and the objects read for this company differ by more than twenty-five times, which points to a unit slip in the earlier read."));
+    n.appendChild(el("p", "rv-sum", "The issue figures and the checks are held back until the document is read again. The objects below are shown as first read: the amounts may carry the same unit slip."));
+    root.appendChild(n);
+  }
 
   /* 1. the issue at a glance */
   const tiles = [["Total offer", iss.total, "rupee"], ["Fresh issue", iss.fresh, "fresh"], ["Offer for sale", iss.ofs, "people"]].filter(t => RM.isN(t[1]));
@@ -5060,7 +5245,8 @@ function rvOffer(b) {
     for (const [l, v, ic] of tiles) {
       const t = el("div", "rv-itile"), icb = el("span", "rv-itile-ic"); icb.appendChild(rvIc(ic)); t.appendChild(icb);
       t.appendChild(el("span", "rv-itile-l", l)); t.appendChild(el("b", "rv-itile-v", "₹ " + rvCr(v) + " Cr"));
-      if (RM.isN(iss.total) && l !== "Total offer") t.appendChild(el("small", null, rvPc(v / iss.total * 100) + " of the offer"));
+      if (l === "Total offer") t.appendChild(el("small", null, "Fresh issue plus offer for sale"));
+      else if (RM.isN(iss.total) && iss.total) t.appendChild(el("small", null, rvPc(v / iss.total * 100) + " of the offer"));
       g.appendChild(t);
     }
     root.appendChild(g);
@@ -5074,33 +5260,56 @@ function rvOffer(b) {
     }
   }
 
-  /* 2. what the money is for: one bar by purpose, then one row per object */
-  root.appendChild(sec("What the fresh issue is for, ₹ crore", "capex"));
+  /* 2. does everything the document says about the issue add up? Only figures the document printed are compared. */
+  if (rec.checks.length) {
+    const ck = card("Does the issue add up?", "check", "rv-ochk"), bad = rec.checks.filter(c => c.ok === false).length, run = rec.checks.filter(c => c.ok !== null).length;
+    const verdict = el("p", "rv-ochk-v " + (bad ? "is-gap" : "is-ok"), bad ? (bad === 1 ? "1 of " + run + " checks does not match the document's figures." : bad + " of " + run + " checks do not match the document's figures.") : run ? "Every check that can be made on the figures read matches." : "Nothing here can be checked against a total.");
+    verdict.setAttribute("role", "status"); ck.appendChild(verdict);
+    const ul = el("ul", "rv-chk");
+    for (const c of rec.checks) {
+      const li = el("li", c.ok === true ? "is-ok" : c.ok === false ? "is-gap" : "is-na"), st = el("span", "rv-chk-s");
+      const w = c.w || ["Matches", "Does not match", "Not stated"]; st.appendChild(el("i", null, c.ok === true ? "✓" : c.ok === false ? "!" : "–")); st.appendChild(document.createTextNode(c.ok === true ? w[0] : c.ok === false ? w[1] : w[2]));
+      li.appendChild(st); const t = el("div", "rv-chk-t"); t.appendChild(el("b", null, c.label)); t.appendChild(el("span", null, rvCheckText(c))); li.appendChild(t); ul.appendChild(li);
+    }
+    ck.appendChild(ul);
+    ck.appendChild(el("p", "rv-sum", "Each line compares figures printed in the offer document with one another. A line that does not match means a figure was not read or the document does not itemise it: check it against the objects section."));
+    root.appendChild(ck);
+  }
+
+  /* 3. what the money is for: one bar by purpose (with the unmatched part left open), then one row per object */
+  root.appendChild(sec(fresh ? "Where the fresh issue goes, ₹ crore" : "What the money is for, ₹ crore", "capex"));
   const byCls = {}; uses.forEach(u => { byCls[u.cls] = (byCls[u.cls] || 0) + u.cr; });
-  const cls = Object.keys(byCls).sort((a, c) => byCls[c] - byCls[a]);
+  const cls = Object.keys(byCls).sort((a, c) => byCls[c] - byCls[a]), denom = Math.max(base, sum);
   const stack = el("div", "rv-stack"); stack.setAttribute("role", "img");
-  stack.setAttribute("aria-label", cls.map(k => (RV_USE_NAME[k] || k) + " " + rvPc(byCls[k] / sum * 100)).join(", "));
-  cls.forEach(k => { const seg = el("span", "rv-seg"); seg.style.width = (byCls[k] / sum * 100).toFixed(3) + "%"; seg.style.background = RAMP[RV_USE_COL[k] != null ? RV_USE_COL[k] : 6]; seg.title = (RV_USE_NAME[k] || k) + ": ₹ " + rvCr(byCls[k]) + " Cr (" + rvPc(byCls[k] / sum * 100) + ")"; stack.appendChild(seg); });
+  stack.setAttribute("aria-label", cls.map(k => (RV_USE_NAME[k] || k) + " " + rvPc(byCls[k] / denom * 100)).join(", ") + (hole ? ", not matched to an object " + rvPc(hole / denom * 100) : ""));
+  cls.forEach(k => { const seg = el("span", "rv-seg"); seg.style.width = (byCls[k] / denom * 100).toFixed(3) + "%"; seg.style.background = RAMP[RV_USE_COL[k] != null ? RV_USE_COL[k] : 6]; seg.title = (RV_USE_NAME[k] || k) + ": ₹ " + rvCr(byCls[k]) + " Cr (" + rvPc(byCls[k] / denom * 100) + ")"; stack.appendChild(seg); });
+  if (hole) { const seg = el("span", "rv-seg rv-seg-gap"); seg.style.width = (hole / denom * 100).toFixed(3) + "%"; seg.title = "Not matched to an object: ₹ " + rvCr(hole) + " Cr (" + rvPc(hole / denom * 100) + ")"; stack.appendChild(seg); }
   root.appendChild(stack);
   const lg = el("div", "rv-legend");
-  cls.forEach(k => { const l = el("span", "rv-lg"), sw = el("i"); sw.style.background = RAMP[RV_USE_COL[k] != null ? RV_USE_COL[k] : 6]; l.appendChild(sw); l.appendChild(document.createTextNode((RV_USE_NAME[k] || k) + " · ₹ " + rvCr(byCls[k]) + " Cr · " + rvPc(byCls[k] / sum * 100))); lg.appendChild(l); });
+  cls.forEach(k => { const l = el("span", "rv-lg"), sw = el("i"); sw.style.background = RAMP[RV_USE_COL[k] != null ? RV_USE_COL[k] : 6]; l.appendChild(sw); l.appendChild(document.createTextNode((RV_USE_NAME[k] || k) + " · ₹ " + rvCr(byCls[k]) + " Cr · " + rvPc(byCls[k] / denom * 100))); lg.appendChild(l); });
+  if (hole) { const l = el("span", "rv-lg"), sw = el("i", "rv-gap-sw"); l.appendChild(sw); l.appendChild(document.createTextNode("Not matched to an object · ₹ " + rvCr(hole) + " Cr · " + rvPc(hole / denom * 100))); lg.appendChild(l); }
   root.appendChild(lg);
-  const ol = el("ol", "rv-bars rv-uses"), max = Math.max(...uses.map(u => u.cr));
+  const ol = el("ol", "rv-bars rv-uses"), max = Math.max(...uses.map(u => u.cr), hole);
   uses.slice().sort((a, c) => c.cr - a.cr).forEach(u => {
     const li = el("li", "rv-bar-i rv-use"), nm = el("span", "rv-b-n"), top = el("span", "rv-use-top");
     const icb = el("span", "rv-use-ic"); icb.style.color = RAMP[Math.min(RV_USE_COL[u.cls] != null ? RV_USE_COL[u.cls] : 3, 3)]; icb.appendChild(rvIc(RV_IC[u.cls] ? u.cls : "other")); top.appendChild(icb); top.appendChild(el("b", null, u.item)); nm.appendChild(top);
-    nm.appendChild(el("small", null, RV_USE_NAME[u.cls] || "Other"));
+    nm.appendChild(el("small", null, (RV_USE_NAME[u.cls] || "Other") + (u.ceiling ? " · up to this amount" : "")));
     if (RM.isN(u.spent)) nm.appendChild(rvPill("₹ " + rvCr(u.spent) + " Cr already deployed", "is-soft"));
     if (u.note) nm.appendChild(el("small", "rv-use-note", u.note));
     li.appendChild(nm); li.appendChild(rvTrack(u.cr / max * 100, "rv-f"));
-    li.appendChild(el("span", "rv-b-v", "₹ " + rvCr(u.cr) + " Cr · " + rvPc(u.cr / base * 100)));
+    li.appendChild(el("span", "rv-b-v", "₹ " + rvCr(u.cr) + " Cr · " + rvPc(u.cr / denom * 100)));
     ol.appendChild(li);
   });
+  if (hole) {
+    const li = el("li", "rv-bar-i rv-use rv-use-gap"), nm = el("span", "rv-b-n"), top = el("span", "rv-use-top");
+    const icb = el("span", "rv-use-ic"); icb.appendChild(rvIc("info")); top.appendChild(icb); top.appendChild(el("b", null, "Not matched to an object read from the document")); nm.appendChild(top);
+    nm.appendChild(el("small", "rv-use-note", "Offer expenses, general corporate purposes or an object that was not read"));
+    li.appendChild(nm); li.appendChild(rvTrack(hole / max * 100, "rv-f rv-f-gap")); li.appendChild(el("span", "rv-b-v", "₹ " + rvCr(hole) + " Cr · " + rvPc(hole / denom * 100))); ol.appendChild(li);
+  }
   root.appendChild(ol);
-  root.appendChild(rvPicTools(() => { const b = rvBarsSvg([{ title: "Use of proceeds, ₹ crore", rows: uses.slice().sort((a, c2) => c2.cr - a.cr).map(u => ({ name: u.item, v: u.cr, me: false, text: rvCr(u.cr) + " · " + rvPc(u.cr / base * 100) })) }]), inner = rvSv("svg", { width: String(b.w), height: String(b.h), viewBox: "0 0 " + b.w + " " + b.h }); inner.appendChild(b.node); return rvFrame(inner, b.w, b.h, "Objects of the offer", "Nuvont Capital · " + head + " · from the offer document"); }, "objects-of-the-offer"));
-  root.appendChild(el("p", "rv-sum", "Percentages are " + head + (fresh ? " (₹ " + rvCr(fresh) + " Cr)" : "") + ". The objects listed add to ₹ " + rvCr(sum) + " Cr."));
+  root.appendChild(el("p", "rv-sum", "Percentages are " + head + (fresh ? " (₹ " + rvCr(fresh) + " Cr)" : "") + ". The objects read add to ₹ " + rvCr(sum) + " Cr" + (hole ? "; the other ₹ " + rvCr(hole) + " Cr is shown open." : ".")));
 
-  /* 3. year-wise deployment, only where the document gives a schedule */
+  /* 4. year-wise deployment, only where the document gives a schedule */
   const sch = uses.filter(u => Array.isArray(u.fy) && u.fy.length), yrs = [...new Set(sch.flatMap(u => u.fy.map(x => x[0])))].sort();
   if (sch.length && yrs.length) {
     root.appendChild(sec("Year-wise deployment, ₹ crore", "clock"));
@@ -5109,36 +5318,26 @@ function rvOffer(b) {
     root.appendChild(rdTable(["Object", ...yrs, "Scheduled"], rows, { num: yrs.map((_, i) => i + 1).concat([yrs.length + 1]), cap: "Year-wise deployment of the offer proceeds in rupees crore" }));
   }
 
-  /* 4. who is selling */
+  /* 5. three small cards side by side: who is selling, how the offer is reserved, the issue terms */
+  const side = el("div", "rv-oside");
   if (Array.isArray(b.sellers) && b.sellers.length) {
-    root.appendChild(sec("Who is selling", "people"));
-    const ul = el("ul", "rv-sellers");
+    const c = card("Who is selling", "people"), ul = el("ul", "rv-sellers");
     b.sellers.forEach(x => { const li = el("li"); li.appendChild(el("b", null, x.name)); li.appendChild(rvPill(x.kind || "Other", "is-soft")); li.appendChild(el("span", "rv-b-v", RM.isN(x.cr) ? "₹ " + rvCr(x.cr) + " Cr" : "amount not itemised")); ul.appendChild(li); });
-    root.appendChild(ul);
+    c.appendChild(ul); side.appendChild(c);
   }
-
-  /* 5. how the offer is reserved */
   if (Array.isArray(b.reservation) && b.reservation.length) {
-    root.appendChild(sec("How the offer is reserved", "percent"));
-    const rs = el("ul", "rv-bars rv-resv");
+    const c = card("How the offer is reserved", "percent"), rs = el("ul", "rv-bars rv-resv");
     b.reservation.forEach(x => { const li = el("li", "rv-bar-i"); li.appendChild(el("span", "rv-b-n", x.category)); li.appendChild(rvTrack(x.pct, "rv-f")); li.appendChild(el("span", "rv-b-v", rvPc(x.pct))); rs.appendChild(li); });
-    root.appendChild(rs);
+    c.appendChild(rs); side.appendChild(c);
   }
-
-  /* 6. issue terms */
   if (Array.isArray(b.terms) && b.terms.length) {
-    root.appendChild(sec("Issue terms", "terms"));
-    const dl = el("dl", "rv-kvgrid"); b.terms.forEach(([k, v]) => { const d = el("div"); d.appendChild(el("dt", null, k)); d.appendChild(el("dd", null, String(v))); dl.appendChild(d); }); root.appendChild(dl);
+    const c = card("Issue terms", "terms", "rv-oterms"), dl = el("dl", "rv-kvgrid");
+    b.terms.forEach(([k, v]) => { const d = el("div"); d.appendChild(el("dt", null, k)); d.appendChild(el("dd", null, String(v))); dl.appendChild(d); }); c.appendChild(dl); side.appendChild(c);
   }
+  if (b.gcp_limit) { const c = card("Limit on general corporate purposes", "info", "rv-ogcp"); c.appendChild(el("p", "rv-ogcp-t", b.gcp_limit)); side.appendChild(c); }
+  if (side.children.length) root.appendChild(side);
 
-  /* 7. plain-fact checks, worked out from the figures above; no view is taken */
-  if (Array.isArray(b.checks) && b.checks.length) {
-    root.appendChild(sec("Plain-fact checks", "info"));
-    const ul = el("ul", "rv-facts"); b.checks.forEach(t => { const li = el("li"); li.appendChild(rvIc("info", "rv-fact-ic")); li.appendChild(el("span", null, t)); ul.appendChild(li); }); root.appendChild(ul);
-    root.appendChild(el("p", "rv-sum", "These lines restate the offer document's own figures and the sums above. They are facts to check against the document, not a view on the issue."));
-  }
-
-  /* 8. the table behind it */
+  /* 6. the table behind it */
   if (Array.isArray(b.cols) && Array.isArray(b.rows) && b.rows.length) {
     const d = el("details", "rv-raw"); d.appendChild(el("summary", null, "Show the table")); d.appendChild(rdTable(b.cols, b.rows.map(r => ({ cells: r })), { num: b.num, cap: b.title })); root.appendChild(d);
   }
@@ -5146,7 +5345,8 @@ function rvOffer(b) {
 }
 
 /* ================================= Financials Side: revenue, EBITDA and PAT with margins ================================= */
-function rvFinChart(M, c) {
+function rvFinChart(M0, c) {
+  const M = RM.fullYears(M0), dropped = M0.periods.filter((_, i) => M0.part[i]);   // a part-year bar beside full years would read as a fall, so the chart keeps full years only
   const root = el("section", "rv-fin"); root.setAttribute("aria-label", "Revenue, EBITDA and PAT by year, with margins");
   const P = M.periods, n = P.length;
   const series = [
@@ -5165,7 +5365,7 @@ function rvFinChart(M, c) {
   const read = el("p", "rv-read"); read.setAttribute("aria-live", "polite");
   const host = el("div", "rv-fin-svg");
   top.appendChild(lg); root.appendChild(top); root.appendChild(read); root.appendChild(host);
-  root.appendChild(el("p", "rd-foot", "Bars are in ₹ Cr, lines are per cent of revenue from operations, on separate scales. Pick a year or tab to it to read its values; use the buttons above to hide a series."));
+  root.appendChild(el("p", "rd-foot", "Bars are in ₹ Cr, lines are per cent of revenue from operations, on separate scales. Pick a year or tab to it to read its values; use the buttons above to hide a series." + (dropped.length ? " " + dropped.join(", ") + " covers part of a year and is shown in the tables below, not here." : "")));
   const text = i => P[i] + ": " + series.filter(s => !hidden.has(s.id)).map(s => s.label + " ₹ " + rdCell("cr", s.v[i]) + " Cr").concat(lines.filter(s => !hidden.has(s.id)).map(s => s.label + " " + rdCell("pct", s.v[i]))).join(" · ");
   const setRead = () => { read.textContent = text(active); };
   [...series, ...lines].forEach(s => { const b = el("button", "rv-lgb"); b.type = "button"; b.setAttribute("aria-pressed", "true"); const sw = el("i"); sw.style.background = s.color; if (s.dash) sw.className = "is-dash"; b.appendChild(sw); b.appendChild(document.createTextNode(s.label));
@@ -5207,73 +5407,17 @@ function rvFinChart(M, c) {
   setRead();
   const ro = new ResizeObserver(es => { if (!root.isConnected) { ro.disconnect(); return; } const w = Math.round(es[0].contentRect.width); if (w > 120 && Math.abs(w - lastW) >= 6) draw(w); });
   ro.observe(host);
-  root.appendChild(rvPicTools(() => { const sv = host.querySelector("svg"); return sv ? rvFrame(rvInline(sv), Number(sv.getAttribute("width")), Number(sv.getAttribute("height")), "Revenue, EBITDA and PAT", rvFootLine(c)) : null; }, "growth-and-margins-" + ((c && c.slug) || "company")));
   return root;
 }
 
-/* ================================= pictures: every chart can be saved or copied as an image =================================
-   A chart is an SVG. To make a picture its computed styles are written into a copy, a title and a source line are added, it is drawn on a canvas at twice the size and
-   saved or copied as a PNG. A data: address is used for the drawing (the page allows data: images) and nothing leaves the page. */
-const RV_PROPS = ["fill", "stroke", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "opacity", "fill-opacity", "font-family", "font-size", "font-weight", "text-anchor"];
-function rvInline(src) {
-  const clone = src.cloneNode(true), a = [src, ...src.querySelectorAll("*")], b = [clone, ...clone.querySelectorAll("*")];
-  a.forEach((n, i) => { const cs = getComputedStyle(n); b[i].setAttribute("style", RV_PROPS.map(k => k + ":" + cs.getPropertyValue(k)).join(";")); });
-  b.forEach(n => { if (n.classList && n.classList.contains("rv-band")) n.remove(); });
-  return clone;
-}
-function rvFrame(inner, w, h, title, foot) {
-  const PAD = 16, head = 40, tail = 30, W = Math.round(w + PAD * 2), H = Math.round(h + head + tail);
-  const out = rvSv("svg", { width: String(W), height: String(H), viewBox: "0 0 " + W + " " + H });
-  out.appendChild(rvSv("rect", { x: "0", y: "0", width: String(W), height: String(H), fill: "#fff" }));
-  out.appendChild(rvSv("text", { x: String(PAD), y: "27", "font-family": "Georgia, serif", "font-size": "19", fill: RAMP[0] }, title));
-  const g = rvSv("g", { transform: "translate(" + PAD + "," + head + ")" }); g.appendChild(inner); out.appendChild(g);
-  out.appendChild(rvSv("text", { x: String(PAD), y: String(H - 10), "font-family": "Arial, sans-serif", "font-size": "11", fill: RAMP[2] }, foot));
-  return out;
-}
-function rvToPng(svgEl, done) {
-  const w = Number(svgEl.getAttribute("width")), h = Number(svgEl.getAttribute("height")), img = new Image();
-  img.onload = () => { try { const c = el("canvas"), k = 2; c.width = w * k; c.height = h * k; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => done(b), "image/png"); } catch (e) { done(null); } };
-  img.onerror = () => done(null);
-  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svgEl));
-}
-/* the two buttons under a chart; make() returns the framed SVG at the moment of the click, so the picture matches what is on screen */
-function rvPicTools(make, file) {
-  const bar = el("div", "rv-pic"), msg = el("span", "rv-pic-m"); msg.setAttribute("role", "status");
-  const btn = (label, icon, fn) => { const b = el("button", "rv-pic-b"); b.type = "button"; b.appendChild(rvIc(icon)); b.appendChild(document.createTextNode(label)); b.addEventListener("click", () => { msg.textContent = ""; let svgEl = null; try { svgEl = make(); } catch (e) { svgEl = null; } if (!svgEl) { msg.textContent = "This picture could not be drawn here."; return; } rvToPng(svgEl, blob => (blob ? fn(blob) : (msg.textContent = "This picture could not be drawn here."))); }); return b; };
-  bar.appendChild(btn("Save as picture", "download", blob => { const url = URL.createObjectURL(blob), a = el("a"); a.href = url; a.download = file + ".png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); msg.textContent = "Saved as " + file + ".png"; }));
-  if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) bar.appendChild(btn("Copy picture", "doc", blob => { navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(() => { msg.textContent = "Copied. Paste it into a note or slide."; }, () => { msg.textContent = "The browser did not allow copying; use Save as picture."; }); }));
-  bar.appendChild(msg);
-  return bar;
-}
-const rvFootLine = c => "Nuvont Capital · " + (c && c.name ? c.name + " · " : "") + "figures from the offer document, ₹ Cr unless stated";
-/* a plain bar picture drawn from numbers, for the visuals that are made of HTML bars on screen */
-function rvBarsSvg(groups) {
-  const W = 640, RH = 26, LAB = 230, X0 = LAB + 10, X1 = W - 130;
-  let y = 4; const g = rvSv("g", {});
-  for (const grp of groups) {
-    if (grp.title) { g.appendChild(rvSv("text", { x: "0", y: String(y + 14), "font-family": "Arial, sans-serif", "font-size": "13", "font-weight": "700", fill: RAMP[0] }, grp.title)); y += 24; }
-    const max = Math.max(1e-9, ...grp.rows.map(r => Math.abs(r.v)));
-    for (const r of grp.rows) {
-      const nm = r.name.length > 36 ? r.name.slice(0, 35) + "…" : r.name;
-      g.appendChild(rvSv("text", { x: "0", y: String(y + 16), "font-family": "Arial, sans-serif", "font-size": "12", fill: RAMP[0], "font-weight": r.me ? "700" : "400" }, nm));
-      g.appendChild(rvSv("rect", { x: String(X0), y: String(y + 6), width: String(X1 - X0), height: "12", rx: "6", fill: RAMP[6] }));
-      g.appendChild(rvSv("rect", { x: String(X0), y: String(y + 6), width: String(Math.max(3, Math.abs(r.v) / max * (X1 - X0))), height: "12", rx: "6", fill: r.me ? RAMP[0] : RAMP[3] }));
-      g.appendChild(rvSv("text", { x: String(W), y: String(y + 16), "text-anchor": "end", "font-family": "Arial, sans-serif", "font-size": "12", fill: RAMP[0] }, r.text));
-      y += RH;
-    }
-    y += 10;
-  }
-  return { node: g, w: W, h: y };
-}
 /* a chart that redraws itself at the width it is given */
-function rvPanel(title, icon, draw, file, cap) {
+function rvPanel(title, icon, draw) {
   const root = el("div", "rv-panel"), top = el("div", "rv-panel-t"), host = el("div", "rv-panel-b");
   const h = el("h4", null); h.appendChild(rvIc(icon)); h.appendChild(document.createTextNode(title)); top.appendChild(h); root.appendChild(top); root.appendChild(host);
   let last = 0;
   const paint = W => { last = W; host.textContent = ""; const s = draw(W); if (s) host.appendChild(s); };
   const ro = new ResizeObserver(es => { if (!root.isConnected) { ro.disconnect(); return; } const w = Math.round(es[0].contentRect.width); if (w > 120 && Math.abs(w - last) >= 6) paint(w); });
   ro.observe(host);
-  root.appendChild(rvPicTools(() => { const s = host.querySelector("svg"); if (!s) return null; return rvFrame(rvInline(s), Number(s.getAttribute("width")), Number(s.getAttribute("height")), title, cap); }, file));
   return root;
 }
 function rvAxes(svg, tk, y, x0, x1) {
@@ -5306,13 +5450,14 @@ function rvBalanceChart(M, c) {
     });
     return svg;
   };
-  const node = rvPanel("Who funds the balance sheet", "balance", draw, "balance-sheet-" + (c.slug || "company"), rvFootLine(c));
+  const node = rvPanel("Who funds the balance sheet", "balance", draw);
   const lg = el("div", "rv-legend"); [["Net worth", RAMP[0]], ["Borrowings", RAMP[2]], ["Other liabilities", RAMP[5]]].forEach(([nm, col]) => { const l = el("span", "rv-lg"), sw = el("i"); sw.style.background = col; l.appendChild(sw); l.appendChild(document.createTextNode(nm)); lg.appendChild(l); });
   node.insertBefore(lg, node.querySelector(".rv-panel-b"));
   return node;
 }
 function rvCashChart(M, fin, c) {
-  const P = M.periods, n = P.length, get = k => { const r = (fin.cf || []).find(x => x.k === k); return r && Array.isArray(r.v) ? r.v : null; };
+  const keep = M.periods.map((_, i) => i).filter(i => !M.part[i]), P = keep.map(i => M.periods[i]), n = P.length;   // cash flows are for a period, so part-years are left out of the chart
+  const get = k => { const r = (fin.cf || []).find(x => x.k === k); return r && Array.isArray(r.v) ? keep.map(i => r.v[i]) : null; };
   const defs = [["Operating", get("cfo"), RAMP[0]], ["Investing", get("cfi"), RAMP[2]], ["Financing", get("cff"), RAMP[5]]].filter(d => d[1] && d[1].some(RM.isN));
   if (!defs.length || n < 1) return null;
   const draw = W => {
@@ -5332,7 +5477,7 @@ function rvCashChart(M, fin, c) {
     });
     return svg;
   };
-  const node = rvPanel("Where the cash came from and went", "cash", draw, "cash-flow-" + (c.slug || "company"), rvFootLine(c));
+  const node = rvPanel("Where the cash came from and went", "cash", draw);
   const lg = el("div", "rv-legend"); defs.forEach(([nm, , col]) => { const l = el("span", "rv-lg"), sw = el("i"); sw.style.background = col; l.appendChild(sw); l.appendChild(document.createTextNode(nm + " activities")); lg.appendChild(l); });
   node.insertBefore(lg, node.querySelector(".rv-panel-b"));
   return node;
@@ -5378,7 +5523,7 @@ function rvValRange(c, subj, peers) {
   const root = el("section", "rv-fin rv-vr"); root.setAttribute("aria-label", "Valuation range chart");
   const top = el("div", "rv-fin-top"); top.appendChild(el("h3", "rd-sh", "Valuation range against the peers"));
   root.appendChild(top);
-  const node = rvPanel("Peer range, median and the company's implied multiple", "target", draw, "valuation-range-" + (c.slug || "company"), "Nuvont Capital · " + (c.name || "") + " · arithmetic on stated inputs, not a view on value");
+  const node = rvPanel("Peer range, median and the company's implied multiple", "target", draw);
   const lg = el("div", "rv-legend"); [["Peer range, lowest to highest", RAMP[4]], ["Peer median", RAMP[0]], ["This company, implied" + (subj && subj.basis ? " (" + subj.basis.toLowerCase() + ")" : ""), RAMP[2]]].forEach(([nm, col]) => { const l = el("span", "rv-lg"), sw = el("i"); sw.style.background = col; l.appendChild(sw); l.appendChild(document.createTextNode(nm)); lg.appendChild(l); });
   node.insertBefore(lg, node.querySelector(".rv-panel-b")); root.appendChild(node);
   if (!(subj && subj.priced)) root.appendChild(el("p", "rd-foot", "No price band or market price is stored, so only the peer range and median are drawn."));
@@ -5401,7 +5546,6 @@ function rvPeerBars(c, subj, peers) {
   }
   if (!any) return null;
   root.appendChild(el("h3", "rd-sh", "Peers against the company")); root.appendChild(wrap);
-  root.appendChild(rvPicTools(() => { const b = rvBarsSvg(groups), inner = rvSv("svg", { width: String(b.w), height: String(b.h), viewBox: "0 0 " + b.w + " " + b.h }); inner.appendChild(b.node); return rvFrame(inner, b.w, b.h, "Peers against " + c.name, rvFootLine(c)); }, "peers-" + (c.slug || "company")));
   root.appendChild(el("p", "rd-foot", "Bars show the figures stored or live for the company and each listed peer; a peer without a figure is left out of that bar chart. The company is shaded."));
   return root;
 }
@@ -5498,13 +5642,89 @@ function rdBlock(b, blocks) {
   return sec;
 }
 
+/* ---- the right-hand column: small cards that sit beside the sections, so the page has no empty side. Every figure is read from what the dossier already stores. ---- */
+const rdJump = id => { const t = $("#rb-" + id); if (t) t.scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); };
+function rdRailCard(title, icon) {
+  const card = el("section", "rr-card"), h = el("h3", "rr-h"); h.appendChild(rvIc(icon)); h.appendChild(document.createTextNode(title)); card.appendChild(h); return card;
+}
+function rdRailRows(rows) {
+  const dl = el("dl", "rr-rows");
+  for (const [k, v, extra] of rows) { const r = el("div", "rr-row"); r.appendChild(el("dt", null, k)); const dd = el("dd"); dd.appendChild(document.createTextNode(v)); if (extra) dd.appendChild(extra); r.appendChild(dd); dl.appendChild(r); }
+  return dl;
+}
+function rdRailLink(text, id) {
+  const a = el("a", "rr-link", text); a.href = "#rb-" + id; a.addEventListener("click", e => { e.preventDefault(); rdJump(id); }); return a;
+}
+function rdRail(c, blocks) {
+  const rail = el("aside", "rd-rail"); rail.setAttribute("aria-label", "At a glance");
+  const cr = x => "₹ " + rdN(x, 2) + " Cr";
+  // 1. the offer: how it splits, and how much of the fresh issue the objects account for
+  const ob = blocks.find(b => b && b.id === "objects" && b.kind === "offer" && b.issue);
+  if (ob) {
+    const iss = ob.issue, rec = RM.offerRecon(ob), card = rdRailCard("The offer at a glance", "rupee"), rows = [];
+    if (rec.doubt) {
+      card.appendChild(el("p", "rr-note", "The issue size read for this company does not agree with the other figures read from the same document, so it is not shown here. It is queued to be read again."));
+      card.appendChild(rdRailLink("See the objects as read", "objects")); rail.appendChild(card);
+    } else {
+    if (RM.isN(iss.total)) rows.push(["Total offer", cr(iss.total)]);
+    if (RM.isN(iss.fresh)) rows.push(["Fresh issue", cr(iss.fresh), RM.isN(iss.total) && iss.total ? el("small", null, rdN(iss.fresh / iss.total * 100, 1) + "%") : null]);
+    if (RM.isN(iss.ofs) && iss.ofs > 0) rows.push(["Offer for sale", cr(iss.ofs), RM.isN(iss.total) && iss.total ? el("small", null, rdN(iss.ofs / iss.total * 100, 1) + "%") : null]);
+    if (rows.length) card.appendChild(rdRailRows(rows));
+    if (rec.target) {
+      const pct = Math.max(0, Math.min(100, rec.assigned / rec.target * 100)), done = Math.abs(rec.gap) <= rec.tol;
+      const m = el("div", "rr-meter"), t = rvTrack(pct, "rv-f"); t.setAttribute("role", "img"); t.setAttribute("aria-label", "Fresh issue matched to objects: " + rdN(pct, 1) + "%"); m.appendChild(t);
+      m.appendChild(el("p", null, done ? "The objects listed account for the whole fresh issue." : cr(rec.assigned) + " of " + cr(rec.target) + " (" + rdN(pct, 1) + "%) is matched to objects. " + cr(Math.abs(rec.gap)) + (rec.gap < 0 ? " over." : " is not matched.")));
+      card.appendChild(m);
+    }
+    card.appendChild(rdRailLink("See every check on the offer", "objects")); rail.appendChild(card);
+    }
+  }
+  // 2. the balance sheet and cash, for the latest full year (the top of the page already shows revenue, EBITDA and PAT)
+  const fin = c.financials || {}, M = (fin.periods || []).length && (fin.pl || []).length ? RM.metrics(fin, rdAsOf(c)) : null;
+  if (M && M.n) {
+    const L = M.last, pv = M.prior[L], chg = arr => (pv >= 0 && RM.pos(arr[pv]) && RM.isN(arr[L]) ? (arr[L] / arr[pv] - 1) * 100 : null);
+    const card = rdRailCard("Balance sheet and cash, " + (M.periods[L] || ""), "balance"), rows = [];
+    const amt = v => (v !== 0 && Math.abs(v) < 1 ? "₹ " + rdN(v * 100, 2) + " lakh" : cr(v));   // an amount under one crore is shown in lakh
+    const add = (k, arr, withDelta) => { if (!RM.isN(arr[L])) return; rows.push([k, amt(arr[L]), withDelta ? rvDelta(chg(arr)) : null]); };
+    add("Net worth", M.nw, true); add("Total debt", M.debt, false);
+    if (!M.na.de && RM.isN(M.de[L])) rows.push(["Debt to equity", rdN(M.de[L], 2) + "x"]);
+    add("Operating cash flow", M.cfo, false);
+    if (!M.na.cfoEbitda && RM.isN(M.cfoEbitda[L])) rows.push(["Cash flow / EBITDA", rdCell("pct", M.cfoEbitda[L])]);
+    if (rows.length) {
+      card.appendChild(rdRailRows(rows));
+      const go = el("button", "rr-link", "Open all the financials"); go.type = "button"; go.addEventListener("click", () => { const b = document.querySelector('.rd-tabs button[data-k="f"]'); if (b) b.click(); window.scrollTo(0, 0); }); card.appendChild(go);
+      rail.appendChild(card);
+    }
+  }
+  // 3. how the dossier was read
+  {
+    const vs = rdVersOf(c), last = vs[vs.length - 1] || {}, tagged = blocks.filter(b => b && b.tag).length, card = rdRailCard("How this was read", "doc");
+    const rows = [["Sections", String(blocks.length)], ["Carrying a page reference", tagged + " of " + blocks.length]];
+    if (vs.length) rows.push(["Offer documents read", String(vs.length)]);
+    if (last.scanned) rows.push(["Latest read", fmt(String(last.scanned).slice(0, 10))]);
+    card.appendChild(rdRailRows(rows));
+    card.appendChild(el("p", "rr-note", "A tag such as [D p.9] gives the page of the offer document a figure was taken from. Tags marked [CALC] are worked out here from those figures."));
+    rail.appendChild(card);
+  }
+  // 4. terms this company's own document defines
+  const gl = blocks.find(b => b && b.id === "glossary"), terms = gl && Array.isArray(gl.items) ? gl.items.filter(x => x && typeof x.t === "string" && x.t && typeof x.d === "string" && x.d) : [];
+  if (terms.length >= 3) {
+    const card = rdRailCard("Terms in this company's document", "terms"), ul = el("ul", "rr-terms");
+    terms.slice(0, 6).forEach(x => { const li = el("li"); li.appendChild(el("b", null, x.t)); li.appendChild(el("span", null, x.d.length > 96 ? x.d.slice(0, 93).replace(/\s+\S*$/, "") + "…" : x.d)); ul.appendChild(li); });
+    card.appendChild(ul); card.appendChild(rdRailLink(terms.length > 6 ? "All " + terms.length + " terms" : "The full glossary", "glossary")); rail.appendChild(card);
+  }
+  return rail.children.length ? rail : null;
+}
+
 function rdResearch(c) {
   const wrap = el("div", "rd-res"), blocks = (c.research && c.research.blocks) || [];
   if (!blocks.length) { wrap.appendChild(el("p", "rd-empty", "No research sections are stored for this company yet.")); return wrap; }
   const nav = el("nav", "rd-index"); nav.setAttribute("aria-label", "Sections of this dossier");
   nav.appendChild(el("span", "rd-index-h", "In this dossier"));
   const body = el("div", "rd-blocks"); let grp = null;
-  const link = (id, label) => { const a = el("a", null, label); a.href = "#rb-" + id; a.addEventListener("click", e => { e.preventDefault(); const t = $("#rb-" + id); if (t) t.scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); }); nav.appendChild(a); };
+  const ref = Number((c.valuation || {}).fresh_issue_cr);       // the issue size the filing summary read from the same document: the objects block is checked against it, never saved with it
+  for (const b of blocks) if (b && b.id === "objects" && b.kind === "offer") Object.defineProperty(b, "_ref", { value: ref > 0 ? ref : null, enumerable: false, configurable: true, writable: true });
+  const link = (id, label) => { const a = el("a", null, label); a.href = "#rb-" + id; a.addEventListener("click", e => { e.preventDefault(); rdJump(id); }); nav.appendChild(a); };
   const src = c.source || {}, late = Array.isArray(src.late) ? src.late : [];
   if (src.auto === true && RD_LATE.some(n => !late.includes(n))) body.appendChild(el("p", "rd-deepnote", "More sections for this company (a glossary of its own terms, people, order book, shareholding, litigation, related parties and more) are still being read and will appear here when they are ready."));
   for (const b of blocks) {
@@ -5512,10 +5732,28 @@ function rdResearch(c) {
     link(b.id, (b.no != null ? b.no + ". " : "") + b.title); body.appendChild(rdBlock(b, blocks));
     if (b.id === "business" && Array.isArray(c.pics) && c.pics.length) { link("pictures", "Pictures from the offer document"); body.appendChild(rvPictures(c.pics)); }
   }
-  wrap.appendChild(nav); wrap.appendChild(body); return wrap;
+  wrap.appendChild(nav); wrap.appendChild(body);
+  let rail = null; try { rail = rdRail(c, blocks); } catch (e) { rail = null; }   // the side cards are a convenience: if one cannot be drawn the sections still show
+  if (rail) { wrap.appendChild(rail); wrap.classList.add("has-rail"); }
+  return wrap;
 }
 
 /* ---- Financials Side ---- */
+/* the filing date of the newest offer document read for a company: a year that ends after it cannot be a whole year, so it is treated as a part-year column */
+const rdAsOf = c => { const ds = rdVersOf(c).map(v => Date.parse(String(v && v.date || "").slice(0, 10))).filter(Number.isFinite); return ds.length ? Math.max(...ds) : Date.now(); };
+/* a part-year cell is left blank for the ratios that need a whole year, never filled with a figure that would read as a fall */
+const rdPcell = (M, i, kind, v, na) => (M.part[i] && !RM.isN(v) && !na ? "–" : rdCell(kind, v, na));
+/* one short note under a statement or the key figures when a column covers only part of a year, saying what each such column is set against */
+function rdPartNote(M) {
+  const cols = M.periods.map((p, i) => i).filter(i => M.part[i]);
+  if (!cols.length) return null;
+  const bits = cols.map(i => {
+    const p = M.periods[i], j = M.prior[i], y = M.revYoy[i];
+    return j >= 0 && RM.isN(y) ? p + " revenue is " + (y >= 0 ? "up " : "down ") + rdN(Math.abs(y), 1) + "% against " + M.periods[j] : p + " has no matching earlier part-year column printed, so no growth is shown for it";
+  });
+  return el("p", "rd-foot rd-partnote", cols.map(i => M.periods[i]).join(", ") + (cols.length > 1 ? " cover" : " covers") + " part of a year. A part-year is set only against the same part of the year before (" + bits.join("; ") + "), never against a full year. Return, turnover and working-capital-day ratios need a whole year, so they are not worked out for it.");
+}
+
 function rdStatement(fin, key, M) {
   const P = fin.periods || [], rows = fin[key] || [], out = el("div");
   if (!rows.length) { out.appendChild(el("p", "rd-empty", "This statement is not stored for this company.")); return out; }
@@ -5526,14 +5764,15 @@ function rdStatement(fin, key, M) {
     return { cells, cls: r.kind === "total" ? "rd-sumrow" : r.kind === "sub" ? "rd-subrow" : "" };
   });
   const calc = [];
-  const add = (label, arr, kind, na) => { if (!na && arr.some(RM.isN)) calc.push({ cells: [label].concat(arr.map(v => rdTd(rdCell(kind, v)))).concat([(() => { const t = el("td", "rd-src"); t.appendChild(rdTag("[CALC]")); return t; })()]), cls: "rd-calc" }); };
+  const add = (label, arr, kind, na) => { if (!na && arr.some(RM.isN)) calc.push({ cells: [label].concat(arr.map((v, i) => rdTd(rdPcell(M, i, kind, v)))).concat([(() => { const t = el("td", "rd-src"); t.appendChild(rdTag("[CALC]")); return t; })()]), cls: "rd-calc" }); };
   if (key === "cf") { add("CFO / EBITDA", M.cfoEbitda, "pct", M.na.cfoEbitda); add("CFO / PAT", M.cfoPat, "pct"); }
-  if (key === "pl") { add("Revenue growth, year on year", M.revYoy, "pct"); add("EBITDA (profit before tax + finance costs + depreciation)", M.ebitda, "cr", M.na.ebitda); add("EBITDA margin", M.ebitdaM, "pct", M.na.ebitdaM); add("PAT margin", M.patM, "pct"); }
+  if (key === "pl") { add("Revenue growth, year on year (a part-year against the same part of the year before)", M.revYoy, "pct"); add("EBITDA (profit before tax + finance costs + depreciation)", M.ebitda, "cr", M.na.ebitda); add("EBITDA margin", M.ebitdaM, "pct", M.na.ebitdaM); add("PAT margin", M.patM, "pct"); }
   out.appendChild(rdTable(["₹ Cr"].concat(P, ["Source"]), trs.concat(calc), { num: P.map((_, i) => i + 1), cap: key === "pl" ? "Profit and loss" : key === "bs" ? "Balance sheet" : "Cash flow" }));
   if (key === "bs") {
     const a = RM.idx(rows).total_assets, b = RM.idx(rows).total_el;
     if (a && b) { const gap = Math.max(0, ...a.map((x, i) => (RM.isN(x) && RM.isN(b[i]) ? Math.abs(x - b[i]) : 0))); out.appendChild(el("p", "rd-foot", gap < 0.0015 ? "Check: total assets equal total equity and liabilities in every period." : "Check: total assets and total equity and liabilities differ by up to ₹ " + FMT.cr(gap) + " Cr.")); }
   }
+  const pn = rdPartNote(M); if (pn) out.appendChild(pn);
   for (const n of fin.notes || []) out.appendChild(el("p", "rd-foot", n));
   return out;
 }
@@ -5544,11 +5783,11 @@ const rdTile = (label, big, sub, na, icon, delta) => {
   const s2 = el("span", "rd-ts", sub || " "); if (delta) { s2.appendChild(document.createTextNode(" ")); s2.appendChild(delta); } t.appendChild(s2); return t;
 };
 function rdKpis(M) {
-  const L = M.n - 1, p = M.periods[L] || "", g = (a, k, na) => rdCell(k, a[L], na);
-  const strip = el("div", "rd-kpis"); strip.setAttribute("role", "group"); strip.setAttribute("aria-label", "Key figures, " + p);
+  const L = M.last, p = M.periods[L] || "", g = (a, k, na) => rdCell(k, a[L], na);
+  const strip = el("div", "rd-kpis"); strip.setAttribute("role", "group"); strip.setAttribute("aria-label", "Key figures, " + p + (M.part.some(Boolean) ? ", latest full year" : ""));
   const small = (a, na) => !na && RM.isN(a[L]) && a[L] !== 0 && Math.abs(a[L]) < 1;     // an amount under one crore is shown in lakh
   const cr = (a, na) => (small(a, na) ? rdN(a[L] * 100, 2) : na ? "n.a." : rdCell("cr", a[L])), u = (a, na) => (small(a, na) ? "₹ lakh" : "₹ Cr");
-  const chg = arr => (L > 0 && RM.pos(arr[L - 1]) && RM.isN(arr[L]) ? (arr[L] / arr[L - 1] - 1) * 100 : null);
+  const pv = M.prior[L], chg = arr => (pv >= 0 && RM.pos(arr[pv]) && RM.isN(arr[L]) ? (arr[L] / arr[pv] - 1) * 100 : null);
   strip.appendChild(rdTile("Topline", cr(M.rev), u(M.rev) + " · " + p, false, "rupee", rvDelta(M.revYoy[L], "y/y")));
   strip.appendChild(rdTile("EBITDA", cr(M.ebitda, M.na.ebitda), M.na.ebitda ? "Not applicable" : u(M.ebitda, M.na.ebitda) + " · margin " + g(M.ebitdaM, "pct", M.na.ebitdaM), false, "chart", M.na.ebitda ? null : rvDelta(chg(M.ebitda), "y/y")));
   strip.appendChild(rdTile("PAT", cr(M.pat), u(M.pat) + " · margin " + g(M.patM, "pct"), false, "percent", rvDelta(M.patYoy[L], "y/y")));
@@ -5571,7 +5810,7 @@ function rdBars(title, M, series) {
     M.periods.forEach((p, i) => {
       const v = s.v[i], line = el("div", "rd-bar"); line.appendChild(el("span", "rd-bar-p", p));
       const tr = el("span", "rd-bar-t"), fill = el("i"); fill.style.width = RM.isN(v) ? Math.max(1.5, Math.abs(v) / max * 100).toFixed(1) + "%" : "0"; fill.className = "c" + (i % 4) + (RM.isN(v) && v < 0 ? " neg" : "");
-      tr.appendChild(fill); line.appendChild(tr); line.appendChild(el("span", "rd-bar-v", s.na ? "n.a." : rdCell(s.kind, v))); set.appendChild(line);
+      tr.appendChild(fill); line.appendChild(tr); line.appendChild(el("span", "rd-bar-v", s.na ? "n.a." : rdPcell(M, i, s.kind, v))); set.appendChild(line);
     });
     row.appendChild(set); box.appendChild(row);
   }
@@ -5579,10 +5818,10 @@ function rdBars(title, M, series) {
 }
 
 function rdSummary(c, M, stats) {
-  const out = el("div", "rd-sum"), P = M.periods, L = M.n - 1;
+  const out = el("div", "rd-sum"), P = M.periods;
   const med = (k) => (stats && stats[k] && stats[k].n ? stats[k].median : null);
   const lines = [
-    ["Revenue from operations (₹ Cr)", M.rev, "cr", false, null], ["Revenue growth, year on year", M.revYoy, "pct", false, null],
+    ["Revenue from operations (₹ Cr)", M.rev, "cr", false, null], ["Revenue growth, year on year (a part-year against the same part of the year before)", M.revYoy, "pct", false, null],
     ["EBITDA (₹ Cr)", M.ebitda, "cr", M.na.ebitda, null], ["EBITDA margin", M.ebitdaM, "pct", M.na.ebitdaM, "ebitda_pct"],
     ["PAT (₹ Cr)", M.pat, "cr", false, null], ["PAT margin", M.patM, "pct", false, "pat_pct"],
     ["ROCE", M.roce, "pct", M.na.roce, "roce_pct"], ["ROE", M.roe, "pct", false, "roe_pct"],
@@ -5592,10 +5831,11 @@ function rdSummary(c, M, stats) {
   ].filter(l => l[1].some(RM.isN) || l[3]);
   const rows = lines.map(([label, arr, kind, na, pk]) => {
     const m = pk ? med(pk) : null, pm = pk ? (m == null ? "–" : FMT[kind === "r" ? "r" : "pct"](m)) : "–";
-    return { cells: [label].concat(arr.map(v => rdTd(rdCell(kind, v, na)))).concat([rdTd(pm, "rd-peer")]) };
+    return { cells: [label].concat(arr.map((v, i) => rdTd(rdPcell(M, i, kind, v, na)))).concat([rdTd(pm, "rd-peer")]) };
   });
   out.appendChild(el("h3", "rd-sh", "Multi-year summary"));
   out.appendChild(rdTable(["₹ Cr unless stated"].concat(P, ["Listed peer median, latest"]), rows, { num: P.map((_, i) => i + 1).concat([P.length + 1]), cap: "Multi-year summary" }));
+  { const pn = rdPartNote(M); if (pn) out.appendChild(pn); }
   out.appendChild(el("p", "rd-foot", "The peer median column is the median of the latest figure for each listed peer that has one" + (stats && stats.pat_pct && stats.pat_pct.n ? " (" + stats.pat_pct.n + " peers with PAT margin)" : "") + "; a dash means no peer figure is stored. The debt-to-equity peer median is gross borrowings to net worth for live peers."));
   const bars = el("div", "rd-bars-grid");
   bars.appendChild(rdBars("Margins", M, [{ label: "EBITDA margin", v: M.ebitdaM, kind: "pct", na: M.na.ebitdaM }, { label: "PAT margin", v: M.patM, kind: "pct" }]));
@@ -5605,21 +5845,21 @@ function rdSummary(c, M, stats) {
   if (M.na.ccc) out.appendChild(el("p", "rd-empty", "Working-capital days are not shown: " + (M.entity !== "corporate" ? "they do not apply to a bank or NBFC." : "this company's stored statements lack receivables, inventory or payables lines.")));
   else {
     out.appendChild(rdTable(["Days"].concat(P), [
-      { cells: ["Debtor days (receivables / revenue × 365)"].concat(M.dso.map(v => rdTd(rdCell("d", v)))) },
-      { cells: ["Inventory days (inventory / cost of goods × 365)"].concat(M.dio.map(v => rdTd(rdCell("d", v)))) },
-      { cells: ["Payable days (trade payables / cost of goods × 365)"].concat(M.dpo.map(v => rdTd(rdCell("d", v)))) },
-      { cells: ["Cash conversion cycle (debtor + inventory − payable)"].concat(M.ccc.map(v => rdTd(rdCell("d", v)))), cls: "rd-sumrow" },
+      { cells: ["Debtor days (receivables / revenue × 365)"].concat(M.dso.map((v, i) => rdTd(rdPcell(M, i, "d", v)))) },
+      { cells: ["Inventory days (inventory / cost of goods × 365)"].concat(M.dio.map((v, i) => rdTd(rdPcell(M, i, "d", v)))) },
+      { cells: ["Payable days (trade payables / cost of goods × 365)"].concat(M.dpo.map((v, i) => rdTd(rdPcell(M, i, "d", v)))) },
+      { cells: ["Cash conversion cycle (debtor + inventory − payable)"].concat(M.ccc.map((v, i) => rdTd(rdPcell(M, i, "d", v)))), cls: "rd-sumrow" },
     ], { num: P.map((_, i) => i + 1), cap: "Working capital cycle" }));
     out.appendChild(rdBars("Days outstanding", M, [{ label: "Debtor days", v: M.dso, kind: "d" }, { label: "Inventory days", v: M.dio, kind: "d" }, { label: "Payable days", v: M.dpo, kind: "d" }, { label: "Cash conversion cycle", v: M.ccc, kind: "d" }]));
   }
   out.appendChild(el("h3", "rd-sh", "DuPont analysis, three factors"));
   const gap = RM.dupontGap(M);
   out.appendChild(rdTable(["Component"].concat(P), [
-    { cells: ["PAT margin (PAT / revenue)"].concat(M.patM.map(v => rdTd(rdCell("pct", v)))) },
-    { cells: ["× Asset turnover (revenue / average assets)"].concat(M.turn.map(v => rdTd(v == null ? "n.m." : rdN(v, 2) + "x"))) },
-    { cells: ["× Financial leverage (average assets / average equity)"].concat(M.lev.map(v => rdTd(v == null ? "n.m." : rdN(v, 2) + "x"))) },
-    { cells: ["= Return on equity"].concat(M.dupont.map(v => rdTd(rdCell("pct", v)))), cls: "rd-sumrow" },
-    { cells: ["ROE from the summary (check)"].concat(M.roe.map(v => rdTd(rdCell("pct", v)))), cls: "rd-calc" },
+    { cells: ["PAT margin (PAT / revenue)"].concat(M.patM.map((v, i) => rdTd(rdPcell(M, i, "pct", v)))) },
+    { cells: ["× Asset turnover (revenue / average assets)"].concat(M.turn.map((v, i) => rdTd(v == null ? (M.part[i] ? "–" : "n.m.") : rdN(v, 2) + "x"))) },
+    { cells: ["× Financial leverage (average assets / average equity)"].concat(M.lev.map((v, i) => rdTd(v == null ? (M.part[i] ? "–" : "n.m.") : rdN(v, 2) + "x"))) },
+    { cells: ["= Return on equity"].concat(M.dupont.map((v, i) => rdTd(rdPcell(M, i, "pct", v)))), cls: "rd-sumrow" },
+    { cells: ["ROE from the summary (check)"].concat(M.roe.map((v, i) => rdTd(rdPcell(M, i, "pct", v)))), cls: "rd-calc" },
   ], { num: P.map((_, i) => i + 1), cap: "DuPont analysis" }));
   out.appendChild(el("p", "rd-foot", gap < 1e-6 ? "The three factors multiply to the ROE shown in the summary in every period." : "The three factors differ from the summary ROE by up to " + rdN(gap, 3) + " points."));
   out.appendChild(fine("How these are calculated", "EBITDA is profit before tax plus finance costs plus depreciation (it includes other income), the house workbook's convention; where a statement carries its own EBITDA line, that line is used. Margins are on revenue from operations. Averages use the opening and closing balance where a prior period exists, otherwise the closing balance. ROCE is EBIT over capital employed (total assets less current liabilities, or equity plus borrowings where current liabilities are not stored). A ratio with a zero, negative or missing base shows n.m.; a line that does not apply to the company type shows n.a."));
@@ -5631,7 +5871,7 @@ const PC_COLS = [["mcap", "Market cap (₹ Cr)", "cr"], ["ev", "Implied EV (₹ 
   ["roe_pct", "ROE %", "pct"], ["net_de", "Net D/E (x)", "r"], ["pe", "P/E (x)", "x"], ["ev_ebitda", "EV/EBITDA (x)", "x"], ["pb", "P/B (x)", "x"], ["ps", "P/S (x)", "x"], ["peg", "PEG (x)", "x"]];
 
 function rdSubjectFigures(c, M) {
-  const L = M.n - 1, v = c.valuation || {}, base = { revenue: M.rev[L], ebitda_pct: M.ebitdaM[L], pat_pct: M.patM[L], roce_pct: M.roce[L], roe_pct: M.roe[L], net_de: M.de[L] };
+  const L = M.last, v = c.valuation || {}, base = { revenue: M.rev[L], ebitda_pct: M.ebitdaM[L], pat_pct: M.patM[L], roce_pct: M.roce[L], roe_pct: M.roe[L], net_de: M.de[L] };
   let basis = "No price yet: see Part B";
   let mcap = null;
   if (c.stage === "LISTED" && c.listed) { mcap = RM.isN(Number(c.listed.market_cap_cr)) && Number(c.listed.market_cap_cr) > 0 ? Number(c.listed.market_cap_cr) : null; basis = "At market capitalisation" + (c.listed.ltp ? " (price ₹ " + FMT.r(Number(c.listed.ltp)) + ")" : ""); }
@@ -5672,7 +5912,7 @@ function rdValRows(titleText, rows, med, withPrice) {
 }
 
 function rdValuation(c, M, stats, peers) {
-  const out = el("div"), v = c.valuation || {}, L = M.n - 1;
+  const out = el("div"), v = c.valuation || {}, L = M.last;
   out.appendChild(el("h3", "rd-sh", "Part B. Subject valuation sensitivity"));
   out.appendChild(el("p", "rd-intro", "Arithmetic on stated inputs only. These grids show what multiples a given market capitalisation implies on the latest financials, next to the peer median. They are not forecasts, price targets or views on value."));
   const med = { ev: stats.ev, pe: stats.pe, ev_ebitda: stats.ev_ebitda, pb: stats.pb, ps: stats.ps, peg: stats.peg };
@@ -5692,7 +5932,7 @@ function rdValuation(c, M, stats, peers) {
   }
   if (!priceRows.length && !bands.length && !(c.stage === "LISTED" && c.listed)) out.appendChild(el("p", "rd-empty", "No price band, market price or valuation bands are stored for this company, so there is nothing to compute here."));
   const g = RM.patCagr(M), basis = M.periods[L];
-  out.appendChild(el("p", "rd-foot", "Basis: " + basis + " PAT, EBITDA, revenue and net worth; P/B uses net worth" + (RM.isN(v.fresh_issue_cr) && v.fresh_issue_cr ? " plus the ₹ " + FMT.cr(v.fresh_issue_cr) + " Cr fresh issue" : "") + ". EV deducts the fresh-issue proceeds so the cash they bring is not counted twice, adds borrowings and subtracts cash and bank balances where stored. PEG divides P/E by the " + (M.n - 1) + "-year PAT CAGR (" + (g == null ? "n.m., so PEG is n.m." : rdN(g, 1) + "%") + "). " + (v.note || "")));
+  out.appendChild(el("p", "rd-foot", "Basis: " + basis + " PAT, EBITDA, revenue and net worth; P/B uses net worth" + (RM.isN(v.fresh_issue_cr) && v.fresh_issue_cr ? " plus the ₹ " + FMT.cr(v.fresh_issue_cr) + " Cr fresh issue" : "") + ". EV deducts the fresh-issue proceeds so the cash they bring is not counted twice, adds borrowings and subtracts cash and bank balances where stored. PEG divides P/E by the " + (RM.patSpan(M) ? RM.patSpan(M).years : 0) + "-year PAT CAGR (" + (g == null ? "n.m., so PEG is n.m." : rdN(g, 1) + "%") + "). " + (v.note || "")));
   return out;
 }
 
@@ -5713,12 +5953,13 @@ async function rdPeers(c) {
 }
 
 function rdFinancials(c, host) {
-  const fin = c.financials || {}, M = RM.metrics(fin);
+  const fin = c.financials || {}, M = RM.metrics(fin, rdAsOf(c));
   if (!M.n || !(fin.pl || []).length) { host.appendChild(el("p", "rd-empty", "No financial statements are stored for this company yet.")); return; }
   host.appendChild(el("p", "rd-unit", "Amounts in ₹ Cr unless stated. " + (fin.entity && fin.entity !== "corporate" ? "Bank or NBFC: EBITDA, ROCE and working-capital days do not apply and show n.a." : "")));
   const gone = [["bs", "balance sheet", "net worth, debt, ROE, ROCE and working-capital days"], ["cf", "cash flow statement", "operating cash flow and cash conversion"]].filter(x => !(fin[x[0]] || []).length);
   if (gone.length) host.appendChild(el("p", "rd-gap", "Not read from the offer document: " + gone.map(x => "the " + x[1] + " (so " + x[2] + " show n.m.)").join("; ") + ". The scanner tries the document again; nothing here is estimated."));
   host.appendChild(rdKpis(M));
+  { const pn = rdPartNote(M); if (pn) host.appendChild(pn); }
   const chart = rvFinChart(M, c); if (chart) host.appendChild(chart);
   const st = rvStatementCharts(M, fin, c); if (st) host.appendChild(st);
   const tabs = el("div", "rd-subtabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Financial statements");
@@ -5754,7 +5995,7 @@ function rdActions(c) {
   return r;
 }
 function rdHeader(c, fil) {
-  const fin = c.financials || {}, M = (fin.periods || []).length && (fin.pl || []).length ? RM.metrics(fin) : null;
+  const fin = c.financials || {}, M = (fin.periods || []).length && (fin.pl || []).length ? RM.metrics(fin, rdAsOf(c)) : null;
   return rvHero(c, fil, M && M.n ? M : null, rdActions(c));
 }
 
@@ -5787,7 +6028,9 @@ function rdHistory(c) {
 }
 
 function rdCompany(c) {
+  RS.asOf = rdAsOf(c);
   const host = $("#rd-co"); host.textContent = ""; host.hidden = false; $("#rd-home").hidden = true;
+  $("#v-research").classList.add("is-co");
   const fil = c.stage === "LISTED" ? null : rvFiling(c);
   host.appendChild(rdHeader(c, fil));
   const body = el("div", "rd-body");
@@ -5885,13 +6128,16 @@ const rdVersOf = d => (Array.isArray(d.vers) ? d.vers : (d.source && Array.isArr
 const rdLastNum = (arr, upto) => { if (!Array.isArray(arr)) return null; for (let i = Math.min(arr.length, upto) - 1; i >= 0; i--) if (RM.isN(arr[i])) return [i, arr[i]]; return null; };
 function rdFigures(d) {
   const k = rdCardOf(d); if (!k) return null;
-  const n = Array.isArray(k.p) ? k.p.length : 0, rev = rdLastNum(k.rev, n), pat = rdLastNum(k.pat, n), ebd = rdLastNum(k.ebitda, n);
+  const n = Array.isArray(k.p) ? k.p.length : 0, at = rdAsOf(d);
+  const full = (k.p || []).map((p, i) => (RM.periodInfo(p, at).kind === "fy" ? i : -1)).filter(i => i >= 0), upto = full.length ? full[full.length - 1] + 1 : n;   // the list shows the latest full year, never a part-year beside it
+  const rev = rdLastNum(k.rev, upto), pat = rdLastNum(k.pat, upto), ebd = rdLastNum(k.ebitda, upto);
   const out = [];
   if (RM.isN(k.issue)) out.push(["Fresh issue", rdMoney(k.issue)]);
   if (rev) out.push(["Revenue " + k.p[rev[0]], rdMoney(rev[1])]);
   if (ebd && rev && RM.isN(rev[1]) && rev[1] > 0 && ebd[0] === rev[0]) out.push(["EBITDA margin", rdN(100 * ebd[1] / rev[1], 1) + "%"]);
   if (pat && rev && rev[1] > 0 && pat[0] === rev[0]) out.push(["PAT margin", rdN(100 * pat[1] / rev[1], 1) + "%"]);
-  return { items: out.slice(0, 4), spark: Array.isArray(k.rev) && k.rev.filter(RM.isN).length > 1 ? rvSpark(k.rev, "Revenue trend") : null, blocks: k.blocks || 0, stmts: k.stmts || 0, peers: k.peers || 0 };
+  const trend = Array.isArray(k.rev) ? k.rev.filter((_, i) => i < upto && (full.length ? full.includes(i) : true)) : [];
+  return { items: out.slice(0, 4), spark: trend.filter(RM.isN).length > 1 ? rvSpark(trend, "Revenue trend") : null, blocks: k.blocks || 0, stmts: k.stmts || 0, peers: k.peers || 0 };
 }
 const rdAgo = iso => { const t = Date.parse(iso || ""); if (!t) return ""; const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? "today" : d === 1 ? "yesterday" : d < 30 ? d + " days ago" : fmt(String(iso).slice(0, 10)); };
 const rdIsStub = r => Boolean(r) && (r.pl === 0 || (r.source && r.source.pipeline === 0 && !(r.source.card && r.source.card.blocks)));
@@ -6060,6 +6306,7 @@ function rdHashParams(p) {
 function rdMessage(text) { const m = $("#rd-msg"); m.textContent = text || ""; m.hidden = !text; }
 async function renderResearch() {
   const my = ++RS.token; rdFromHash();
+  $("#v-research").classList.remove("is-co");
   $("#rd-q").value = RS.q; $("#rd-co").hidden = true; $("#rd-home").hidden = false; rdMessage("");
   if (!rdOn()) { rdMessage("The Research Desk reads from the secured database. This copy of the page has no database connection, so there is nothing to show."); $("#rd-find").hidden = true; return; }
   $("#rd-find").hidden = false;
