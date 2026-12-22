@@ -288,10 +288,10 @@ def test_only_one_stage_of_the_value_chain_may_be_marked_as_the_company(doc):
 def test_the_scan_makes_all_eighteen_blocks_in_vinirs_order_and_groups(doc):
     out, calls = run_scan(doc)
     blocks = out.pack["research"]["blocks"]
-    assert [b["id"] for b in blocks] == list(sc.ORDER) and [b["no"] for b in blocks] == list(range(1, 40))
+    assert [b["id"] for b in blocks] == list(sc.ORDER) and [b["no"] for b in blocks if b["id"] != "catalysts"] == list(range(1, 40)) and "no" not in next(b for b in blocks if b["id"] == "catalysts")
     groups = [b["group"] for b in blocks]
     assert [g for i, g in enumerate(groups) if i == 0 or g != groups[i - 1]] == [sc.GROUPS[0], sc.GROUPS[5], *sc.GROUPS[1:5], sc.GROUPS[6]], "the offer sits right after the business and strategy blocks, and the glossary closes the note"
-    assert out.calls == 16 == len(calls), "story, story2, profile, risk, gov, sites, footprint, market, offer, objects, glossary, three deeper passes, statements, questions"
+    assert out.calls == 17 == len(calls), "story, story2, profile, risk, gov, sites, footprint, market, offer, objects, glossary, three deeper passes, catalysts, statements, questions"
     assert rp.validate(out.pack) == [] and rp.classify(out.pack) == ("COMPLETE_DOSSIER", [])
     assert all(b["tag"].startswith("[D") for b in blocks if b["id"] != "peer_matrix") and next(b for b in blocks if b["id"] == "peer_matrix")["tag"] == "[NV]"
     assert next(b for b in blocks if b["id"] == "business")["tag"] == "[D p.3]" and next(b for b in blocks if b["id"] == "geography")["tag"] == "[D p.12]"
@@ -300,7 +300,7 @@ def test_the_scan_makes_all_eighteen_blocks_in_vinirs_order_and_groups(doc):
 def test_the_diagnostics_carry_counts_and_words_only(doc):
     out, _ = run_scan(doc)
     d = out.diag
-    assert d["pipeline"] == sc.PIPELINE and d["blocks"] == 39 and d["peers"] == 3 and d["story"] == "ok" and d["statements_check"] == "ok" and d["found"] == {"pl": True, "bs": True, "cf": True}
+    assert d["pipeline"] == sc.PIPELINE and d["blocks"] == 40 and d["peers"] == 3 and d["story"] == "ok" and d["statements_check"] == "ok" and d["found"] == {"pl": True, "bs": True, "cf": True}
     blob = json.dumps(d)
     for secret in ("Test Co", "Bharat", "Forge", "http", "nseindia", fx.KEY):
         assert secret not in blob

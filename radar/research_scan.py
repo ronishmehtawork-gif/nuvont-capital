@@ -69,8 +69,9 @@ OWNS = {   # the blocks each pass may write; whatever else the model adds to its
     "deep_a": ("claims", "people", "order_book", "cost_structure", "results_drivers"),
     "deep_b": ("shareholding", "capital_history", "kpis", "promoters"),
     "deep_c": ("litigation", "related_party", "industry_drivers"),
+    "catalysts": ("catalysts",),
 }
-LATE = ("glossary", "deep_a", "deep_b", "deep_c")       # the deeper passes: run with a full scan, and brought to an earlier dossier by one catch-up per document
+LATE = ("glossary", "deep_a", "deep_b", "deep_c", "catalysts")       # the deeper passes: run with a full scan, and brought to an earlier dossier by one catch-up per document
 LATE_V = 1
 STMTS_V = 1                                             # the version of the statements locator and reader; a dossier whose statements did not all come out is read again once
 PICS_V = 1                                              # the version of the picture reader
@@ -146,12 +147,13 @@ BLOCKS = {
     "capital_history": (GROUPS[5], "Share issues in recent years, and the price paid", "table", "capital", "At what prices did insiders and investors receive shares?"),
     "kpis": (GROUPS[5], "Key performance indicators the company reports", "table", "basis", "Which return and profitability figures does the company itself report?"),
     "glossary": (GROUPS[6], "Terms unique to this company", "terms", "business", "Which terms in this document does a reader need explained?"),
+    "catalysts": (GROUPS[4], "Catalysts: what could move the story", "catalysts", "business", "Which dated events could help the business, and which could hurt it?"),
 }
 ORDER = ("company", "business", "journey", "how_money", "products", "claims", "management", "strategy", "objects", "shareholding", "capital_history", "kpis",
          "raw_materials", "process", "technologies", "model", "facilities", "capacity", "people",
          "customers", "order_book", "geography", "segments", "concentration", "cost_structure", "results_drivers",
          "industry", "industry_drivers", "value_chain", "certifications", "peer_matrix",
-         "risks", "governance", "promoters", "litigation", "related_party", "questions", "summary", "glossary")
+         "risks", "governance", "promoters", "litigation", "related_party", "questions", "summary", "catalysts", "glossary")
 GROUNDED = {"facilities", "capacity", "customers", "geography", "segments", "objects", "industry", "concentration", "governance",
             "people", "order_book", "cost_structure", "shareholding", "capital_history", "kpis", "litigation", "related_party", "industry_drivers"}   # tables whose numbers must be printed in the extract
 
@@ -324,6 +326,12 @@ SHAPES = {
     "deep_c": ("litigation {\"cols\": [\"Type\", \"Against\", \"Cases\", \"Amount involved (Rs Cr)\", \"Note\"], \"rows\": [[criminal, tax, regulatory, civil and other proceedings, split by the company, promoters, directors and group companies, as printed]]}; "
                "related_party {\"cols\": [\"Party and relationship\", \"Nature of transaction\", \"FY24\", \"FY25\", \"FY26\"], \"rows\": [[the largest related-party transactions, amounts in Rs Cr as printed]]}; "
                "industry_drivers {\"cols\": [\"Driver or constraint\", \"What the industry section says\", \"Figure given\"], \"rows\": [[the demand drivers, growth opportunities, challenges and restraints the industry section names]]}."),
+    "catalysts": ("catalysts {\"pos\": [{\"when\": the date or period the document gives for the event, such as \"Q2 FY27\", \"FY28\", \"On listing\" or \"Not dated\", \"event\": one sentence of at most 25 words naming a specific thing that could help the business, "
+                  "\"cr\": the amount in crore the document attaches to it, or null, \"source\": the section of the document it comes from, such as \"Objects of the offer\" or \"Business\"}], "
+                  "\"neg\": [the same fields for things that could hurt the business]}. Positive events: a plant, line or capacity addition with its date, the use of the offer proceeds, a repayment of borrowings, an order book or a contract won, "
+                  "a licence, certification or approval received, a product launch, a customer added. Negative events: a dated renewal or expiry of a licence or contract, a dated repayment or covenant, a litigation or tax demand with its amount, "
+                  "a supplier or customer concentration, a pending approval, a capacity that is not yet built, a promoter pledge. Four to six on each side, only what the document states; an event with no date in the document says \"Not dated\". "
+                  "Never predict, never say a thing will happen, never call anything good or bad: state what the document says and when."),
     "objects": ("objects (in this block ONLY, give amounts exactly as the document prints them, in the unit the document prints them in; do NOT convert them to crore) "
                 "{\"unit\": the unit named in the heading of the table or the sentence the amounts come from, such as \"crore\", \"lakh\", \"million\" or \"thousand\" (always give it), "
                 "\"issue\": {\"total\": amount or null, \"fresh\": amount or null, \"ofs\": amount or null, \"unit\": the unit of those three amounts, \"gross\": the gross proceeds of the fresh issue if printed or null, "
@@ -916,6 +924,17 @@ def _flat(t: str) -> str:
     return re.sub(r"\s+", " ", str(t).lower().replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"').replace("\u2013", "-").replace("\u2014", "-")).strip()
 
 
+def number_blocks(blocks: list[dict]) -> None:
+    """Number the sections one to n in order. The catalysts band is drawn once at the top of the page, outside the numbered list, so it carries no number."""
+    n = 0
+    for b in blocks:
+        if b.get("id") == "catalysts":
+            b.pop("no", None)
+            continue
+        n += 1
+        b["no"] = n
+
+
 def build_block(bid: str, raw, doc: Doc, nums: list[float] | None = None, corpus: str | None = None) -> dict | None:
     group, title, kind, src, question = BLOCKS[bid]
     if not isinstance(raw, dict):
@@ -990,6 +1009,34 @@ def build_block(bid: str, raw, doc: Doc, nums: list[float] | None = None, corpus
         if len(stages) < 3:
             return None
         b["stages"] = stages
+    elif kind == "catalysts":
+        sides = {}
+        for side in ("pos", "neg"):
+            rows = []
+            for m in (raw.get(side) if isinstance(raw.get(side), list) else [])[:8]:
+                if not isinstance(m, dict):
+                    continue
+                ev = clean_text(m.get("event"), 220)
+                if not ev or len(ev) < 12:
+                    continue
+                when = clean_text(m.get("when"), 40) or "Not dated"
+                src_ = clean_text(m.get("source"), 70) or ""
+                cr = m.get("cr")
+                cr = round(float(cr), 2) if isinstance(cr, (int, float)) and not isinstance(cr, bool) and 0 < cr <= 1_000_000 else None
+                if cr is not None and nums is not None and not is_printed(cr, nums):
+                    cr = None                                   # a size the extract does not print is the model's own and is left off
+                row = {"when": when, "event": ev}
+                if cr is not None:
+                    row["cr"] = cr
+                if src_:
+                    row["source"] = src_
+                rows.append(row)
+                if len(rows) >= 6:
+                    break
+            sides[side] = rows
+        if len(sides["pos"]) + len(sides["neg"]) < 2:
+            return None
+        b["pos"], b["neg"] = sides["pos"], sides["neg"]
     elif kind == "questions":
         groups, n = [], 0
         for g in (raw.get("groups") if isinstance(raw.get("groups"), list) else [])[:6]:
@@ -1541,6 +1588,12 @@ def late_extract(doc: Doc, name: str) -> tuple[str, tuple[str, ...]]:
         rp, _ = gather(doc, ("finfo", "mdna"), ("related party", "related parties", "key managerial"), 24_000)
         ind, _ = gather(doc, ("industry",), ("driver", "opportunit", "challenge", "restraint", "headwind", "growth", "constraint"), 24_000, lead=2_000)
         return f"[litigation]{lg}\n[related-party pages]{rp}\n[industry section]{ind}", ("legal", "finfo", "industry")
+    if name == "catalysts":
+        gb, _ = gather(doc, ("business",), ("expansion", "proposed", "commission", "commence", "new plant", "new facility", "capacity addition", "order book", "unexecuted", "launch", "approval",
+                                              "pending", "expected", "by fy", "fy 2027", "fy 2028", "renew", "expir", "awarded", "empanel"), 28_000, lead=3_000)
+        gr, _ = gather(doc, ("risk",), ("expire", "renew", "pledge", "default", "covenant", "penalt", "demand", "show cause", "not yet", "pending", "delay", "approval", "lease"), 20_000)
+        gl, _ = gather(doc, ("legal",), ("amount involved", "outstanding", "demand", "show cause", "aggregate"), 10_000, lead=2_000)
+        return f"[objects of the offer]{section_text(doc, 'objects', 10_000)}\n[business pages on plans, orders and approvals]{gb}\n[risk factor pages on dated and pending matters]{gr}\n[litigation]{gl}", ("business", "objects", "risk")
     return "", ()
 
 
@@ -1851,8 +1904,7 @@ def scan(c, doc: Doc, net, key: str, model: str, verify=None, fallback: str = FA
             blocks.append(sb)
 
     blocks.sort(key=lambda b: (ORDER.index(b["id"]) if b["id"] in ORDER else 99))
-    for i, b in enumerate(blocks, 1):
-        b["no"] = i
+    number_blocks(blocks)
     nums_all = printed_numbers(offer_extract)
     pack = {"slug": c.slug, "name": c.name, "stage": c.stage, "sector": sector or c.sector or None, "ticker": None,
             "source": {"doc": c.url, "label": f"{c.stage} scanned automatically", "date": c.filed_on, "auto": True, "pipeline": PIPELINE, "objects_v": OBJECTS_V,

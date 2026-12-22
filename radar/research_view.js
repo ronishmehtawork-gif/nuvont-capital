@@ -164,6 +164,44 @@ function rdRail(c, blocks) {
   return rail.children.length ? rail : null;
 }
 
+/* the company background card: who the company is, when it began, who owns and runs it. Every line is taken from sections already stored for the company; a line with no source is left out. */
+function rdBackground(blocks) {
+  try {
+    const by = id => blocks.find(b => b && b.id === id), cut = (t, n) => { const x = String(t == null ? "" : t).replace(/\s+/g, " ").trim(); return x.length > n ? x.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : x; };
+    const cell = v => { const x = String(v == null ? "" : v).trim(); return x && x !== "–" && !/^not disclosed$/i.test(x) ? x : ""; };
+    const facts = [], co = by("company"), jr = by("journey"), pr = by("promoters"), mg = by("management"), sh = by("shareholding");
+    const lead = co && Array.isArray(co.paras) ? co.paras.filter(Boolean).slice(0, 2) : [];
+    const it = jr && Array.isArray(jr.items) ? jr.items.filter(x => x && x.y && x.t) : [];
+    if (it.length) { facts.push(["Began", it[0].y + ": " + cut(it[0].t, 90)]); if (it.length > 1) { const l = it[it.length - 1]; facts.push(["Latest milestone", l.y + ": " + cut(l.t, 90)]); } }
+    const names = (t, n) => (t && t.kind === "table" && Array.isArray(t.rows) ? t.rows.map(r => cell(r[0])).filter(Boolean).slice(0, n) : []);
+    const pn = names(pr, 4); if (pn.length) facts.push(["Promoters", pn.join(", ")]);
+    if (sh && sh.kind === "table" && Array.isArray(sh.cols) && Array.isArray(sh.rows)) {
+      const ci = sh.cols.findIndex(c => /%\s*before/i.test(c)), row = sh.rows.find(r => /^promoters?\b/i.test(String(r[0] || "")) && !/group/i.test(String(r[0] || "")));
+      if (ci > 0 && row && cell(row[ci])) facts.push(["Promoter holding before the offer", cell(row[ci])]);
+    }
+    if (mg && mg.kind === "table" && Array.isArray(mg.rows)) {
+      const lead3 = mg.rows.map(r => (cell(r[0]) ? cell(r[0]) + (cell(r[1]) ? ", " + cut(cell(r[1]), 40) : "") : "")).filter(Boolean).slice(0, 3);
+      if (lead3.length) facts.push(["Leadership", lead3.join("; ")]);
+    }
+    if (!lead.length || facts.length < 2) return null;
+    const box = el("section", "rd-bg"); box.id = "rb-background"; box.setAttribute("aria-label", "Company background");
+    const h = el("div", "rd-bg-h"); h.appendChild(el("h3", null, "Company background")); if (co && co.tag) h.appendChild(rdTag(co.tag)); box.appendChild(h);
+    const grid = el("div", "rd-bg-grid"), txt = el("div", "rd-bg-t"); lead.forEach((p, i) => txt.appendChild(el("p", i ? "rd-bg-p" : "rd-bg-lead", p)));
+    const dl = el("dl", "rd-bg-f"); facts.forEach(([k, v]) => { const r = el("div"); r.appendChild(el("dt", null, k)); r.appendChild(el("dd", null, v)); dl.appendChild(r); });
+    grid.appendChild(txt); grid.appendChild(dl); box.appendChild(grid);
+    return box;
+  } catch (e) { return null; }
+}
+
+/* the catalysts band: the block read from the document when there is one, otherwise the two lists drawn from blocks already stored */
+function rdCatalysts(blocks) {
+  try {
+    const stored = blocks.find(b => b && b.id === "catalysts" && b.kind === "catalysts");
+    const vis = rvCatalysts(stored && ((stored.pos || []).length + (stored.neg || []).length) >= 2 ? stored : RM.deriveCatalysts(blocks));
+    return vis ? vis.node : null;
+  } catch (e) { return null; }                                            // a band that cannot be drawn leaves the sections as they were
+}
+
 function rdResearch(c) {
   const wrap = el("div", "rd-res"), blocks = (c.research && c.research.blocks) || [];
   if (!blocks.length) { wrap.appendChild(el("p", "rd-empty", "No research sections are stored for this company yet.")); return wrap; }
@@ -174,8 +212,13 @@ function rdResearch(c) {
   for (const b of blocks) if (b && b.id === "objects" && b.kind === "offer") Object.defineProperty(b, "_ref", { value: ref > 0 ? ref : null, enumerable: false, configurable: true, writable: true });
   const link = (id, label) => { const a = el("a", null, label); a.href = "#rb-" + id; a.addEventListener("click", e => { e.preventDefault(); rdJump(id); }); nav.appendChild(a); };
   const src = c.source || {}, late = Array.isArray(src.late) ? src.late : [];
-  if (src.auto === true && RD_LATE.some(n => !late.includes(n))) body.appendChild(el("p", "rd-deepnote", "More sections for this company (a glossary of its own terms, people, order book, shareholding, litigation, related parties and more) are still being read and will appear here when they are ready."));
+  if (src.auto === true && RD_LATE.some(n => !late.includes(n))) body.appendChild(el("p", "rd-deepnote", "More sections for this company (a glossary of its own terms, people, order book, shareholding, litigation, related parties, dated catalysts and more) are still being read and will appear here when they are ready."));
+  const bg = rdBackground(blocks);
+  if (bg) { link("background", "Company background"); body.appendChild(bg); }
+  const cat = rdCatalysts(blocks);
+  if (cat) { link("catalysts", "Catalysts"); body.appendChild(cat); }
   for (const b of blocks) {
+    if (b.id === "catalysts") continue;                                   // drawn once, as the band at the top
     if (b.group && b.group !== grp) { grp = b.group; body.appendChild(el("h2", "rd-group", grp)); }
     link(b.id, (b.no != null ? b.no + ". " : "") + b.title); body.appendChild(rdBlock(b, blocks));
     if (b.id === "business" && Array.isArray(c.pics) && c.pics.length) { link("pictures", "Pictures from the offer document"); body.appendChild(rvPictures(c.pics)); }
@@ -622,7 +665,7 @@ function rdResult(c, listed, fil) {
    A dossier is prepared when every section is read. A half-read one stays out of the list and shows in the panel as being worked on.
    The reader takes the newest filings first, so the panel's queue and the list below both run newest first. */
 const RD_SECTIONS = 39;   /* the full analyst skeleton: radar/research_scan.py BLOCKS */
-const RD_LATE = ["glossary", "deep_a", "deep_b", "deep_c"];   /* the deeper passes the reader runs after the first scan: radar/research_scan.py LATE */
+const RD_LATE = ["glossary", "deep_a", "deep_b", "deep_c", "catalysts"];   /* the deeper passes the reader runs after the first scan: radar/research_scan.py LATE */
 const RD_PAGE = 12, RD_QUEUE = 6, RD_LIVE = 6;
 function rdLane(d) {
   const k = rdCardOf(d), n = k && k.blocks ? k.blocks : 0, part = d.part && typeof d.part === "object" ? d.part : null;

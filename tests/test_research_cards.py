@@ -136,9 +136,13 @@ def test_pictures_from_the_offer_document_sit_after_the_business_card_and_open_l
     assert "Pictures from the offer document" in page.locator("#rb-pictures h3").inner_text() and "Offer document, page 4" in page.locator("#rb-pictures").inner_text()
     assert "not described or checked here" in page.locator("#rb-pictures .rd-intro").inner_text()
     assert page.locator(".rd-index a", has_text="Pictures from the offer document").count() == 1
+    page.locator("#rb-pictures").scroll_into_view_if_needed()   # the pictures load lazily, so they are brought into view before they are checked
+    for _ in range(40):   # the page forbids evaluated strings, so wait with a plain loop
+        if page.evaluate("[...document.querySelectorAll('#rb-pictures img')].every(i => i.complete && i.naturalWidth > 0)"):
+            break
+        page.wait_for_timeout(100)
     assert page.evaluate("[...document.querySelectorAll('#rb-pictures img')].every(i => i.naturalWidth > 0 && i.src.startsWith('data:image/jpeg;base64,'))")
     assert _no_overflow(page)
-    page.locator("#rb-pictures").scroll_into_view_if_needed()
     _shoot(page, f"research-cards-pictures-{viewport[0]}")
     page.locator("#rb-pictures .rv-gal-btn").first.click()
     z = page.locator(".rv-zoom")

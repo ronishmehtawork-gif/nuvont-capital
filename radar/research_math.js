@@ -222,7 +222,7 @@ const RM = (() => {
 
   /* ---- the pack contract, mirrored from radar/research_pack.py (a test runs both on the same packs and compares) ---- */
   const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/, TICKER = /^[A-Z0-9&.-]{1,30}$/, PERIOD = /^(FY|H1 FY|H2 FY|Q[1-4] FY)\d{2}$|^[A-Za-z]{3} \d{4}$/;
-  const KINDS = ["text", "list", "table", "steps", "milestones", "chain", "questions", "kv", "offer", "terms"];
+  const KINDS = ["text", "list", "table", "steps", "milestones", "chain", "questions", "kv", "offer", "terms", "catalysts"];
   const REQUIRED = { pl: ["rev_ops", "pbt", "tax", "pat"], bs: ["total_assets", "total_equity", "total_el"], cf: ["cfo", "cfi", "cff"] };
   const rowProblems = (fin, key, periods) => {
     const rows = fin[key], out = [];
@@ -350,5 +350,51 @@ const RM = (() => {
     return { assigned, target, gap, tol, gcp, exp, ceiling, checks };
   }
 
-  return { isN, pos, div, pc, days, idx, periodInfo, metrics, dupontGap, fullYears, cagr, patSpan, patCagr, valuationAt, bandRows, priceRows, median, mean, peerStats, offerRecon, offerDoubt, gcpCeiling, PEER_KEYS, fromScreener, livePeer, mergePeer, fy, validate, classify };
+
+  /* ---- catalysts: what could help and what could hurt, in two lists ----
+     A catalysts block read from the document (dated, with a size in crore and a source) is used as it is. For a dossier that has not had that read yet the two lists are drawn from blocks already stored: the objects of the offer and the
+     company's stated plans on the positive side, the risk register, the dependence table and the litigation total on the other. Nothing is estimated and nothing is dated here: an event the document does not date shows "Not dated". */
+  const CAT_MAX = 5;
+  const catCut = (t, n) => { const x = String(t == null ? "" : t).replace(/\s+/g, " ").trim(); return x.length > n ? x.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : x; };
+  const catCell = v => { const x = String(v == null ? "" : v).trim(); return x && x !== "–" && !/^not disclosed$/i.test(x) ? x : ""; };
+  const catNum = v => { const m = String(v == null ? "" : v).replace(/,/g, "").match(/^\(?-?\d+(?:\.\d+)?\)?$/); return m ? Math.abs(Number(m[0].replace(/[()]/g, ""))) : null; };
+  function deriveCatalysts(blocks) {
+    const by = id => (Array.isArray(blocks) ? blocks.find(b => b && b.id === id) : null), pos = [], neg = [];
+    const ob = by("objects");
+    if (ob && ob.kind === "offer" && Array.isArray(ob.uses)) {
+      const uses = ob.uses.filter(u => u && isN(u.cr) && u.cr > 0), sum = uses.reduce((a, u) => a + u.cr, 0);
+      if (!offerDoubt(ob, sum, null)) {
+        uses.filter(u => ["capex", "acquisition", "debt", "marketing", "working_capital"].includes(u.cls)).sort((a, b) => b.cr - a.cr).slice(0, 3).forEach(u => {
+          const fy = Array.isArray(u.fy) && u.fy.length && typeof u.fy[0][0] === "string" ? u.fy[0][0] : "";
+          pos.push({ when: fy ? "From " + fy : "After listing", event: catCut(u.item, 190), cr: u.cr, source: "Objects of the offer" });
+        });
+      }
+    }
+    const st = by("strategy");
+    if (st && st.kind === "table" && Array.isArray(st.rows)) st.rows.slice(0, 4).forEach(r => {
+      const a = catCell(r[0]), b = catCell(r[1]); if (!a || pos.length >= CAT_MAX) return;
+      pos.push({ when: "Not dated", event: catCut(b ? a + ": " + b : a, 190), source: "Plans the document states" });
+    });
+    const rk = by("risks");
+    if (rk && rk.kind === "table" && Array.isArray(rk.rows)) rk.rows.slice(0, 4).forEach(r => {
+      const a = catCell(r[0]), b = catCell(r[2]); if (!a) return;
+      neg.push({ when: "Open", event: catCut(b ? a + ": " + b : a, 190), source: "Risk register" });
+    });
+    const cn = by("concentration");
+    if (cn && cn.kind === "table" && Array.isArray(cn.rows)) cn.rows.slice(0, 3).forEach(r => {
+      const a = catCell(r[0]), b = catCell(r[1]); if (!a || !b || neg.length >= CAT_MAX) return;
+      neg.push({ when: "Open", event: catCut(a + ": " + b + (catCell(r[3]) ? ". One event could stop: " + catCell(r[3]) : ""), 190), source: "Dependence table" });
+    });
+    const lg = by("litigation");
+    if (lg && lg.kind === "table" && Array.isArray(lg.rows) && Array.isArray(lg.cols)) {
+      const ai = lg.cols.findIndex(c => /amount/i.test(c)), ci = lg.cols.findIndex(c => /cases/i.test(c));
+      if (ai > 0) {
+        const sum = lg.rows.reduce((a, r) => a + (catNum(r[ai]) || 0), 0), cases = ci > 0 ? lg.rows.reduce((a, r) => a + (catNum(r[ci]) || 0), 0) : 0;
+        if (sum > 0) neg.unshift({ when: "Open", event: "Proceedings against the company, promoters, directors and group companies" + (cases > 0 ? ", " + Math.round(cases) + " cases" : ""), cr: Math.round(sum * 100) / 100, source: "Litigation" });
+      }
+    }
+    return { pos: pos.slice(0, CAT_MAX), neg: neg.slice(0, CAT_MAX), derived: true };
+  }
+
+  return { isN, pos, div, pc, days, idx, periodInfo, metrics, dupontGap, fullYears, cagr, patSpan, patCagr, valuationAt, bandRows, priceRows, median, mean, peerStats, offerRecon, offerDoubt, deriveCatalysts, gcpCeiling, PEER_KEYS, fromScreener, livePeer, mergePeer, fy, validate, classify };
 })();

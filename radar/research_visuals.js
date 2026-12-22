@@ -504,6 +504,44 @@ function rvKv(b) {
   const pr = (b.pairs || []).filter(p => Array.isArray(p) && p[0] && p[1] != null && p[1] !== ""); if (pr.length < 3) return null;
   const grid = el("dl", "rv-kvgrid"); pr.forEach(([k, v]) => { const d = el("div"); d.appendChild(el("dt", null, k)); d.appendChild(el("dd", null, String(v))); grid.appendChild(d); }); return { node: grid };
 }
+/* ---- catalysts: two columns side by side. What could help sits on the left in deep green, what could hurt on the right in cream with a green outline; each entry carries its date, its size
+   in crore when the document gives one, and where it comes from. The arrow and the heading say which side a column is, so colour is never the only cue. ---- */
+function rvCatalysts(b, o) {
+  o = o || {};
+  const clean = rows => (Array.isArray(rows) ? rows : []).filter(r => r && typeof r.event === "string" && r.event.trim()).slice(0, 6);
+  const pos = clean(b.pos), neg = clean(b.neg);
+  if (pos.length + neg.length < 2) return null;
+  const root = el("section", "rv-cat"); root.id = "rb-catalysts"; root.setAttribute("aria-label", "Catalysts");
+  const head = el("div", "rv-cat-head"); head.appendChild(el("h3", null, "Catalysts"));
+  head.appendChild(el("p", null, b.derived
+    ? "Drawn from the objects of the offer, the plans, the risk register and the litigation table already read for this company. The dated events are still being read from the offer document and will replace these."
+    : "Events the offer document states, with the date and the amount it gives. An event the document does not date shows Not dated."));
+  if (b.tag && !b.derived) head.appendChild(rdTag(b.tag));
+  root.appendChild(head);
+  const grid = el("div", "rv-cat-grid");
+  const col = (rows, cls, title, glyph, none) => {
+    const c = el("section", "rv-cat-col " + cls); c.setAttribute("aria-label", title);
+    const h = el("h4"); h.appendChild(el("span", "rv-cat-glyph", glyph)); h.lastChild.setAttribute("aria-hidden", "true"); h.appendChild(document.createTextNode(title)); h.appendChild(el("span", "rv-cat-n", String(rows.length))); c.appendChild(h);
+    if (!rows.length) { c.appendChild(el("p", "rv-cat-none", none)); return c; }
+    const ol = el("ol", "rv-cat-list");
+    for (const r of rows) {
+      const li = el("li", "rv-cat-item"), top = el("div", "rv-cat-top");
+      top.appendChild(el("span", "rv-cat-when", String(r.when || "Not dated").slice(0, 40)));
+      const sz = RM.isN(r.cr) && r.cr > 0 ? rdMoney(r.cr) : null;
+      if (sz) top.appendChild(el("span", "rv-cat-size", sz));
+      li.appendChild(top); li.appendChild(el("p", "rv-cat-ev", r.event));
+      if (r.source) li.appendChild(el("span", "rv-cat-src", "Source: " + r.source));
+      ol.appendChild(li);
+    }
+    c.appendChild(ol); return c;
+  };
+  grid.appendChild(col(pos, "rv-cat-pos", "Positive catalysts", "▲", "The document states none."));
+  grid.appendChild(col(neg, "rv-cat-neg", "Negative catalysts", "▼", "The document states none."));
+  root.appendChild(grid);
+  const rt = [["Why it is this way", b.why], ["What it means", b.sowhat], ["What would settle it", b.verify]].filter(x => x[1]);
+  if (rt.length) { const box = el("div", "rd-read"); box.setAttribute("role", "note"); rt.forEach(([k, v]) => { const row = el("p", "rd-read-row"); row.appendChild(el("b", null, k)); row.appendChild(el("span", null, v)); box.appendChild(row); }); root.appendChild(box); }
+  return { node: root, keepTable: true };
+}
 /* which visual belongs to which block: by id and kind, and only when the block's data parses */
 function rvVisual(b, blocks) {
   const t = b.kind === "table";
@@ -512,7 +550,7 @@ function rvVisual(b, blocks) {
     objects: () => (b.kind === "offer" ? rvOffer(b) : t && rvCapex(b)), peer_matrix: () => t && rvOverlap(b), products: () => t && rvCardsFrom(b, { pills: true, fold: 2, tag: true }), technologies: () => t && rvCardsFrom(b, { cls: "rv-cards-4" }),
     industry: () => t && rvCardsFrom(b, { cls: "rv-cards-stat" }), certifications: () => t && rvCardsFrom(b, { cls: "rv-cards-cert", tag: false }),
   };
-  const byKind = { chain: () => rvChain(b), milestones: () => rvJourney(b), questions: () => rvQuestions(b), steps: () => rvSteps(b), list: () => rvList(b), text: () => rvText(b), kv: () => rvKv(b), offer: () => rvOffer(b), terms: () => rvTerms(b) };
+  const byKind = { catalysts: () => rvCatalysts(b), chain: () => rvChain(b), milestones: () => rvJourney(b), questions: () => rvQuestions(b), steps: () => rvSteps(b), list: () => rvList(b), text: () => rvText(b), kv: () => rvKv(b), offer: () => rvOffer(b), terms: () => rvTerms(b) };
   try { return (by[b.id] && by[b.id]()) || (byKind[b.kind] && byKind[b.kind]()) || null; } catch (e) { return null; }
 }
 

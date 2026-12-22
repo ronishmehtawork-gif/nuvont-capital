@@ -163,12 +163,18 @@ GOOD_DEEP_B = {"blocks": {"shareholding": {"cols": ["Holder", "Shares before the
 GOOD_DEEP_C = {"blocks": {"litigation": {"cols": ["Type", "Against", "Cases", "Amount involved (Rs Cr)", "Note"], "rows": [["Tax", "Company", "4", "2.40", "–"]]},
                           "related_party": {"cols": ["Party and relationship", "Nature of transaction", "FY24", "FY25", "FY26"], "rows": [["Founder Steels Private Limited, group company", "Purchases", "–", "–", "4.10"]]},
                           "industry_drivers": {"cols": ["Driver or constraint", "What the industry section says", "Figure given"], "rows": [["Defence indigenisation", "Demand driver named in the industry section", "–"], ["Steel prices", "Restraint named in the industry section", "–"]]}}}
+GOOD_CATALYSTS = {"blocks": {"catalysts": {"pos": [{"when": "Q2 FY27", "event": "A second forging line at Unit II is due to be commissioned.", "cr": 60.0, "source": "Objects of the offer"},
+                                                    {"when": "On listing", "event": "Rs 25.00 crore of borrowings are to be repaid from the fresh issue.", "cr": 25.0, "source": "Objects of the offer"},
+                                                    {"when": "Not dated", "event": "An approval for a defence supply contract is held by the company.", "source": "Business"}],
+                                          "neg": [{"when": "FY28", "event": "The licence for the Unit I site comes up for renewal.", "source": "Risk factors"},
+                                                  {"when": "Open", "event": "Tax proceedings with an amount involved of Rs 2.40 crore are pending.", "cr": 2.4, "source": "Litigation"},
+                                                  {"when": "Open", "event": "The made-up supplier demand of Rs 31337.31 crore is outstanding.", "cr": 31337.31, "source": "Litigation"}]}}}
 GOOD_STORY2 = {"blocks": {k: v for k, v in GOOD_STORY["blocks"].items() if k in ("raw_materials", "process", "technologies", "model")}}
 GOOD_CORE = {"sector": GOOD_STORY["sector"], "blocks": {k: v for k, v in GOOD_STORY["blocks"].items() if k in ("business", "products")}}
 GOOD_STORY1 = {"sector": GOOD_STORY["sector"], "blocks": {k: v for k, v in GOOD_STORY["blocks"].items() if k in ("business", "journey", "products")}}
 GOOD_SITES = {"blocks": {k: v for k, v in GOOD_FOOTPRINT["blocks"].items() if k in ("facilities", "capacity")}}
 GOOD_FOOTPRINT = {"blocks": {k: v for k, v in GOOD_FOOTPRINT["blocks"].items() if k in ("customers", "geography", "segments")}}
-ANSWERS = {"profile": GOOD_PROFILE, "risk": GOOD_RISK, "gov": GOOD_GOV, "sites": GOOD_SITES, "story": GOOD_STORY1, "story2": GOOD_STORY2, "core": GOOD_CORE, "footprint": GOOD_FOOTPRINT, "market": GOOD_MARKET, "offer": GOOD_OFFER, "objects": GOOD_OBJECTS, "glossary": GOOD_GLOSSARY, "deep_a": GOOD_DEEP_A, "deep_b": GOOD_DEEP_B, "deep_c": GOOD_DEEP_C, "fin": GOOD_FIN, "questions": GOOD_QUESTIONS}
+ANSWERS = {"profile": GOOD_PROFILE, "risk": GOOD_RISK, "gov": GOOD_GOV, "sites": GOOD_SITES, "story": GOOD_STORY1, "story2": GOOD_STORY2, "core": GOOD_CORE, "footprint": GOOD_FOOTPRINT, "market": GOOD_MARKET, "offer": GOOD_OFFER, "objects": GOOD_OBJECTS, "glossary": GOOD_GLOSSARY, "deep_a": GOOD_DEEP_A, "deep_b": GOOD_DEEP_B, "deep_c": GOOD_DEEP_C, "catalysts": GOOD_CATALYSTS, "fin": GOOD_FIN, "questions": GOOD_QUESTIONS}
 
 
 def which(body: dict) -> str:
@@ -177,7 +183,7 @@ def which(body: dict) -> str:
         return "fin"
     if system.startswith("You write diligence"):
         return "questions"
-    return next(n for n in ("story", "story2", "core", "profile", "risk", "gov", "sites", "footprint", "market", "offer", "objects", "glossary", "deep_a", "deep_b", "deep_c") if sc.SHAPES[n] in system)
+    return next(n for n in ("story", "story2", "core", "profile", "risk", "gov", "sites", "footprint", "market", "offer", "objects", "glossary", "deep_a", "deep_b", "deep_c", "catalysts") if sc.SHAPES[n] in system)
 
 
 def model(calls: list, **over):

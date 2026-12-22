@@ -1274,6 +1274,46 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rv-stepgrid li::before{content:counter(st);font:400 var(--t-lg)/1 var(--serif);color:var(--g3)}
 .rv-stepgrid b{font-weight:500;color:var(--brand)}
 .rv-stepgrid span{color:var(--muted);font-size:var(--t-sm);line-height:1.5}
+/* the Research Desk sits on cream with a faint Nuvont wordmark printed across it; the cards stay white so nothing on them is harder to read */
+#v-research{background:var(--bg) url(assets/nuvont-watermark.png) 0 0/720px 330px repeat;min-height:calc(100vh - var(--bar-h))}
+@media (max-width:640px){#v-research{background-size:540px 248px}}
+@media print{#v-research{background-image:none}}
+/* company background card */
+.rd-bg{margin:0 0 18px;padding:18px 22px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);scroll-margin-top:calc(var(--bar-h) + 16px)}
+.rd-bg-h{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.rd-bg-h h3{margin:0;font:400 var(--t-xl)/1.1 var(--serif);color:var(--brand)}
+.rd-bg-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px 28px;align-items:start}
+.rd-bg-lead{margin:0 0 8px;font:400 var(--t-lg)/1.3 var(--serif);color:var(--brand)}
+.rd-bg-p{margin:0 0 6px;color:var(--muted);line-height:1.55}
+.rd-bg-f{display:grid;margin:0;border-top:1px solid var(--line)}
+.rd-bg-f>div{display:grid;grid-template-columns:minmax(0,10.5em) minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.rd-bg-f dt{font-size:var(--t-xs);font-weight:500;color:var(--muted)}
+.rd-bg-f dd{margin:0;overflow-wrap:anywhere}
+@media (max-width:860px){.rd-bg-grid{grid-template-columns:minmax(0,1fr)}}
+/* catalysts band: helped on the left in deep green, hurt on the right in cream with an outline */
+.rv-cat{margin:0 0 20px}
+.rv-cat-head{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin:0 0 10px}
+.rv-cat-head h3{margin:0;font:400 var(--t-xl)/1.1 var(--serif);color:var(--brand)}
+.rv-cat-head p{margin:0;flex:1 1 320px;max-width:70ch;font-size:var(--t-xs);line-height:1.5;color:var(--muted)}
+.rv-cat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.rv-cat-col{min-width:0;padding:16px 18px 6px;border:2px solid var(--brand);border-radius:var(--r)}
+.rv-cat-pos{background:var(--brand);color:var(--cream)}
+.rv-cat-neg{background:var(--cream);color:var(--brand)}
+.rv-cat-col h4{display:flex;align-items:center;gap:8px;margin:0 0 4px;font:400 var(--t-lg)/1.15 var(--serif)}
+.rv-cat-glyph{font:500 var(--t-sm)/1 var(--sans)}
+.rv-cat-n{margin-left:auto;padding:2px 9px;border:1px solid currentColor;border-radius:999px;font:500 var(--t-xs)/1.4 var(--sans)}
+.rv-cat-list{list-style:none;margin:0;padding:0}
+.rv-cat-item{padding:11px 0 12px;border-top:1px solid var(--line)}
+.rv-cat-pos .rv-cat-item{border-top-color:var(--g3)}
+.rv-cat-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:var(--t-xs);font-weight:500}
+.rv-cat-when{overflow-wrap:anywhere}
+.rv-cat-size{font:400 var(--t-md)/1.2 var(--serif);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rv-cat-ev{margin:4px 0 3px;font-size:var(--t-md);line-height:1.4;overflow-wrap:anywhere}
+.rv-cat-src{display:block;font-size:var(--t-xs);color:var(--muted)}
+.rv-cat-pos .rv-cat-src{color:#b9cfcc}
+.rv-cat-none{margin:6px 0 12px;font-size:var(--t-sm);color:var(--muted)}
+.rv-cat-pos .rv-cat-none{color:#b9cfcc}
+@media (max-width:760px){.rv-cat-grid{grid-template-columns:minmax(0,1fr)}}
 .rv-kvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px;margin:10px 0}
 .rv-kvgrid>div{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel)}
 .rv-kvgrid dt{font-size:var(--t-xs);color:var(--muted);font-weight:500}

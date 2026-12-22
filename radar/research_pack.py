@@ -22,7 +22,7 @@ from typing import Any
 TIERS = ("COMPLETE_DOSSIER", "DRHP_DISSECTION", "LISTED_COVERAGE")
 STAGES = ("DRHP", "RHP", "LISTED")
 ENTITIES = ("corporate", "bank", "nbfc")
-BLOCK_KINDS = ("text", "list", "table", "steps", "milestones", "chain", "questions", "kv", "offer", "terms")
+BLOCK_KINDS = ("text", "list", "table", "steps", "milestones", "chain", "questions", "kv", "offer", "terms", "catalysts")
 
 SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 TICKER = re.compile(r"^[A-Z0-9&.-]{1,30}$")

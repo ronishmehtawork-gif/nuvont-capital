@@ -817,7 +817,7 @@ def _scanned_row():
 @pytest.mark.parametrize("viewport", VIEWPORTS)
 def test_an_automatic_dossier_follows_the_analyst_skeleton_with_a_read_through_under_each_block(gate, gate_site, viewport):
     row = _scanned_row()
-    assert len(row["research"]["blocks"]) == 39
+    assert len(row["research"]["blocks"]) == 40
     be = _backend(gate_site, [row])
     ctx, be = gate.context(viewport, be)
     page = gate.page_in(ctx, be)
@@ -838,3 +838,62 @@ def test_an_automatic_dossier_follows_the_analyst_skeleton_with_a_read_through_u
     _shoot(page, f"research-skeleton-risks-{viewport[0]}")
     page.locator("#rb-summary").scroll_into_view_if_needed()
     _shoot(page, f"research-skeleton-summary-{viewport[0]}")
+
+
+@pytest.mark.parametrize("viewport", VIEWPORTS)
+def test_the_company_background_and_the_catalysts_band_sit_above_the_numbered_sections(gate, gate_site, viewport):
+    row = _scanned_row()
+    cat = next(b for b in row["research"]["blocks"] if b["id"] == "catalysts")
+    assert "no" not in cat and len(cat["pos"]) == 3 and len(cat["neg"]) == 3
+    be = _backend(gate_site, [row])
+    ctx, be = gate.context(viewport, be)
+    page = gate.page_in(ctx, be)
+    _open_research(page, "#v=research&c=test-co-limited")
+    page.wait_for_selector("#rb-catalysts")
+    band = page.locator("#rb-catalysts")
+    pos, neg = band.locator(".rv-cat-pos"), band.locator(".rv-cat-neg")
+    assert "Positive catalysts" in pos.inner_text() and "Negative catalysts" in neg.inner_text()
+    assert pos.locator(".rv-cat-item").count() == 3 and neg.locator(".rv-cat-item").count() == 3
+    first = pos.locator(".rv-cat-item").first
+    assert first.locator(".rv-cat-when").inner_text() == "Q2 FY27" and first.locator(".rv-cat-size").inner_text().strip() == "₹60.00 Cr"
+    assert "Source: Objects of the offer" in first.inner_text()
+    assert neg.locator(".rv-cat-item").nth(0).locator(".rv-cat-size").count() == 0, "an event with no amount in the document shows no size"
+    assert band.locator(".rv-cat-head p").inner_text().startswith("Events the offer document states")
+    # the band carries the brand colours: deep green with cream text on the left, cream with a green outline on the right; no red and no gradient
+    css = page.evaluate("""() => { const g = s => getComputedStyle(document.querySelector(s)); const p = g('#rb-catalysts .rv-cat-pos'), n = g('#rb-catalysts .rv-cat-neg');
+        return { pb: p.backgroundColor, pc: p.color, nb: n.backgroundColor, nc: n.color, nbc: n.borderTopColor, pi: p.backgroundImage, ni: n.backgroundImage }; }""")
+    assert css["pb"] == "rgb(6, 54, 49)" and css["pc"] == "rgb(244, 238, 230)" and css["nb"] == "rgb(244, 238, 230)" and css["nc"] == "rgb(6, 54, 49)" and css["nbc"] == "rgb(6, 54, 49)"
+    assert css["pi"] == "none" and css["ni"] == "none"
+    # the card about the company and the band come before the first numbered section, and the band is not drawn a second time
+    ys = page.evaluate("['rb-background', 'rb-catalysts', 'rb-company'].map(i => document.getElementById(i).getBoundingClientRect().top + scrollY)")
+    assert ys[0] < ys[1] < ys[2] and page.locator("[id='rb-catalysts']").count() == 1
+    bg = page.locator("#rb-background").inner_text()
+    assert "Company background" in bg and "Began" in bg and "Promoters" in bg
+    nums = page.evaluate("[...document.querySelectorAll('.rd-block .rd-no')].map(e => Number(e.textContent))")
+    assert nums == list(range(1, len(nums) + 1)), "the numbered sections run one to n with no gap where the band was"
+    assert page.locator(".rd-index a").first.inner_text() == "Company background" and page.locator(".rd-index a").nth(1).inner_text() == "Catalysts"
+    # the page behind the cards is cream with the faint wordmark, printed from the page's own asset (no gradient)
+    bgimg = page.evaluate("getComputedStyle(document.querySelector('#v-research')).backgroundImage")
+    assert "nuvont-watermark.png" in bgimg and "gradient" not in bgimg
+    assert page.evaluate("getComputedStyle(document.querySelector('#v-research')).backgroundColor") == "rgb(244, 238, 230)"
+    assert _no_overflow(page)
+    band.scroll_into_view_if_needed()
+    _shoot(page, f"research-catalysts-{viewport[0]}")
+
+
+@pytest.mark.parametrize("viewport", VIEWPORTS)
+def test_a_dossier_without_the_catalysts_read_gets_the_band_from_what_is_already_stored(gate, gate_site, viewport):
+    row = _scanned_row()
+    row["research"]["blocks"] = [b for b in row["research"]["blocks"] if b["id"] != "catalysts"]
+    row["source"]["late"] = ["glossary", "deep_a", "deep_b", "deep_c"]
+    be = _backend(gate_site, [row])
+    ctx, be = gate.context(viewport, be)
+    page = gate.page_in(ctx, be)
+    _open_research(page, "#v=research&c=test-co-limited")
+    page.wait_for_selector("#rb-catalysts")
+    band = page.locator("#rb-catalysts")
+    assert band.locator(".rv-cat-head p").inner_text().startswith("Drawn from the objects of the offer")
+    assert band.locator(".rv-cat-pos .rv-cat-item").count() >= 1 and band.locator(".rv-cat-neg .rv-cat-item").count() >= 1
+    assert "Source: Risk register" in band.locator(".rv-cat-neg").inner_text() and "Not dated" in band.inner_text() or "Open" in band.inner_text()
+    assert "dated catalysts" in page.locator(".rd-deepnote").inner_text()
+    assert _no_overflow(page)

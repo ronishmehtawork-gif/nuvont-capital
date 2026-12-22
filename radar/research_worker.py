@@ -732,8 +732,7 @@ def refresh_extras(c: Candidate, data: bytes, net: Net, key: str, model: str, st
         have_ids = {b["id"] for b in new_blocks}
         blocks = [b for b in research.get("blocks") or [] if isinstance(b, dict) and b.get("id") not in have_ids] + new_blocks
         blocks.sort(key=lambda b: sc.ORDER.index(b["id"]) if b.get("id") in sc.ORDER else 99)
-        for i, b in enumerate(blocks, 1):
-            b["no"] = i
+        sc.number_blocks(blocks)
         research["blocks"] = blocks
         new_src["card"] = dict(new_src.get("card") or {}, blocks=len(blocks))
         if len(json.dumps(research, ensure_ascii=False).encode("utf-8")) > LIMITS["research"] * 0.9:

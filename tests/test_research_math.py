@@ -372,3 +372,39 @@ def test_an_issue_that_agrees_with_the_objects_and_the_filing_summary_is_checked
     assert out.get("doubt") is None and out["gap"] == pytest.approx(11.22) and out["n"] >= 3, "a real shortfall is still reported as one"
     near = js("const r = RM.offerRecon(input.b, input.ref); return {doubt: r.doubt};", {"b": good, "ref": 72.0})
     assert near["doubt"] and near["doubt"]["why"] == "conflict", "a filing-summary figure more than 2% away is a disagreement"
+
+
+_CAT_BLOCKS = [
+    {"id": "objects", "kind": "offer", "issue": {"fresh": 100.0, "total": 100.0},
+     "uses": [{"item": "Capital expenditure for a new line", "cls": "capex", "cr": 60.0, "fy": [["FY27", 60.0]]},
+              {"item": "Repay loans", "cls": "debt", "cr": 25.0},
+              {"item": "General corporate purposes", "cls": "general", "cr": 15.0}]},
+    {"id": "strategy", "kind": "table", "cols": ["Plan", "What it says"], "rows": [["Add a second line", "Doubles the forging capacity"]]},
+    {"id": "risks", "kind": "table", "cols": ["Risk", "Where", "What it means"], "rows": [["Customer dependence", "Business", "Two customers give most of the sales"]]},
+    {"id": "litigation", "kind": "table", "cols": ["Party", "Cases", "Amount involved"], "rows": [["Company", 2, "1.5"], ["Promoters", 1, "0.9"]]},
+]
+
+
+def test_the_catalysts_drawn_from_stored_blocks_carry_amounts_dates_and_a_source():
+    got = js("return RM.deriveCatalysts(input.b);", {"b": _CAT_BLOCKS})
+    assert got["derived"] is True
+    pos, neg = got["pos"], got["neg"]
+    assert pos[0] == {"when": "From FY27", "event": "Capital expenditure for a new line", "cr": 60.0, "source": "Objects of the offer"}
+    assert pos[1]["when"] == "After listing" and pos[1]["cr"] == 25.0, "a use with no year is placed after listing, larger amounts first"
+    assert all(p["event"] != "General corporate purposes" for p in pos), "general purposes is not an event"
+    assert pos[-1]["when"] == "Not dated" and pos[-1]["source"] == "Plans the document states"
+    assert neg[0]["source"] == "Litigation" and neg[0]["cr"] == pytest.approx(2.4) and "3 cases" in neg[0]["event"], "the litigation total comes first"
+    assert any(n["source"] == "Risk register" and n["when"] == "Open" for n in neg)
+    assert len(pos) <= 5 and len(neg) <= 5
+
+
+def test_the_catalysts_drawn_from_stored_blocks_skip_the_objects_when_the_issue_size_is_in_doubt():
+    bad = [dict(_CAT_BLOCKS[0], issue={"fresh": 38576.0})] + _CAT_BLOCKS[1:]
+    got = js("return RM.deriveCatalysts(input.b);", {"b": bad})
+    assert all(p["source"] != "Objects of the offer" for p in got["pos"]), "a doubtful issue size never turns into events"
+
+
+def test_the_catalysts_drawn_from_blocks_with_nothing_usable_are_empty_not_an_error():
+    for blocks in ([], None, [{"id": "objects"}], [{"id": "risks", "kind": "table", "rows": "x"}]):
+        got = js("return RM.deriveCatalysts(input.b);", {"b": blocks})
+        assert got["pos"] == [] and got["neg"] == [] and got["derived"] is True

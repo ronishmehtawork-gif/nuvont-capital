@@ -64,7 +64,7 @@ def doc():
 def test_the_glossary_keeps_only_terms_the_document_itself_uses_and_leaves_out_everyday_words(doc):
     out, _ = run_scan(doc)
     g = next(b for b in out.pack["research"]["blocks"] if b["id"] == "glossary")
-    assert g["kind"] == "terms" and g["group"] == sc.GROUPS[6] and g["no"] == len(out.pack["research"]["blocks"])
+    assert g["kind"] == "terms" and g["group"] == sc.GROUPS[6] and g["no"] == len([b for b in out.pack["research"]["blocks"] if b["id"] != "catalysts"])
     names = [t["t"] for t in g["items"]]
     assert "Closed-die forging" in names and "Unit I" in names and "Unit II" in names
     assert "Made-up Brand" not in names, "a term the document never prints is dropped"
@@ -89,7 +89,7 @@ def test_the_deeper_passes_add_thirteen_blocks_each_grounded_in_the_document(doc
     out, calls = run_scan(doc)
     blocks = {b["id"]: b for b in out.pack["research"]["blocks"]}
     new = ["claims", "people", "order_book", "cost_structure", "results_drivers", "shareholding", "capital_history", "kpis", "promoters", "litigation", "related_party", "industry_drivers", "glossary"]
-    assert all(n in blocks for n in new) and out.calls == len(calls) == 16
+    assert all(n in blocks for n in new) and out.calls == len(calls) == 17
     assert blocks["people"]["rows"][0][1] == "410" and blocks["litigation"]["rows"][0][3] == "2.40"
     assert out.diag["glossary"] == out.diag["deep_a"] == out.diag["deep_b"] == out.diag["deep_c"] == "ok"
     assert out.pack["research"]["blocks"][-1]["id"] == "glossary"
@@ -125,7 +125,7 @@ def test_the_due_checks_name_exactly_what_an_earlier_dossier_lacks():
     assert w.late_missing(base) == list(sc.LATE) and w.pics_due(base) and w.extras_due(base)
     done = {**base, "late": list(sc.LATE), "pics_v": sc.PICS_V}
     assert w.late_missing(done) == [] and not w.pics_due(done) and not w.extras_due(done)
-    assert w.late_missing({**base, "late": ["glossary", "deep_a"]}) == ["deep_b", "deep_c"]
+    assert w.late_missing({**base, "late": ["glossary", "deep_a"]}) == ["deep_b", "deep_c", "catalysts"]
     assert w.late_missing({**base, "late_try": w.LATE_TRIES}) == [] and not w.pics_due({**base, "pics_try": w.PICS_TRIES})
     assert not w.extras_due({"pipeline": sc.PIPELINE}), "a curated dossier is never touched"
 
@@ -134,13 +134,13 @@ def test_an_earlier_dossier_gets_the_four_deeper_passes_and_its_pictures_with_on
     pdf = pdf_with_pictures({3: [jpeg(1)], 4: [jpeg(2)]})
     rows, full = early(pdf)
     report, store, net, calls = go(tmp_path, pdf, monkeypatch, store=FakeStore(rows, full=full))
-    assert report.dissected == 0 and store.upserts[0][0] == "research_images" and net.opened == 1 and len(calls) == 4, "one model call for each deeper pass, none for the pictures"
+    assert report.dissected == 0 and store.upserts[0][0] == "research_images" and net.opened == 1 and len(calls) == 5, "one model call for each deeper pass, none for the pictures"
     imgs = store.upserts[0][1]
     assert [r["idx"] for r in imgs] == [0, 1] and all(r["mime"] == "image/jpeg" and r["caption"].startswith("Offer document, page ") for r in imgs)
     assert base64.b64decode(imgs[0]["b64"]).startswith(b"\xff\xd8") and store.deletes == [("research_images", {"slug": f"eq.{SLUG}"})]
     (_t, params, values), = store.updates
     ids = [b["id"] for b in values["research"]["blocks"]]
-    assert ids[0] == "business" and ids[-1] == "glossary" and "risks" in ids and "claims" in ids and [b["no"] for b in values["research"]["blocks"]] == list(range(1, len(ids) + 1))
+    assert ids[0] == "business" and ids[-1] == "glossary" and "risks" in ids and "claims" in ids and [b["no"] for b in values["research"]["blocks"] if b["id"] != "catalysts"] == list(range(1, len(ids)))
     assert set(values["source"]["late"]) == set(sc.LATE) and values["source"]["pics_v"] == sc.PICS_V and values["source"]["card"]["blocks"] == len(ids)
     assert report.late_added == 1 and report.pics_added == 1 and "pictures" in report.line()
     again = go(tmp_path, pdf, monkeypatch, store=FakeStore(have(pdf)))
@@ -152,7 +152,7 @@ def test_a_deeper_pass_that_fails_is_tried_again_up_to_three_times_and_keeps_wha
     rows, full = early(pdf)
     report, store, _, _ = go(tmp_path, pdf, monkeypatch, store=FakeStore(rows, full=full), deep_c=None)
     (_t, _p, values), = store.updates
-    assert set(values["source"]["late"]) == {"glossary", "deep_a", "deep_b"} and values["source"]["late_try"] == 1 and report.late_failed == 1
+    assert set(values["source"]["late"]) == {"glossary", "deep_a", "deep_b", "catalysts"} and values["source"]["late_try"] == 1 and report.late_failed == 1
     ids = [b["id"] for b in values["research"]["blocks"]]
     assert "claims" in ids and "litigation" not in ids
 
@@ -206,3 +206,26 @@ def test_a_full_scan_stores_its_pictures_beside_the_dossier(monkeypatch, tmp_pat
     tables = [t for t, _r, _c in store.upserts]
     assert tables == ["research_dossiers", "research_images"] and report.pics_added == 1
     assert store.upserts[0][1][0]["source"]["pics_v"] == sc.PICS_V and set(store.upserts[0][1][0]["source"]["late"]) == set(sc.LATE)
+
+
+# ------------------------------------------------------------------------------------------------------------------------ catalysts ----
+
+def test_the_catalysts_pass_keeps_dated_events_with_sizes_the_document_prints_and_drops_the_rest(doc):
+    out, calls = run_scan(doc)
+    b = next(x for x in out.pack["research"]["blocks"] if x["id"] == "catalysts")
+    assert b["kind"] == "catalysts" and out.diag["catalysts"] == "ok" and "no" not in b
+    assert [r["when"] for r in b["pos"]] == ["Q2 FY27", "On listing", "Not dated"] and b["pos"][0]["cr"] == 60.0 and b["pos"][1]["cr"] == 25.0 and "cr" not in b["pos"][2]
+    assert [r["when"] for r in b["neg"]] == ["FY28", "Open", "Open"] and "cr" not in b["neg"][0] and b["neg"][1]["cr"] == 2.4
+    assert "cr" not in b["neg"][2], "a size the document does not print is the model's own and is left off the event, which stays"
+    assert all(r["source"] for r in b["pos"][:2] + b["neg"]) and not [t for r in b["pos"] + b["neg"] for t in (r["event"],) if sc.BANNED.search(t)]
+
+
+def test_the_catalysts_block_is_left_out_when_the_model_names_fewer_than_two_events(doc):
+    one = {"blocks": {"catalysts": {"pos": [{"when": "FY27", "event": "A second forging line is due to be commissioned."}], "neg": []}}}
+    out, _ = run_scan(doc, catalysts=one)
+    assert "catalysts" not in {b["id"] for b in out.pack["research"]["blocks"]}
+
+
+def test_an_earlier_dossier_with_every_other_pass_done_is_asked_only_for_the_catalysts():
+    base = {"auto": True, "pipeline": sc.PIPELINE, "objects_v": sc.OBJECTS_V, "late": ["glossary", "deep_a", "deep_b", "deep_c"], "pics_v": sc.PICS_V}
+    assert w.late_missing(base) == ["catalysts"] and w.extras_due(base)
