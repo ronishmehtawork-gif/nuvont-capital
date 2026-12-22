@@ -30,8 +30,7 @@
   "flows": {
     "asof": "2026-12-22",
     "days": 20,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "note": "kept previous data: no table with IPO name, GMP and status columns was found",
@@ -117,7 +116,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1673,
+      "failures": 1674,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
