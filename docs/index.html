@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-C7lmpEFRerPEhTXDKfkHUM9Akigi4WRgVZDe0zHaeFw='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jz4fbthLHksQi5Rt6hYc0dVQCe2M+kv/9pdPUOHWZHM='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://rudepjszyrvuaoagockx.supabase.co; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Indian IPO filings, DRHP radar, grey market premiums, FII/DII flows, and Nifty 500 sector outlook.">
@@ -1274,6 +1274,46 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rv-stepgrid li::before{content:counter(st);font:400 var(--t-lg)/1 var(--serif);color:var(--g3)}
 .rv-stepgrid b{font-weight:500;color:var(--brand)}
 .rv-stepgrid span{color:var(--muted);font-size:var(--t-sm);line-height:1.5}
+/* the Research Desk sits on cream with a faint Nuvont wordmark printed across it; the cards stay white so nothing on them is harder to read */
+#v-research{background:var(--bg) url(assets/nuvont-watermark.png) 0 0/720px 330px repeat;min-height:calc(100vh - var(--bar-h))}
+@media (max-width:640px){#v-research{background-size:540px 248px}}
+@media print{#v-research{background-image:none}}
+/* company background card */
+.rd-bg{margin:0 0 18px;padding:18px 22px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);scroll-margin-top:calc(var(--bar-h) + 16px)}
+.rd-bg-h{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.rd-bg-h h3{margin:0;font:400 var(--t-xl)/1.1 var(--serif);color:var(--brand)}
+.rd-bg-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px 28px;align-items:start}
+.rd-bg-lead{margin:0 0 8px;font:400 var(--t-lg)/1.3 var(--serif);color:var(--brand)}
+.rd-bg-p{margin:0 0 6px;color:var(--muted);line-height:1.55}
+.rd-bg-f{display:grid;margin:0;border-top:1px solid var(--line)}
+.rd-bg-f>div{display:grid;grid-template-columns:minmax(0,10.5em) minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.rd-bg-f dt{font-size:var(--t-xs);font-weight:500;color:var(--muted)}
+.rd-bg-f dd{margin:0;overflow-wrap:anywhere}
+@media (max-width:860px){.rd-bg-grid{grid-template-columns:minmax(0,1fr)}}
+/* catalysts band: helped on the left in deep green, hurt on the right in cream with an outline */
+.rv-cat{margin:0 0 20px}
+.rv-cat-head{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin:0 0 10px}
+.rv-cat-head h3{margin:0;font:400 var(--t-xl)/1.1 var(--serif);color:var(--brand)}
+.rv-cat-head p{margin:0;flex:1 1 320px;max-width:70ch;font-size:var(--t-xs);line-height:1.5;color:var(--muted)}
+.rv-cat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.rv-cat-col{min-width:0;padding:16px 18px 6px;border:2px solid var(--brand);border-radius:var(--r)}
+.rv-cat-pos{background:var(--brand);color:var(--cream)}
+.rv-cat-neg{background:var(--cream);color:var(--brand)}
+.rv-cat-col h4{display:flex;align-items:center;gap:8px;margin:0 0 4px;font:400 var(--t-lg)/1.15 var(--serif)}
+.rv-cat-glyph{font:500 var(--t-sm)/1 var(--sans)}
+.rv-cat-n{margin-left:auto;padding:2px 9px;border:1px solid currentColor;border-radius:999px;font:500 var(--t-xs)/1.4 var(--sans)}
+.rv-cat-list{list-style:none;margin:0;padding:0}
+.rv-cat-item{padding:11px 0 12px;border-top:1px solid var(--line)}
+.rv-cat-pos .rv-cat-item{border-top-color:var(--g3)}
+.rv-cat-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:var(--t-xs);font-weight:500}
+.rv-cat-when{overflow-wrap:anywhere}
+.rv-cat-size{font:400 var(--t-md)/1.2 var(--serif);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rv-cat-ev{margin:4px 0 3px;font-size:var(--t-md);line-height:1.4;overflow-wrap:anywhere}
+.rv-cat-src{display:block;font-size:var(--t-xs);color:var(--muted)}
+.rv-cat-pos .rv-cat-src{color:#b9cfcc}
+.rv-cat-none{margin:6px 0 12px;font-size:var(--t-sm);color:var(--muted)}
+.rv-cat-pos .rv-cat-none{color:#b9cfcc}
+@media (max-width:760px){.rv-cat-grid{grid-template-columns:minmax(0,1fr)}}
 .rv-kvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px;margin:10px 0}
 .rv-kvgrid>div{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel)}
 .rv-kvgrid dt{font-size:var(--t-xs);color:var(--muted);font-weight:500}
@@ -2007,7 +2047,7 @@ const RM = (() => {
 
   /* ---- the pack contract, mirrored from radar/research_pack.py (a test runs both on the same packs and compares) ---- */
   const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/, TICKER = /^[A-Z0-9&.-]{1,30}$/, PERIOD = /^(FY|H1 FY|H2 FY|Q[1-4] FY)\d{2}$|^[A-Za-z]{3} \d{4}$/;
-  const KINDS = ["text", "list", "table", "steps", "milestones", "chain", "questions", "kv", "offer", "terms"];
+  const KINDS = ["text", "list", "table", "steps", "milestones", "chain", "questions", "kv", "offer", "terms", "catalysts"];
   const REQUIRED = { pl: ["rev_ops", "pbt", "tax", "pat"], bs: ["total_assets", "total_equity", "total_el"], cf: ["cfo", "cfi", "cff"] };
   const rowProblems = (fin, key, periods) => {
     const rows = fin[key], out = [];
@@ -2135,7 +2175,53 @@ const RM = (() => {
     return { assigned, target, gap, tol, gcp, exp, ceiling, checks };
   }
 
-  return { isN, pos, div, pc, days, idx, periodInfo, metrics, dupontGap, fullYears, cagr, patSpan, patCagr, valuationAt, bandRows, priceRows, median, mean, peerStats, offerRecon, offerDoubt, gcpCeiling, PEER_KEYS, fromScreener, livePeer, mergePeer, fy, validate, classify };
+
+  /* ---- catalysts: what could help and what could hurt, in two lists ----
+     A catalysts block read from the document (dated, with a size in crore and a source) is used as it is. For a dossier that has not had that read yet the two lists are drawn from blocks already stored: the objects of the offer and the
+     company's stated plans on the positive side, the risk register, the dependence table and the litigation total on the other. Nothing is estimated and nothing is dated here: an event the document does not date shows "Not dated". */
+  const CAT_MAX = 5;
+  const catCut = (t, n) => { const x = String(t == null ? "" : t).replace(/\s+/g, " ").trim(); return x.length > n ? x.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : x; };
+  const catCell = v => { const x = String(v == null ? "" : v).trim(); return x && x !== "–" && !/^not disclosed$/i.test(x) ? x : ""; };
+  const catNum = v => { const m = String(v == null ? "" : v).replace(/,/g, "").match(/^\(?-?\d+(?:\.\d+)?\)?$/); return m ? Math.abs(Number(m[0].replace(/[()]/g, ""))) : null; };
+  function deriveCatalysts(blocks) {
+    const by = id => (Array.isArray(blocks) ? blocks.find(b => b && b.id === id) : null), pos = [], neg = [];
+    const ob = by("objects");
+    if (ob && ob.kind === "offer" && Array.isArray(ob.uses)) {
+      const uses = ob.uses.filter(u => u && isN(u.cr) && u.cr > 0), sum = uses.reduce((a, u) => a + u.cr, 0);
+      if (!offerDoubt(ob, sum, null)) {
+        uses.filter(u => ["capex", "acquisition", "debt", "marketing", "working_capital"].includes(u.cls)).sort((a, b) => b.cr - a.cr).slice(0, 3).forEach(u => {
+          const fy = Array.isArray(u.fy) && u.fy.length && typeof u.fy[0][0] === "string" ? u.fy[0][0] : "";
+          pos.push({ when: fy ? "From " + fy : "After listing", event: catCut(u.item, 190), cr: u.cr, source: "Objects of the offer" });
+        });
+      }
+    }
+    const st = by("strategy");
+    if (st && st.kind === "table" && Array.isArray(st.rows)) st.rows.slice(0, 4).forEach(r => {
+      const a = catCell(r[0]), b = catCell(r[1]); if (!a || pos.length >= CAT_MAX) return;
+      pos.push({ when: "Not dated", event: catCut(b ? a + ": " + b : a, 190), source: "Plans the document states" });
+    });
+    const rk = by("risks");
+    if (rk && rk.kind === "table" && Array.isArray(rk.rows)) rk.rows.slice(0, 4).forEach(r => {
+      const a = catCell(r[0]), b = catCell(r[2]); if (!a) return;
+      neg.push({ when: "Open", event: catCut(b ? a + ": " + b : a, 190), source: "Risk register" });
+    });
+    const cn = by("concentration");
+    if (cn && cn.kind === "table" && Array.isArray(cn.rows)) cn.rows.slice(0, 3).forEach(r => {
+      const a = catCell(r[0]), b = catCell(r[1]); if (!a || !b || neg.length >= CAT_MAX) return;
+      neg.push({ when: "Open", event: catCut(a + ": " + b + (catCell(r[3]) ? ". One event could stop: " + catCell(r[3]) : ""), 190), source: "Dependence table" });
+    });
+    const lg = by("litigation");
+    if (lg && lg.kind === "table" && Array.isArray(lg.rows) && Array.isArray(lg.cols)) {
+      const ai = lg.cols.findIndex(c => /amount/i.test(c)), ci = lg.cols.findIndex(c => /cases/i.test(c));
+      if (ai > 0) {
+        const sum = lg.rows.reduce((a, r) => a + (catNum(r[ai]) || 0), 0), cases = ci > 0 ? lg.rows.reduce((a, r) => a + (catNum(r[ci]) || 0), 0) : 0;
+        if (sum > 0) neg.unshift({ when: "Open", event: "Proceedings against the company, promoters, directors and group companies" + (cases > 0 ? ", " + Math.round(cases) + " cases" : ""), cr: Math.round(sum * 100) / 100, source: "Litigation" });
+      }
+    }
+    return { pos: pos.slice(0, CAT_MAX), neg: neg.slice(0, CAT_MAX), derived: true };
+  }
+
+  return { isN, pos, div, pc, days, idx, periodInfo, metrics, dupontGap, fullYears, cagr, patSpan, patCagr, valuationAt, bandRows, priceRows, median, mean, peerStats, offerRecon, offerDoubt, deriveCatalysts, gcpCeiling, PEER_KEYS, fromScreener, livePeer, mergePeer, fy, validate, classify };
 })();
 
 /* Research Desk shapes. Pure functions, no page access: the browser runs them, and the tests run the same file in Node.
@@ -5133,6 +5219,44 @@ function rvKv(b) {
   const pr = (b.pairs || []).filter(p => Array.isArray(p) && p[0] && p[1] != null && p[1] !== ""); if (pr.length < 3) return null;
   const grid = el("dl", "rv-kvgrid"); pr.forEach(([k, v]) => { const d = el("div"); d.appendChild(el("dt", null, k)); d.appendChild(el("dd", null, String(v))); grid.appendChild(d); }); return { node: grid };
 }
+/* ---- catalysts: two columns side by side. What could help sits on the left in deep green, what could hurt on the right in cream with a green outline; each entry carries its date, its size
+   in crore when the document gives one, and where it comes from. The arrow and the heading say which side a column is, so colour is never the only cue. ---- */
+function rvCatalysts(b, o) {
+  o = o || {};
+  const clean = rows => (Array.isArray(rows) ? rows : []).filter(r => r && typeof r.event === "string" && r.event.trim()).slice(0, 6);
+  const pos = clean(b.pos), neg = clean(b.neg);
+  if (pos.length + neg.length < 2) return null;
+  const root = el("section", "rv-cat"); root.id = "rb-catalysts"; root.setAttribute("aria-label", "Catalysts");
+  const head = el("div", "rv-cat-head"); head.appendChild(el("h3", null, "Catalysts"));
+  head.appendChild(el("p", null, b.derived
+    ? "Drawn from the objects of the offer, the plans, the risk register and the litigation table already read for this company. The dated events are still being read from the offer document and will replace these."
+    : "Events the offer document states, with the date and the amount it gives. An event the document does not date shows Not dated."));
+  if (b.tag && !b.derived) head.appendChild(rdTag(b.tag));
+  root.appendChild(head);
+  const grid = el("div", "rv-cat-grid");
+  const col = (rows, cls, title, glyph, none) => {
+    const c = el("section", "rv-cat-col " + cls); c.setAttribute("aria-label", title);
+    const h = el("h4"); h.appendChild(el("span", "rv-cat-glyph", glyph)); h.lastChild.setAttribute("aria-hidden", "true"); h.appendChild(document.createTextNode(title)); h.appendChild(el("span", "rv-cat-n", String(rows.length))); c.appendChild(h);
+    if (!rows.length) { c.appendChild(el("p", "rv-cat-none", none)); return c; }
+    const ol = el("ol", "rv-cat-list");
+    for (const r of rows) {
+      const li = el("li", "rv-cat-item"), top = el("div", "rv-cat-top");
+      top.appendChild(el("span", "rv-cat-when", String(r.when || "Not dated").slice(0, 40)));
+      const sz = RM.isN(r.cr) && r.cr > 0 ? rdMoney(r.cr) : null;
+      if (sz) top.appendChild(el("span", "rv-cat-size", sz));
+      li.appendChild(top); li.appendChild(el("p", "rv-cat-ev", r.event));
+      if (r.source) li.appendChild(el("span", "rv-cat-src", "Source: " + r.source));
+      ol.appendChild(li);
+    }
+    c.appendChild(ol); return c;
+  };
+  grid.appendChild(col(pos, "rv-cat-pos", "Positive catalysts", "▲", "The document states none."));
+  grid.appendChild(col(neg, "rv-cat-neg", "Negative catalysts", "▼", "The document states none."));
+  root.appendChild(grid);
+  const rt = [["Why it is this way", b.why], ["What it means", b.sowhat], ["What would settle it", b.verify]].filter(x => x[1]);
+  if (rt.length) { const box = el("div", "rd-read"); box.setAttribute("role", "note"); rt.forEach(([k, v]) => { const row = el("p", "rd-read-row"); row.appendChild(el("b", null, k)); row.appendChild(el("span", null, v)); box.appendChild(row); }); root.appendChild(box); }
+  return { node: root, keepTable: true };
+}
 /* which visual belongs to which block: by id and kind, and only when the block's data parses */
 function rvVisual(b, blocks) {
   const t = b.kind === "table";
@@ -5141,7 +5265,7 @@ function rvVisual(b, blocks) {
     objects: () => (b.kind === "offer" ? rvOffer(b) : t && rvCapex(b)), peer_matrix: () => t && rvOverlap(b), products: () => t && rvCardsFrom(b, { pills: true, fold: 2, tag: true }), technologies: () => t && rvCardsFrom(b, { cls: "rv-cards-4" }),
     industry: () => t && rvCardsFrom(b, { cls: "rv-cards-stat" }), certifications: () => t && rvCardsFrom(b, { cls: "rv-cards-cert", tag: false }),
   };
-  const byKind = { chain: () => rvChain(b), milestones: () => rvJourney(b), questions: () => rvQuestions(b), steps: () => rvSteps(b), list: () => rvList(b), text: () => rvText(b), kv: () => rvKv(b), offer: () => rvOffer(b), terms: () => rvTerms(b) };
+  const byKind = { catalysts: () => rvCatalysts(b), chain: () => rvChain(b), milestones: () => rvJourney(b), questions: () => rvQuestions(b), steps: () => rvSteps(b), list: () => rvList(b), text: () => rvText(b), kv: () => rvKv(b), offer: () => rvOffer(b), terms: () => rvTerms(b) };
   try { return (by[b.id] && by[b.id]()) || (byKind[b.kind] && byKind[b.kind]()) || null; } catch (e) { return null; }
 }
 
@@ -5716,6 +5840,44 @@ function rdRail(c, blocks) {
   return rail.children.length ? rail : null;
 }
 
+/* the company background card: who the company is, when it began, who owns and runs it. Every line is taken from sections already stored for the company; a line with no source is left out. */
+function rdBackground(blocks) {
+  try {
+    const by = id => blocks.find(b => b && b.id === id), cut = (t, n) => { const x = String(t == null ? "" : t).replace(/\s+/g, " ").trim(); return x.length > n ? x.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : x; };
+    const cell = v => { const x = String(v == null ? "" : v).trim(); return x && x !== "–" && !/^not disclosed$/i.test(x) ? x : ""; };
+    const facts = [], co = by("company"), jr = by("journey"), pr = by("promoters"), mg = by("management"), sh = by("shareholding");
+    const lead = co && Array.isArray(co.paras) ? co.paras.filter(Boolean).slice(0, 2) : [];
+    const it = jr && Array.isArray(jr.items) ? jr.items.filter(x => x && x.y && x.t) : [];
+    if (it.length) { facts.push(["Began", it[0].y + ": " + cut(it[0].t, 90)]); if (it.length > 1) { const l = it[it.length - 1]; facts.push(["Latest milestone", l.y + ": " + cut(l.t, 90)]); } }
+    const names = (t, n) => (t && t.kind === "table" && Array.isArray(t.rows) ? t.rows.map(r => cell(r[0])).filter(Boolean).slice(0, n) : []);
+    const pn = names(pr, 4); if (pn.length) facts.push(["Promoters", pn.join(", ")]);
+    if (sh && sh.kind === "table" && Array.isArray(sh.cols) && Array.isArray(sh.rows)) {
+      const ci = sh.cols.findIndex(c => /%\s*before/i.test(c)), row = sh.rows.find(r => /^promoters?\b/i.test(String(r[0] || "")) && !/group/i.test(String(r[0] || "")));
+      if (ci > 0 && row && cell(row[ci])) facts.push(["Promoter holding before the offer", cell(row[ci])]);
+    }
+    if (mg && mg.kind === "table" && Array.isArray(mg.rows)) {
+      const lead3 = mg.rows.map(r => (cell(r[0]) ? cell(r[0]) + (cell(r[1]) ? ", " + cut(cell(r[1]), 40) : "") : "")).filter(Boolean).slice(0, 3);
+      if (lead3.length) facts.push(["Leadership", lead3.join("; ")]);
+    }
+    if (!lead.length || facts.length < 2) return null;
+    const box = el("section", "rd-bg"); box.id = "rb-background"; box.setAttribute("aria-label", "Company background");
+    const h = el("div", "rd-bg-h"); h.appendChild(el("h3", null, "Company background")); if (co && co.tag) h.appendChild(rdTag(co.tag)); box.appendChild(h);
+    const grid = el("div", "rd-bg-grid"), txt = el("div", "rd-bg-t"); lead.forEach((p, i) => txt.appendChild(el("p", i ? "rd-bg-p" : "rd-bg-lead", p)));
+    const dl = el("dl", "rd-bg-f"); facts.forEach(([k, v]) => { const r = el("div"); r.appendChild(el("dt", null, k)); r.appendChild(el("dd", null, v)); dl.appendChild(r); });
+    grid.appendChild(txt); grid.appendChild(dl); box.appendChild(grid);
+    return box;
+  } catch (e) { return null; }
+}
+
+/* the catalysts band: the block read from the document when there is one, otherwise the two lists drawn from blocks already stored */
+function rdCatalysts(blocks) {
+  try {
+    const stored = blocks.find(b => b && b.id === "catalysts" && b.kind === "catalysts");
+    const vis = rvCatalysts(stored && ((stored.pos || []).length + (stored.neg || []).length) >= 2 ? stored : RM.deriveCatalysts(blocks));
+    return vis ? vis.node : null;
+  } catch (e) { return null; }                                            // a band that cannot be drawn leaves the sections as they were
+}
+
 function rdResearch(c) {
   const wrap = el("div", "rd-res"), blocks = (c.research && c.research.blocks) || [];
   if (!blocks.length) { wrap.appendChild(el("p", "rd-empty", "No research sections are stored for this company yet.")); return wrap; }
@@ -5726,8 +5888,13 @@ function rdResearch(c) {
   for (const b of blocks) if (b && b.id === "objects" && b.kind === "offer") Object.defineProperty(b, "_ref", { value: ref > 0 ? ref : null, enumerable: false, configurable: true, writable: true });
   const link = (id, label) => { const a = el("a", null, label); a.href = "#rb-" + id; a.addEventListener("click", e => { e.preventDefault(); rdJump(id); }); nav.appendChild(a); };
   const src = c.source || {}, late = Array.isArray(src.late) ? src.late : [];
-  if (src.auto === true && RD_LATE.some(n => !late.includes(n))) body.appendChild(el("p", "rd-deepnote", "More sections for this company (a glossary of its own terms, people, order book, shareholding, litigation, related parties and more) are still being read and will appear here when they are ready."));
+  if (src.auto === true && RD_LATE.some(n => !late.includes(n))) body.appendChild(el("p", "rd-deepnote", "More sections for this company (a glossary of its own terms, people, order book, shareholding, litigation, related parties, dated catalysts and more) are still being read and will appear here when they are ready."));
+  const bg = rdBackground(blocks);
+  if (bg) { link("background", "Company background"); body.appendChild(bg); }
+  const cat = rdCatalysts(blocks);
+  if (cat) { link("catalysts", "Catalysts"); body.appendChild(cat); }
   for (const b of blocks) {
+    if (b.id === "catalysts") continue;                                   // drawn once, as the band at the top
     if (b.group && b.group !== grp) { grp = b.group; body.appendChild(el("h2", "rd-group", grp)); }
     link(b.id, (b.no != null ? b.no + ". " : "") + b.title); body.appendChild(rdBlock(b, blocks));
     if (b.id === "business" && Array.isArray(c.pics) && c.pics.length) { link("pictures", "Pictures from the offer document"); body.appendChild(rvPictures(c.pics)); }
@@ -6174,7 +6341,7 @@ function rdResult(c, listed, fil) {
    A dossier is prepared when every section is read. A half-read one stays out of the list and shows in the panel as being worked on.
    The reader takes the newest filings first, so the panel's queue and the list below both run newest first. */
 const RD_SECTIONS = 39;   /* the full analyst skeleton: radar/research_scan.py BLOCKS */
-const RD_LATE = ["glossary", "deep_a", "deep_b", "deep_c"];   /* the deeper passes the reader runs after the first scan: radar/research_scan.py LATE */
+const RD_LATE = ["glossary", "deep_a", "deep_b", "deep_c", "catalysts"];   /* the deeper passes the reader runs after the first scan: radar/research_scan.py LATE */
 const RD_PAGE = 12, RD_QUEUE = 6, RD_LIVE = 6;
 function rdLane(d) {
   const k = rdCardOf(d), n = k && k.blocks ? k.blocks : 0, part = d.part && typeof d.part === "object" ? d.part : null;
