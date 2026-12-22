@@ -14,11 +14,10 @@
   "directories": {
     "ok": true,
     "rows": {
-      "A": 867,
+      "A": 874,
       "M": 118,
       "S": 111
-    },
-    "skipped": true
+    }
   },
   "filings_quality": {
     "all_caps_names": 0,
@@ -30,7 +29,8 @@
   "flows": {
     "asof": "2026-12-22",
     "days": 20,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "note": "kept previous data: no table with IPO name, GMP and status columns was found",
@@ -105,31 +105,31 @@
   "sources": {
     "chittorgarh": {
       "failures": 0,
-      "last_ok": "2026-12-22",
+      "last_ok": "2026-12-23",
       "note": "12 headlines matched",
       "ok": true
     },
     "ipoplatform": {
       "failures": 0,
-      "last_ok": "2026-12-22",
+      "last_ok": "2026-12-23",
       "note": "sme: 282 read by the layout-free reader (the cards changed shape); mainboard: 241 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1681,
+      "failures": 1682,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
     },
     "sebi": {
       "failures": 0,
-      "last_ok": "2026-12-22",
+      "last_ok": "2026-12-23",
       "note": "24 entries parsed",
       "ok": true
     },
     "sebi_rhp": {
       "failures": 0,
-      "last_ok": "2026-12-22",
+      "last_ok": "2026-12-23",
       "note": "23 entries parsed",
       "ok": true
     }
