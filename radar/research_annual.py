@@ -45,7 +45,8 @@ NO_REPORT_DAYS = 30         # a company the exchange listed no report for is loo
 FAILED_DAYS = 7
 PARTIAL_DAYS = 1            # a report whose business sections could not be read (the model was busy) is tried again the next day
 MAX_ATTEMPTS = 3
-REREAD_DAYS = 330           # a read report is looked at again after about a year: the next one is filed a few months after the year end
+REREAD_DAYS = 330                                           # a read report is looked at again after about a year: the next one is filed a few months after the year end
+FRESH_DAYS = 270                                             # a company listed this recently has not held its first annual meeting, so NSE lists no report for it
 MAX_BLOCK_BYTES = 110_000
 HEAD = 700                  # characters at the top of a page that decide what the page is
 
@@ -447,6 +448,8 @@ def queue(store, day: date) -> list[Cand]:
     stocks = store.select("stocks", {"select": "ticker,board,exchange,market_cap_cr,listed_on", "exchange": "eq.NSE"})
     rows = [s for s in stocks if TICKER_RE.match(str(s.get("ticker") or "")) and due(have.get(s["ticker"]), day)]
     rows.sort(key=lambda s: str(s.get("listed_on") or ""), reverse=True)               # the most recent listings first within a group
+    fresh = (day - timedelta(days=FRESH_DAYS)).isoformat()
+    rows.sort(key=lambda s: 1 if str(s.get("listed_on") or "") >= fresh else 0)         # but a company listed in the last nine months has no annual report yet: it waits behind the ones that do
     rows.sort(key=lambda s: -(float(s.get("market_cap_cr") or 0)))                      # then the larger market capitalisations, where one is stored
     rows.sort(key=lambda s: 1 if s.get("board") == "SME" else 0)                        # the main board before the SME platform
     rows.sort(key=lambda s: 0 if s["ticker"] in watched else 1)                         # the watchlists before everything

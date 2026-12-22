@@ -456,3 +456,15 @@ def test_an_unexpected_error_for_one_company_never_ends_the_run(monkeypatch, pag
     many = [{"ticker": f"T{i}", "name": f"T{i}", "exchange": "NSE", "board": "MAIN", "listed_on": f"2020-01-{i + 1:02d}", "market_cap_cr": None} for i in range(3)]
     r, _ = go(monkeypatch, Store(many), Net({f"T{i}": LIST for i in range(3)}, {PDF: b"%PDF-fake"}))
     assert r.read == 2 and r.failed == 1 and r.notes == {"company error ValueError": 1} and "secret" not in r.line()
+
+
+def test_a_company_listed_in_the_last_nine_months_waits_behind_the_ones_that_have_a_report():
+    """NSE lists no annual report until a company's first annual meeting, so the newest listings are looked at after the established ones."""
+    stocks = [{"ticker": "FRESHA", "exchange": "NSE", "board": "MAIN", "listed_on": "2026-11-20", "market_cap_cr": None},
+              {"ticker": "FRESHB", "exchange": "NSE", "board": "MAIN", "listed_on": "2026-05-10", "market_cap_cr": None},
+              {"ticker": "OLDER", "exchange": "NSE", "board": "MAIN", "listed_on": "2012-03-01", "market_cap_cr": None},
+              {"ticker": "MIDDLE", "exchange": "NSE", "board": "MAIN", "listed_on": "2025-08-01", "market_cap_cr": None},
+              {"ticker": "FRESHSME", "exchange": "NSE", "board": "SME", "listed_on": "2026-12-01", "market_cap_cr": None},
+              {"ticker": "OLDSME", "exchange": "NSE", "board": "SME", "listed_on": "2021-01-01", "market_cap_cr": None}]
+    got = [c.ticker for c in ra.queue(Store(stocks), TODAY)]
+    assert got == ["MIDDLE", "OLDER", "FRESHA", "FRESHB", "OLDSME", "FRESHSME"], "newest of the established first, then the fresh ones; the main board still comes before the SME platform"
