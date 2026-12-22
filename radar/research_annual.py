@@ -250,7 +250,8 @@ def narrative_blocks(obj, extract: str, doc, fy: str, basis: str) -> list[dict]:
             b["cols"], b["rows"] = t[0], [[tidy(c) for c in r] for r in t[1]]
             t = (t[0], b["rows"])
             b["num"] = [i for i in range(1, len(t[0])) if all(re.fullmatch(r"[-+(]?[\d,]+(?:\.\d+)?[)%x]*|–", r[i]) for r in t[1])]
-        b["foot"] = f"From the {fy} annual report ({basis} statements where figures are given), PDF page {doc.span[page][0] + 1} onward. Read by the desk's AI reader from the report's own text; page numbers are PDF pages."
+        where = f", PDF page {doc.span[page][0] + 1} onward" if page in doc.span else ""             # a report whose section could not be located still shows what the reader found
+        b["foot"] = f"From the {fy} annual report ({basis} statements where figures are given){where}. Read by the desk's AI reader from the report's own text; page numbers are PDF pages."
         out.append(b)
     return out
 
@@ -569,7 +570,12 @@ def process(c: Cand, net: PdfNet, store, key: str, model: str, fallback: str, re
         report.failed += 1
         report.notes["no text in the file"] = report.notes.get("no text in the file", 0) + 1
         return "failed"
-    blocks, info = read_pages(pages, name, fy, net, key, model, fallback, report)
+    try:
+        blocks, info = read_pages(pages, name, fy, net, key, model, fallback, report)
+    except Exception as e:                    # one odd document must never end the run: it counts as a failed try and the kind of error is logged, never its text
+        kind = type(e).__name__[:30]
+        report.notes["read error " + kind] = report.notes.get("read error " + kind, 0) + 1
+        blocks, info = None, {"v": PIPELINE, "pages": len(pages), "why": "error", "error": kind}
     if info.get("why") == "model-quota":
         report.quota_spent = True
         if not blocks:
@@ -634,6 +640,11 @@ def run(env=None, net: PdfNet | None = None, store: Store | None = None, today: 
             report.failed += 1
             report.stopped = "database write refused"
             break
+        except Exception as e:                # nothing one company does may end the run for the others; the kind of error is counted, its text never logged
+            kind = type(e).__name__[:30]
+            report.failed += 1
+            report.notes["company error " + kind] = report.notes.get("company error " + kind, 0) + 1
+            continue
         if out == "stop":
             report.stopped = report.stopped or ("model quota" if report.quota_spent else "the exchange refused")
             break

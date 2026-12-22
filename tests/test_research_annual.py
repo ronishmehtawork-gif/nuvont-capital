@@ -413,3 +413,46 @@ def test_the_stored_words_follow_the_desks_number_style_and_the_foot_names_no_la
     lakh = " ".join(report_pages(unit="lakh")[6:8])
     wcb = ra.working_capital(json.loads(json.dumps(NUMBERS)), sc.printed_numbers(lakh), lakh, "FY26", "[AR p.7]", "standalone")
     assert "lakh" not in wcb["foot"].lower() and "converted to crore" in wcb["foot"]
+
+
+def test_a_report_with_no_management_discussion_section_still_gets_its_other_sections():
+    """The first 25-report live run died on a report with no MD&A heading (KeyError in the footnote): the section's page is simply left out of the footnote."""
+    pages = [p.replace("MANAGEMENT DISCUSSION AND ANALYSIS", "OVERVIEW").replace("Management Discussion and Analysis", "Overview") for p in report_pages()]
+    doc = ra.outline(pages)
+    assert "mdna" not in doc.span
+    b = {x["id"]: x for x in ra.narrative_blocks(NARRATIVE, ra.narrative_extract(doc), doc, "FY26", "standalone")}
+    assert "ar_industry" in b and "onward" not in b["ar_industry"]["foot"] and b["ar_industry"]["tag"] == "[AR]" and "onward" in b["ar_business"]["foot"]
+
+
+def test_one_document_that_raises_is_a_failed_try_and_the_run_carries_on(monkeypatch, pages):
+    boom = {"n": 0}
+    real = ra.read_pages
+
+    def read(pages_, name, *a, **k):
+        boom["n"] += 1
+        if boom["n"] == 1:
+            raise KeyError("mdna")
+        return real(pages_, name, *a, **k)
+    monkeypatch.setattr(ra, "read_pages", read)
+    many = [{"ticker": f"T{i}", "name": f"T{i}", "exchange": "NSE", "board": "MAIN", "listed_on": f"2020-01-{i + 1:02d}", "market_cap_cr": None} for i in range(3)]
+    store = Store(many)
+    r, _ = go(monkeypatch, store, Net({f"T{i}": LIST for i in range(3)}, {PDF: b"%PDF-fake"}))
+    states = sorted(x["state"] for x in store.tables[ra.TABLE])
+    assert r.read == 2 and r.failed == 1 and states == ["FAILED", "READ", "READ"] and r.notes == {"read error KeyError": 1}
+    failed = next(x for x in store.tables[ra.TABLE] if x["state"] == "FAILED")
+    assert failed["source"]["why"] == "error" and failed["source"]["error"] == "KeyError" and "mdna" not in json.dumps(failed)
+
+
+def test_an_unexpected_error_for_one_company_never_ends_the_run(monkeypatch, pages):
+    real = ra.find_reports
+    seen = {"n": 0}
+
+    def find(net, sym, board):
+        seen["n"] += 1
+        if seen["n"] == 1:
+            raise ValueError("secret company text")
+        return real(net, sym, board)
+    monkeypatch.setattr(ra, "find_reports", find)
+    many = [{"ticker": f"T{i}", "name": f"T{i}", "exchange": "NSE", "board": "MAIN", "listed_on": f"2020-01-{i + 1:02d}", "market_cap_cr": None} for i in range(3)]
+    r, _ = go(monkeypatch, Store(many), Net({f"T{i}": LIST for i in range(3)}, {PDF: b"%PDF-fake"}))
+    assert r.read == 2 and r.failed == 1 and r.notes == {"company error ValueError": 1} and "secret" not in r.line()
