@@ -95,8 +95,8 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 326,
-    "on_a_tile": 305,
+    "active_drhps": 325,
+    "on_a_tile": 304,
     "top_unmatched": {
       "Paper and Stationery": 7,
       "no sector stated": 14
@@ -117,7 +117,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1658,
+      "failures": 1659,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
