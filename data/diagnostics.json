@@ -34,7 +34,7 @@
     "skipped": true
   },
   "ipo_pipeline": {
-    "note": "kept previous data: TooManyRedirects",
+    "note": "kept previous data: no table with IPO name, GMP and status columns was found",
     "ok": false
   },
   "listings": {
@@ -119,7 +119,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1643,
+      "failures": 1644,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
