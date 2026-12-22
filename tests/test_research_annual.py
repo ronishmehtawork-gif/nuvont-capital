@@ -217,6 +217,10 @@ def test_when_a_company_is_looked_at_again():
     assert not ra.due({"state": "NO_REPORT", **now("2026-12-10")}, TODAY) and ra.due({"state": "NO_REPORT", **now("2026-11-10")}, TODAY)
     assert not ra.due({"state": "FAILED", "attempts": 1, **now("2026-12-20")}, TODAY) and ra.due({"state": "FAILED", "attempts": 1, **now("2026-12-10")}, TODAY)
     assert not ra.due({"state": "FAILED", "attempts": 3, **now("2026-01-10")}, TODAY), "three failed tries and the company is left alone"
+    part = {"state": "READ", "partial": "true"}
+    assert ra.due({**part, "attempts": 1, **now("2026-12-20")}, TODAY) and not ra.due({**part, "attempts": 1, **now("2026-12-22")}, TODAY), "a report missing its business sections is tried again the next day"
+    assert not ra.due({**part, "attempts": 3, **now("2026-12-01")}, TODAY), "after three tries a partial read is accepted as it is"
+    assert ra.due({"state": "READ", "source": {"partial": True}, "attempts": 0, **now("2026-12-20")}, TODAY) and not ra.due({"state": "READ", "partial": None, "attempts": 0, **now("2026-12-20")}, TODAY)
 
 
 class Store:
@@ -369,3 +373,43 @@ def test_the_workflow_is_pinned_read_only_and_holds_the_secrets_in_one_step_by_n
         if "uses" in step:
             assert re.fullmatch(r"actions/[a-z-]+@[0-9a-f]{40}", step["uses"])
     assert not re.search(r"sb_(secret|publishable)_[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}", text) and "git push" not in text and "set -x" not in text
+
+
+def test_a_report_whose_business_sections_could_not_be_read_is_stored_but_retried_the_next_day(monkeypatch, pages):
+    """The model was busy on the narrative call: the numbers sections are kept, the row says it is partial, the attempt is counted, and the company is due again after a day."""
+    store = Store(STOCKS[:1])
+    net = Net({"OLDMAIN": LIST}, {PDF: b"%PDF-fake"})
+    r, calls = go(monkeypatch, store, net, narrative=None)
+    row = store.tables[ra.TABLE][0]
+    assert r.read == 1 and row["state"] == "READ" and [b["id"] for b in row["blocks"]] == ["ar_wc", "ar_audit"]
+    assert row["source"]["partial"] is True and row["source"]["narrative"] == "failed" and row["attempts"] == 1
+    assert not ra.due(row, TODAY)
+    assert ra.due({**row, "tried_at": "2026-12-21T10:00:00+00:00"}, TODAY)
+    r2, _ = go(monkeypatch, store, Net({"OLDMAIN": LIST}, {PDF: b"%PDF-fake"}))
+    assert r2.queued == 0, "not again on the same day"
+    store.tables[ra.TABLE][0]["tried_at"] = "2026-12-20T10:00:00+00:00"
+    r3, _ = go(monkeypatch, store, Net({"OLDMAIN": LIST}, {PDF: b"%PDF-fake"}))
+    row = store.tables[ra.TABLE][0]
+    assert r3.queued == 1 and r3.read == 1 and "partial" not in row["source"] and row["attempts"] == 0 and "ar_business" in [b["id"] for b in row["blocks"]], "the second try read everything and the row is whole"
+
+
+def test_number_style_lakh_crore_lakh_counts_and_indian_grouping():
+    assert ra.tidy("Over ₹9.15 lakh crore of assets") == "Over ₹915,000 crore of assets"
+    assert ra.tidy("installed capacity exceeding 6.8 Lakh machine hours annually") == "installed capacity exceeding 680,000 machine hours annually"
+    assert ra.tidy("sites of 1,50,000 sq. ft. and 5,63,000 sq. ft.") == "sites of 150,000 sq. ft. and 563,000 sq. ft."
+    assert ra.tidy("order book of over INR 200 Crores") == "order book of over ₹200 crore"
+    assert ra.tidy("a payment of ₹45 lakh") == "a payment of ₹45 lakh", "a rupee amount under one crore stays in lakh, as everywhere on the desk"
+    assert ra.tidy("a market of USD 136 Billion") == "a market of USD 136 Billion", "a foreign-currency amount is shown as printed: the report gives no rate"
+
+
+def test_the_stored_words_follow_the_desks_number_style_and_the_foot_names_no_lakh(monkeypatch):
+    n = json.loads(json.dumps(NARRATIVE))
+    n["blocks"]["outlook"]["rows"] = [["Pune plant expansion", "The plant is to be expanded to 6.8 Lakh machine hours a year", "Q3 FY27"]]
+    doc = ra.outline(report_pages())
+    # 6.8 is printed in the extract, as the printed-figure check requires
+    extract = ra.narrative_extract(doc) + " 6.8 Lakh machine hours"
+    b = {x["id"]: x for x in ra.narrative_blocks(n, extract, doc, "FY26", "standalone")}
+    assert b["ar_outlook"]["rows"][0][1].endswith("680,000 machine hours a year")
+    lakh = " ".join(report_pages(unit="lakh")[6:8])
+    wcb = ra.working_capital(json.loads(json.dumps(NUMBERS)), sc.printed_numbers(lakh), lakh, "FY26", "[AR p.7]", "standalone")
+    assert "lakh" not in wcb["foot"].lower() and "converted to crore" in wcb["foot"]

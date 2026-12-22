@@ -43,6 +43,7 @@ CEILING_MINUTES = 330
 MAX_LOOKUPS = 600           # companies looked at in one run (one NSE request each), whether or not a report is read
 NO_REPORT_DAYS = 30         # a company the exchange listed no report for is looked at again after this long
 FAILED_DAYS = 7
+PARTIAL_DAYS = 1            # a report whose business sections could not be read (the model was busy) is tried again the next day
 MAX_ATTEMPTS = 3
 REREAD_DAYS = 330           # a read report is looked at again after about a year: the next one is filed a few months after the year end
 MAX_BLOCK_BYTES = 110_000
@@ -241,16 +242,47 @@ def narrative_blocks(obj, extract: str, doc, fy: str, basis: str) -> list[dict]:
             paras = sc.texts(raw.get("paras"), 400, 10)
             if len(paras) < 3:
                 continue
-            b["paras"] = paras
+            b["paras"] = [tidy(x) for x in paras]
         else:
             t = sc.table_of(raw.get("cols"), raw.get("rows"), nums, 14, 4)
             if not t:
                 continue
-            b["cols"], b["rows"] = t
+            b["cols"], b["rows"] = t[0], [[tidy(c) for c in r] for r in t[1]]
+            t = (t[0], b["rows"])
             b["num"] = [i for i in range(1, len(t[0])) if all(re.fullmatch(r"[-+(]?[\d,]+(?:\.\d+)?[)%x]*|–", r[i]) for r in t[1])]
         b["foot"] = f"From the {fy} annual report ({basis} statements where figures are given), PDF page {doc.span[page][0] + 1} onward. Read by the desk's AI reader from the report's own text; page numbers are PDF pages."
         out.append(b)
     return out
+
+
+LAKH_CRORE = re.compile(r"((?:₹|\bRs\.?|\bINR)\s*)(\d[\d,]*(?:\.\d+)?)\s*lakh\s*crores?\b", re.I)
+BARE_LAKH = re.compile(r"((?:₹|\bRs\.?|\bINR)\s*)?(\d[\d,]*(?:\.\d+)?)\s*(?:lakhs?|lacs?)\b(?!\s*crore)", re.I)
+RS_CRORE = re.compile(r"(?:\bINR|\bRs\.?)\s*(\d[\d,]*(?:\.\d+)?)\s*crores?\b", re.I)
+INDIAN_GROUPS = re.compile(r"(?<![\d,.])\d{1,2}(?:,\d{2})+,\d{3}(?![\d,])")
+
+
+def tidy(t: str) -> str:
+    """Text the model wrote, in the desk's number style, after every figure in it has been checked against the report: a rupee amount in lakh crore is written in crore; a count in lakh (machine hours,
+    shares, people) is written out in digits; Indian digit grouping (1,50,000) is written the usual way (150,000). A rupee amount in lakh, million or billion was already turned into crore by the shared filter."""
+    def lc(m):
+        try:
+            return f"₹{float(m.group(2).replace(',', '')) * 100_000:,.0f} crore"
+        except ValueError:
+            return m.group(0)
+
+    def bare(m):
+        if m.group(1):                         # a rupee amount below one crore stays in lakh, as the desk writes it everywhere
+            return m.group(0)
+        try:
+            v = float(m.group(2).replace(",", "")) * 100_000
+        except ValueError:
+            return m.group(0)
+        return f"{v:,.0f}"
+    t = LAKH_CRORE.sub(lc, t)
+    t = RS_CRORE.sub(lambda m: f"₹{m.group(1)} crore", t)
+    t = BARE_LAKH.sub(bare, t)
+    return INDIAN_GROUPS.sub(lambda m: f"{int(m.group(0).replace(',', '')):,}", t)
+
 
 
 def fmt(v: float | None, d: int = 2) -> str:
@@ -298,7 +330,7 @@ def working_capital(obj: dict, nums: list[float], stm: str, fy: str, tag: str, b
             row("Cash conversion cycle, days (receivable + inventory − payable)", ccc, 0)]
     rows = [r for r in rows if any(c != "–" for c in r[1:])]
     return {"id": "ar_wc", "group": GROUP_FIN, "title": "Working capital and cash conversion cycle", "kind": "table", "tag": tag + " [CALC]", "cols": ["₹ Cr unless stated"] + yrs, "rows": rows, "num": [1, 2],
-            "foot": f"Year-end balances and the year's figures as the {fy} annual report prints them ({basis} statements, unit {unit} converted to crore); the days are worked out here. The materials cost is the cost of materials consumed "
+            "foot": f"Year-end balances and the year's figures as the {fy} annual report prints them ({basis} statements, converted to crore from the unit the statements print); the days are worked out here. The materials cost is the cost of materials consumed "
                     "plus purchases of stock-in-trade plus the change in inventories; a company that reports neither has no inventory or payable days here."}
 
 
@@ -307,16 +339,16 @@ def audit_block(obj: dict, nums: list[float], stm: str, fy: str, tag: str) -> di
     rows = []
     firm = sc.clean_text(au.get("firm"), 120)
     if firm:
-        rows.append(["Statutory auditor", firm])
+        rows.append(["Statutory auditor", tidy(firm)])
     op = str(au.get("opinion") or "").strip().capitalize()
     if op in ("Unmodified", "Qualified", "Adverse", "Disclaimer"):
         rows.append(["Opinion on the financial statements", op])
     em = sc.texts(au.get("emphasis"), 180, 3)
     if em:
-        rows.append(["Emphasis of matter", "; ".join(em)])
+        rows.append(["Emphasis of matter", tidy("; ".join(em))])
     kam = sc.texts(au.get("kam"), 110, 6)
     if kam:
-        rows.append(["Key audit matters", "; ".join(kam)])
+        rows.append(["Key audit matters", tidy("; ".join(kam))])
     if isinstance(au.get("going_concern"), bool):
         rows.append(["Material uncertainty paragraph (ability to continue operating)", "Reported" if au["going_concern"] else "None reported"])
     f, _u = unit_factor(stm, obj.get("unit"))
@@ -398,6 +430,9 @@ def due(row: dict | None, day: date) -> bool:
     age = (day - tried).days
     state = row.get("state")
     if state == "READ":
+        partial = str(row.get("partial") if row.get("partial") is not None else (row.get("source") or {}).get("partial")).lower() == "true"
+        if partial and int(row.get("attempts") or 0) < MAX_ATTEMPTS:
+            return age >= PARTIAL_DAYS
         return age >= REREAD_DAYS
     if state == "NO_REPORT":
         return age >= NO_REPORT_DAYS
@@ -406,7 +441,7 @@ def due(row: dict | None, day: date) -> bool:
 
 def queue(store, day: date) -> list[Cand]:
     """Companies still to read: the watchlists first, then the main board, then the SME platform; each group's most recent listings first."""
-    have = {r["ticker"]: r for r in store.select(TABLE, {"select": "ticker,state,attempts,tried_at"})}
+    have = {r["ticker"]: r for r in store.select(TABLE, {"select": "ticker,state,attempts,tried_at,partial:source->>partial"})}
     watched = {str(r.get("ticker") or "") for r in store.select("watchlist_items", {"select": "ticker"})}
     stocks = store.select("stocks", {"select": "ticker,board,exchange,market_cap_cr,listed_on", "exchange": "eq.NSE"})
     rows = [s for s in stocks if TICKER_RE.match(str(s.get("ticker") or "")) and due(have.get(s["ticker"]), day)]
@@ -471,6 +506,9 @@ def read_pages(pages: list[str], name: str, fy: str, net, key: str, model: str, 
     info["calls"] = tally["calls"]
     info["blocks"] = [b["id"] for b in blocks]
     info["basis"] = basis
+    info["narrative"] = str(diag.get("narrative") or ("short" if len(extract) <= 3_000 else ""))[:20]          # the outcome word only: ok, failed, unreadable, short
+    if len(extract) > 3_000 and not any(b["id"] in {x[1] for x in NARRATIVE} for b in blocks):
+        info["partial"] = True                                                                           # the business sections could not be read this time
     if tally["refused"]:
         info["why"] = "model-quota"
         return (None, info) if not blocks else (blocks, info)
@@ -491,7 +529,9 @@ def shrink(blocks: list[dict]) -> list[dict]:
 
 
 def row_for(c: Cand, state: str, day: date, prev: dict | None, fy: str | None = None, blocks: list[dict] | None = None, source: dict | None = None) -> dict:
-    row = {"ticker": c.ticker, "state": state, "attempts": 0 if state == "READ" else int((prev or {}).get("attempts") or 0) + (1 if state == "FAILED" else 0), "tried_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    tries = int((prev or {}).get("attempts") or 0)
+    partial = state == "READ" and bool((source or {}).get("partial"))
+    row = {"ticker": c.ticker, "state": state, "attempts": tries + 1 if state == "FAILED" or partial else 0, "tried_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     if state == "READ":
         row.update(fy=fy, blocks=blocks, source=source or {}, read_on=day.isoformat())
     else:
@@ -569,7 +609,7 @@ def run(env=None, net: PdfNet | None = None, store: Store | None = None, today: 
     net = net or PdfNet()
     try:
         cands = queue(store, day)
-        prevs = {r["ticker"]: r for r in store.select(TABLE, {"select": "ticker,state,attempts,tried_at"})}
+        prevs = {r["ticker"]: r for r in store.select(TABLE, {"select": "ticker,state,attempts,tried_at,partial:source->>partial"})}
         names = {r["ticker"]: r.get("name") or r["ticker"] for r in store.select("stocks", {"select": "ticker,name", "exchange": "eq.NSE"})}
     except StoreError:
         report.failed += 1

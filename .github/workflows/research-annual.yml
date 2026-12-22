@@ -13,7 +13,7 @@ on:
       max_new:
         description: "Annual reports to read in this run (1 to 60)"
         type: number
-        default: 12
+        default: 25
 
 concurrency:
   group: research-annual        # one annual-report run at a time
@@ -45,5 +45,5 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL }}
-          ANNUAL_MAX_NEW: ${{ inputs.max_new || '12' }}
+          ANNUAL_MAX_NEW: ${{ inputs.max_new || '25' }}
           ANNUAL_BUDGET_MINUTES: "300"
