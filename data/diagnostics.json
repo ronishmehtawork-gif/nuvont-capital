@@ -47,22 +47,13 @@
     "tracked": 31
   },
   "market": {
-    "asof": "2026-12-22",
+    "asof_kept": "2026-12-22",
     "bars_per_date": {
+      "2026-12-15": 496,
       "2026-12-16": 496,
       "2026-12-17": 496,
       "2026-12-18": 496,
-      "2026-12-21": 496,
-      "2026-12-22": 496
-    },
-    "dropped": {
-      "no_data": 0,
-      "outlier": [
-        "HEGAM",
-        "VEDL"
-      ],
-      "short": 0,
-      "stale": 0
+      "2026-12-21": 496
     },
     "fetch_failures": {},
     "fetched": 496,
@@ -71,22 +62,18 @@
       "stocks": 216
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
-    "gaps": [],
-    "live": false,
-    "note": "saved",
-    "ok": true,
-    "priced": 494,
+    "note": "kept previous data: new data (2026-12-21) is older than the saved data (2026-12-22)",
+    "ok": false,
     "repair": {
       "repaired": {},
       "unfilled": []
     },
     "stock_last_sessions": [
+      "2026-12-17",
       "2026-12-18",
-      "2026-12-21",
-      "2026-12-22"
+      "2026-12-21"
     ],
     "stocks_with_prices": 496,
-    "universe": 496,
     "universe_note": "universe fetched from nsearchives.nseindia.com"
   },
   "sector_indices": {
