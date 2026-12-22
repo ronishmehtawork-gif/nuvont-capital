@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1634,
+   "failures": 1635,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -52,13 +52,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -0.83,
-      "1M": -2.71,
-      "1W": -3.11,
-      "1Y": 2.37,
-      "3M": 3.24,
-      "3Y": 66.93,
-      "6M": 5.35
+      "1D": -0.87,
+      "1M": -2.75,
+      "1W": -3.15,
+      "1Y": 2.33,
+      "3M": 3.2,
+      "3Y": 66.87,
+      "6M": 5.32
      },
      "symbol": "^CNXAUTO"
     }
@@ -67,26 +67,26 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -1.04,
-      "1M": -3.68,
-      "1W": -2.85,
-      "1Y": 5.14,
-      "3M": 10.46,
-      "3Y": 42.23,
-      "6M": 7.92
+      "1D": -1.21,
+      "1M": -3.86,
+      "1W": -3.03,
+      "1Y": 4.95,
+      "3M": 10.26,
+      "3Y": 41.98,
+      "6M": 7.73
      },
      "symbol": "^NSEBANK"
     },
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": -1.34,
-      "1M": -8.51,
-      "1W": -5.75,
-      "1Y": 10.33,
-      "3M": 8.69,
-      "3Y": 78.3,
-      "6M": 3.71
+      "1D": -1.46,
+      "1M": -8.62,
+      "1W": -5.86,
+      "1Y": 10.2,
+      "3M": 8.55,
+      "3Y": 78.08,
+      "6M": 3.59
      },
      "symbol": "^CNXPSUBANK"
     },
@@ -106,13 +106,13 @@
     {
      "name": "Financial Services",
      "returns": {
-      "1D": -0.89,
-      "1M": -2.37,
-      "1W": -2.33,
-      "1Y": 2.85,
-      "3M": 10.49,
-      "3Y": 44.41,
-      "6M": 6.64
+      "1D": -1.05,
+      "1M": -2.53,
+      "1W": -2.49,
+      "1Y": 2.69,
+      "3M": 10.31,
+      "3Y": 44.17,
+      "6M": 6.47
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -121,13 +121,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": -0.74,
-      "1M": -0.7,
-      "1W": -0.78,
+      "1D": -0.75,
+      "1M": -0.71,
+      "1W": -0.79,
       "1Y": -11.58,
-      "3M": 6.0,
+      "3M": 5.99,
       "3Y": -8.29,
-      "6M": -2.75
+      "6M": -2.76
      },
      "symbol": "^CNXFMCG"
     },
@@ -147,13 +147,13 @@
     {
      "name": "India Consumption",
      "returns": {
-      "1D": -0.87,
-      "1M": -0.79,
-      "1W": -1.57,
-      "1Y": 1.36,
-      "3M": 6.79,
-      "3Y": 39.84,
-      "6M": 5.31
+      "1D": -0.92,
+      "1M": -0.85,
+      "1W": -1.63,
+      "1Y": 1.3,
+      "3M": 6.73,
+      "3Y": 39.76,
+      "6M": 5.25
      },
      "symbol": "^CNXCONSUM"
     }
@@ -162,13 +162,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": -0.08,
-      "1M": 9.91,
-      "1W": 0.66,
-      "1Y": 38.29,
-      "3M": 16.81,
-      "3Y": 97.26,
-      "6M": 27.56
+      "1D": -0.07,
+      "1M": 9.93,
+      "1W": 0.67,
+      "1Y": 38.31,
+      "3M": 16.83,
+      "3Y": 97.28,
+      "6M": 27.57
      },
      "symbol": "^CNXPHARMA"
     },
@@ -190,13 +190,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -0.4,
-      "1M": -7.07,
-      "1W": -2.03,
-      "1Y": 12.25,
-      "3M": -12.63,
-      "3Y": 68.41,
-      "6M": -12.42
+      "1D": -0.42,
+      "1M": -7.08,
+      "1W": -2.04,
+      "1Y": 12.24,
+      "3M": -12.64,
+      "3Y": 68.39,
+      "6M": -12.43
      },
      "symbol": "^CNXMETAL"
     },
@@ -218,13 +218,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": -1.08,
-      "1M": -3.76,
-      "1W": -1.19,
-      "1Y": 3.7,
-      "3M": -4.91,
-      "3Y": 26.97,
-      "6M": -11.42
+      "1D": -1.04,
+      "1M": -3.72,
+      "1W": -1.14,
+      "1Y": 3.75,
+      "3M": -4.87,
+      "3Y": 27.03,
+      "6M": -11.38
      },
      "symbol": "^CNXENERGY"
     },
@@ -246,13 +246,13 @@
     {
      "name": "Nifty PSE",
      "returns": {
-      "1D": -0.81,
-      "1M": -0.48,
-      "1W": -0.44,
-      "1Y": -0.06,
-      "3M": -1.19,
-      "3Y": 45.91,
-      "6M": -6.84
+      "1D": -0.71,
+      "1M": -0.38,
+      "1W": -0.34,
+      "1Y": 0.04,
+      "3M": -1.09,
+      "3Y": 46.06,
+      "6M": -6.74
      },
      "symbol": "^CNXPSE"
     },
@@ -272,13 +272,13 @@
     {
      "name": "Nifty MNC",
      "returns": {
-      "1D": -1.21,
-      "1M": -1.67,
-      "1W": -2.61,
-      "1Y": 1.84,
-      "3M": -4.39,
-      "3Y": 35.13,
-      "6M": -7.31
+      "1D": -1.22,
+      "1M": -1.69,
+      "1W": -2.62,
+      "1Y": 1.82,
+      "3M": -4.4,
+      "3Y": 35.11,
+      "6M": -7.32
      },
      "symbol": "^CNXMNC"
     }
@@ -287,26 +287,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": -1.59,
-      "1M": -2.62,
-      "1W": -4.19,
-      "1Y": 5.49,
-      "3M": 8.3,
-      "3Y": 32.32,
-      "6M": 12.61
+      "1D": -1.65,
+      "1M": -2.68,
+      "1W": -4.25,
+      "1Y": 5.43,
+      "3M": 8.24,
+      "3Y": 32.24,
+      "6M": 12.54
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": -0.9,
-      "1M": -5.2,
-      "1W": -2.0,
-      "1Y": -2.34,
-      "3M": 1.26,
-      "3Y": 43.09,
-      "6M": -3.43
+      "1D": -0.95,
+      "1M": -5.24,
+      "1W": -2.04,
+      "1Y": -2.38,
+      "3M": 1.21,
+      "3Y": 43.03,
+      "6M": -3.47
      },
      "symbol": "^CNXINFRA"
     }
@@ -315,13 +315,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": -0.55,
-      "1M": 3.96,
-      "1W": -3.85,
-      "1Y": -14.53,
-      "3M": 12.85,
-      "3Y": 1.58,
-      "6M": 18.72
+      "1D": -0.42,
+      "1M": 4.1,
+      "1W": -3.72,
+      "1Y": -14.41,
+      "3M": 13.0,
+      "3Y": 1.72,
+      "6M": 18.88
      },
      "symbol": "^CNXIT"
     },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "22 Dec 2026, 11:38 AM IST"
+  "updated": "22 Dec 2026, 11:48 AM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -37853,11 +37853,12 @@
     "sector": "Paper and Stationery"
    },
    "message_id": null,
-   "official_url": "",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/saffron-speciality-papers-limited-drhp_106407.html",
    "segment": "sme",
    "sources": {
     "chittorgarh": "https://www.chittorgarh.com/news-detail/ipo/upcoming-ipo/saffron-speciality-papers-ipo/32977/",
-    "ipoplatform": "https://www.ipoplatform.com/ipo/saffron-speciality-papers-ipo/3996"
+    "ipoplatform": "https://www.ipoplatform.com/ipo/saffron-speciality-papers-ipo/3996",
+    "sebi": "https://www.sebi.gov.in/filings/public-issues/dec-2026/saffron-speciality-papers-limited-drhp_106407.html"
    }
   },
   "sagar defence engineering limite|rhp_filed": {
