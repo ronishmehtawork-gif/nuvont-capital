@@ -884,10 +884,10 @@ def test_the_company_background_and_the_catalysts_band_sit_above_the_numbered_se
     nums = page.evaluate("[...document.querySelectorAll('.rd-block .rd-no')].map(e => Number(e.textContent))")
     assert nums == list(range(1, len(nums) + 1)), "the numbered sections run one to n with no gap where the band was"
     assert page.locator(".rd-index a").first.inner_text() == "Company background" and page.locator(".rd-index a").nth(1).inner_text() == "Catalysts"
-    # the page behind the cards is cream with the faint wordmark, printed from the page's own asset (no gradient)
+    # the page behind the cards is plain white with nothing printed on it: no logo tile, no image, no gradient
     bgimg = page.evaluate("getComputedStyle(document.querySelector('#v-research')).backgroundImage")
-    assert "nuvont-watermark.png" in bgimg and "gradient" not in bgimg
-    assert page.evaluate("getComputedStyle(document.querySelector('#v-research')).backgroundColor") == "rgb(244, 238, 230)"
+    assert bgimg == "none"
+    assert page.evaluate("getComputedStyle(document.querySelector('#v-research')).backgroundColor") == "rgb(255, 255, 255)"
     assert _no_overflow(page)
     band.scroll_into_view_if_needed()
     _shoot(page, f"research-catalysts-{viewport[0]}")
