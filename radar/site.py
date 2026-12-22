@@ -438,6 +438,7 @@ def _safe_json(obj: object) -> str:
 
 
 RESEARCH_MATH = Path(__file__).with_name("research_math.js")   # the Research Desk's ratio and valuation maths (pure functions)
+RESEARCH_LISTED = Path(__file__).with_name("research_listed.js")   # the report for a listed company, built from the Watchlist Desk's stored tables (pure functions)
 RESEARCH_SHAPES = Path(__file__).with_name("research_shapes.js")   # filing linkage and the shapes the visual blocks draw (pure functions)
 RESEARCH_VISUALS = Path(__file__).with_name("research_visuals.js")   # the hero, the filing strip and the charts, drawn with DOM and SVG calls
 RESEARCH_VIEW = Path(__file__).with_name("research_view.js")   # the Research Desk screens; all four are placed inside the one hashed <script>
@@ -445,7 +446,7 @@ RESEARCH_VIEW = Path(__file__).with_name("research_view.js")   # the Research De
 
 def _with_research(html: str) -> str:
     """Puts the Research Desk script files into the page's single script, ahead of hashing. None may close the script block."""
-    for marker, path in (("/*__RESEARCH_MATH__*/", RESEARCH_MATH), ("/*__RESEARCH_SHAPES__*/", RESEARCH_SHAPES), ("/*__RESEARCH_VISUALS__*/", RESEARCH_VISUALS), ("/*__RESEARCH_VIEW__*/", RESEARCH_VIEW)):
+    for marker, path in (("/*__RESEARCH_MATH__*/", RESEARCH_MATH), ("/*__RESEARCH_LISTED__*/", RESEARCH_LISTED), ("/*__RESEARCH_SHAPES__*/", RESEARCH_SHAPES), ("/*__RESEARCH_VISUALS__*/", RESEARCH_VISUALS), ("/*__RESEARCH_VIEW__*/", RESEARCH_VIEW)):
         code = path.read_text(encoding="utf-8")
         if "</script" in code.lower() or marker not in html:
             raise ValueError(f"{path.name} cannot be placed in the page")

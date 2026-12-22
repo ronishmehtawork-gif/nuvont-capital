@@ -165,6 +165,14 @@ function rdRail(c, blocks) {
 }
 
 /* the company background card: who the company is, when it began, who owns and runs it. Every line is taken from sections already stored for the company; a line with no source is left out. */
+function rdBgCard(lead, facts, tag) {
+  const box = el("section", "rd-bg"); box.id = "rb-background"; box.setAttribute("aria-label", "Company background");
+  const h = el("div", "rd-bg-h"); h.appendChild(el("h3", null, "Company background")); if (tag) h.appendChild(rdTag(tag)); box.appendChild(h);
+  const grid = el("div", "rd-bg-grid"), txt = el("div", "rd-bg-t"); lead.forEach((p, i) => txt.appendChild(el("p", i ? "rd-bg-p" : "rd-bg-lead", p)));
+  const dl = el("dl", "rd-bg-f"); facts.forEach(([k, v]) => { const r = el("div"); r.appendChild(el("dt", null, k)); r.appendChild(el("dd", null, v)); dl.appendChild(r); });
+  grid.appendChild(txt); grid.appendChild(dl); box.appendChild(grid);
+  return box;
+}
 function rdBackground(blocks) {
   try {
     const by = id => blocks.find(b => b && b.id === id), cut = (t, n) => { const x = String(t == null ? "" : t).replace(/\s+/g, " ").trim(); return x.length > n ? x.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : x; };
@@ -184,20 +192,16 @@ function rdBackground(blocks) {
       if (lead3.length) facts.push(["Leadership", lead3.join("; ")]);
     }
     if (!lead.length || facts.length < 2) return null;
-    const box = el("section", "rd-bg"); box.id = "rb-background"; box.setAttribute("aria-label", "Company background");
-    const h = el("div", "rd-bg-h"); h.appendChild(el("h3", null, "Company background")); if (co && co.tag) h.appendChild(rdTag(co.tag)); box.appendChild(h);
-    const grid = el("div", "rd-bg-grid"), txt = el("div", "rd-bg-t"); lead.forEach((p, i) => txt.appendChild(el("p", i ? "rd-bg-p" : "rd-bg-lead", p)));
-    const dl = el("dl", "rd-bg-f"); facts.forEach(([k, v]) => { const r = el("div"); r.appendChild(el("dt", null, k)); r.appendChild(el("dd", null, v)); dl.appendChild(r); });
-    grid.appendChild(txt); grid.appendChild(dl); box.appendChild(grid);
-    return box;
+    return rdBgCard(lead, facts, co && co.tag);
   } catch (e) { return null; }
 }
 
 /* the catalysts band: the block read from the document when there is one, otherwise the two lists drawn from blocks already stored */
-function rdCatalysts(blocks) {
+function rdCatalysts(blocks, listed) {
   try {
-    const stored = blocks.find(b => b && b.id === "catalysts" && b.kind === "catalysts");
-    const vis = rvCatalysts(stored && ((stored.pos || []).length + (stored.neg || []).length) >= 2 ? stored : RM.deriveCatalysts(blocks));
+    const stored = blocks.find(b => b && b.id === "catalysts" && b.kind === "catalysts"), ok = stored && ((stored.pos || []).length + (stored.neg || []).length) >= 2;
+    if (listed && !ok) return null;                                  // a listed company has no offer document to draw a fallback from
+    const vis = rvCatalysts(ok ? stored : RM.deriveCatalysts(blocks));
     return vis ? vis.node : null;
   } catch (e) { return null; }                                            // a band that cannot be drawn leaves the sections as they were
 }
@@ -212,10 +216,13 @@ function rdResearch(c) {
   for (const b of blocks) if (b && b.id === "objects" && b.kind === "offer") Object.defineProperty(b, "_ref", { value: ref > 0 ? ref : null, enumerable: false, configurable: true, writable: true });
   const link = (id, label) => { const a = el("a", null, label); a.href = "#rb-" + id; a.addEventListener("click", e => { e.preventDefault(); rdJump(id); }); nav.appendChild(a); };
   const src = c.source || {}, late = Array.isArray(src.late) ? src.late : [];
-  if (src.auto === true && RD_LATE.some(n => !late.includes(n))) body.appendChild(el("p", "rd-deepnote", "More sections for this company (a glossary of its own terms, people, order book, shareholding, litigation, related parties, dated catalysts and more) are still being read and will appear here when they are ready."));
-  const bg = rdBackground(blocks);
+  const listed = c.stage === "LISTED";
+  if (listed && src.auto !== true) body.appendChild(el("p", "rd-deepnote", "This report is built from the exchange results, balance sheet, cash flow, shareholding, announcements and deals stored for the company, and refreshes as they do. The business, products, people and industry sections come from the latest annual report and are not stored for this company yet."));
+  if (src.auto === true && !listed && RD_LATE.some(n => !late.includes(n))) body.appendChild(el("p", "rd-deepnote", "More sections for this company (a glossary of its own terms, people, order book, shareholding, litigation, related parties, dated catalysts and more) are still being read and will appear here when they are ready."));
+  let bg = rdBackground(blocks);
+  if (!bg && listed && c.bg) bg = rdBgCard(c.bg.lead || [], c.bg.facts || [], "[SECONDARY]");
   if (bg) { link("background", "Company background"); body.appendChild(bg); }
-  const cat = rdCatalysts(blocks);
+  const cat = rdCatalysts(blocks, listed);
   if (cat) { link("catalysts", "Catalysts"); body.appendChild(cat); }
   for (const b of blocks) {
     if (b.id === "catalysts") continue;                                   // drawn once, as the band at the top
@@ -564,29 +571,12 @@ async function rdPics(c, again) {
 }
 
 /* ---- Listed Coverage: synthesised in the browser, stored nowhere ---- */
-const rdQuarters = q => {
-  const r = (q && q.r) || {}, p = (q && q.p) || [], from = Math.max(0, p.length - 6);
-  const keys = [["Sales", "Sales", "cr"], ["Revenue", "Revenue", "cr"], ["Operating Profit", "Operating profit", "cr"], ["OPM %", "Operating margin", "pct"], ["Net Profit", "Net profit", "cr"], ["EPS in Rs", "EPS (₹)", "r"]].filter(k => Array.isArray(r[k[0]]));
-  return keys.length ? { head: p.slice(from), rows: keys.map(([k, label, kind]) => [label].concat(r[k].slice(from).map(v => rdCell(kind, v, false, true)))) } : null;
-};
-function rdListedResearch(s, f, brief) {
-  const blocks = [];
-  const kv = [["Exchange", s.exchange], ["Segment / series", [s.segment, s.series].filter(Boolean).join(" · ") || null], ["Sector", s.sector], ["Industry", s.industry], ["ISIN", s.isin], ["Listed on", s.listed_on],
-    ["Last price (₹)", RM.isN(Number(s.ltp)) && s.ltp != null ? FMT.r(Number(s.ltp)) : null], ["Market capitalisation (₹ Cr)", s.market_cap_cr != null ? FMT.cr(Number(s.market_cap_cr)) : null], ["P/E (x)", s.pe != null ? FMT.x(Number(s.pe)) : null],
-    ["ROE", s.roe_pct != null ? FMT.pct(Number(s.roe_pct)) : null], ["ROCE", s.roce_pct != null ? FMT.pct(Number(s.roce_pct)) : null],
-    ["52-week range (₹)", s.w52_low != null && s.w52_high != null ? FMT.r(Number(s.w52_low)) + " to " + FMT.r(Number(s.w52_high)) : null],
-    ["Book value per share (₹)", f && f.book_value != null ? FMT.r(Number(f.book_value)) : null], ["Dividend yield", f && f.dividend_yield_pct != null ? FMT.pct(Number(f.dividend_yield_pct)) : null]].filter(x => x[1] != null && x[1] !== "");
-  blocks.push({ id: "glance", no: 1, group: "Company", title: "At a glance", kind: "kv", tag: "[EXCH] [SECONDARY]", pairs: kv, foot: "Market data is as stored by the Watchlist Desk workers, with the date of the last quote shown on that desk." });
-  const q = f && rdQuarters(f.quarterly);
-  if (q) blocks.push({ id: "quarters", no: 2, group: "Results", title: "Latest quarters", kind: "table", tag: "[SECONDARY]", cols: ["₹ Cr unless stated"].concat(q.head), rows: q.rows, num: q.head.map((_, i) => i + 1) });
-  const bl = brief && Array.isArray(brief.bullets) ? brief.bullets.map(x => (typeof x === "string" ? x : x && (x.text || x.t || x.b || ""))).filter(Boolean).slice(0, 6) : [];
-  if (bl.length) blocks.push({ id: "brief", no: blocks.length + 1, group: "Context", title: "Desk brief", kind: "list", tag: "[SECONDARY]", intro: (brief.catalyst_tag ? brief.catalyst_tag + ". " : "") + (brief.brief_date ? "As of " + fmt(String(brief.brief_date).slice(0, 10)) + "." : ""), items: bl });
-  return blocks;
-}
-
 async function rdListed(ticker, token) {
-  const q = "/rest/v1/";
-  const [srows, frows, brows] = await Promise.all([api("GET", q + "stocks?select=*&ticker=eq." + encodeURIComponent(ticker) + "&limit=1"), api("GET", q + "stock_financials?select=*&ticker=eq." + encodeURIComponent(ticker) + "&limit=1"), api("GET", q + "stock_briefs?select=*&ticker=eq." + encodeURIComponent(ticker) + "&limit=1").catch(() => [])]);
+  const q = "/rest/v1/", T = encodeURIComponent(ticker);
+  const [srows, frows, brows, arows, dbulk, dblock] = await Promise.all([api("GET", q + "stocks?select=*&ticker=eq." + T + "&limit=1"), api("GET", q + "stock_financials?select=*&ticker=eq." + T + "&limit=1"), api("GET", q + "stock_briefs?select=*&ticker=eq." + T + "&limit=1").catch(() => []),
+    api("GET", q + "announcements?select=title,category,published_at&ticker=eq." + T + "&order=published_at.desc&limit=120").catch(() => []),
+    api("GET", q + "bulk_deals?select=deal_on,client,side,quantity,price,value_cr&ticker=eq." + T + "&order=deal_on.desc&limit=15").catch(() => []),
+    api("GET", q + "block_deals?select=deal_on,client,side,quantity,price,value_cr&ticker=eq." + T + "&order=deal_on.desc&limit=15").catch(() => [])]);
   if (token !== RS.token) return null;
   const s = (srows || [])[0]; if (!s) return undefined;
   const f = (frows || [])[0] || null, brief = (brows || [])[0] || null, fin = f ? RM.fromScreener(f) : { entity: "corporate", periods: [], pl: [], bs: [], cf: [] };
@@ -594,19 +584,19 @@ async function rdListed(ticker, token) {
   const col = s.industry ? "industry" : s.sector ? "sector" : null;
   if (col) {
     try {
-      let cands = await api("GET", q + "stocks?select=ticker,name,market_cap_cr,pe,ltp,sector,industry&" + col + "=eq." + encodeURIComponent(s[col]) + "&ticker=neq." + encodeURIComponent(ticker) + "&market_cap_cr=not.is.null&order=market_cap_cr.desc&limit=8");
-      if (col === "industry" && (cands || []).length < 3 && s.sector) cands = await api("GET", q + "stocks?select=ticker,name,market_cap_cr,pe,ltp,sector,industry&sector=eq." + encodeURIComponent(s.sector) + "&ticker=neq." + encodeURIComponent(ticker) + "&market_cap_cr=not.is.null&order=market_cap_cr.desc&limit=8");
+      let cands = await api("GET", q + "stocks?select=ticker,name,market_cap_cr,pe,ltp,sector,industry&" + col + "=eq." + encodeURIComponent(s[col]) + "&ticker=neq." + T + "&market_cap_cr=not.is.null&order=market_cap_cr.desc&limit=8");
+      if (col === "industry" && (cands || []).length < 3 && s.sector) cands = await api("GET", q + "stocks?select=ticker,name,market_cap_cr,pe,ltp,sector,industry&sector=eq." + encodeURIComponent(s.sector) + "&ticker=neq." + T + "&market_cap_cr=not.is.null&order=market_cap_cr.desc&limit=8");
       const list = "(" + (cands || []).map(x => encodeURIComponent(x.ticker)).join(",") + ")";
       const pf = (cands || []).length ? await api("GET", q + "stock_financials?select=ticker,annual,balance,cashflow&ticker=in." + list) : [];
       const fm = new Map((pf || []).map(x => [x.ticker, x]));
       same = (cands || []).map(x => { const lp = fm.has(x.ticker) ? RM.livePeer(x, fm.get(x.ticker)) : null; return RM.mergePeer({ name: x.name, ticker: x.ticker }, lp); });
     } catch (e) { same = []; }
   }
-  const c = { slug: null, name: s.name, stage: "LISTED", dossier_tier: "LISTED_COVERAGE", sector: s.sector, industry: s.industry, ticker: s.ticker, listed: s, financials: fin, peers: same, same_sector: same, valuation: {}, research: { blocks: [] }, source: {} };
-  c.research.blocks = rdListedResearch(s, f, brief);
-  c.research.blocks.push({ id: "peers", no: c.research.blocks.length + 1, group: "Peers", title: "Same-sector listed peers", kind: "list", tag: "[CALC]",
-    intro: same.length ? "Listed companies stored under the same " + (col || "sector") + ", largest by market capitalisation. Figures are on the Financials tab, under Peer Comps & Valuation." : "No same-sector peers are stored for this company yet" + (col ? "." : " because its sector is not stored."), items: same.map(p => p.name + (p.ticker ? " (" + p.ticker + ")" : "")) });
-  return c;
+  if (token !== RS.token) return null;
+  const deals = (dbulk || []).map(d => Object.assign({ kind: "bulk" }, d)).concat((dblock || []).map(d => Object.assign({ kind: "block" }, d)));
+  const rep = RL.build({ s, f, brief, peers: same, anns: arows || [], deals, now: Date.now() });
+  if (RM.isN(rep.mcap.v) && !(Number(s.market_cap_cr) > 0)) s.market_cap_cr = rep.mcap.v;     // a market capitalisation worked out from price and shares feeds the Financials tab as well
+  return { slug: null, name: s.name, stage: "LISTED", dossier_tier: "LISTED_COVERAGE", sector: s.sector, industry: s.industry, ticker: s.ticker, listed: s, financials: fin, peers: same, same_sector: same, valuation: {}, research: { blocks: rep.blocks }, bg: rep.bg, source: {} };
 }
 
 /* ---- search: every DRHP and RHP on the Filings record and the IPO Desk, matched to its stored dossier ---- */
@@ -765,11 +755,29 @@ function rdPaintHome() {
   desk.appendChild(rdDeskPanel(reading, line, pos, toks.length > 0));
   rdLiveIpos(toks, idx, pos);
   const lw = $("#rd-listed"); lw.textContent = "";
+  if (!toks.length && RS.wl && RS.wl.length) {
+    lw.appendChild(el("h3", "rd-sh", "Your watchlist stocks"));
+    lw.appendChild(el("p", "rd-intro", "Listed companies from your watchlist. Each report is built when it is opened, from the results, shareholding, announcements and deals stored for the company."));
+    const g = el("div", "rd-list"); for (const s of RS.wl) g.appendChild(rdResult(s, true)); lw.appendChild(g);
+  }
   if (RS.found && RS.found.length) {
     lw.appendChild(el("h3", "rd-sh", "Listed companies"));
-    lw.appendChild(el("p", "rd-intro", "Coverage for a listed company is built on demand from stored data and keeps nothing in the Research Desk."));
+    lw.appendChild(el("p", "rd-intro", "The report for a listed company is built each time it is opened from the results, shareholding, announcements and deals stored for it, so it is as current as they are."));
     const g = el("div", "rd-list"); for (const s of RS.found) g.appendChild(rdResult(s, true)); lw.appendChild(g);
   }
+}
+/* the signed-in user's own watchlist, as listed companies without a stored dossier; read once per visit, and silently empty when the table cannot be read */
+async function rdLoadWatchlist() {
+  if (RS.wlAt && Date.now() - RS.wlAt < 60000) return;
+  RS.wlAt = Date.now(); RS.wl = RS.wl || [];
+  try {
+    const w = await api("GET", "/rest/v1/watchlist_items?select=ticker&order=added_at.desc&limit=60");
+    const have = new Set((RS.idx || []).map(c => c.ticker).filter(Boolean));
+    const ticks = [...new Set((w || []).map(r => r && r.ticker).filter(t => t && rdTick(t) && !have.has(t)))].slice(0, 40);
+    if (!ticks.length) { RS.wl = []; return; }
+    const rows = await api("GET", "/rest/v1/stocks?select=ticker,name,sector,industry,exchange&ticker=in.(" + ticks.map(encodeURIComponent).join(",") + ")&order=name.asc&limit=40");
+    RS.wl = (rows || []).filter(r => r && r.ticker && r.name);
+  } catch (e) { RS.wl = []; }
 }
 async function rdSearch() {
   const v = rdClean(RS.q); const my = ++RS.token;
@@ -830,6 +838,8 @@ async function renderResearch() {
   }
   document.title = "Research Desk | Nuvont Capital";
   rdPaintHome(); if (RS.q) rdSearch();
+  const before = (RS.wl || []).map(x => x.ticker).join(",");
+  rdLoadWatchlist().then(() => { if (my === RS.token && !RS.c && !RS.t && (RS.wl || []).map(x => x.ticker).join(",") !== before) rdPaintHome(); });
 }
 async function rdLoadIndex() {
   const rows = await api("GET", "/rest/v1/research_dossiers?select=slug,name,stage,dossier_tier,sector,ticker,model_path,updated_at,card:source->card,vers:source->versions,pl:source->pipeline,part:source->partial,att:source->attempts&order=name.asc&limit=1000");

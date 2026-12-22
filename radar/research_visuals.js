@@ -513,10 +513,13 @@ function rvCatalysts(b, o) {
   if (pos.length + neg.length < 2) return null;
   const root = el("section", "rv-cat"); root.id = "rb-catalysts"; root.setAttribute("aria-label", "Catalysts");
   const head = el("div", "rv-cat-head"); head.appendChild(el("h3", null, "Catalysts"));
-  head.appendChild(el("p", null, b.derived
+  head.appendChild(el("p", null, b.listed
+    ? "Sorted by the type of event in the exchange announcements and deals stored for this company: orders, acquisitions and payouts on the left; resignations, regulatory orders, deviation statements and sales on the right. A listing here is not a view on the company."
+    : b.derived
     ? "Drawn from the objects of the offer, the plans, the risk register and the litigation table already read for this company. The dated events are still being read from the offer document and will replace these."
     : "Events the offer document states, with the date and the amount it gives. An event the document does not date shows Not dated."));
   if (b.tag && !b.derived) head.appendChild(rdTag(b.tag));
+  const none = b.listed ? "None in the stored announcements and deals." : "The document states none.";
   root.appendChild(head);
   const grid = el("div", "rv-cat-grid");
   const col = (rows, cls, title, glyph, none) => {
@@ -535,8 +538,8 @@ function rvCatalysts(b, o) {
     }
     c.appendChild(ol); return c;
   };
-  grid.appendChild(col(pos, "rv-cat-pos", "Positive catalysts", "▲", "The document states none."));
-  grid.appendChild(col(neg, "rv-cat-neg", "Negative catalysts", "▼", "The document states none."));
+  grid.appendChild(col(pos, "rv-cat-pos", "Positive catalysts", "▲", none));
+  grid.appendChild(col(neg, "rv-cat-neg", "Negative catalysts", "▼", none));
   root.appendChild(grid);
   const rt = [["Why it is this way", b.why], ["What it means", b.sowhat], ["What would settle it", b.verify]].filter(x => x[1]);
   if (rt.length) { const box = el("div", "rd-read"); box.setAttribute("role", "note"); rt.forEach(([k, v]) => { const row = el("p", "rd-read-row"); row.appendChild(el("b", null, k)); row.appendChild(el("span", null, v)); box.appendChild(row); }); root.appendChild(box); }

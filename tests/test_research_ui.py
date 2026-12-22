@@ -482,8 +482,11 @@ def test_a_listed_company_gets_coverage_built_on_demand_and_nothing_is_stored(ga
     _open_research(page)
     # search finds listed companies that have no stored dossier, and the stored VINIR dossier does not appear twice
     page.fill("#rd-q", "demo forge")
-    page.wait_for_selector("#rd-listed .rd-row")
     hit = page.locator("#rd-listed .rd-row")
+    for _ in range(60):                       # the search runs after a short pause; until then the watchlist list is still showing
+        if hit.count() == 1:
+            break
+        page.wait_for_timeout(100)
     assert hit.count() == 1 and "Demo Forge Industries Ltd" in hit.first.inner_text() and "Listed Coverage" in hit.first.inner_text()
     _shoot(page, f"research-search-{viewport[0]}")
     hit.first.click()
@@ -492,14 +495,23 @@ def test_a_listed_company_gets_coverage_built_on_demand_and_nothing_is_stored(ga
     head = page.locator(".rd-head").inner_text()
     assert "Listed Coverage" in head and "DEMOFORGE" in head and "Built on demand" in head and "Nothing about this company is stored" in head
     assert page.locator(".rd-head button", has_text="Edit dossier").count() == 0 and page.locator(".rd-head button", has_text="Download model").count() == 0
-    # Research side: glance, latest quarters, the desk brief when there is one, and same-sector listed peers
+    # Research side: the snapshot, the statements built from the stored tables, ownership, peers, deals, announcements and the risk checks
     ids = page.evaluate("[...document.querySelectorAll('.rd-block')].map(b => b.id)")
-    assert ids[0] == "rb-glance" and "rb-quarters" in ids and ids[-1] == "rb-peers", ids
+    assert ids[0] == "rb-glance" and ids.index("rb-income") < ids.index("rb-quarters") < ids.index("rb-balance") < ids.index("rb-cash") and "rb-peers" in ids and ids[-1] in ("rb-risks", "rb-brief"), ids
+    nums = page.evaluate("[...document.querySelectorAll('.rd-block .rd-no')].map(e => Number(e.textContent))")
+    assert nums == list(range(1, len(nums) + 1)), "numbered one to n"
     glance = page.locator("#rb-glance").inner_text()
     assert "NSE" in glance and "Capital Goods" in glance and "18,420.60" in glance
     q = _table(page, "Latest quarters")
-    assert q is not None and q["head"][1:][-1] == "Sep 2026" and len(q["head"]) == 1 + 6
-    _close(_first(q["rows"], "Sales"), [340.5, 352, 366, 371.25, 389, 402], 0.006, "quarterly sales")
+    assert q is not None and q["head"][1:][-1] == "Sep 2026" and len(q["head"]) - 1 >= 6, "every stored quarter up to nine is shown"
+    _close(_first(q["rows"], "Revenue from operations")[-6:], [340.5, 352, 366, 371.25, 389, 402], 0.006, "quarterly sales")
+    inc = _table(page, "Income statement")
+    assert inc is not None and all(y in inc["head"] for y in ("FY22", "FY23", "FY24", "FY25", "FY26")), inc["head"]
+    cols = [inc["head"][1:].index(y) for y in ("FY22", "FY23", "FY24", "FY25", "FY26")]
+    rev = _first(inc["rows"], "Revenue from operations")
+    _close([rev[c].split(" ")[0] for c in cols], [1105, 1190, 1250, 1360, 1465], 0.006, "annual sales")
+    assert page.locator("#rb-background").count() == 1 and "Demo Forge Industries Ltd is listed on NSE" in page.locator("#rb-background").inner_text()
+    assert page.locator("#rb-catalysts").count() == 1, "the dated events from the announcements and deals stored for the company"
     peers_txt = page.locator("#rb-peers").inner_text()
     for n in ("Bharat Forge Ltd", "Ramkrishna Forgings Ltd", "Azad Engineering Ltd"):
         assert n in peers_txt, n
