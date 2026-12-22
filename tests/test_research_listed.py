@@ -333,3 +333,141 @@ def test_a_listed_report_shows_the_background_and_the_catalysts_band_above_the_n
     _shoot(page, f"research-listed-catalysts-{viewport[0]}")
     assert _no_overflow(page)
     assert page.problems == [] and be.foreign == []
+
+
+# ---------------------------------------------------------- the annual-report sections merged into the report -------------------------------------
+def annual_row(**over):
+    """A stored listed_annual row built by the real worker code from a synthetic annual report, so the page is tested on what the worker really writes."""
+    import json as _json
+    import test_research_annual as ta
+    from radar import research_annual as ra
+    doc = ra.outline(ta.report_pages())
+    blocks = ra.narrative_blocks(ta.NARRATIVE, ra.narrative_extract(doc), doc, "FY26", "standalone")
+    blocks += [ta.wc(), ra.audit_block(_json.loads(_json.dumps(ta.NUMBERS)), sc.printed_numbers(" ".join(ta.report_pages())), "(₹ in crore)", "FY26", "[AR p.6]")]
+    row = {"state": "READ", "fy": "FY26", "blocks": blocks, "source": {"url": "https://nsearchives.nseindia.com/annual_reports/AR_26.pdf", "basis": "standalone"}, "read_on": "2026-12-22"}
+    row.update(over)
+    return row
+
+
+def build_with(annual, **kw):
+    co = company()
+    return js("return RL.build({s: input.s, f: input.f, anns: [], deals: [], peers: [], brief: null, now: Date.parse(input.now), annual: input.annual});", {**co, "now": NOW, "annual": annual})
+
+
+def test_annual_sections_are_placed_by_id_and_numbered_with_the_rest():
+    rep = build_with(annual_row())
+    ids = [b["id"] for b in rep["blocks"]]
+    assert ids.index("glance") + 1 == ids.index("ar_business") and ids[ids.index("ar_business"):ids.index("ar_outlook") + 1] == ["ar_business", "ar_products", "ar_industry", "ar_outlook"], "the business follows the market snapshot, in the story's order"
+    assert ids.index("balance") + 1 == ids.index("ar_wc"), "the working-capital days sit beside the balance sheet"
+    assert ids.index("ar_audit") + 1 == ids.index("risks"), "the auditor's report is just before the risk flags"
+    assert [b["no"] for b in rep["blocks"] if b["id"] != "catalysts"] == list(range(1, len([b for b in rep["blocks"] if b["id"] != "catalysts"]) + 1))
+    assert rep["annual"] == {"fy": "FY26", "n": 6}
+    groups = [b["group"] for b in rep["blocks"]]
+    assert groups[ids.index("ar_business")] == "Business and strategy" and groups[ids.index("ar_wc")] == "Financials" and groups[ids.index("ar_audit")] == "Risks and catalysts"
+    assert "the auditor's report is shown in its own section" in block(rep, "risks")["foot"]
+    plain = build_with(None)
+    assert plain["annual"] is None and [b["id"] for b in plain["blocks"]] == [i for i in ids if not i.startswith("ar_")] and "auditor" not in block(plain, "risks")["foot"]
+
+
+def test_the_first_sentence_about_the_business_joins_the_background_card():
+    rep = build_with(annual_row())
+    assert rep["bg"]["lead"][1].startswith("Alpha Pumps makes industrial pumps") and len(rep["bg"]["lead"]) == len(build_with(None)["bg"]["lead"]) + 1
+    assert rep["bg"]["lead"][0].startswith("Synth Works Ltd is listed")
+
+
+@pytest.mark.parametrize("bad", [
+    {"state": "READ", "fy": "2026", "blocks": []}, {"state": "READ", "fy": "FY26", "blocks": []}, {"state": "READ", "fy": "FY26", "blocks": "x"}, {"state": "READ", "fy": "26", "blocks": [{"id": "ar_business"}]},
+    {"state": "READ", "fy": "FY26", "blocks": [{"id": "income", "title": "Income", "kind": "text", "paras": ["Replaced statements"]}]},
+    {"state": "READ", "fy": "FY26", "blocks": [{"id": "ar_business", "title": "x", "kind": "text", "paras": [1, 2]}, {"id": "ar_wc", "title": "x", "kind": "table", "cols": ["a"], "rows": ["not a row"]}, {"id": "ar_audit", "title": "", "kind": "text", "paras": ["a"]}]},
+])
+def test_a_stored_row_that_does_not_fit_the_rules_changes_nothing(bad):
+    rep = build_with(bad)
+    assert rep["annual"] is None and [b["id"] for b in rep["blocks"]] == [b["id"] for b in build_with(None)["blocks"]]
+
+
+def test_only_the_known_ids_are_placed_once_each_and_a_stored_number_is_never_trusted():
+    row = annual_row()
+    extra = {"id": "glance", "title": "Market snapshot again", "kind": "text", "paras": ["Overwritten"]}
+    dup = dict(row["blocks"][0], title="A second business block")
+    row["blocks"] = row["blocks"] + [extra, dup] + [dict(b, no=99) for b in row["blocks"][:1]]
+    rep = build_with(row)
+    ids = [b["id"] for b in rep["blocks"]]
+    assert ids.count("glance") == 1 and ids.count("ar_business") == 1 and block(rep, "ar_business")["title"] != "A second business block"
+    assert block(rep, "ar_business")["no"] == ids.index("ar_business") + 1, "the number is the report's own, whatever the row stored"
+
+
+def test_every_word_the_annual_sections_add_is_neutral_and_in_crore():
+    rep = build_with(annual_row())
+    seen = [t for b in rep["blocks"] if b["id"].startswith("ar_") for t in texts(b)] + list(texts(rep["bg"]))
+    assert len(seen) > 60
+    for t in seen:
+        t = re.sub(r"\[(EXCH|SECONDARY|CALC|FILING|AR[^\]]*)\]", "", t)
+        if not t.strip():
+            continue
+        assert not sc.BANNED.search(t), (t, sc.BANNED.search(t).group(0))
+        assert not re.search(r"\blakh|\bthousand|\bmillion|\bbillion", t, re.I), t
+
+
+NSE_PDF = "https://nsearchives.nseindia.com/annual_reports/AR_26.pdf"
+
+
+@pytest.mark.parametrize("viewport", VIEWPORTS)
+def test_a_listed_report_with_annual_sections_shows_them_in_place_with_the_note_and_the_exchange_link(gate, gate_site, viewport):
+    be = _backend(gate_site, [_vinir_row()])
+    be.annual = [dict(annual_row(), ticker="DEMOFORGE")]
+    ctx, be = gate.context(viewport, be)
+    page = gate.page_in(ctx, be)
+    _open_research(page, "#v=research&t=DEMOFORGE")
+    page.wait_for_selector("#rb-ar_business")
+    order = page.evaluate("[...document.querySelectorAll('#rd-co .rd-block')].map(e => e.id)")
+    assert order.index("rb-glance") + 1 == order.index("rb-ar_business") and order.index("rb-balance") + 1 == order.index("rb-ar_wc") and order.index("rb-ar_audit") + 1 == order.index("rb-risks"), order
+    note = page.locator(".rd-deepnote")
+    assert note.count() == 1 and "FY26 annual report" in note.inner_text() and "working-capital days" in note.inner_text() and "not read yet" not in note.inner_text()
+    link = note.locator("a")
+    assert link.count() == 1 and link.get_attribute("href") == NSE_PDF and "noopener" in link.get_attribute("rel") and link.get_attribute("target") == "_blank"
+    assert page.locator("#rb-ar_wc", has_text="Cash conversion cycle").count() == 1
+    assert "business sections read from the FY26 annual report" in page.locator(".rd-srcline").inner_text()
+    assert "[AR" in page.locator(".rd-bg .rd-tag").inner_text() and "Alpha Pumps makes industrial pumps" in page.locator(".rd-bg").inner_text()
+    _shoot(page, f"research-listed-annual-{viewport[0]}")
+    assert _no_overflow(page)
+    assert page.problems == [] and be.foreign == []
+
+
+def test_a_link_that_is_not_on_the_exchanges_own_archive_is_never_shown(gate, gate_site):
+    for url in ["https://evil.example.com/annual_reports/AR_26.pdf", "javascript:alert(1)", "https://nseindia.com.evil.example/x.pdf", "https://www.nseindia.com/annual_reports/AR_26.html", "https://user:pw@nsearchives.nseindia.com/x.pdf"]:
+        be = _backend(gate_site, [_vinir_row()])
+        be.annual = [dict(annual_row(), ticker="DEMOFORGE", source={"url": url})]
+        ctx, be = gate.context(VIEWPORTS[0], be)
+        page = gate.page_in(ctx, be)
+        _open_research(page, "#v=research&t=DEMOFORGE")
+        page.wait_for_selector("#rb-ar_business")
+        assert page.locator(".rd-deepnote a").count() == 0, url
+        assert "FY26 annual report" in page.locator(".rd-deepnote").inner_text()
+        ctx.close()
+
+
+@pytest.mark.parametrize("row,exchange,words", [
+    (None, "NSE", "has not been read yet"), (None, "BSE", "NSE-listed companies only"),
+    ({"state": "NO_REPORT", "blocks": [], "source": {}}, "NSE", "No annual report is listed"), ({"state": "FAILED", "blocks": [], "source": {}}, "NSE", "did not finish"),
+])
+def test_a_listed_report_without_annual_sections_says_why_in_plain_words(gate, gate_site, row, exchange, words):
+    be = _backend(gate_site, [_vinir_row()])
+    be.stocks["DEMOFORGE"]["exchange"] = exchange
+    be.annual = [dict(row, ticker="DEMOFORGE")] if row else []
+    ctx, be = gate.context(VIEWPORTS[0], be)
+    page = gate.page_in(ctx, be)
+    _open_research(page, "#v=research&t=DEMOFORGE")
+    page.wait_for_selector("#rb-glance")
+    note = page.locator(".rd-deepnote").inner_text()
+    assert words in note and page.locator("#rb-ar_business").count() == 0 and not sc.BANNED.search(re.sub(r"\[[A-Z ]+\]", "", note))
+    assert page.problems == []
+
+
+def test_a_failing_annual_table_leaves_the_report_as_it_was(gate, gate_site):
+    be = _backend(gate_site, [_vinir_row()])
+    be.failing_tables.add("listed_annual")
+    ctx, be = gate.context(VIEWPORTS[0], be)
+    page = gate.page_in(ctx, be)
+    _open_research(page, "#v=research&t=DEMOFORGE")
+    page.wait_for_selector("#rb-glance")
+    assert page.locator("#rb-ar_business").count() == 0 and "has not been read yet" in page.locator(".rd-deepnote").inner_text()

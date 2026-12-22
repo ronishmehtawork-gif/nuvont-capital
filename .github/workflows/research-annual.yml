@@ -1,0 +1,49 @@
+name: research-annual
+
+# Reads the latest annual report of listed companies for the Research Desk: the business, products, sites, people, industry and outlook sections, the working-capital days and the
+# auditor's report. Watchlist companies are first, then NSE main board, then NSE SME. Each report is downloaded from NSE's own archive into memory (never stored), read with the
+# same free Gemini model as the other Research Desk workers, and one small row per company is written to the database. A company already read is left alone for about eleven months,
+# a company with no report listed is looked at again after a month, and a failed read is retried a few times. The run stops by itself when the exchange refuses it, the free model
+# quota is spent, or the cap below is reached. It does nothing unless GEMINI_API_KEY and SUPABASE_SECRET_KEY exist.
+on:
+  schedule:
+    - cron: "47 2,8,14,20 * * *"      # the free Gemini quota resets at 08:00 UTC, so one run lands just after it
+  workflow_dispatch:
+    inputs:
+      max_new:
+        description: "Annual reports to read in this run (1 to 60)"
+        type: number
+        default: 12
+
+concurrency:
+  group: research-annual        # one annual-report run at a time
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  annual:
+    if: vars.SUPABASE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Read the next batch of annual reports
+        run: python -m radar.research_annual
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL }}
+          ANNUAL_MAX_NEW: ${{ inputs.max_new || '12' }}
+          ANNUAL_BUDGET_MINUTES: "300"

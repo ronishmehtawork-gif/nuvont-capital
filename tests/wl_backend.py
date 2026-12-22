@@ -424,6 +424,7 @@ class Backend:
         # public.research_dossiers (sql/research_desk.sql) and its private bucket research-models. A signed-in member reads; only a desk admin writes.
         self.research: list[dict] = []
         self.research_images: list[dict] = []        # public.research_images (sql/research_images.sql): pictures copied from an offer document; members read
+        self.annual: list[dict] = []        # public.listed_annual (sql/research_annual.sql): annual-report sections of a listed company, or why there are none; members read
         self.model_files: dict[str, bytes] = {}
         self.items = demo_items()
         self.users = {u["email"]: u for u in (ANALYST, ADMIN)}
@@ -555,6 +556,8 @@ class Backend:
             return [{"id": k, "payload": v, "updated_at": self.snapshot_at} for k, v in self.snapshots.items()]
         if table == "research_dossiers":
             return [dict(r) for r in self.research]
+        if table == "listed_annual":
+            return [dict(r) for r in self.annual]
         if table == "research_images":
             return sorted((dict(r) for r in self.research_images), key=lambda r: r.get("idx", 0))
         return {"stocks": list(self.stocks.values()), "announcements": self.anns, "news_items": self.news, "stock_briefs": self.briefs,

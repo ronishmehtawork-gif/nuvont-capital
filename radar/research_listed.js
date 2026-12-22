@@ -232,8 +232,42 @@ const RL = (() => {
 
     const catalysts = findCatalysts({ s, S, anns, deals, now, mc });
     if (catalysts) add(Object.assign({ id: "catalysts", group: "Risks and catalysts", title: "Catalysts: dated events", kind: "catalysts", tag: "[EXCH] [CALC]" }, catalysts));
+    const ar = annualParts(inp.annual);
+    if (ar) mergeAnnual(blocks, ar);
     let no = 0; for (const b of blocks) if (b.id !== "catalysts") b.no = ++no;
-    return { blocks, bg: background({ s, S, H, mc, promo, pj }), mcap: mc };
+    const bg = background({ s, S, H, mc, promo, pj });
+    if (bg && ar && ar.lead) bg.lead.splice(1, 0, ar.lead);                     // the first sentence of the report's own description of the business, after the listing line
+    return { blocks, bg, mcap: mc, annual: ar ? { fy: ar.fy, n: ar.blocks.length } : null };
+  }
+
+  /* ---- the sections read from the latest annual report: stored by the annual-report worker, placed here by id; anything else in the stored row is ignored ---- */
+  const AR_STORY = ["ar_business", "ar_products", "ar_sites", "ar_people", "ar_industry", "ar_outlook"];
+  const AR_IDS = AR_STORY.concat(["ar_wc", "ar_audit"]);
+  function annualParts(a) {
+    if (!a || !Array.isArray(a.blocks) || !/^FY[0-9]{2}$/.test(String(a.fy || ""))) return null;
+    const ok = b => b && typeof b === "object" && AR_IDS.includes(b.id) && typeof b.title === "string" && b.title && ((b.kind === "text" && Array.isArray(b.paras) && b.paras.length && b.paras.every(x => typeof x === "string")) || (b.kind === "table" && Array.isArray(b.cols) && Array.isArray(b.rows) && b.rows.length && b.rows.every(r => Array.isArray(r))));
+    const seen = new Set(), blocks = [];
+    for (const b of a.blocks) {
+      if (!ok(b) || seen.has(b.id)) continue;
+      seen.add(b.id);
+      const c = Object.assign({}, b); delete c.no;
+      blocks.push(c);
+    }
+    if (!blocks.length) return null;
+    const first = blocks.find(b => b.id === "ar_business"), lead = first && first.paras[0] ? cut(first.paras[0], 260) : null;
+    return { fy: a.fy, blocks, lead };
+  }
+  function mergeAnnual(blocks, ar) {
+    const at = id => blocks.findIndex(b => b.id === id);
+    const story = AR_STORY.map(id => ar.blocks.find(b => b.id === id)).filter(Boolean);
+    const put = (list, i) => { if (list.length) blocks.splice(i < 0 ? blocks.length : i, 0, ...list); };
+    const wc = ar.blocks.filter(b => b.id === "ar_wc"), au = ar.blocks.filter(b => b.id === "ar_audit");
+    put(au, at("risks") >= 0 ? at("risks") : at("brief") >= 0 ? at("brief") : at("catalysts"));            // the auditor's report sits before the risk flags
+    const bal = at("balance"), lastFin = blocks.reduce((m, b, i) => (b.group === "Financials" ? i : m), -1);
+    put(wc, bal >= 0 ? bal + 1 : lastFin >= 0 ? lastFin + 1 : at("glance") + 1);                           // the days sit beside the balance sheet
+    put(story, at("glance") + 1);                                                                           // the business comes straight after the market snapshot
+    const r = blocks.find(b => b.id === "risks");
+    if (r && au.length) r.foot = String(r.foot || "").replace(/the risk factors, litigation and related parties in the annual report are not read here\./, "the auditor's report is shown in its own section; the risk factors, litigation and related parties in the annual report are not read here.");
   }
 
   /* ---- the company background card: only what the stored data states ---- */

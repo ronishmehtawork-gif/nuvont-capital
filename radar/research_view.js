@@ -217,10 +217,10 @@ function rdResearch(c) {
   const link = (id, label) => { const a = el("a", null, label); a.href = "#rb-" + id; a.addEventListener("click", e => { e.preventDefault(); rdJump(id); }); nav.appendChild(a); };
   const src = c.source || {}, late = Array.isArray(src.late) ? src.late : [];
   const listed = c.stage === "LISTED";
-  if (listed && src.auto !== true) body.appendChild(el("p", "rd-deepnote", "This report is built from the exchange results, balance sheet, cash flow, shareholding, announcements and deals stored for the company, and refreshes as they do. The business, products, people and industry sections come from the latest annual report and are not stored for this company yet."));
+  if (listed && src.auto !== true) body.appendChild(rdListedNote(c));
   if (src.auto === true && !listed && RD_LATE.some(n => !late.includes(n))) body.appendChild(el("p", "rd-deepnote", "More sections for this company (a glossary of its own terms, people, order book, shareholding, litigation, related parties, dated catalysts and more) are still being read and will appear here when they are ready."));
   let bg = rdBackground(blocks);
-  if (!bg && listed && c.bg) bg = rdBgCard(c.bg.lead || [], c.bg.facts || [], "[SECONDARY]");
+  if (!bg && listed && c.bg) bg = rdBgCard(c.bg.lead || [], c.bg.facts || [], c.annual && c.annual.merged ? "[SECONDARY] [AR]" : "[SECONDARY]");
   if (bg) { link("background", "Company background"); body.appendChild(bg); }
   const cat = rdCatalysts(blocks, listed);
   if (cat) { link("catalysts", "Catalysts"); body.appendChild(cat); }
@@ -573,10 +573,11 @@ async function rdPics(c, again) {
 /* ---- Listed Coverage: synthesised in the browser, stored nowhere ---- */
 async function rdListed(ticker, token) {
   const q = "/rest/v1/", T = encodeURIComponent(ticker);
-  const [srows, frows, brows, arows, dbulk, dblock] = await Promise.all([api("GET", q + "stocks?select=*&ticker=eq." + T + "&limit=1"), api("GET", q + "stock_financials?select=*&ticker=eq." + T + "&limit=1"), api("GET", q + "stock_briefs?select=*&ticker=eq." + T + "&limit=1").catch(() => []),
+  const [srows, frows, brows, arows, dbulk, dblock, anrows] = await Promise.all([api("GET", q + "stocks?select=*&ticker=eq." + T + "&limit=1"), api("GET", q + "stock_financials?select=*&ticker=eq." + T + "&limit=1"), api("GET", q + "stock_briefs?select=*&ticker=eq." + T + "&limit=1").catch(() => []),
     api("GET", q + "announcements?select=title,category,published_at&ticker=eq." + T + "&order=published_at.desc&limit=120").catch(() => []),
     api("GET", q + "bulk_deals?select=deal_on,client,side,quantity,price,value_cr&ticker=eq." + T + "&order=deal_on.desc&limit=15").catch(() => []),
-    api("GET", q + "block_deals?select=deal_on,client,side,quantity,price,value_cr&ticker=eq." + T + "&order=deal_on.desc&limit=15").catch(() => [])]);
+    api("GET", q + "block_deals?select=deal_on,client,side,quantity,price,value_cr&ticker=eq." + T + "&order=deal_on.desc&limit=15").catch(() => []),
+    api("GET", q + "listed_annual?select=state,fy,blocks,source,read_on&ticker=eq." + T + "&limit=1").catch(() => [])]);              // the annual-report row: a read report, or why there is none yet
   if (token !== RS.token) return null;
   const s = (srows || [])[0]; if (!s) return undefined;
   const f = (frows || [])[0] || null, brief = (brows || [])[0] || null, fin = f ? RM.fromScreener(f) : { entity: "corporate", periods: [], pl: [], bs: [], cf: [] };
@@ -594,9 +595,41 @@ async function rdListed(ticker, token) {
   }
   if (token !== RS.token) return null;
   const deals = (dbulk || []).map(d => Object.assign({ kind: "bulk" }, d)).concat((dblock || []).map(d => Object.assign({ kind: "block" }, d)));
-  const rep = RL.build({ s, f, brief, peers: same, anns: arows || [], deals, now: Date.now() });
+  const an = (anrows || [])[0] || null, got = an && an.state === "READ" ? an : null;
+  const rep = RL.build({ s, f, brief, peers: same, anns: arows || [], deals, now: Date.now(), annual: got });
   if (RM.isN(rep.mcap.v) && !(Number(s.market_cap_cr) > 0)) s.market_cap_cr = rep.mcap.v;     // a market capitalisation worked out from price and shares feeds the Financials tab as well
-  return { slug: null, name: s.name, stage: "LISTED", dossier_tier: "LISTED_COVERAGE", sector: s.sector, industry: s.industry, ticker: s.ticker, listed: s, financials: fin, peers: same, same_sector: same, valuation: {}, research: { blocks: rep.blocks }, bg: rep.bg, source: {} };
+  return { slug: null, name: s.name, stage: "LISTED", dossier_tier: "LISTED_COVERAGE", sector: s.sector, industry: s.industry, ticker: s.ticker, listed: s, financials: fin, peers: same, same_sector: same, valuation: {}, research: { blocks: rep.blocks }, bg: rep.bg, source: {},
+    annual: { state: an && ["READ", "NO_REPORT", "FAILED"].includes(an.state) ? an.state : null, merged: rep.annual, read_on: an && an.read_on || null, url: got && got.source ? rdNseLink(got.source.url) : null } };
+}
+
+/* a link to the annual report is shown only when it points at a PDF or ZIP held on the exchange's own archive */
+function rdNseLink(u) {
+  try {
+    const x = new URL(String(u)), h = x.hostname.toLowerCase();
+    if (x.protocol !== "https:" || x.username || x.password || x.port) return null;
+    if (!/(^|\.)nseindia\.(com|in)$/.test(h) || !/\.(pdf|zip)$/i.test(x.pathname)) return null;
+    return x.href;
+  } catch (e) { return null; }
+}
+
+/* the note above a listed report: what came from the annual report, or why the business sections are not there yet */
+function rdListedNote(c) {
+  const a = c.annual || {}, ex = String((c.listed || {}).exchange || "").toUpperCase();
+  const base = "This report is built from the exchange results, balance sheet, cash flow, shareholding, announcements and deals stored for the company, and refreshes as they do. ";
+  const p = el("p", "rd-deepnote");
+  if (a.merged) {
+    p.appendChild(document.createTextNode(base + "The business, products, people, industry and outlook sections, the working-capital days and the auditor's report come from the " + a.merged.fy + " annual report" + (a.read_on ? ", read on " + RL.dmy(a.read_on) : "") + ". "));
+    if (a.url) { const l = el("a", null, "Open the report on NSE"); l.href = a.url; l.target = "_blank"; l.rel = "noopener noreferrer"; p.appendChild(l); p.appendChild(document.createTextNode(".")); }
+    return p;
+  }
+  let why;
+  if (a.state === "NO_REPORT") why = "No annual report is listed for this company on the exchange's annual-report page, so those sections are not available. The page is checked again every month.";
+  else if (a.state === "FAILED") why = "The latest attempt to read this company's annual report did not finish, so those sections are not available yet. It is tried again automatically.";
+  else if (a.state === "READ") why = "The annual report was read, but none of its sections could be placed in this report.";
+  else if (ex && ex !== "NSE") why = "Annual reports are read for NSE-listed companies only so far, so those sections are not available for this company.";
+  else why = "Annual reports are read in a queue, watchlist companies first, so this company's has not been read yet.";
+  p.appendChild(document.createTextNode(base + "The business, products, people, industry and outlook sections, the working-capital days and the auditor's report come from the latest annual report. " + why));
+  return p;
 }
 
 /* ---- search: every DRHP and RHP on the Filings record and the IPO Desk, matched to its stored dossier ---- */

@@ -117,7 +117,7 @@ function rvHero(c, fil, M, actions) {
   const h2 = el("h2", null, c.name); h2.id = "rd-title"; h2.tabIndex = -1; h.appendChild(h2);
   const bits = [c.sector, c.industry].filter(Boolean); if (bits.length) h.appendChild(el("p", "rd-sec", bits.join(" · ")));
   const s = c.source || {};
-  if (c.dossier_tier === "LISTED_COVERAGE") h.appendChild(el("p", "rd-srcline", "Built on demand from stored exchange, quarterly and annual data. Nothing about this company is stored in the Research Desk."));
+  if (c.dossier_tier === "LISTED_COVERAGE") h.appendChild(el("p", "rd-srcline", c.annual && c.annual.merged ? "Built on demand from stored exchange, quarterly and annual data, with the business sections read from the " + c.annual.merged.fy + " annual report. Nothing else about this company is stored in the Research Desk." : "Built on demand from stored exchange, quarterly and annual data. Nothing about this company is stored in the Research Desk."));
   else if (c.preview) h.appendChild(el("p", "rd-srcline", "Filing-linked preview built from the live Filings record. The research dossier has not been written yet."));
   else if (s.label) h.appendChild(el("p", "rd-srcline", "Source: " + s.label + (c.updated_at ? " · updated " + fmt(String(c.updated_at).slice(0, 10)) : "")));
   if (c.stage !== "LISTED") h.appendChild(rvVerify(fil, c));
