@@ -1274,10 +1274,8 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rv-stepgrid li::before{content:counter(st);font:400 var(--t-lg)/1 var(--serif);color:var(--g3)}
 .rv-stepgrid b{font-weight:500;color:var(--brand)}
 .rv-stepgrid span{color:var(--muted);font-size:var(--t-sm);line-height:1.5}
-/* the Research Desk sits on cream with a faint Nuvont wordmark printed across it; the cards stay white so nothing on them is harder to read */
-#v-research{background:var(--bg) url(assets/nuvont-watermark.png) 0 0/720px 330px repeat;min-height:calc(100vh - var(--bar-h))}
-@media (max-width:640px){#v-research{background-size:540px 248px}}
-@media print{#v-research{background-image:none}}
+/* the Research Desk page sits on plain white with nothing printed behind the cards; the cards keep their own thin border so they still read as cards */
+#v-research{background:var(--panel);min-height:calc(100vh - var(--bar-h))}
 /* company background card */
 .rd-bg{margin:0 0 18px;padding:18px 22px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);scroll-margin-top:calc(var(--bar-h) + 16px)}
 .rd-bg-h{display:flex;align-items:center;gap:10px;margin:0 0 10px}
