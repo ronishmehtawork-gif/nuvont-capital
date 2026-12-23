@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-23T15:21:40+05:30"
+  "home_at": "2026-12-23T15:58:30+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1746,
+   "failures": 1747,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "23 Dec 2026, 03:49 PM IST"
+  "updated": "23 Dec 2026, 03:58 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -471,6 +471,27 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/abakkus-asset-manager-ipo/4821"
+   }
+  },
+  "absolute projects india|addendum": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Absolute Projects (India) Limited",
+   "documents": [
+    {
+     "label": "Addendum to DRHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1798021572237.pdf"
+    }
+   ],
+   "event": "addendum",
+   "exchange": "SEBI",
+   "filed_on": "2026-12-22",
+   "first_seen": "2026-12-23T15:58:30+05:30",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/absolute-projects-india-limited-addendum-to-drhp_106448.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi": "https://www.sebi.gov.in/filings/public-issues/dec-2026/absolute-projects-india-limited-addendum-to-drhp_106448.html"
    }
   },
   "absolute projects india|approval": {
