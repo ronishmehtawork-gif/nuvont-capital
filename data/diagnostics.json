@@ -1,15 +1,15 @@
 {
   "bankers_history": {
-    "banks": 182,
+    "banks": 183,
     "blocked": false,
-    "complete": 182,
-    "deals": 2507,
+    "complete": 183,
+    "deals": 2508,
     "failed": 0,
     "ok": true,
     "pending": 0,
-    "queued": 0,
-    "saved": 0,
-    "tried": 0
+    "queued": 8,
+    "saved": 8,
+    "tried": 8
   },
   "directories": {
     "ok": true,
