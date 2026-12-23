@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-23T12:56:15+05:30"
+  "home_at": "2026-12-23T13:32:17+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1729,
+   "failures": 1730,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -52,13 +52,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -0.27,
-      "1M": -2.16,
-      "1W": -2.56,
-      "1Y": 2.95,
-      "3M": 3.82,
-      "3Y": 67.88,
-      "6M": 5.95
+      "1D": -0.39,
+      "1M": -2.27,
+      "1W": -2.68,
+      "1Y": 2.83,
+      "3M": 3.7,
+      "3Y": 67.69,
+      "6M": 5.83
      },
      "symbol": "^CNXAUTO"
     }
@@ -67,26 +67,26 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -0.16,
-      "1M": -2.83,
-      "1W": -1.99,
-      "1Y": 6.07,
-      "3M": 11.44,
-      "3Y": 43.49,
-      "6M": 8.88
+      "1D": -0.41,
+      "1M": -3.07,
+      "1W": -2.24,
+      "1Y": 5.81,
+      "3M": 11.16,
+      "3Y": 43.13,
+      "6M": 8.6
      },
      "symbol": "^NSEBANK"
     },
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": 0.51,
-      "1M": -6.79,
-      "1W": -3.98,
-      "1Y": 12.4,
-      "3M": 10.73,
-      "3Y": 81.64,
-      "6M": 5.66
+      "1D": 0.25,
+      "1M": -7.04,
+      "1W": -4.23,
+      "1Y": 12.11,
+      "3M": 10.44,
+      "3Y": 81.17,
+      "6M": 5.39
      },
      "symbol": "^CNXPSUBANK"
     },
@@ -106,13 +106,13 @@
     {
      "name": "Financial Services",
      "returns": {
-      "1D": -0.35,
-      "1M": -1.84,
-      "1W": -1.8,
-      "1Y": 3.41,
-      "3M": 11.09,
-      "3Y": 45.19,
-      "6M": 7.22
+      "1D": -0.62,
+      "1M": -2.11,
+      "1W": -2.07,
+      "1Y": 3.13,
+      "3M": 10.79,
+      "3Y": 44.8,
+      "6M": 6.93
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -121,13 +121,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": -0.48,
-      "1M": -0.44,
-      "1W": -0.52,
-      "1Y": -11.35,
-      "3M": 6.28,
-      "3Y": -8.05,
-      "6M": -2.5
+      "1D": -0.55,
+      "1M": -0.51,
+      "1W": -0.59,
+      "1Y": -11.4,
+      "3M": 6.21,
+      "3Y": -8.11,
+      "6M": -2.56
      },
      "symbol": "^CNXFMCG"
     },
@@ -147,13 +147,13 @@
     {
      "name": "India Consumption",
      "returns": {
-      "1D": -0.68,
-      "1M": -0.6,
-      "1W": -1.39,
-      "1Y": 1.55,
-      "3M": 6.99,
-      "3Y": 40.11,
-      "6M": 5.51
+      "1D": -0.77,
+      "1M": -0.7,
+      "1W": -1.48,
+      "1Y": 1.45,
+      "3M": 6.89,
+      "3Y": 39.97,
+      "6M": 5.41
      },
      "symbol": "^CNXCONSUM"
     }
@@ -162,13 +162,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": 1.02,
-      "1M": 11.12,
-      "1W": 1.76,
-      "1Y": 39.82,
-      "3M": 18.1,
-      "3Y": 99.43,
-      "6M": 28.96
+      "1D": 0.93,
+      "1M": 11.03,
+      "1W": 1.68,
+      "1Y": 39.7,
+      "3M": 18.0,
+      "3Y": 99.26,
+      "6M": 28.85
      },
      "symbol": "^CNXPHARMA"
     },
@@ -190,13 +190,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -0.34,
-      "1M": -7.01,
-      "1W": -1.97,
-      "1Y": 12.32,
-      "3M": -12.58,
-      "3Y": 68.51,
-      "6M": -12.36
+      "1D": -0.55,
+      "1M": -7.2,
+      "1W": -2.17,
+      "1Y": 12.09,
+      "3M": -12.76,
+      "3Y": 68.17,
+      "6M": -12.54
      },
      "symbol": "^CNXMETAL"
     },
@@ -218,13 +218,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": -0.73,
-      "1M": -3.42,
-      "1W": -0.83,
-      "1Y": 4.07,
-      "3M": -4.58,
-      "3Y": 27.43,
-      "6M": -11.11
+      "1D": -0.8,
+      "1M": -3.49,
+      "1W": -0.9,
+      "1Y": 4.0,
+      "3M": -4.64,
+      "3Y": 27.34,
+      "6M": -11.17
      },
      "symbol": "^CNXENERGY"
     },
@@ -246,13 +246,13 @@
     {
      "name": "Nifty PSE",
      "returns": {
-      "1D": -0.57,
-      "1M": -0.25,
-      "1W": -0.21,
-      "1Y": 0.17,
-      "3M": -0.96,
-      "3Y": 46.25,
-      "6M": -6.62
+      "1D": -0.66,
+      "1M": -0.33,
+      "1W": -0.29,
+      "1Y": 0.09,
+      "3M": -1.04,
+      "3Y": 46.13,
+      "6M": -6.69
      },
      "symbol": "^CNXPSE"
     },
@@ -272,13 +272,13 @@
     {
      "name": "Nifty MNC",
      "returns": {
-      "1D": -0.51,
-      "1M": -0.97,
-      "1W": -1.92,
-      "1Y": 2.56,
-      "3M": -3.71,
-      "3Y": 36.09,
-      "6M": -6.65
+      "1D": -0.63,
+      "1M": -1.09,
+      "1W": -2.03,
+      "1Y": 2.44,
+      "3M": -3.82,
+      "3Y": 35.93,
+      "6M": -6.76
      },
      "symbol": "^CNXMNC"
     }
@@ -287,26 +287,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": -0.07,
-      "1M": -1.12,
-      "1W": -2.71,
-      "1Y": 7.12,
-      "3M": 9.97,
-      "3Y": 34.36,
-      "6M": 14.35
+      "1D": -0.1,
+      "1M": -1.15,
+      "1W": -2.75,
+      "1Y": 7.08,
+      "3M": 9.94,
+      "3Y": 34.31,
+      "6M": 14.31
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": -0.79,
-      "1M": -5.1,
-      "1W": -1.89,
-      "1Y": -2.23,
-      "3M": 1.37,
-      "3Y": 43.25,
-      "6M": -3.32
+      "1D": -0.9,
+      "1M": -5.2,
+      "1W": -1.99,
+      "1Y": -2.34,
+      "3M": 1.26,
+      "3Y": 43.1,
+      "6M": -3.43
      },
      "symbol": "^CNXINFRA"
     }
@@ -315,13 +315,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": -1.34,
-      "1M": 3.13,
-      "1W": -4.62,
-      "1Y": -15.21,
-      "3M": 11.95,
-      "3Y": 0.78,
-      "6M": 17.78
+      "1D": -1.37,
+      "1M": 3.09,
+      "1W": -4.65,
+      "1Y": -15.24,
+      "3M": 11.91,
+      "3Y": 0.74,
+      "6M": 17.74
      },
      "symbol": "^CNXIT"
     },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "23 Dec 2026, 01:23 PM IST"
+  "updated": "23 Dec 2026, 01:32 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -4297,7 +4297,7 @@
   "conceptia technologies|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-23T10:30:22+05:30",
+   "ch_checked": "2026-12-23T13:32:17+05:30",
    "company": "Conceptia Technologies Limited",
    "documents": [
     {
@@ -8363,7 +8363,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-23T10:30:22+05:30",
+   "ch_checked": "2026-12-23T13:32:17+05:30",
    "company": "Detailed Review Conceptia Technologies Limited",
    "documents": [
     {
@@ -14412,7 +14412,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-23T10:30:22+05:30",
+   "ch_checked": "2026-12-23T13:32:17+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -14437,7 +14437,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-23T10:30:22+05:30",
+   "ch_checked": "2026-12-23T13:32:17+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -15011,7 +15011,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-23T10:30:22+05:30",
+   "ch_checked": "2026-12-23T13:32:17+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -15036,7 +15036,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-23T10:30:22+05:30",
+   "ch_checked": "2026-12-23T13:32:17+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -31350,7 +31350,7 @@
   "maharaja polyfab|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-23T10:30:22+05:30",
+   "ch_checked": "2026-12-23T13:32:17+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -31377,7 +31377,7 @@
   "maharaja polyfab|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-23T10:30:22+05:30",
+   "ch_checked": "2026-12-23T13:32:17+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -32185,7 +32185,7 @@
   "meta tech ventures|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-23T10:30:22+05:30",
+   "ch_checked": "2026-12-23T13:32:17+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -32212,7 +32212,7 @@
   "meta tech ventures|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-23T10:30:22+05:30",
+   "ch_checked": "2026-12-23T13:32:17+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
