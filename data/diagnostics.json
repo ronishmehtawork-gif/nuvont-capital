@@ -34,8 +34,23 @@
     "skipped": true
   },
   "ipo_pipeline": {
-    "note": "kept previous data: no table with IPO name, GMP and status columns was found",
-    "ok": false
+    "date_conflicts": 0,
+    "detail_fetched": 14,
+    "detail_skipped": 9,
+    "note": "saved",
+    "ok": true,
+    "rows": 23,
+    "shown": 23,
+    "subscription_read": 12,
+    "subscription_unreadable": 0,
+    "with_allotment": 19,
+    "with_bankers": 22,
+    "with_gmp": 14,
+    "with_listing": 19,
+    "with_lot": 19,
+    "with_sector": 23,
+    "with_size": 21,
+    "with_subscription": 14
   },
   "listings": {
     "awaiting_price": [],
@@ -117,7 +132,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1739,
+      "failures": 1740,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false

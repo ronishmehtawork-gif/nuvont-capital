@@ -2,6 +2,55 @@
  "since": "2026-11-26",
  "ipos": [
   {
+   "n": "Altius Telecom Infrastructure Trust InvIT",
+   "sg": "M",
+   "bk": [
+    "360 ONE WAM",
+    "Ambit",
+    "Axis Capital",
+    "Citigroup Global Markets India",
+    "Investec Capital Services",
+    "Jefferies India",
+    "JM Financial",
+    "Kotak Mahindra Capital"
+   ],
+   "sz": 500.0,
+   "seen": "2026-12-23"
+  },
+  {
+   "n": "Battery Smart",
+   "sg": "M",
+   "bk": [
+    "ICICI Securities",
+    "JM Financial",
+    "Ubs Securities India"
+   ],
+   "sz": 1650.0,
+   "seen": "2026-12-23"
+  },
+  {
+   "n": "Hindustan Coca Cola",
+   "sg": "M",
+   "bk": [
+    "Axis Capital",
+    "Citigroup Global Markets India",
+    "Goldman Sachs Securities",
+    "IIFL Capital Services",
+    "J.P. Morgan India",
+    "Kotak Mahindra Capital",
+    "Morgan Stanley India Company"
+   ],
+   "seen": "2026-12-23"
+  },
+  {
+   "n": "UE Press Tools",
+   "sg": "S",
+   "bk": [
+    "GYR Capital Advisors Priva"
+   ],
+   "seen": "2026-12-23"
+  },
+  {
    "n": "Mahanadi Coalfields",
    "sg": "M",
    "bk": [
@@ -913,6 +962,18 @@
    "sz": 134.64
   },
   {
+   "n": "Maharaja Polyfab",
+   "sg": "S",
+   "bk": [
+    "Smart Horizon Capital Advisors"
+   ],
+   "sz": 47.47,
+   "ip": 84.0,
+   "ls": "2026-12-30",
+   "o": "2026-12-22",
+   "seen": "2026-12-23"
+  },
+  {
    "n": "Sagar Defence Engineering",
    "sg": "M",
    "bk": [
@@ -921,7 +982,7 @@
     "Kotak Mahindra Capital",
     "Ubs Securities India"
    ],
-   "sz": 3409.29,
+   "sz": 1420.95,
    "ip": 98.0,
    "ls": "2026-12-30",
    "o": "2026-12-22",
@@ -944,6 +1005,42 @@
    "gmp_pct": 0.0
   },
   {
+   "n": "Conceptia Technologies",
+   "sg": "S",
+   "bk": [
+    "GYR Capital Advisors"
+   ],
+   "sz": 21.07,
+   "ip": 81.0,
+   "ls": "2027-01-04",
+   "o": "2026-12-28",
+   "seen": "2026-12-23"
+  },
+  {
+   "n": "Oswal Cables",
+   "sg": "M",
+   "bk": [
+    "Pantomath Capital Advisors"
+   ],
+   "sz": 435.0,
+   "ip": 106.0,
+   "ls": "2027-01-04",
+   "o": "2026-12-28",
+   "seen": "2026-12-23"
+  },
+  {
+   "n": "Shriram Food Industry",
+   "sg": "M",
+   "bk": [
+    "Choice Capital Advisors"
+   ],
+   "sz": 150.48,
+   "ip": 57.0,
+   "ls": "2027-01-04",
+   "o": "2026-12-28",
+   "seen": "2026-12-23"
+  },
+  {
    "n": "Transline Technologies",
    "sg": "M",
    "bk": [
@@ -954,7 +1051,20 @@
    "gmp": 7.0,
    "gmp_pct": 2.64,
    "seen": "2026-12-23",
-   "ls": "2027-01-04"
+   "ls": "2027-01-04",
+   "sz": 429.07
+  },
+  {
+   "n": "Utazzo Services",
+   "sg": "S",
+   "bk": [
+    "Horizon Management"
+   ],
+   "sz": 17.49,
+   "ip": 63.0,
+   "ls": "2027-01-04",
+   "o": "2026-12-28",
+   "seen": "2026-12-23"
   }
  ]
 }
