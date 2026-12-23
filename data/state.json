@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1745,
+   "failures": 1746,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -31,16 +31,16 @@
    "down_alerted": false,
    "empty_streak": 0,
    "ever_parsed": true,
-   "failures": 1,
-   "last_note": "HTTP 404",
+   "failures": 0,
+   "last_note": "24 entries parsed",
    "last_ok": "2026-12-23"
   },
   "sebi_rhp": {
    "down_alerted": false,
    "empty_streak": 0,
    "ever_parsed": true,
-   "failures": 1,
-   "last_note": "HTTP 404",
+   "failures": 0,
+   "last_note": "23 entries parsed",
    "last_ok": "2026-12-23"
   }
  },
@@ -80,7 +80,7 @@
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": 0.93,
+      "1D": 0.92,
       "1M": -6.41,
       "1W": -3.58,
       "1Y": 12.87,
@@ -124,10 +124,10 @@
       "1D": 0.07,
       "1M": 0.11,
       "1W": 0.03,
-      "1Y": -10.86,
+      "1Y": -10.85,
       "3M": 6.87,
       "3Y": -7.54,
-      "6M": -1.96
+      "6M": -1.95
      },
      "symbol": "^CNXFMCG"
     },
@@ -163,11 +163,11 @@
      "name": "Nifty Pharma",
      "returns": {
       "1D": 1.35,
-      "1M": 11.49,
-      "1W": 2.1,
-      "1Y": 40.28,
-      "3M": 18.49,
-      "3Y": 100.09,
+      "1M": 11.5,
+      "1W": 2.11,
+      "1Y": 40.29,
+      "3M": 18.5,
+      "3Y": 100.1,
       "6M": 29.39
      },
      "symbol": "^CNXPHARMA"
@@ -190,13 +190,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -0.14,
-      "1M": -6.82,
-      "1W": -1.77,
-      "1Y": 12.56,
-      "3M": -12.4,
-      "3Y": 68.86,
-      "6M": -12.18
+      "1D": -0.15,
+      "1M": -6.83,
+      "1W": -1.78,
+      "1Y": 12.54,
+      "3M": -12.41,
+      "3Y": 68.84,
+      "6M": -12.19
      },
      "symbol": "^CNXMETAL"
     },
@@ -219,12 +219,12 @@
      "name": "Nifty Energy",
      "returns": {
       "1D": -0.28,
-      "1M": -2.99,
-      "1W": -0.39,
+      "1M": -2.98,
+      "1W": -0.38,
       "1Y": 4.54,
-      "3M": -4.15,
-      "3Y": 27.99,
-      "6M": -10.71
+      "3M": -4.14,
+      "3Y": 28.0,
+      "6M": -10.7
      },
      "symbol": "^CNXENERGY"
     },
@@ -272,13 +272,13 @@
     {
      "name": "Nifty MNC",
      "returns": {
-      "1D": 0.2,
-      "1M": -0.27,
-      "1W": -1.22,
-      "1Y": 3.29,
-      "3M": -3.03,
-      "3Y": 37.05,
-      "6M": -5.99
+      "1D": 0.18,
+      "1M": -0.29,
+      "1W": -1.24,
+      "1Y": 3.27,
+      "3M": -3.04,
+      "3Y": 37.03,
+      "6M": -6.0
      },
      "symbol": "^CNXMNC"
     }
@@ -287,13 +287,13 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": 0.51,
-      "1M": -0.54,
-      "1W": -2.15,
-      "1Y": 7.74,
-      "3M": 10.61,
-      "3Y": 35.14,
-      "6M": 15.01
+      "1D": 0.52,
+      "1M": -0.53,
+      "1W": -2.14,
+      "1Y": 7.75,
+      "3M": 10.63,
+      "3Y": 35.15,
+      "6M": 15.03
      },
      "symbol": "^CNXREALTY"
     },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "23 Dec 2026, 03:40 PM IST"
+  "updated": "23 Dec 2026, 03:49 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
