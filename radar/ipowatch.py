@@ -634,10 +634,16 @@ def refresh(fetcher, path: str, now: datetime) -> tuple[dict | None, dict]:
                 sub_read += 1
             else:
                 sub_missed += 1
+        sub_conflicts = 0
         for it in chosen:  # the dashboard's own total backs up a subscription page that could not be read; a fuller reading is kept
             total = it.pop("_sub", None)
             held = it.get("sub") or {}
-            if total is None or held.get("asof", "") >= today.isoformat():
+            if total is None:
+                continue
+            if held.get("asof", "") >= today.isoformat():
+                if held.get("t") is not None and abs(held["t"] - total) > max(0.1, 0.1 * total):
+                    it["sub"] = {"t": total, "asof": today.isoformat()}   # the two pages of the source disagree: keep one headline, drop the split
+                    sub_conflicts += 1
                 continue
             if it["st"] == "closed" and held and it.get("c") and held.get("asof", "") >= it["c"]:
                 continue
@@ -652,7 +658,7 @@ def refresh(fetcher, path: str, now: datetime) -> tuple[dict | None, dict]:
                     with_listing=sum(1 for i in items if i.get("ls")), with_allotment=sum(1 for i in items if i.get("al")),
                     with_bankers=sum(1 for i in items if i.get("bk")), with_sector=sum(1 for i in items if i.get("sc")),
                     date_conflicts=conflicts, detail_fetched=fetched, detail_skipped=skipped, with_subscription=sum(1 for i in items if i.get("sub")),
-                    subscription_read=sub_read, subscription_unreadable=sub_missed, note="saved")
+                    subscription_read=sub_read, subscription_unreadable=sub_missed, subscription_conflicts=sub_conflicts, note="saved")
         return payload, info
     except IpoError as e:
         info["note"] = f"kept previous data: {e}"

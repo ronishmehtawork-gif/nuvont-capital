@@ -382,3 +382,18 @@ def test_a_fuller_subscription_reading_is_kept_over_the_dashboard_total(tmp_path
     assert supreet["sub"]["q"] == 1.69 and supreet["sub"]["r"] == 1.3 and supreet["sub"]["t"] == 1.64
     again, _ = w.refresh(FakeSite(table=_dash_page(), ok=True), path, NOW2)                       # a later run that cannot read the page keeps it
     assert next(i for i in again["items"] if i["n"] == "Supreet Chemicals")["sub"]["q"] == 1.69
+
+
+def test_two_pages_of_the_source_that_disagree_leave_one_headline_and_no_split(tmp_path):
+    sub_page = ("<table><tr><th>Category</th><th>Subscription (x)</th></tr><tr><td>QIB (Ex. Anchor)</td><td>0.33x</td></tr>"
+                "<tr><td>Retail</td><td>0.33x</td></tr><tr><td>Total</td><td>0.30x</td></tr></table>")   # the dashboard says 1.64x
+
+    class Site(FakeSite):
+        def get(self, name, url):
+            if name == "ipowatch_subscription":
+                return FetchResult(True, 200, sub_page, "")
+            return super().get(name, url)
+
+    payload, info = w.refresh(Site(table=_dash_page()), str(tmp_path / "ipos.json"), NOW2)
+    supreet = next(i for i in payload["items"] if i["n"] == "Supreet Chemicals")
+    assert supreet["sub"] == {"t": 1.64, "asof": "2026-12-23"} and info["subscription_conflicts"] >= 1
