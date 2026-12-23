@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-23T18:20:42+05:30"
+  "home_at": "2026-12-23T18:51:44+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -16,14 +16,14 @@
    "empty_streak": 0,
    "ever_parsed": true,
    "failures": 0,
-   "last_note": "sme: 282 read by the layout-free reader (the cards changed shape); mainboard: 239 read by the layout-free reader (the cards changed shape)",
+   "last_note": "sme: 283 read by the layout-free reader (the cards changed shape); mainboard: 239 read by the layout-free reader (the cards changed shape)",
    "last_ok": "2026-12-23"
   },
   "rss_ipocentral": {
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1754,
+   "failures": 1755,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "23 Dec 2026, 06:20 PM IST"
+  "updated": "23 Dec 2026, 06:51 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -8359,7 +8359,7 @@
   "detailed review conceptia technologies|approval": {
    "alerted": true,
    "baseline": false,
-   "ch_checked": "2026-12-23T15:21:40+05:30",
+   "ch_checked": "2026-12-23T18:51:44+05:30",
    "company": "Detailed Review Conceptia Technologies Limited",
    "documents": [
     {
@@ -17580,6 +17580,30 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/photonics-watertech-ipo/4712"
    }
   },
+  "detailed review phytochem remedies india|drhp_filed": {
+   "alerted": false,
+   "backfill": true,
+   "baseline": false,
+   "company": "Detailed Review Phytochem Remedies (India) Limited",
+   "documents": [
+    {
+     "label": "DRHP file on BSE",
+     "url": "https://www.bsesme.com/download/314071/SME_IPO%20InPrinciple/DraftProspectusPRIL_20250627200627.pdf"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "BSE SME",
+   "filed_on": "2025-06-26",
+   "first_seen": "2026-12-23T18:51:44+05:30",
+   "info": {
+    "bankers": "Mefcom Capital Markets Lim..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/phytochem-remedies-india-ipo/4188"
+   }
+  },
   "detailed review pioneer fabricators|drhp_filed": {
    "alerted": false,
    "backfill": true,
@@ -23887,7 +23911,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-23T15:21:40+05:30",
+   "ch_checked": "2026-12-23T18:51:44+05:30",
    "company": "Detailed Review Utazzo Services Limited",
    "documents": [
     {
@@ -23916,7 +23940,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-23T15:21:40+05:30",
+   "ch_checked": "2026-12-23T18:51:44+05:30",
    "company": "Detailed Review Utazzo Services Limited",
    "documents": [
     {
@@ -42826,7 +42850,7 @@
   "utazzo services|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-23T15:21:40+05:30",
+   "ch_checked": "2026-12-23T18:51:44+05:30",
    "company": "Utazzo Services Limited",
    "documents": [
     {
@@ -42853,7 +42877,7 @@
   "utazzo services|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-23T15:21:40+05:30",
+   "ch_checked": "2026-12-23T18:51:44+05:30",
    "company": "Utazzo Services Limited",
    "documents": [
     {
