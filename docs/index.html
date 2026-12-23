@@ -25,7 +25,7 @@
   /* Nuvont Capital brand book: deep green #063631, accents #044F48 #427872 #64908B, off-white #F4EEE6, white, black */
   --brand:#063631;--brand-2:#044f48;--g3:#427872;--g4:#64908b;--cream:#f4eee6;
   --ink:#000;--muted:#46524f;--faint:#5e6a66;
-  --line:#e9e2d6;--line-2:#f1ece3;--bg:#f4eee6;--panel:#fff;
+  --line:#e9e2d6;--line-2:#f1ece3;--bg:#f4eee6;--page:#f8f5f0;--panel:#fff;
   --acc:#044f48;--acc-ink:#044f48;--acc-wash:#e7eeeb;
   --s1:#063631;--s2:#64908b;--s3:#c9b48f;
   --pos:#044f48;--neg:#b3382c;--warn:#b7791f;
@@ -41,7 +41,7 @@ body.p-filings{--acc:#044f48;--acc-ink:#044f48;--acc-wash:#e7eeeb}
 body.p-sectors{--acc:#64908b;--acc-ink:#044f48;--acc-wash:#eaf0ee}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:var(--t-sm)/1.55 var(--sans);font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--page);color:var(--ink);font:var(--t-sm)/1.55 var(--sans);font-variant-numeric:tabular-nums}
 b,strong{font-weight:500}
 a{color:var(--brand-2)}
 button,select,input{font:inherit;color:inherit}
@@ -1274,8 +1274,8 @@ body.p-research{--acc:#2f6a63;--acc-ink:#044f48;--acc-wash:#e8efed}
 .rv-stepgrid li::before{content:counter(st);font:400 var(--t-lg)/1 var(--serif);color:var(--g3)}
 .rv-stepgrid b{font-weight:500;color:var(--brand)}
 .rv-stepgrid span{color:var(--muted);font-size:var(--t-sm);line-height:1.5}
-/* the Research Desk page sits on plain white with nothing printed behind the cards; the cards keep their own thin border so they still read as cards */
-#v-research{background:var(--panel);min-height:calc(100vh - var(--bar-h))}
+/* the Research Desk uses the same soft off-white page as every other page, with nothing printed behind the cards */
+#v-research{min-height:calc(100vh - var(--bar-h))}
 /* company background card */
 .rd-bg{margin:0 0 18px;padding:18px 22px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);scroll-margin-top:calc(var(--bar-h) + 16px)}
 .rd-bg-h{display:flex;align-items:center;gap:10px;margin:0 0 10px}
