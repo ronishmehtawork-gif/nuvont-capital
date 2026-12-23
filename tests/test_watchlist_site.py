@@ -1702,7 +1702,7 @@ def test_the_brand_colours_and_tabular_numerals_are_used_by_the_block_deals_pane
     }""")
     assert "tabular-nums" in css["num"] and "tabular-nums" in css["sw"]
     assert css["sum"] == "rgb(6, 54, 49)", "deep green #063631"
-    assert css["src"] == "rgb(4, 79, 72)" and css["tp"] == "rgb(6, 54, 49)" and css["on"] == "rgb(6, 54, 49)" and css["page"] == "rgb(244, 238, 230)", "brand greens on the cream page"
+    assert css["src"] == "rgb(4, 79, 72)" and css["tp"] == "rgb(6, 54, 49)" and css["on"] == "rgb(6, 54, 49)" and css["page"] == "rgb(248, 245, 240)", "brand greens on the soft off-white page"
     assert "IBM Plex Sans" in css["font"]
 
 

@@ -437,7 +437,7 @@ def test_the_cards_use_the_brand_colours_type_and_tabular_numerals_and_never_the
     assert "Instrument Serif" in css["hero"] and "tabular-nums" in css["heron"] and css["herocol"] == "rgb(6, 54, 49)"
     assert "IBM Plex Sans" in css["ctx"] and "tabular-nums" in css["ctxn"]
     assert css["card"] == "rgb(255, 255, 255)" and css["cardb"] == "rgb(226, 218, 205)" and css["pill"] == "rgb(244, 238, 230)" and css["pillb"] == "rgb(226, 218, 205)"
-    assert css["edge"] == "rgb(6, 54, 49)" and css["edgew"] == "4px" and css["flat"] == "rgb(226, 218, 205)" and css["page"] == "rgb(244, 238, 230)"
+    assert css["edge"] == "rgb(6, 54, 49)" and css["edgew"] == "4px" and css["flat"] == "rgb(226, 218, 205)" and css["page"] == "rgb(248, 245, 240)"
     assert css["badge"] == "rgb(231, 238, 235)" and css["badgec"] == "rgb(4, 79, 72)"
     classes = page.eval_on_selector_all("#work .panel:has(h2:text-is('What changed')) *", "els => [...new Set(els.flatMap(e => [...e.classList]))]")
     allowed = {"panel", "ph", "pb", "sub", "mut", "hist-note", "fc-wrap", "fc-grid", "fc", "fc-up", "fc-down", "fc-flat", "fc-hero", "fc-v", "fc-k", "fc-ctx", "fc-more", "fc-src", "fc-pill",
