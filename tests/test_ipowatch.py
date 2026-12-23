@@ -266,3 +266,119 @@ def test_job_shows_cards_for_every_page(tmp_path):
     assert info["ok"] and info["rows"] == 6 and "Integris Medtech" in names and "Shreyas Fabtech" in names
     integris = next(i for i in payload["items"] if i["n"] == "Integris Medtech")
     assert integris["gmp"] == 50.0 and integris["pct"] == 10.57 and integris["est"] == 523.0
+
+
+# ------------------------------------------------------------------ the dashboard layout (ipowatch.in/all-ipo/, from Dec 2026)
+
+TODAY2 = date(2026, 12, 23)
+NOW2 = datetime(2026, 12, 23, 14, 49, tzinfo=IST)
+
+
+def drec(rid, slug, name, typ, status, band, lot, size, opens, closes, gmp_display, gmp=0, sub_display="—", sub=0,
+         sector="Specialty Chemicals", listing="2026-12-30T00:00:00", allot="2026-12-28T00:00:00"):
+    return {"id": rid, "slug": slug, "name": name, "abbr": "", "logo": f"https://ipowatch.in/documents//CompanyLogo/{rid}/{slug}.jpg",
+            "type": typ, "issueStatus": status, "sector": sector, "issuePrice": 0, "estPrice": 0, "premiumPct": 0, "priceBand": band,
+            "lotSize": lot, "issueSize": size, "openDate": opens, "closeDate": closes, "allotmentDate": allot, "listingDate": listing,
+            "applyUrl": None, "dates": f"{opens} – {closes}", "gmp": gmp, "gmpGL": 1, "minLots": 1, "gmpDisplay": gmp_display,
+            "gmpClass": "", "subscription": sub, "subDisplay": sub_display, "subClass": "text-success", "listPrice": None}
+
+
+DASH_RECORDS = [
+    drec(2647, "supreet-chemicals-ipo-details", "Supreet Chemicals", "Mainboard", "Open", "₹134.00 - ₹142.00", "105 shares", "400.00 Cr",
+         "22 Dec 2026", "24 Dec 2026", "₹0.00", sub_display="1.64x", sub=1.64),
+    drec(2653, "maharaja-polyfab-ipo-details", "Maharaja Polyfab", "BSE SME", "Open", "₹84.00", "1,600 shares", "47.47 Cr",
+         "22 Dec 2026", "24 Dec 2026", "—", sub_display="0.83x", sub=0.83, sector="Packaging"),
+    drec(2655, "transline-technologies-ipo-details", "Transline Technologies", "Mainboard", "Upcoming", "₹252.00 - ₹265.00", "56 shares",
+         "429.07 Cr", "28 Dec 2026", "30 Dec 2026", "₹7.00", gmp=7, sector="Information Technology", listing="2027-01-04T00:00:00",
+         allot="2026-12-31T00:00:00"),
+    drec(2656, "conceptia-technologies-ipo-details", "Conceptia Technologies", "NSE Emerge", "Upcoming", "₹77.00 - ₹81.00", "1,600 shares",
+         "21.07 Cr", "28 Dec 2026", "30 Dec 2026", "—", listing="2027-01-04T00:00:00", allot="2026-12-31T00:00:00"),
+    drec(2660, "hindustan-coca-cola-ipo-details", "Hindustan Coca Cola", "Mainboard", "Upcoming", "TBA", "0 shares", "0.00 Cr", "", "", "—",
+         sector="FMCG", listing="", allot=""),
+    drec(2640, "appl-containers-ipo-details", "Appl Containers", "Mainboard", "Closed", "₹774.00 - ₹819.00", "18 shares", "306.72 Cr",
+         "17 Dec 2026", "21 Dec 2026", "₹26.00", gmp=26, sub_display="8.55x", sub=8.55, listing="2026-12-24T00:00:00", allot="2026-12-22T00:00:00"),
+    drec(2650, "ndr-invit-trust-ipo-details", "NDR InvIT Trust ", "Mainboard", "Closed", "₹144.00 - ₹145.00", "103 shares", "750.00 Cr",
+         "18 Dec 2026", "22 Dec 2026", "₹0.00", sub_display="1.29x", sub=1.29, listing="2026-12-31T00:00:00", allot="2026-12-28T00:00:00"),
+    drec(2601, "old-listed-co-ipo-details", "Old Listed Co", "Mainboard", "Listed", "₹90.00 - ₹95.00", "100 shares", "10.00 Cr",
+         "1 Dec 2026", "3 Dec 2026", "₹5.00", gmp=5, listing="2026-12-08T00:00:00"),
+]
+
+
+def _dash_page(records=DASH_RECORDS, split=0):
+    """The way the live page carries its records: compact JSON inside self.__next_f.push([1, "..."]), possibly cut in two."""
+    text = "1a:[\"$\",\"div\",null,{\"items\":" + json.dumps(records, ensure_ascii=False, separators=(",", ":")) + "}]"
+    chunks = [text[:split], text[split:]] if split else [text]
+    scripts = "".join(f"<script>self.__next_f.push([1,{json.dumps(c, ensure_ascii=False)}])</script>" for c in chunks)
+    return "<html><body><h1>IPO Dashboard</h1>" + scripts + "</body></html>"
+
+
+def test_dashboard_records_become_clean_items():
+    items = w.parse_dashboard(_dash_page(split=700), TODAY2)
+    by = {i["n"]: i for i in items}
+    assert len(items) == len(DASH_RECORDS)
+    supreet = by["Supreet Chemicals"]
+    assert supreet == {"n": "Supreet Chemicals", "u": "https://ipowatch.in/supreet-chemicals-ipo-details/", "sg": "M", "x": "", "st": "open",
+                       "o": "2026-12-22", "c": "2026-12-24", "lo": 134.0, "hi": 142.0, "gmp": 0.0, "up": "2026-12-23",
+                       "sz": 400.0, "lot": 105, "ls": "2026-12-30", "al": "2026-12-28", "sc": "Specialty Chemicals", "_sub": 1.64}
+    assert by["Maharaja Polyfab"]["gmp"] is None and by["Maharaja Polyfab"]["x"] == "BSE SME" and by["Maharaja Polyfab"]["lo"] == 84.0
+    assert by["Maharaja Polyfab"]["lot"] == 1600 and by["Maharaja Polyfab"]["sz"] == 47.47
+    assert by["Transline Technologies"]["gmp"] == 7.0 and by["Transline Technologies"]["st"] == "upcoming" and "_sub" not in by["Transline Technologies"]
+    assert by["Conceptia Technologies"]["x"] == "NSE Emerge" and by["Conceptia Technologies"]["sg"] == "S"
+    tba = by["Hindustan Coca Cola"]
+    assert tba["o"] == "" and tba["lo"] is None and tba["hi"] is None and not {"sz", "lot", "ls", "al"} & set(tba)   # nothing published, nothing invented
+    assert by["NDR InvIT Trust"]["st"] == "closed" and by["Appl Containers"]["gmp"] == 26.0 and by["Appl Containers"]["_sub"] == 8.55
+    assert by["Old Listed Co"]["st"] == ""                                                                              # 'Listed' is not an issue to show
+
+
+def test_page_reader_prefers_the_dashboard_and_falls_back_to_the_old_table():
+    assert [i["n"] for i in w.parse_page(_dash_page(), TODAY2)][:2] == ["Supreet Chemicals", "Maharaja Polyfab"]
+    assert len(w.parse_page(PAGE, TODAY)) == 8                                  # the old GMP table layout still reads
+    with pytest.raises(w.IpoError, match="no table"):
+        w.parse_page("<html><body><h1>Track Every IPO</h1><p>Upcoming IPOs</p></body></html>", TODAY2)
+    assert w.parse_dashboard('<script>self.__next_f.push([1,"{\\"id\\":1,\\"slug\\":\\"x-ipo-details\\",\\"name\\":\\"Half"])</script>', TODAY2) == []
+
+
+def test_a_dashboard_link_must_be_a_clean_slug():
+    odd = [drec(1, "../evil", "Odd Slug Co", "BSE SME", "Upcoming", "₹10.00 - ₹12.00", "1,000 shares", "5.00 Cr", "5 Dec 2026", "9 Dec 2026", "₹4.00", gmp=4)]
+    # the record pattern only accepts [a-z0-9-] slugs, so a path trick never becomes a link or a card
+    assert w.parse_dashboard(_dash_page(odd), TODAY2) == []
+
+
+def test_job_reads_the_dashboard_and_keeps_its_figures_over_older_ones(tmp_path):
+    path = str(tmp_path / "ipos.json")
+    site = FakeSite(table=_dash_page(),
+                    detail="<p>Issue Size ₹99.00 Crores</p><p>Lot Size 7 Shares</p><p>Listing Date 8 Jan 2027</p>")
+    payload, info = w.refresh(site, path, NOW2)
+    names = [i["n"] for i in payload["items"]]
+    assert info["ok"] and info["rows"] == 7 and "Old Listed Co" not in names
+    assert names == ["Maharaja Polyfab", "Supreet Chemicals", "Conceptia Technologies", "Transline Technologies", "Hindustan Coca Cola",
+                     "NDR InvIT Trust", "Appl Containers"]      # open (closing first), upcoming (opening first), then closed (latest first)
+    by = {i["n"]: i for i in payload["items"]}
+    supreet = by["Supreet Chemicals"]
+    assert supreet["sz"] == 400.0 and supreet["lot"] == 105 and supreet["ls"] == "2026-12-30"    # the issue page does not override the dashboard
+    assert supreet["inv"] == 14_910 and supreet["gmp"] == 0.0 and supreet["pct"] == 0.0
+    assert by["Transline Technologies"]["pct"] == 2.64 and by["Transline Technologies"]["est"] == 272.0
+    assert by["Maharaja Polyfab"]["gmp"] is None and by["Maharaja Polyfab"]["pct"] is None
+    assert supreet["sub"] == {"t": 1.64, "asof": "2026-12-23"} and by["Appl Containers"]["sub"]["t"] == 8.55
+    assert "sub" not in by["Transline Technologies"]
+    assert not any("_sub" in i for i in payload["items"]) and "_sub" not in (tmp_path / "ipos.json").read_text()
+    assert [i["st"] for i in payload["items"]] == ["open", "open", "upcoming", "upcoming", "upcoming", "closed", "closed"]
+    assert all(i["up"] == "2026-12-23" for i in payload["items"])
+
+
+def test_a_fuller_subscription_reading_is_kept_over_the_dashboard_total(tmp_path):
+    path = str(tmp_path / "ipos.json")
+    sub_page = ("<table><tr><th>Category</th><th>Subscription (x)</th></tr><tr><td>QIB (Ex. Anchor)</td><td>1.69x</td></tr>"
+                "<tr><td>NII</td><td>2.36x</td></tr><tr><td>Retail</td><td>1.30x</td></tr><tr><td>Total</td><td>1.64x</td></tr></table>")
+
+    class Site(FakeSite):
+        def get(self, name, url):
+            if name == "ipowatch_subscription":
+                return FetchResult(True, 200, sub_page, "")
+            return super().get(name, url)
+
+    payload, info = w.refresh(Site(table=_dash_page()), path, NOW2)
+    supreet = next(i for i in payload["items"] if i["n"] == "Supreet Chemicals")
+    assert supreet["sub"]["q"] == 1.69 and supreet["sub"]["r"] == 1.3 and supreet["sub"]["t"] == 1.64
+    again, _ = w.refresh(FakeSite(table=_dash_page(), ok=True), path, NOW2)                       # a later run that cannot read the page keeps it
+    assert next(i for i in again["items"] if i["n"] == "Supreet Chemicals")["sub"]["q"] == 1.69

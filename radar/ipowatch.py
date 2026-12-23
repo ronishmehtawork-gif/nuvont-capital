@@ -1,8 +1,9 @@
 """IPO pipeline: open, upcoming and just-closed issues with the grey market premium (GMP).
 
-Source: the public GMP table on ipowatch.in (company, GMP in rupees, price band, dates, type, status) and, for each
-issue, the details on its own page (issue size, lot size, listing date). We read the facts and build our own cards;
-nothing is copied as text. GMP is an unofficial grey-market quote, not an exchange price.
+Source: the public IPO dashboard on ipowatch.in. Its page data lists every open, upcoming and just-closed issue with its
+price band, lot size, issue size, dates, subscription and GMP; the older GMP table layout is still read if it ever comes
+back. For each issue the page of its own adds bankers, registrar and the full timeline. We read the facts and build our
+own cards; nothing is copied as text. GMP is an unofficial grey-market quote, not an exchange price.
 
 Money rules: issue size is stored in crores (lakhs, millions and billions are converted); GMP, price band and minimum
 investment are per-share or per-lot rupee amounts and stay in rupees."""
@@ -19,10 +20,10 @@ from bs4 import BeautifulSoup
 from .market import IST
 
 NAME = "ipowatch"
-URL = "https://ipowatch.in/ipo-grey-market-premium-latest-ipo-gmp/"
+URL = "https://ipowatch.in/all-ipo/"   # the old GMP page now redirects to the home page, which lists no premiums
 MAX_DETAIL_FETCHES = 14
 MAX_SUB_FETCHES = 12        # subscription pages read in one run; an open issue is read on every run, a closed one until its last day is in
-DETAIL_VERSION = 3          # bump when parse_details learns a new field, so cached pages are read again
+DETAIL_VERSION = 4          # bump when parse_details learns a new field, so cached pages are read again
 KEEP_CLOSED_DAYS = 10
 MONTHS = {m: i for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
@@ -171,18 +172,23 @@ def _safe_link(url: str) -> str:
     return url if url.startswith("https://") and (host == "ipowatch.in" or host.endswith(".ipowatch.in")) else ""
 
 
-def _flight_rows(html: str, today: date, base: str) -> list[dict]:
-    """The page is a Next.js app. The table in its HTML is only the first page of ten rows; the rows of every page
-    (the ones shown after pressing '2') travel in the page's script data. Same fields as the table, so an issue
-    on page 2 gets the same card, GMP included. Anything that does not read cleanly is skipped, never guessed."""
+def _flight_text(html: str) -> str:
+    """The text the page's own script data carries (self.__next_f.push chunks, joined). A chunk that does not read is skipped."""
     parts = []
     for raw in re.findall(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)', html):
         try:
             parts.append(json.loads('"' + raw + '"'))
         except ValueError:
             continue
+    return "".join(parts)
+
+
+def _flight_rows(html: str, today: date, base: str) -> list[dict]:
+    """The page is a Next.js app. The table in its HTML is only the first page of ten rows; the rows of every page
+    (the ones shown after pressing '2') travel in the page's script data. Same fields as the table, so an issue
+    on page 2 gets the same card, GMP included. Anything that does not read cleanly is skipped, never guessed."""
     out, seen = [], set()
-    for m in re.finditer(r'\{[^{}]*"ipoName"[^{}]*\}', "".join(parts)):
+    for m in re.finditer(r'\{[^{}]*"ipoName"[^{}]*\}', _flight_text(html)):
         try:
             rec = json.loads(m.group(0))
         except ValueError:
@@ -207,6 +213,79 @@ def _flight_rows(html: str, today: date, base: str) -> list[dict]:
             "up": parse_full_date(str(rec.get("LastUpdated") or "")) or parse_short_date(str(rec.get("LastUpdated") or ""), today),
         })
     return out
+
+
+_DASH_RECORD = re.compile(r'\{\s*"id"\s*:\s*\d+\s*,\s*"slug"\s*:\s*"[a-z0-9][a-z0-9-]*"[^{}]*\}')
+_STATUSES = {"open": "open", "upcoming": "upcoming", "closed": "closed"}
+DASH_KEYS = ("sz", "lot", "ls", "al", "sc")   # facts the dashboard gives for an issue; the issue's own page never overrides them
+
+
+def _size_crore(text: str) -> float | None:
+    m = re.search(r"([\d,]+(?:\.\d+)?)\s*(Crores?|Cr\.?|Lakhs?|Lacs?|Million|Mn|Billion|Bn)?", text or "", re.I)
+    if not m:
+        return None
+    value = to_crore(float(m.group(1).replace(",", "")), m.group(2) or "Cr")
+    return value if value is not None and 0 < value < 100_000 else None
+
+
+def _iso_day(text: str) -> str:
+    try:
+        return date.fromisoformat(str(text or "")[:10]).isoformat()
+    except ValueError:
+        return ""
+
+
+def parse_dashboard(html: str, today: date, base: str = URL) -> list[dict]:
+    """One dict per issue from the records the dashboard page carries in its script data (the cards on screen are drawn from
+    the same records). Same fields as the old table, plus issue size (crores), lot size, listing and allotment dates, sector,
+    and the day's total subscription in '_sub' (a note for the job, never saved). A figure that is not published stays
+    missing: GMP shown as a dash is None, not a zero. An empty list when the page carries no records."""
+    out, seen = [], set()
+    for m in _DASH_RECORD.finditer(_flight_text(html)):
+        try:
+            rec = json.loads(m.group(0))
+        except ValueError:
+            continue
+        name = _clean(str(rec.get("name") or ""))
+        slug = str(rec.get("slug") or "")
+        if not name or name.lower() in seen:
+            continue
+        seen.add(name.lower())
+        low, high = parse_band(str(rec.get("priceBand") or ""))
+        seg, exchange = TYPES.get(_clean(str(rec.get("type") or "")).lower(), ("", ""))
+        gmp_text = str(rec.get("gmpDisplay") or "")
+        item = {
+            "n": name, "u": _safe_link(urljoin(base, f"/{slug}/")), "sg": seg or "U", "x": exchange,
+            "st": _STATUSES.get(_clean(str(rec.get("issueStatus") or "")).lower(), ""),
+            "o": parse_full_date(str(rec.get("openDate") or "")), "c": parse_full_date(str(rec.get("closeDate") or "")),
+            "lo": low, "hi": high,
+            "gmp": parse_money(gmp_text) if re.search(r"\d", gmp_text) else None,
+            "up": today.isoformat(),   # the dashboard states no time of its own: this is the day we read it
+        }
+        size = _size_crore(str(rec.get("issueSize") or ""))
+        lot = re.search(r"[\d,]+", str(rec.get("lotSize") or ""))
+        lot = int(lot.group(0).replace(",", "")) if lot else 0
+        listing, allot = _iso_day(rec.get("listingDate")), _iso_day(rec.get("allotmentDate"))
+        sector = _clean(str(rec.get("sector") or ""))
+        for key, value in (("sz", size), ("lot", lot if 1 <= lot <= 1_000_000 else None), ("ls", listing), ("al", allot), ("sc", sector)):
+            if value:
+                item[key] = value
+        sub_text, sub = str(rec.get("subDisplay") or ""), rec.get("subscription")
+        if re.search(r"\d", sub_text) and isinstance(sub, (int, float)) and 0 <= sub <= 100_000 and item["st"] in ("open", "closed"):
+            item["_sub"] = float(sub)
+        out.append(item)
+    return out
+
+
+def parse_page(html: str, today: date, base: str = URL) -> list[dict]:
+    """The dashboard's records if the page has them, else the older GMP table. Raises IpoError when neither is on the page."""
+    rows = parse_dashboard(html, today, base)
+    if rows:
+        return rows
+    try:
+        return parse_table(html, today, base)
+    except IpoError:
+        raise IpoError("no IPO records in the page data and no table with IPO name, GMP and status columns was found") from None
 
 
 def parse_table(html: str, today: date, base: str = URL) -> list[dict]:
@@ -515,14 +594,16 @@ def refresh(fetcher, path: str, now: datetime) -> tuple[dict | None, dict]:
         res = fetcher.get(NAME, URL)
         if not res.ok:
             raise IpoError(res.error or "no response")
-        rows = validate_items(parse_table(res.text, today))
+        rows = validate_items(parse_page(res.text, today))
         info["rows"] = len(rows)
         cache = {i["u"]: i for i in (previous or {}).get("items", []) if i.get("u")}
         fetched = skipped = conflicts = 0
+        fixed: dict[int, set] = {}
         for it in rows:
             old = cache.get(it["u"], {})
+            fixed[id(it)] = {k for k in DASH_KEYS if k in it}   # what the dashboard just gave is newer than the saved copy
             for key in ("sz", "lot", "ls", "al", "rf", "dc", "bk", "rg", "sc", "ex", "dchecked", "dv", "sub"):
-                if key in old:
+                if key in old and key not in it:
                     it[key] = old[key]
         chosen = select(rows, today)
         fresh = lambda it: it.get("dchecked") == today.isoformat() and it.get("dv") == DETAIL_VERSION  # noqa: E731
@@ -537,7 +618,7 @@ def refresh(fetcher, path: str, now: datetime) -> tuple[dict | None, dict]:
                 o2, c2 = got.pop("o2", None), got.pop("c2", None)
                 if (o2 and it["o"] and o2 != it["o"]) or (c2 and it["c"] and c2 != it["c"]):
                     conflicts += 1  # the table and the issue page disagree: keep the table, and say so
-                it.update(got)
+                it.update({k: v for k, v in got.items() if k not in fixed[id(it)]})
                 it["dchecked"] = today.isoformat()
                 it["dv"] = DETAIL_VERSION
         sub_read = sub_missed = 0
@@ -553,6 +634,14 @@ def refresh(fetcher, path: str, now: datetime) -> tuple[dict | None, dict]:
                 sub_read += 1
             else:
                 sub_missed += 1
+        for it in chosen:  # the dashboard's own total backs up a subscription page that could not be read; a fuller reading is kept
+            total = it.pop("_sub", None)
+            held = it.get("sub") or {}
+            if total is None or held.get("asof", "") >= today.isoformat():
+                continue
+            if it["st"] == "closed" and held and it.get("c") and held.get("asof", "") >= it["c"]:
+                continue
+            it["sub"] = {"t": total, "asof": today.isoformat()}
         items = [derive(check_dates(it)) for it in select(chosen, today)]
         payload = {"source": NAME, "items": items}
         if not (previous and previous.get("items") == items):
