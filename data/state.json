@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-24T13:05:06+05:30"
+  "home_at": "2026-12-24T13:42:40+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1813,
+   "failures": 1814,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -52,13 +52,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -1.6,
-      "1M": -3.1,
-      "1W": -1.78,
-      "1Y": 0.39,
-      "3M": 3.11,
-      "3Y": 64.56,
-      "6M": 5.41
+      "1D": -1.67,
+      "1M": -3.16,
+      "1W": -1.85,
+      "1Y": 0.32,
+      "3M": 3.04,
+      "3Y": 64.45,
+      "6M": 5.34
      },
      "symbol": "^CNXAUTO"
     }
@@ -67,26 +67,26 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": 0.07,
-      "1M": -1.05,
-      "1W": -0.86,
-      "1Y": 6.01,
-      "3M": 12.13,
-      "3Y": 41.44,
-      "6M": 10.23
+      "1D": 0.09,
+      "1M": -1.03,
+      "1W": -0.83,
+      "1Y": 6.03,
+      "3M": 12.16,
+      "3Y": 41.47,
+      "6M": 10.26
      },
      "symbol": "^NSEBANK"
     },
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": -0.39,
-      "1M": -4.0,
-      "1W": -0.79,
-      "1Y": 11.68,
-      "3M": 11.37,
-      "3Y": 84.41,
-      "6M": 7.22
+      "1D": -0.37,
+      "1M": -3.97,
+      "1W": -0.76,
+      "1Y": 11.71,
+      "3M": 11.4,
+      "3Y": 84.46,
+      "6M": 7.25
      },
      "symbol": "^CNXPSUBANK"
     },
@@ -106,13 +106,13 @@
     {
      "name": "Financial Services",
      "returns": {
-      "1D": -0.39,
-      "1M": -1.73,
-      "1W": -1.0,
-      "1Y": 2.15,
-      "3M": 11.21,
-      "3Y": 44.47,
-      "6M": 7.36
+      "1D": -0.37,
+      "1M": -1.71,
+      "1W": -0.97,
+      "1Y": 2.18,
+      "3M": 11.24,
+      "3Y": 44.51,
+      "6M": 7.39
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -121,13 +121,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": -2.11,
-      "1M": -5.14,
-      "1W": -2.69,
-      "1Y": -12.71,
-      "3M": 4.18,
-      "3Y": -9.73,
-      "6M": -3.04
+      "1D": -2.08,
+      "1M": -5.11,
+      "1W": -2.66,
+      "1Y": -12.68,
+      "3M": 4.21,
+      "3Y": -9.7,
+      "6M": -3.01
      },
      "symbol": "^CNXFMCG"
     },
@@ -147,13 +147,13 @@
     {
      "name": "India Consumption",
      "returns": {
-      "1D": -1.46,
-      "1M": -2.81,
-      "1W": -2.16,
-      "1Y": -0.59,
-      "3M": 5.68,
-      "3Y": 38.12,
-      "6M": 5.47
+      "1D": -1.48,
+      "1M": -2.83,
+      "1W": -2.18,
+      "1Y": -0.61,
+      "3M": 5.66,
+      "3Y": 38.09,
+      "6M": 5.45
      },
      "symbol": "^CNXCONSUM"
     }
@@ -162,13 +162,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": -0.42,
-      "1M": 8.82,
-      "1W": 0.91,
-      "1Y": 38.18,
-      "3M": 17.12,
-      "3Y": 98.21,
-      "6M": 26.11
+      "1D": -0.44,
+      "1M": 8.81,
+      "1W": 0.9,
+      "1Y": 38.16,
+      "3M": 17.1,
+      "3Y": 98.19,
+      "6M": 26.1
      },
      "symbol": "^CNXPHARMA"
     },
@@ -190,13 +190,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -0.27,
-      "1M": -1.52,
-      "1W": -1.62,
-      "1Y": 8.22,
-      "3M": -12.22,
-      "3Y": 67.87,
-      "6M": -10.0
+      "1D": -0.28,
+      "1M": -1.54,
+      "1W": -1.64,
+      "1Y": 8.2,
+      "3M": -12.24,
+      "3Y": 67.84,
+      "6M": -10.01
      },
      "symbol": "^CNXMETAL"
     },
@@ -218,13 +218,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": -0.65,
-      "1M": -1.9,
-      "1W": -1.31,
-      "1Y": 2.67,
-      "3M": -4.65,
-      "3Y": 26.2,
-      "6M": -10.66
+      "1D": -0.71,
+      "1M": -1.96,
+      "1W": -1.37,
+      "1Y": 2.6,
+      "3M": -4.7,
+      "3Y": 26.13,
+      "6M": -10.72
      },
      "symbol": "^CNXENERGY"
     },
@@ -246,13 +246,13 @@
     {
      "name": "Nifty PSE",
      "returns": {
-      "1D": -0.98,
-      "1M": 0.17,
-      "1W": -0.47,
-      "1Y": -1.16,
-      "3M": -1.7,
-      "3Y": 45.72,
-      "6M": -6.75
+      "1D": -1.08,
+      "1M": 0.07,
+      "1W": -0.57,
+      "1Y": -1.26,
+      "3M": -1.8,
+      "3Y": 45.57,
+      "6M": -6.85
      },
      "symbol": "^CNXPSE"
     },
@@ -272,13 +272,13 @@
     {
      "name": "Nifty MNC",
      "returns": {
-      "1D": -1.94,
-      "1M": -2.76,
-      "1W": -2.44,
-      "1Y": -0.12,
-      "3M": -3.93,
-      "3Y": 34.48,
-      "6M": -7.24
+      "1D": -1.98,
+      "1M": -2.8,
+      "1W": -2.48,
+      "1Y": -0.16,
+      "3M": -3.97,
+      "3Y": 34.43,
+      "6M": -7.28
      },
      "symbol": "^CNXMNC"
     }
@@ -287,13 +287,13 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": -1.82,
-      "1M": -2.66,
-      "1W": -3.18,
-      "1Y": 3.42,
-      "3M": 6.43,
-      "3Y": 32.13,
-      "6M": 13.75
+      "1D": -1.88,
+      "1M": -2.72,
+      "1W": -3.24,
+      "1Y": 3.36,
+      "3M": 6.37,
+      "3Y": 32.05,
+      "6M": 13.68
      },
      "symbol": "^CNXREALTY"
     },
@@ -315,13 +315,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": -2.49,
-      "1M": -2.05,
-      "1W": -2.21,
-      "1Y": -17.82,
-      "3M": 10.37,
-      "3Y": -3.26,
-      "6M": 16.79
+      "1D": -2.47,
+      "1M": -2.03,
+      "1W": -2.19,
+      "1Y": -17.8,
+      "3M": 10.39,
+      "3Y": -3.24,
+      "6M": 16.81
      },
      "symbol": "^CNXIT"
     },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "24 Dec 2026, 01:33 PM IST"
+  "updated": "24 Dec 2026, 01:42 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -8359,7 +8359,7 @@
   "detailed review conceptia technologies|approval": {
    "alerted": true,
    "baseline": false,
-   "ch_checked": "2026-12-24T10:38:07+05:30",
+   "ch_checked": "2026-12-24T13:42:40+05:30",
    "company": "Detailed Review Conceptia Technologies Limited",
    "documents": [
     {
@@ -23911,7 +23911,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-24T10:38:07+05:30",
+   "ch_checked": "2026-12-24T13:42:40+05:30",
    "company": "Detailed Review Utazzo Services Limited",
    "documents": [
     {
@@ -23940,7 +23940,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-24T10:38:07+05:30",
+   "ch_checked": "2026-12-24T13:42:40+05:30",
    "company": "Detailed Review Utazzo Services Limited",
    "documents": [
     {
@@ -42850,7 +42850,7 @@
   "utazzo services|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-24T10:38:07+05:30",
+   "ch_checked": "2026-12-24T13:42:40+05:30",
    "company": "Utazzo Services Limited",
    "documents": [
     {
@@ -42877,7 +42877,7 @@
   "utazzo services|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-24T10:38:07+05:30",
+   "ch_checked": "2026-12-24T13:42:40+05:30",
    "company": "Utazzo Services Limited",
    "documents": [
     {
