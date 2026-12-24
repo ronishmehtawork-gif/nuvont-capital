@@ -88,7 +88,7 @@
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "gaps": [],
-    "live": true,
+    "live": false,
     "note": "saved",
     "ok": true,
     "priced": 494,
@@ -133,16 +133,16 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1827,
+      "failures": 1828,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
     },
     "sebi": {
-      "failures": 1,
+      "failures": 0,
       "last_ok": "2026-12-24",
-      "note": "ReadTimeout",
-      "ok": false
+      "note": "25 entries parsed",
+      "ok": true
     },
     "sebi_rhp": {
       "failures": 0,
