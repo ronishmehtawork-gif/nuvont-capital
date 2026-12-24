@@ -57,13 +57,13 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 19,
+    "official": 17,
     "ok": true,
     "priced": 30,
     "tracked": 35
   },
   "market": {
-    "asof": "2026-12-23",
+    "asof": "2026-12-24",
     "bars_per_date": {
       "2026-12-18": 496,
       "2026-12-21": 496,
@@ -78,17 +78,17 @@
         "VEDL"
       ],
       "short": 0,
-      "stale": 32
+      "stale": 0
     },
     "fetch_failures": {},
     "fetched": 496,
     "flow": {
       "listed": 218,
-      "stocks": 204
+      "stocks": 216
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "gaps": [],
-    "live": false,
+    "live": true,
     "missing_prev_examples": [
       "ANURAS: no bar on 2026-12-23, last bars 2026-12-21, 2026-12-22, 2026-12-24",
       "BAJAJ-AUTO: no bar on 2026-12-23, last bars 2026-12-21, 2026-12-22, 2026-12-24",
@@ -97,7 +97,7 @@
     ],
     "note": "saved",
     "ok": true,
-    "priced": 462,
+    "priced": 494,
     "repair": {
       "repaired": {},
       "unfilled": []
@@ -135,11 +135,11 @@
     "ipoplatform": {
       "failures": 0,
       "last_ok": "2026-12-24",
-      "note": "sme: 283 read by the layout-free reader (the cards changed shape); mainboard: 239 read by the layout-free reader (the cards changed shape)",
+      "note": "sme: 282 read by the layout-free reader (the cards changed shape); mainboard: 236 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1786,
+      "failures": 1787,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
