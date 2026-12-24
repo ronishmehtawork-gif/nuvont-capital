@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-24T16:12:28+05:30"
+  "home_at": "2026-12-24T16:52:36+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1831,
+   "failures": 1832,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "24 Dec 2026, 04:21 PM IST"
+  "updated": "24 Dec 2026, 04:52 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -8384,7 +8384,7 @@
   "detailed review conceptia technologies|approval": {
    "alerted": true,
    "baseline": false,
-   "ch_checked": "2026-12-24T13:42:40+05:30",
+   "ch_checked": "2026-12-24T16:52:36+05:30",
    "company": "Detailed Review Conceptia Technologies Limited",
    "documents": [
     {
@@ -23936,7 +23936,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-24T13:42:40+05:30",
+   "ch_checked": "2026-12-24T16:52:36+05:30",
    "company": "Detailed Review Utazzo Services Limited",
    "documents": [
     {
@@ -23965,7 +23965,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-24T13:42:40+05:30",
+   "ch_checked": "2026-12-24T16:52:36+05:30",
    "company": "Detailed Review Utazzo Services Limited",
    "documents": [
     {
@@ -42875,7 +42875,7 @@
   "utazzo services|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-24T13:42:40+05:30",
+   "ch_checked": "2026-12-24T16:52:36+05:30",
    "company": "Utazzo Services Limited",
    "documents": [
     {
@@ -42902,7 +42902,7 @@
   "utazzo services|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-24T13:42:40+05:30",
+   "ch_checked": "2026-12-24T16:52:36+05:30",
    "company": "Utazzo Services Limited",
    "documents": [
     {
