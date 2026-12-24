@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-24T07:51:29+05:30"
+  "home_at": "2026-12-24T08:22:22+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1782,
+   "failures": 1783,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -67,13 +67,13 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -0.27,
-      "1M": -2.93,
-      "1W": -2.1,
-      "1Y": 5.96,
-      "3M": 11.32,
-      "3Y": 43.34,
-      "6M": 8.76
+      "1D": 0.4,
+      "1M": 0.65,
+      "1W": -0.41,
+      "1Y": 6.06,
+      "3M": 11.55,
+      "3Y": 43.55,
+      "6M": 8.73
      },
      "symbol": "^NSEBANK"
     },
@@ -315,13 +315,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": 0.09,
-      "1M": 4.63,
-      "1W": -3.23,
-      "1Y": -13.98,
-      "3M": 13.58,
-      "3Y": 2.24,
-      "6M": 19.49
+      "1D": -1.28,
+      "1M": 1.58,
+      "1W": -1.81,
+      "1Y": -15.47,
+      "3M": 12.22,
+      "3Y": 0.73,
+      "6M": 17.1
      },
      "symbol": "^CNXIT"
     },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "24 Dec 2026, 07:51 AM IST"
+  "updated": "24 Dec 2026, 08:22 AM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -4318,7 +4318,7 @@
   "conceptia technologies|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-24T05:14:21+05:30",
+   "ch_checked": "2026-12-24T08:22:22+05:30",
    "company": "Conceptia Technologies Limited",
    "documents": [
     {
@@ -8384,7 +8384,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-24T05:14:21+05:30",
+   "ch_checked": "2026-12-24T08:22:22+05:30",
    "company": "Detailed Review Conceptia Technologies Limited",
    "documents": [
     {
@@ -14433,7 +14433,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-24T05:14:21+05:30",
+   "ch_checked": "2026-12-24T08:22:22+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -14458,7 +14458,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-24T05:14:21+05:30",
+   "ch_checked": "2026-12-24T08:22:22+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -15032,7 +15032,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-24T05:14:21+05:30",
+   "ch_checked": "2026-12-24T08:22:22+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -15057,7 +15057,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-24T05:14:21+05:30",
+   "ch_checked": "2026-12-24T08:22:22+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -31403,7 +31403,7 @@
   "maharaja polyfab|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-24T05:14:21+05:30",
+   "ch_checked": "2026-12-24T08:22:22+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -31430,7 +31430,7 @@
   "maharaja polyfab|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-24T05:14:21+05:30",
+   "ch_checked": "2026-12-24T08:22:22+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -32238,7 +32238,7 @@
   "meta tech ventures|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-24T05:14:21+05:30",
+   "ch_checked": "2026-12-24T08:22:22+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -32265,7 +32265,7 @@
   "meta tech ventures|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-24T05:14:21+05:30",
+   "ch_checked": "2026-12-24T08:22:22+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
