@@ -24,7 +24,7 @@
     "all_caps_names": 0,
     "companies": 619,
     "duplicate_names": 0,
-    "no_official_link": 51,
+    "no_official_link": 50,
     "no_venue": 77
   },
   "flows": {
@@ -133,7 +133,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1820,
+      "failures": 1821,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
