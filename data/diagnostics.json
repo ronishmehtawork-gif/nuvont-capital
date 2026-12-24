@@ -68,7 +68,7 @@
       "2026-12-18": 496,
       "2026-12-21": 496,
       "2026-12-22": 496,
-      "2026-12-23": 464,
+      "2026-12-23": 496,
       "2026-12-24": 496
     },
     "dropped": {
@@ -89,12 +89,6 @@
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "gaps": [],
     "live": true,
-    "missing_prev_examples": [
-      "ANURAS: no bar on 2026-12-23, last bars 2026-12-21, 2026-12-22, 2026-12-24",
-      "BAJAJ-AUTO: no bar on 2026-12-23, last bars 2026-12-21, 2026-12-22, 2026-12-24",
-      "BATAINDIA: no bar on 2026-12-23, last bars 2026-12-21, 2026-12-22, 2026-12-24",
-      "BERGEPAINT: no bar on 2026-12-23, last bars 2026-12-21, 2026-12-22, 2026-12-24"
-    ],
     "note": "saved",
     "ok": true,
     "priced": 494,
@@ -139,7 +133,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1816,
+      "failures": 1817,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
