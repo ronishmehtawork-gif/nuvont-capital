@@ -28,8 +28,8 @@
     "no_venue": 77
   },
   "flows": {
-    "asof": "2026-12-23",
-    "days": 21,
+    "asof": "2026-12-24",
+    "days": 22,
     "ok": true
   },
   "ipo_pipeline": {
@@ -132,7 +132,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1835,
+      "failures": 1836,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
