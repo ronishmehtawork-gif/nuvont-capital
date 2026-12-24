@@ -30,18 +30,19 @@
   "flows": {
     "asof": "2026-12-24",
     "days": 22,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
-    "detail_skipped": 0,
+    "detail_fetched": 14,
+    "detail_skipped": 4,
     "note": "saved",
     "ok": true,
     "rows": 18,
     "shown": 18,
     "subscription_conflicts": 0,
-    "subscription_read": 4,
+    "subscription_read": 0,
     "subscription_unreadable": 0,
     "with_allotment": 14,
     "with_bankers": 18,
@@ -56,10 +57,10 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 28,
+    "official": 29,
     "ok": true,
-    "priced": 34,
-    "tracked": 35
+    "priced": 33,
+    "tracked": 33
   },
   "market": {
     "asof": "2026-12-24",
@@ -110,8 +111,8 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 325,
-    "on_a_tile": 303,
+    "active_drhps": 324,
+    "on_a_tile": 302,
     "top_unmatched": {
       "Paper and Stationery": 7,
       "no sector stated": 15
@@ -121,31 +122,31 @@
   "sources": {
     "chittorgarh": {
       "failures": 0,
-      "last_ok": "2026-12-24",
+      "last_ok": "2026-12-25",
       "note": "12 headlines matched",
       "ok": true
     },
     "ipoplatform": {
       "failures": 0,
-      "last_ok": "2026-12-24",
+      "last_ok": "2026-12-25",
       "note": "sme: 282 read by the layout-free reader (the cards changed shape); mainboard: 236 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1846,
+      "failures": 1847,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
     },
     "sebi": {
       "failures": 0,
-      "last_ok": "2026-12-24",
+      "last_ok": "2026-12-25",
       "note": "25 entries parsed",
       "ok": true
     },
     "sebi_rhp": {
       "failures": 0,
-      "last_ok": "2026-12-24",
+      "last_ok": "2026-12-25",
       "note": "23 entries parsed",
       "ok": true
     }
