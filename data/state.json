@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-24T18:25:29+05:30"
+  "home_at": "2026-12-24T18:56:27+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1836,
+   "failures": 1837,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "24 Dec 2026, 06:25 PM IST"
+  "updated": "24 Dec 2026, 06:56 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -8261,6 +8261,29 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/claroid-pharmaceuticals-ipo/4862"
    }
   },
+  "detailed review clastek engineering|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Clastek Engineering Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.com/emerge/corporates/content/AD_IPO_7733_26092026152041.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE Emerge",
+   "filed_on": "2026-09-25",
+   "first_seen": "2026-12-24T18:56:27+05:30",
+   "info": {
+    "bankers": "GYR Capital Advisors Priva..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/clastek-engineering-ipo/4845"
+   }
+  },
   "detailed review clastek engineering|drhp_filed": {
    "alerted": false,
    "backfill": true,
@@ -10423,6 +10446,29 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/g-surgiwear-ipo/4567"
+   }
+  },
+  "detailed review gallant sports and infra|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Gallant Sports and Infra Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.com/emerge/corporates/content/Registration_18092026221202_DRHP_Draft_Abridged.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE Emerge",
+   "filed_on": "2026-09-18",
+   "first_seen": "2026-12-24T18:56:27+05:30",
+   "info": {
+    "bankers": "Turnaround Corporate Advis..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/gallant-sports-and-infra-ipo/4818"
    }
   },
   "detailed review gallant sports and infra|drhp_filed": {
