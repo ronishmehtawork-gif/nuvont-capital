@@ -57,39 +57,58 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 24,
+    "official": 19,
     "ok": true,
-    "priced": 29,
+    "priced": 30,
     "tracked": 35
   },
   "market": {
-    "asof_kept": "2026-12-23",
+    "asof": "2026-12-23",
     "bars_per_date": {
-      "2026-12-16": 496,
-      "2026-12-17": 496,
       "2026-12-18": 496,
       "2026-12-21": 496,
-      "2026-12-22": 496
+      "2026-12-22": 496,
+      "2026-12-23": 464,
+      "2026-12-24": 496
+    },
+    "dropped": {
+      "no_data": 0,
+      "outlier": [
+        "HEGAM",
+        "VEDL"
+      ],
+      "short": 0,
+      "stale": 32
     },
     "fetch_failures": {},
     "fetched": 496,
     "flow": {
       "listed": 218,
-      "stocks": 216
+      "stocks": 204
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
-    "note": "kept previous data: new data (2026-12-22) is older than the saved data (2026-12-23)",
-    "ok": false,
+    "gaps": [],
+    "live": false,
+    "missing_prev_examples": [
+      "ANURAS: no bar on 2026-12-23, last bars 2026-12-21, 2026-12-22, 2026-12-24",
+      "BAJAJ-AUTO: no bar on 2026-12-23, last bars 2026-12-21, 2026-12-22, 2026-12-24",
+      "BATAINDIA: no bar on 2026-12-23, last bars 2026-12-21, 2026-12-22, 2026-12-24",
+      "BERGEPAINT: no bar on 2026-12-23, last bars 2026-12-21, 2026-12-22, 2026-12-24"
+    ],
+    "note": "saved",
+    "ok": true,
+    "priced": 462,
     "repair": {
       "repaired": {},
       "unfilled": []
     },
     "stock_last_sessions": [
-      "2026-12-18",
-      "2026-12-21",
-      "2026-12-22"
+      "2026-12-22",
+      "2026-12-23",
+      "2026-12-24"
     ],
     "stocks_with_prices": 496,
+    "universe": 496,
     "universe_note": "universe fetched from nsearchives.nseindia.com"
   },
   "sector_indices": {
@@ -120,7 +139,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1785,
+      "failures": 1786,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
