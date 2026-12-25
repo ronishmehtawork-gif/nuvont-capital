@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-25T18:51:26+05:30"
+  "home_at": "2026-12-25T19:22:42+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1917,
+   "failures": 1918,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "25 Dec 2026, 06:51 PM IST"
+  "updated": "25 Dec 2026, 07:22 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -4343,7 +4343,7 @@
   "conceptia technologies|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-25T16:06:17+05:30",
+   "ch_checked": "2026-12-25T19:22:42+05:30",
    "company": "Conceptia Technologies Limited",
    "documents": [
     {
@@ -8432,7 +8432,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-25T16:06:17+05:30",
+   "ch_checked": "2026-12-25T19:22:42+05:30",
    "company": "Detailed Review Conceptia Technologies Limited",
    "documents": [
     {
@@ -14504,7 +14504,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-25T16:06:17+05:30",
+   "ch_checked": "2026-12-25T19:22:42+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -14529,7 +14529,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-25T16:06:17+05:30",
+   "ch_checked": "2026-12-25T19:22:42+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -15103,7 +15103,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-25T16:06:17+05:30",
+   "ch_checked": "2026-12-25T19:22:42+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -15128,7 +15128,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-25T16:06:17+05:30",
+   "ch_checked": "2026-12-25T19:22:42+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -31566,7 +31566,7 @@
   "maharaja polyfab|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-25T16:06:17+05:30",
+   "ch_checked": "2026-12-25T19:22:42+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -31593,7 +31593,7 @@
   "maharaja polyfab|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-25T16:06:17+05:30",
+   "ch_checked": "2026-12-25T19:22:42+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -32401,7 +32401,7 @@
   "meta tech ventures|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-25T16:06:17+05:30",
+   "ch_checked": "2026-12-25T19:22:42+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -32428,7 +32428,7 @@
   "meta tech ventures|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-25T16:06:17+05:30",
+   "ch_checked": "2026-12-25T19:22:42+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -36248,6 +36248,20 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/quessentials-ipo/4704"
    }
   },
+  "quest global|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Quest Global Ltd.",
+   "event": "drhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "",
+   "first_seen": "2026-12-25T19:22:42+05:30",
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "chittorgarh": "https://www.chittorgarh.com/news-detail/ipo/upcoming-ipo/quest-global-ipo/33401/"
+   }
+  },
   "r d engineers india|drhp_filed": {
    "alerted": false,
    "baseline": true,
@@ -38807,6 +38821,20 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/schnell-drone-technologies-ipo/3756"
    }
   },
+  "scripbox wealth managers|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Scripbox Wealth Managers Ltd.",
+   "event": "drhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "",
+   "first_seen": "2026-12-25T19:22:42+05:30",
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "chittorgarh": "https://www.chittorgarh.com/news-detail/ipo/upcoming-ipo/scripbox-wealth-managers-ipo/33402/"
+   }
+  },
   "seedworks international|approval": {
    "alerted": false,
    "baseline": true,
@@ -41002,6 +41030,20 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/sterlite-electric-ipo/4484"
+   }
+  },
+  "straive|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Straive Ltd.",
+   "event": "drhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "",
+   "first_seen": "2026-12-25T19:22:42+05:30",
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "chittorgarh": "https://www.chittorgarh.com/news-detail/ipo/upcoming-ipo/straive-ipo/33400/"
    }
   },
   "streebo solutions|drhp_filed": {
