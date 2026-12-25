@@ -16,14 +16,14 @@
    "empty_streak": 0,
    "ever_parsed": true,
    "failures": 0,
-   "last_note": "sme: 282 read by the layout-free reader (the cards changed shape); mainboard: 236 read by the layout-free reader (the cards changed shape)",
+   "last_note": "sme: 282 read by the layout-free reader (the cards changed shape); mainboard: 237 read by the layout-free reader (the cards changed shape)",
    "last_ok": "2026-12-25"
   },
   "rss_ipocentral": {
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1878,
+   "failures": 1879,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "25 Dec 2026, 11:12 AM IST"
+  "updated": "25 Dec 2026, 11:21 AM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -18439,6 +18439,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/quessentials-ipo/4704"
+   }
+  },
+  "detailed review quest global|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Quest Global Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.in/corporate/AD_IPO_8209_24122026192743.zip"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "NSE",
+   "filed_on": "2026-12-24",
+   "first_seen": "2026-12-25T11:21:41+05:30",
+   "info": {
+    "bankers": "-"
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/quest-global-ipo/4962"
    }
   },
   "detailed review r d engineers india|drhp_filed": {
