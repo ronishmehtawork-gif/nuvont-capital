@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-26T03:08:55+05:30"
+  "home_at": "2026-12-26T04:09:39+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1932,
+   "failures": 1933,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "26 Dec 2026, 03:08 AM IST"
+  "updated": "26 Dec 2026, 04:09 AM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -8407,7 +8407,7 @@
   "detailed review conceptia technologies|approval": {
    "alerted": true,
    "baseline": false,
-   "ch_checked": "2026-12-26T01:06:29+05:30",
+   "ch_checked": "2026-12-26T04:09:39+05:30",
    "company": "Detailed Review Conceptia Technologies Limited",
    "documents": [
     {
