@@ -57,7 +57,7 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 29,
+    "official": 28,
     "ok": true,
     "priced": 33,
     "tracked": 33
@@ -93,9 +93,7 @@
     "ok": true,
     "priced": 494,
     "repair": {
-      "repaired": {
-        "2026-12-24": 189
-      },
+      "repaired": {},
       "unfilled": []
     },
     "stock_last_sessions": [
@@ -135,7 +133,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1897,
+      "failures": 1898,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
