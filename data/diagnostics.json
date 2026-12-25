@@ -30,8 +30,7 @@
   "flows": {
     "asof": "2026-12-24",
     "days": 22,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -86,7 +85,7 @@
       "listed": 218,
       "stocks": 216
     },
-    "fno_note": "F&O list from cache dated 2026-12-25 (nsearchives.nseindia.com: HTTP 403; archives.nseindia.com: HTTP 403)",
+    "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "gaps": [],
     "live": false,
     "note": "saved",
@@ -103,7 +102,7 @@
     ],
     "stocks_with_prices": 496,
     "universe": 496,
-    "universe_note": "universe from cache dated 2026-12-25 (nsearchives.nseindia.com: HTTP 403; archives.nseindia.com: HTTP 403; niftyindices.com: HTTP 403)"
+    "universe_note": "universe fetched from nsearchives.nseindia.com"
   },
   "sector_indices": {
     "answered": 21,
@@ -133,7 +132,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1899,
+      "failures": 1900,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
