@@ -16,14 +16,14 @@
    "empty_streak": 0,
    "ever_parsed": true,
    "failures": 0,
-   "last_note": "sme: 283 read by the layout-free reader (the cards changed shape); mainboard: 238 read by the layout-free reader (the cards changed shape)",
+   "last_note": "sme: 284 read by the layout-free reader (the cards changed shape); mainboard: 238 read by the layout-free reader (the cards changed shape)",
    "last_ok": "2026-12-25"
   },
   "rss_ipocentral": {
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1903,
+   "failures": 1904,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "25 Dec 2026, 02:52 PM IST"
+  "updated": "25 Dec 2026, 03:02 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -23137,6 +23137,29 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/tea-post-ipo/4078"
+   }
+  },
+  "detailed review techfruits solutions|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Techfruits Solutions Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.in/emerge/corporates/content/Registration_24122026222103_TechfruitDRHP24122026Final.zip"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "NSE Emerge",
+   "filed_on": "2026-12-24",
+   "first_seen": "2026-12-25T15:02:06+05:30",
+   "info": {
+    "bankers": "IPO MART CAPITAL ADVISORS..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/techfruits-solutions-ipo/4965"
    }
   },
   "detailed review technomed devices india|drhp_filed": {
