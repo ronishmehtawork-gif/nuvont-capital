@@ -132,7 +132,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1949,
+      "failures": 1950,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
