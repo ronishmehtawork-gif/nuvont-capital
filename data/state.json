@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 1951,
+   "failures": 1952,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "26 Dec 2026, 08:25 PM IST"
+  "updated": "26 Dec 2026, 08:39 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
