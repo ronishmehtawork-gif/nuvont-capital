@@ -17,7 +17,8 @@
       "A": 874,
       "M": 119,
       "S": 111
-    }
+    },
+    "skipped": true
   },
   "filings_quality": {
     "all_caps_names": 0,
@@ -131,7 +132,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1958,
+      "failures": 1959,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
