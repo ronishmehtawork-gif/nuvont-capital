@@ -30,27 +30,28 @@
   "flows": {
     "asof": "2026-12-24",
     "days": 22,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
-    "detail_skipped": 0,
+    "detail_fetched": 14,
+    "detail_skipped": 2,
     "note": "saved",
     "ok": true,
-    "rows": 18,
-    "shown": 18,
+    "rows": 16,
+    "shown": 16,
     "subscription_conflicts": 0,
     "subscription_read": 0,
-    "subscription_unreadable": 0,
-    "with_allotment": 13,
-    "with_bankers": 18,
-    "with_gmp": 9,
-    "with_listing": 13,
-    "with_lot": 14,
-    "with_sector": 18,
-    "with_size": 16,
-    "with_subscription": 9
+    "subscription_unreadable": 4,
+    "with_allotment": 11,
+    "with_bankers": 16,
+    "with_gmp": 7,
+    "with_listing": 11,
+    "with_lot": 12,
+    "with_sector": 16,
+    "with_size": 14,
+    "with_subscription": 7
   },
   "listings": {
     "awaiting_price": [],
@@ -59,7 +60,7 @@
     "official": 24,
     "ok": true,
     "priced": 29,
-    "tracked": 29
+    "tracked": 31
   },
   "market": {
     "asof": "2026-12-24",
@@ -121,31 +122,31 @@
   "sources": {
     "chittorgarh": {
       "failures": 0,
-      "last_ok": "2026-12-27",
+      "last_ok": "2026-12-28",
       "note": "12 headlines matched",
       "ok": true
     },
     "ipoplatform": {
       "failures": 0,
-      "last_ok": "2026-12-27",
+      "last_ok": "2026-12-28",
       "note": "sme: 284 read by the layout-free reader (the cards changed shape); mainboard: 238 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 1983,
+      "failures": 1984,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
     },
     "sebi": {
       "failures": 0,
-      "last_ok": "2026-12-27",
+      "last_ok": "2026-12-28",
       "note": "25 entries parsed",
       "ok": true
     },
     "sebi_rhp": {
       "failures": 0,
-      "last_ok": "2026-12-27",
+      "last_ok": "2026-12-28",
       "note": "23 entries parsed",
       "ok": true
     }
