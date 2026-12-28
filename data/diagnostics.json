@@ -38,18 +38,18 @@
     "detail_skipped": 0,
     "note": "saved",
     "ok": true,
-    "rows": 17,
-    "shown": 17,
+    "rows": 11,
+    "shown": 11,
     "subscription_conflicts": 0,
     "subscription_read": 4,
     "subscription_unreadable": 0,
     "with_allotment": 11,
-    "with_bankers": 17,
+    "with_bankers": 11,
     "with_gmp": 7,
     "with_listing": 11,
-    "with_lot": 12,
-    "with_sector": 17,
-    "with_size": 15,
+    "with_lot": 11,
+    "with_sector": 11,
+    "with_size": 11,
     "with_subscription": 11
   },
   "listings": {
@@ -132,7 +132,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2051,
+      "failures": 2052,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
