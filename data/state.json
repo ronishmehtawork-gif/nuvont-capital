@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-28T12:50:37+05:30"
+  "home_at": "2026-12-28T13:27:09+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 2029,
+   "failures": 2030,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -52,13 +52,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -0.04,
-      "1M": -2.5,
-      "1W": -1.72,
-      "1Y": 1.24,
-      "3M": 2.77,
-      "3Y": 63.85,
-      "6M": 5.78
+      "1D": -0.14,
+      "1M": -2.59,
+      "1W": -1.81,
+      "1Y": 1.14,
+      "3M": 2.67,
+      "3Y": 63.69,
+      "6M": 5.68
      },
      "symbol": "^CNXAUTO"
     }
@@ -67,11 +67,11 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": 0.18,
-      "1M": -0.7,
-      "1W": -1.28,
+      "1D": 0.19,
+      "1M": -0.69,
+      "1W": -1.27,
       "1Y": 6.88,
-      "3M": 11.57,
+      "3M": 11.58,
       "3Y": 41.84,
       "6M": 8.5
      },
@@ -80,13 +80,13 @@
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": -0.26,
-      "1M": -3.42,
-      "1W": -3.88,
-      "1Y": 11.08,
-      "3M": 10.02,
-      "3Y": 84.29,
-      "6M": 6.67
+      "1D": -0.28,
+      "1M": -3.44,
+      "1W": -3.89,
+      "1Y": 11.06,
+      "3M": 10.0,
+      "3Y": 84.26,
+      "6M": 6.65
      },
      "symbol": "^CNXPSUBANK"
     },
@@ -106,13 +106,13 @@
     {
      "name": "Financial Services",
      "returns": {
-      "1D": 0.07,
-      "1M": -1.48,
-      "1W": -1.44,
-      "1Y": 2.5,
-      "3M": 10.67,
-      "3Y": 44.44,
-      "6M": 5.82
+      "1D": 0.01,
+      "1M": -1.55,
+      "1W": -1.51,
+      "1Y": 2.43,
+      "3M": 10.6,
+      "3Y": 44.35,
+      "6M": 5.76
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -121,13 +121,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": -0.16,
-      "1M": -4.38,
-      "1W": -3.27,
-      "1Y": -13.44,
-      "3M": 2.67,
-      "3Y": -10.08,
-      "6M": -3.24
+      "1D": -0.24,
+      "1M": -4.45,
+      "1W": -3.35,
+      "1Y": -13.5,
+      "3M": 2.6,
+      "3Y": -10.15,
+      "6M": -3.31
      },
      "symbol": "^CNXFMCG"
     },
@@ -147,13 +147,13 @@
     {
      "name": "India Consumption",
      "returns": {
-      "1D": 0.02,
-      "1M": -1.91,
-      "1W": -2.02,
-      "1Y": -0.52,
-      "3M": 5.16,
-      "3Y": 37.74,
-      "6M": 5.5
+      "1D": -0.05,
+      "1M": -1.98,
+      "1W": -2.1,
+      "1Y": -0.59,
+      "3M": 5.08,
+      "3Y": 37.63,
+      "6M": 5.42
      },
      "symbol": "^CNXCONSUM"
     }
@@ -162,13 +162,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": 0.16,
-      "1M": 8.37,
-      "1W": -0.53,
-      "1Y": 38.76,
-      "3M": 16.11,
-      "3Y": 97.16,
-      "6M": 26.01
+      "1D": 0.17,
+      "1M": 8.39,
+      "1W": -0.51,
+      "1Y": 38.79,
+      "3M": 16.13,
+      "3Y": 97.19,
+      "6M": 26.03
      },
      "symbol": "^CNXPHARMA"
     },
@@ -190,13 +190,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -0.58,
-      "1M": -3.15,
-      "1W": -2.52,
-      "1Y": 7.5,
-      "3M": -14.72,
-      "3Y": 66.14,
-      "6M": -10.1
+      "1D": -0.61,
+      "1M": -3.18,
+      "1W": -2.55,
+      "1Y": 7.47,
+      "3M": -14.74,
+      "3Y": 66.09,
+      "6M": -10.12
      },
      "symbol": "^CNXMETAL"
     },
@@ -218,13 +218,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": -0.08,
-      "1M": -2.31,
-      "1W": -1.47,
-      "1Y": 2.86,
-      "3M": -4.58,
-      "3Y": 26.0,
-      "6M": -9.72
+      "1D": -0.14,
+      "1M": -2.37,
+      "1W": -1.53,
+      "1Y": 2.79,
+      "3M": -4.65,
+      "3Y": 25.92,
+      "6M": -9.78
      },
      "symbol": "^CNXENERGY"
     },
@@ -246,13 +246,13 @@
     {
      "name": "Nifty PSE",
      "returns": {
-      "1D": -0.11,
-      "1M": 0.23,
-      "1W": -1.05,
-      "1Y": -1.04,
-      "3M": -1.76,
-      "3Y": 45.19,
-      "6M": -6.16
+      "1D": -0.19,
+      "1M": 0.15,
+      "1W": -1.13,
+      "1Y": -1.12,
+      "3M": -1.84,
+      "3Y": 45.07,
+      "6M": -6.23
      },
      "symbol": "^CNXPSE"
     },
@@ -272,13 +272,13 @@
     {
      "name": "Nifty MNC",
      "returns": {
-      "1D": -0.25,
-      "1M": -2.79,
-      "1W": -2.73,
-      "1Y": -0.72,
-      "3M": -4.87,
-      "3Y": 33.77,
-      "6M": -6.81
+      "1D": -0.26,
+      "1M": -2.81,
+      "1W": -2.74,
+      "1Y": -0.74,
+      "3M": -4.88,
+      "3Y": 33.75,
+      "6M": -6.82
      },
      "symbol": "^CNXMNC"
     }
@@ -287,26 +287,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": 0.35,
-      "1M": -5.54,
-      "1W": -1.15,
-      "1Y": 3.71,
-      "3M": 5.51,
-      "3Y": 31.08,
-      "6M": 11.59
+      "1D": 0.29,
+      "1M": -5.59,
+      "1W": -1.21,
+      "1Y": 3.64,
+      "3M": 5.45,
+      "3Y": 31.0,
+      "6M": 11.52
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": 0.25,
-      "1M": -4.73,
-      "1W": -1.85,
-      "1Y": -4.18,
-      "3M": 0.6,
-      "3Y": 41.81,
-      "6M": -3.31
+      "1D": 0.19,
+      "1M": -4.78,
+      "1W": -1.91,
+      "1Y": -4.24,
+      "3M": 0.54,
+      "3Y": 41.72,
+      "6M": -3.37
      },
      "symbol": "^CNXINFRA"
     }
@@ -315,13 +315,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": 0.17,
-      "1M": -5.25,
-      "1W": -3.24,
-      "1Y": -16.89,
-      "3M": 11.65,
-      "3Y": -2.91,
-      "6M": 14.76
+      "1D": 0.12,
+      "1M": -5.29,
+      "1W": -3.28,
+      "1Y": -16.92,
+      "3M": 11.6,
+      "3Y": -2.95,
+      "6M": 14.71
      },
      "symbol": "^CNXIT"
     },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "28 Dec 2026, 01:18 PM IST"
+  "updated": "28 Dec 2026, 01:27 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -42028,6 +42028,20 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/tea-post-ipo/4078"
    }
   },
+  "techfruits solutions|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Techfruits Solutions Ltd.",
+   "event": "drhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "",
+   "first_seen": "2026-12-28T13:27:09+05:30",
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "chittorgarh": "https://www.chittorgarh.com/news-detail/ipo/upcoming-ipo/techfruits-solutions-ipo/33532/"
+   }
+  },
   "technomed devices india|drhp_filed": {
    "alerted": false,
    "baseline": true,
@@ -44361,6 +44375,20 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/zepto-ipo/4579"
+   }
+  },
+  "zest lifestyle|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Zest Lifestyle Ltd.",
+   "event": "drhp_filed",
+   "exchange": "BSE SME",
+   "filed_on": "",
+   "first_seen": "2026-12-28T13:27:09+05:30",
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "chittorgarh": "https://www.chittorgarh.com/news-detail/ipo/upcoming-ipo/zest-lifestyle-ipo/33531/"
    }
   },
   "zetwerk manufacturing businesses|rhp_addendum": {
