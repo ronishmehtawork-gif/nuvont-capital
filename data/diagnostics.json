@@ -35,7 +35,7 @@
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 1,
+    "detail_fetched": 0,
     "detail_skipped": 0,
     "note": "saved",
     "ok": true,
@@ -57,7 +57,7 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 14,
+    "official": 13,
     "ok": true,
     "priced": 31,
     "tracked": 31
@@ -133,7 +133,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2010,
+      "failures": 2011,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
