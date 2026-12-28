@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-28T15:17:30+05:30"
+  "home_at": "2026-12-28T15:53:54+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -16,14 +16,14 @@
    "empty_streak": 0,
    "ever_parsed": true,
    "failures": 0,
-   "last_note": "sme: 283 read by the layout-free reader (the cards changed shape); mainboard: 237 read by the layout-free reader (the cards changed shape)",
+   "last_note": "sme: 286 read by the layout-free reader (the cards changed shape); mainboard: 237 read by the layout-free reader (the cards changed shape)",
    "last_ok": "2026-12-28"
   },
   "rss_ipocentral": {
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 2045,
+   "failures": 2046,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "28 Dec 2026, 03:44 PM IST"
+  "updated": "28 Dec 2026, 03:53 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -5357,6 +5357,29 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/abacus-lifestyle-brands-ipo/4889"
    }
   },
+  "detailed review abakkus asset manager|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Abakkus Asset Manager Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.com/corporate/Registration_22092026120212_AbakkusAssetManagerLimited.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE",
+   "filed_on": "2026-09-22",
+   "first_seen": "2026-12-28T15:53:54+05:30",
+   "info": {
+    "bankers": "Axis Capital Limited, ICIC..."
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/abakkus-asset-manager-ipo/4821"
+   }
+  },
   "detailed review abakkus asset manager|drhp_filed": {
    "alerted": false,
    "backfill": true,
@@ -5379,6 +5402,29 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/abakkus-asset-manager-ipo/4821"
+   }
+  },
+  "detailed review abc infratech engineering|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review ABC Infratech Engineering Limited",
+   "documents": [
+    {
+     "label": "DRHP file on BSE",
+     "url": "https://www.bsesme.com/download/319116/SME_IPO%20InPrinciple/Draft_Prospectus_ABC_infratech_25122026_20261225221817.pdf"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "BSE SME",
+   "filed_on": "2026-12-25",
+   "first_seen": "2026-12-28T15:53:54+05:30",
+   "info": {
+    "bankers": "Galactico Corporate Servic..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/abc-infratech-engineering-ipo/4966"
    }
   },
   "detailed review absolute projects india|approval": {
@@ -7230,6 +7276,29 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/bs-sponge-ipo/4872"
+   }
+  },
+  "detailed review baanganga gold and diamond i|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Baanganga Gold & Diamond (I) Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.com/corporate/Registration_25092026211750_DRHPanddraftabridgedprospectus.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE",
+   "filed_on": "2026-09-25",
+   "first_seen": "2026-12-28T15:53:54+05:30",
+   "info": {
+    "bankers": "Dam Capital Advisors Limit..."
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/baanganga-gold-diamond-i-ipo/4863"
    }
   },
   "detailed review baanganga gold and diamond i|drhp_filed": {
@@ -9607,6 +9676,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/efficient-fire-and-solutions-limited/4557"
+   }
+  },
+  "detailed review ekkaa electronics india|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Ekkaa Electronics (India) Limited",
+   "documents": [
+    {
+     "label": "DRHP file on NSE",
+     "url": "https://nsearchives.nseindia.com/corporate/Registration_25092026001053_DRHP.pdf"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE",
+   "filed_on": "2026-09-24",
+   "first_seen": "2026-12-28T15:53:54+05:30",
+   "info": {
+    "bankers": "Motilal Oswal Investment A..."
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/ekkaa-electronics-india-ipo/4840"
    }
   },
   "detailed review ekkaa electronics india|drhp_filed": {
@@ -17580,6 +17672,29 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/pes-installations-ipo/4910"
    }
   },
+  "detailed review petra industries|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Petra Industries Limited",
+   "documents": [
+    {
+     "label": "DRHP file on BSE",
+     "url": "https://www.bsesme.com/download/396022/SME_IPO%20InPrinciple/Petra_Industries_DRHP_20261226203951.pdf"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "BSE SME",
+   "filed_on": "2026-12-26",
+   "first_seen": "2026-12-28T15:53:54+05:30",
+   "info": {
+    "bankers": "Seren Capital Private Limi..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/petra-industries-ipo/4968"
+   }
+  },
   "detailed review ph1 industries|approval": {
    "alerted": false,
    "backfill": true,
@@ -18392,6 +18507,29 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/pushp-brand-india-ipo/4686"
+   }
+  },
+  "detailed review quality enviro engineers|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Quality Enviro Engineers Limited",
+   "documents": [
+    {
+     "label": "DRHP file on BSE",
+     "url": "https://www.bsesme.com/download/336935/SME_IPO%20InPrinciple/DRHP_Quality_Enviro_20260930234215.pdf"
+    }
+   ],
+   "event": "approval",
+   "exchange": "BSE SME",
+   "filed_on": "2026-09-30",
+   "first_seen": "2026-12-28T15:53:54+05:30",
+   "info": {
+    "bankers": "Shannon Advisors Private L..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/quality-enviro-engineers-ipo/4895"
    }
   },
   "detailed review quality enviro engineers|drhp_filed": {
@@ -24026,6 +24164,29 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/universal-contractors-and-engineers-ipo/4379"
    }
   },
+  "detailed review universal prophylactic|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Universal Prophylactic Limited",
+   "documents": [
+    {
+     "label": "DRHP file on BSE",
+     "url": "https://www.bsesme.com/download/369102/SME_IPO%20InPrinciple/Universal_Prophylactic_Limited_DRHP_20261225223742.pdf"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "BSE SME",
+   "filed_on": "2026-12-25",
+   "first_seen": "2026-12-28T15:53:54+05:30",
+   "info": {
+    "bankers": "Seren Capital Private Limi..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/universal-prophylactic-ipo/4967"
+   }
+  },
   "detailed review uranus stone products|approval": {
    "alerted": true,
    "baseline": false,
@@ -24128,6 +24289,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/utazzo-services-ipo/4695"
+   }
+  },
+  "detailed review vardaan biotech|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Vardaan Biotech Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.com/corporate/Registration_18092026215738_DRHP.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE",
+   "filed_on": "2026-09-18",
+   "first_seen": "2026-12-28T15:53:54+05:30",
+   "info": {
+    "bankers": "Interactive Financial Serv..."
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/vardaan-biotech-ipo/4817"
    }
   },
   "detailed review vardaan biotech|drhp_filed": {

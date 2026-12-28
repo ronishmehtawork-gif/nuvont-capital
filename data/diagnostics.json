@@ -22,7 +22,7 @@
   },
   "filings_quality": {
     "all_caps_names": 0,
-    "companies": 624,
+    "companies": 627,
     "duplicate_names": 0,
     "no_official_link": 54,
     "no_venue": 78
@@ -88,7 +88,7 @@
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "gaps": [],
-    "live": true,
+    "live": false,
     "note": "saved",
     "ok": true,
     "priced": 494,
@@ -111,13 +111,13 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 327,
+    "active_drhps": 330,
     "on_a_tile": 300,
     "top_unmatched": {
       "Paper and Stationery": 7,
-      "no sector stated": 20
+      "no sector stated": 23
     },
-    "unmatched": 27
+    "unmatched": 30
   },
   "sources": {
     "chittorgarh": {
@@ -129,11 +129,11 @@
     "ipoplatform": {
       "failures": 0,
       "last_ok": "2026-12-28",
-      "note": "sme: 283 read by the layout-free reader (the cards changed shape); mainboard: 237 read by the layout-free reader (the cards changed shape)",
+      "note": "sme: 286 read by the layout-free reader (the cards changed shape); mainboard: 237 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2045,
+      "failures": 2046,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
