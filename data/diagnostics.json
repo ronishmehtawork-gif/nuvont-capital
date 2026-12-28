@@ -42,8 +42,8 @@
     "rows": 17,
     "shown": 17,
     "subscription_conflicts": 0,
-    "subscription_read": 0,
-    "subscription_unreadable": 4,
+    "subscription_read": 4,
+    "subscription_unreadable": 0,
     "with_allotment": 11,
     "with_bankers": 17,
     "with_gmp": 7,
@@ -51,7 +51,7 @@
     "with_lot": 12,
     "with_sector": 17,
     "with_size": 15,
-    "with_subscription": 7
+    "with_subscription": 11
   },
   "listings": {
     "awaiting_price": [],
@@ -111,8 +111,8 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 328,
-    "on_a_tile": 301,
+    "active_drhps": 327,
+    "on_a_tile": 300,
     "top_unmatched": {
       "Paper and Stationery": 7,
       "no sector stated": 20
@@ -133,7 +133,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2013,
+      "failures": 2014,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
