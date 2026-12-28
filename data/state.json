@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-28T19:26:08+05:30"
+  "home_at": "2026-12-28T19:57:15+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -16,14 +16,14 @@
    "empty_streak": 0,
    "ever_parsed": true,
    "failures": 0,
-   "last_note": "sme: 286 read by the layout-free reader (the cards changed shape); mainboard: 237 read by the layout-free reader (the cards changed shape)",
+   "last_note": "sme: 287 read by the layout-free reader (the cards changed shape); mainboard: 237 read by the layout-free reader (the cards changed shape)",
    "last_ok": "2026-12-28"
   },
   "rss_ipocentral": {
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 2056,
+   "failures": 2057,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "28 Dec 2026, 07:26 PM IST"
+  "updated": "28 Dec 2026, 07:57 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -8093,6 +8093,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/cellcronic-technologies-ipo/4687"
+   }
+  },
+  "detailed review chaitanya projects consultancy|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Chaitanya Projects Consultancy Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on BSE",
+     "url": "https://www.bsesme.com/download/310993/SME_IPO%20InPrinciple/DRHP_DraftAbridged_20261228143434.zip"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "BSE SME",
+   "filed_on": "2026-12-26",
+   "first_seen": "2026-12-28T19:57:15+05:30",
+   "info": {
+    "bankers": "Erudore Capital Private Li..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/chaitanya-projects-consultancy-ipo/4969"
    }
   },
   "detailed review chamelidevi flour mills|approval": {
