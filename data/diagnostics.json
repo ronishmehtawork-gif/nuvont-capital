@@ -57,7 +57,7 @@
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 11,
+    "official": 10,
     "ok": true,
     "priced": 29,
     "tracked": 29
@@ -90,10 +90,10 @@
     "gaps": [],
     "live": true,
     "missing_prev_examples": [
-      "ACMESOLAR: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29",
+      "AIAENG: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29",
       "ACC: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29",
       "360ONE: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29",
-      "AIAENG: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29"
+      "ACMESOLAR: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29"
     ],
     "note": "saved",
     "ok": true,
@@ -135,11 +135,11 @@
     "ipoplatform": {
       "failures": 0,
       "last_ok": "2026-12-29",
-      "note": "sme: 285 read by the layout-free reader (the cards changed shape); mainboard: 237 read by the layout-free reader (the cards changed shape)",
+      "note": "sme: 286 read by the layout-free reader (the cards changed shape); mainboard: 237 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2086,
+      "failures": 2087,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
