@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-29T20:00:10+05:30"
+  "home_at": "2026-12-29T20:31:22+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 2125,
+   "failures": 2126,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "29 Dec 2026, 08:00 PM IST"
+  "updated": "29 Dec 2026, 08:31 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -26626,6 +26626,20 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/faith-industries-ipo/4756"
+   }
+  },
+  "fareye technologies|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Fareye Technologies Ltd.",
+   "event": "drhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "",
+   "first_seen": "2026-12-29T20:31:22+05:30",
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "chittorgarh": "https://www.chittorgarh.com/news-detail/ipo/upcoming-ipo/fareye-technologies-ipo/33609/"
    }
   },
   "fcml distributors|approval": {
