@@ -90,7 +90,7 @@
     "gaps": [],
     "live": true,
     "missing_prev_examples": [
-      "ACC: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29",
+      "ACMESOLAR: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29",
       "360ONE: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29",
       "AIAENG: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29",
       "ABB: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29"
@@ -139,7 +139,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2100,
+      "failures": 2101,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
