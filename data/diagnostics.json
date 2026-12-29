@@ -30,36 +30,35 @@
   "flows": {
     "asof": "2026-12-29",
     "days": 24,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
+    "detail_fetched": 5,
     "detail_skipped": 0,
     "note": "saved",
     "ok": true,
-    "rows": 9,
-    "shown": 9,
+    "rows": 5,
+    "shown": 5,
     "subscription_conflicts": 0,
     "subscription_read": 4,
     "subscription_unreadable": 0,
-    "with_allotment": 9,
-    "with_bankers": 9,
-    "with_gmp": 5,
-    "with_listing": 9,
-    "with_lot": 9,
-    "with_sector": 9,
-    "with_size": 9,
-    "with_subscription": 9
+    "with_allotment": 5,
+    "with_bankers": 5,
+    "with_gmp": 2,
+    "with_listing": 5,
+    "with_lot": 5,
+    "with_sector": 5,
+    "with_size": 5,
+    "with_subscription": 5
   },
   "listings": {
     "awaiting_price": [],
     "day1_missing": [],
     "note": "saved",
-    "official": 23,
+    "official": 20,
     "ok": true,
-    "priced": 29,
+    "priced": 25,
     "tracked": 29
   },
   "market": {
@@ -111,42 +110,42 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 331,
-    "on_a_tile": 299,
+    "active_drhps": 329,
+    "on_a_tile": 298,
     "top_unmatched": {
-      "Paper and Stationery": 7,
+      "Paper and Stationery": 6,
       "no sector stated": 25
     },
-    "unmatched": 32
+    "unmatched": 31
   },
   "sources": {
     "chittorgarh": {
       "failures": 0,
-      "last_ok": "2026-12-29",
+      "last_ok": "2026-12-30",
       "note": "12 headlines matched",
       "ok": true
     },
     "ipoplatform": {
       "failures": 0,
-      "last_ok": "2026-12-29",
+      "last_ok": "2026-12-30",
       "note": "sme: 286 read by the layout-free reader (the cards changed shape); mainboard: 238 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2132,
+      "failures": 2133,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
     },
     "sebi": {
       "failures": 0,
-      "last_ok": "2026-12-29",
+      "last_ok": "2026-12-30",
       "note": "25 entries parsed",
       "ok": true
     },
     "sebi_rhp": {
       "failures": 0,
-      "last_ok": "2026-12-29",
+      "last_ok": "2026-12-30",
       "note": "21 entries parsed",
       "ok": true
     }
