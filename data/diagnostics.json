@@ -7,9 +7,9 @@
     "failed": 0,
     "ok": true,
     "pending": 0,
-    "queued": 5,
-    "saved": 5,
-    "tried": 5
+    "queued": 0,
+    "saved": 0,
+    "tried": 0
   },
   "directories": {
     "ok": true,
