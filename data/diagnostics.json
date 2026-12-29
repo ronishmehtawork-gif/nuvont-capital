@@ -68,7 +68,7 @@
       "2026-12-22": 496,
       "2026-12-23": 496,
       "2026-12-24": 496,
-      "2026-12-28": 278,
+      "2026-12-28": 496,
       "2026-12-29": 496
     },
     "dropped": {
@@ -89,12 +89,6 @@
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "gaps": [],
     "live": true,
-    "missing_prev_examples": [
-      "360ONE: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29",
-      "ACMESOLAR: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29",
-      "AIAENG: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29",
-      "ABB: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29"
-    ],
     "note": "saved",
     "ok": true,
     "priced": 494,
@@ -103,8 +97,8 @@
       "unfilled": []
     },
     "stock_last_sessions": [
-      "2026-12-23",
       "2026-12-24",
+      "2026-12-28",
       "2026-12-29"
     ],
     "stocks_with_prices": 496,
@@ -139,7 +133,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2102,
+      "failures": 2103,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
