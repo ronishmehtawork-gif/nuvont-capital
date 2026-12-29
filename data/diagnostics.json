@@ -6,10 +6,10 @@
     "deals": 2516,
     "failed": 0,
     "ok": true,
-    "pending": 0,
-    "queued": 0,
-    "saved": 0,
-    "tried": 0
+    "pending": 94,
+    "queued": 134,
+    "saved": 40,
+    "tried": 40
   },
   "directories": {
     "ok": true,
