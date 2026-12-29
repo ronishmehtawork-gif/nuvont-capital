@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 2111,
+   "failures": 2112,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -52,13 +52,13 @@
     {
      "name": "Nifty Auto",
      "returns": {
-      "1D": -0.52,
-      "1M": -1.28,
-      "1W": -1.43,
-      "1Y": 1.08,
-      "3M": 4.15,
-      "3Y": 63.37,
-      "6M": 3.19
+      "1D": -0.34,
+      "1M": -1.1,
+      "1W": -1.25,
+      "1Y": 1.26,
+      "3M": 4.33,
+      "3Y": 63.66,
+      "6M": 3.38
      },
      "symbol": "^CNXAUTO"
     }
@@ -67,26 +67,26 @@
     {
      "name": "Nifty Bank",
      "returns": {
-      "1D": -1.0,
-      "1M": -0.45,
-      "1W": -0.24,
-      "1Y": 6.5,
-      "3M": 13.2,
-      "3Y": 40.03,
-      "6M": 7.87
+      "1D": -0.93,
+      "1M": -0.38,
+      "1W": -0.16,
+      "1Y": 6.58,
+      "3M": 13.29,
+      "3Y": 40.14,
+      "6M": 7.95
      },
      "symbol": "^NSEBANK"
     },
     {
      "name": "PSU Banks",
      "returns": {
-      "1D": -1.87,
-      "1M": -4.25,
-      "1W": -0.81,
-      "1Y": 10.67,
-      "3M": 9.88,
-      "3Y": 82.6,
-      "6M": 5.24
+      "1D": -1.78,
+      "1M": -4.16,
+      "1W": -0.72,
+      "1Y": 10.78,
+      "3M": 9.99,
+      "3Y": 82.77,
+      "6M": 5.34
      },
      "symbol": "^CNXPSUBANK"
     },
@@ -106,13 +106,13 @@
     {
      "name": "Financial Services",
      "returns": {
-      "1D": -0.65,
-      "1M": -0.48,
-      "1W": -0.84,
-      "1Y": 2.98,
-      "3M": 13.02,
-      "3Y": 43.51,
-      "6M": 5.35
+      "1D": -0.54,
+      "1M": -0.37,
+      "1W": -0.73,
+      "1Y": 3.09,
+      "3M": 13.14,
+      "3Y": 43.66,
+      "6M": 5.46
      },
      "symbol": "NIFTY_FIN_SERVICE.NS"
     }
@@ -121,13 +121,13 @@
     {
      "name": "Nifty FMCG",
      "returns": {
-      "1D": -0.57,
-      "1M": -3.6,
-      "1W": -2.3,
-      "1Y": -13.53,
-      "3M": 3.68,
-      "3Y": -9.77,
-      "6M": -4.0
+      "1D": -0.52,
+      "1M": -3.55,
+      "1W": -2.25,
+      "1Y": -13.49,
+      "3M": 3.73,
+      "3Y": -9.72,
+      "6M": -3.95
      },
      "symbol": "^CNXFMCG"
     },
@@ -147,13 +147,13 @@
     {
      "name": "India Consumption",
      "returns": {
-      "1D": -0.46,
-      "1M": -1.16,
-      "1W": -1.76,
-      "1Y": -0.52,
-      "3M": 6.83,
-      "3Y": 38.01,
-      "6M": 4.62
+      "1D": -0.37,
+      "1M": -1.08,
+      "1W": -1.67,
+      "1Y": -0.44,
+      "3M": 6.92,
+      "3Y": 38.13,
+      "6M": 4.71
      },
      "symbol": "^CNXCONSUM"
     }
@@ -162,13 +162,13 @@
     {
      "name": "Nifty Pharma",
      "returns": {
-      "1D": 0.2,
-      "1M": 9.05,
-      "1W": 1.18,
-      "1Y": 39.85,
-      "3M": 16.89,
-      "3Y": 94.56,
-      "6M": 26.53
+      "1D": 0.3,
+      "1M": 9.15,
+      "1W": 1.28,
+      "1Y": 39.99,
+      "3M": 17.01,
+      "3Y": 94.75,
+      "6M": 26.66
      },
      "symbol": "^CNXPHARMA"
     },
@@ -190,13 +190,13 @@
     {
      "name": "Nifty Metal",
      "returns": {
-      "1D": -0.87,
-      "1M": -4.98,
-      "1W": -1.43,
-      "1Y": 7.86,
-      "3M": -13.46,
-      "3Y": 64.19,
-      "6M": -9.31
+      "1D": -0.74,
+      "1M": -4.86,
+      "1W": -1.31,
+      "1Y": 7.99,
+      "3M": -13.35,
+      "3Y": 64.39,
+      "6M": -9.2
      },
      "symbol": "^CNXMETAL"
     },
@@ -218,13 +218,13 @@
     {
      "name": "Nifty Energy",
      "returns": {
-      "1D": -0.7,
-      "1M": -2.65,
-      "1W": -0.97,
-      "1Y": 3.42,
-      "3M": -3.76,
-      "3Y": 25.91,
-      "6M": -9.28
+      "1D": -0.67,
+      "1M": -2.61,
+      "1W": -0.94,
+      "1Y": 3.45,
+      "3M": -3.72,
+      "3Y": 25.95,
+      "6M": -9.25
      },
      "symbol": "^CNXENERGY"
     },
@@ -246,13 +246,13 @@
     {
      "name": "Nifty PSE",
      "returns": {
-      "1D": -1.4,
-      "1M": -1.32,
-      "1W": -1.9,
-      "1Y": -1.11,
-      "3M": -1.86,
-      "3Y": 43.51,
-      "6M": -5.79
+      "1D": -1.33,
+      "1M": -1.25,
+      "1W": -1.83,
+      "1Y": -1.03,
+      "3M": -1.79,
+      "3Y": 43.62,
+      "6M": -5.72
      },
      "symbol": "^CNXPSE"
     },
@@ -272,13 +272,13 @@
     {
      "name": "Nifty MNC",
      "returns": {
-      "1D": -0.62,
-      "1M": -3.08,
-      "1W": -2.33,
-      "1Y": -1.13,
-      "3M": -4.01,
-      "3Y": 33.9,
-      "6M": -7.92
+      "1D": -0.51,
+      "1M": -2.98,
+      "1W": -2.23,
+      "1Y": -1.02,
+      "3M": -3.9,
+      "3Y": 34.04,
+      "6M": -7.82
      },
      "symbol": "^CNXMNC"
     }
@@ -287,26 +287,26 @@
     {
      "name": "Nifty Realty",
      "returns": {
-      "1D": -1.03,
-      "1M": -4.64,
-      "1W": -1.57,
-      "1Y": 4.54,
-      "3M": 6.16,
-      "3Y": 30.09,
-      "6M": 10.68
+      "1D": -1.0,
+      "1M": -4.6,
+      "1W": -1.53,
+      "1Y": 4.58,
+      "3M": 6.2,
+      "3Y": 30.14,
+      "6M": 10.72
      },
      "symbol": "^CNXREALTY"
     },
     {
      "name": "Nifty Infra",
      "returns": {
-      "1D": -0.76,
-      "1M": -4.56,
-      "1W": -1.84,
-      "1Y": -4.31,
-      "3M": 1.72,
-      "3Y": 41.32,
-      "6M": -3.82
+      "1D": -0.69,
+      "1M": -4.49,
+      "1W": -1.77,
+      "1Y": -4.25,
+      "3M": 1.79,
+      "3Y": 41.41,
+      "6M": -3.76
      },
      "symbol": "^CNXINFRA"
     }
@@ -315,13 +315,13 @@
     {
      "name": "Nifty IT",
      "returns": {
-      "1D": -0.91,
-      "1M": -3.59,
-      "1W": -3.54,
-      "1Y": -17.26,
-      "3M": 11.96,
-      "3Y": -3.12,
-      "6M": 15.56
+      "1D": -0.79,
+      "1M": -3.48,
+      "1W": -3.43,
+      "1Y": -17.17,
+      "3M": 12.09,
+      "3Y": -3.01,
+      "6M": 15.69
      },
      "symbol": "^CNXIT"
     },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "29 Dec 2026, 03:26 PM IST"
+  "updated": "29 Dec 2026, 03:35 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -38208,6 +38208,27 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/rysa-infratech-ipo/4920"
+   }
+  },
+  "s d international|addendum": {
+   "alerted": true,
+   "baseline": false,
+   "company": "S.D. International Limited",
+   "documents": [
+    {
+     "label": "Addendum to DRHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1798538272880.pdf"
+    }
+   ],
+   "event": "addendum",
+   "exchange": "SEBI",
+   "filed_on": "2026-12-29",
+   "first_seen": "2026-12-29T15:35:30+05:30",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/s-d-international-limited-addendum-to-drhp_106515.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi": "https://www.sebi.gov.in/filings/public-issues/dec-2026/s-d-international-limited-addendum-to-drhp_106515.html"
    }
   },
   "s d international|drhp_filed": {
