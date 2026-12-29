@@ -30,7 +30,8 @@
   "flows": {
     "asof": "2026-12-28",
     "days": 23,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -58,7 +59,7 @@
     "note": "saved",
     "official": 11,
     "ok": true,
-    "priced": 28,
+    "priced": 29,
     "tracked": 29
   },
   "market": {
@@ -89,10 +90,10 @@
     "gaps": [],
     "live": true,
     "missing_prev_examples": [
-      "360ONE: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29",
       "ACMESOLAR: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29",
       "AIAENG: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29",
-      "ACC: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29"
+      "ABB: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29",
+      "360ONE: no bar on 2026-12-28, last bars 2026-12-23, 2026-12-24, 2026-12-29"
     ],
     "note": "saved",
     "ok": true,
@@ -138,7 +139,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2084,
+      "failures": 2085,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
