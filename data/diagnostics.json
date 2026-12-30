@@ -93,9 +93,7 @@
     "ok": true,
     "priced": 494,
     "repair": {
-      "repaired": {
-        "2026-12-29": 173
-      },
+      "repaired": {},
       "unfilled": []
     },
     "stock_last_sessions": [
@@ -135,7 +133,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2182,
+      "failures": 2183,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
