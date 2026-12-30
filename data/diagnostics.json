@@ -35,7 +35,7 @@
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
+    "detail_fetched": 5,
     "detail_skipped": 0,
     "note": "saved",
     "ok": true,
@@ -54,13 +54,15 @@
     "with_subscription": 5
   },
   "listings": {
-    "awaiting_price": [],
+    "awaiting_price": [
+      "Maharaja Polyfab"
+    ],
     "day1_missing": [],
     "note": "saved",
-    "official": 22,
+    "official": 21,
     "ok": true,
-    "priced": 28,
-    "tracked": 29
+    "priced": 24,
+    "tracked": 26
   },
   "market": {
     "asof": "2026-12-30",
@@ -111,8 +113,8 @@
     "missing": []
   },
   "sector_match": {
-    "active_drhps": 332,
-    "on_a_tile": 298,
+    "active_drhps": 329,
+    "on_a_tile": 295,
     "top_unmatched": {
       "Paper and Stationery": 6,
       "no sector stated": 28
@@ -122,31 +124,31 @@
   "sources": {
     "chittorgarh": {
       "failures": 0,
-      "last_ok": "2026-12-30",
+      "last_ok": "2026-12-31",
       "note": "12 headlines matched",
       "ok": true
     },
     "ipoplatform": {
       "failures": 0,
-      "last_ok": "2026-12-30",
+      "last_ok": "2026-12-31",
       "note": "sme: 285 read by the layout-free reader (the cards changed shape); mainboard: 238 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2213,
+      "failures": 2214,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
     },
     "sebi": {
       "failures": 0,
-      "last_ok": "2026-12-30",
+      "last_ok": "2026-12-31",
       "note": "25 entries parsed",
       "ok": true
     },
     "sebi_rhp": {
       "failures": 0,
-      "last_ok": "2026-12-30",
+      "last_ok": "2026-12-31",
       "note": "21 entries parsed",
       "ok": true
     }
