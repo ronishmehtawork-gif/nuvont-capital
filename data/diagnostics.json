@@ -17,39 +17,25 @@
       "A": 874,
       "M": 119,
       "S": 112
-    }
+    },
+    "skipped": true
   },
   "filings_quality": {
     "all_caps_names": 0,
     "companies": 632,
     "duplicate_names": 0,
-    "no_official_link": 57,
+    "no_official_link": 56,
     "no_venue": 78
   },
   "flows": {
     "asof": "2026-12-29",
     "days": 24,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
-    "date_conflicts": 0,
-    "detail_fetched": 0,
-    "detail_skipped": 0,
-    "note": "saved",
-    "ok": true,
-    "rows": 5,
-    "shown": 5,
-    "subscription_conflicts": 0,
-    "subscription_read": 4,
-    "subscription_unreadable": 0,
-    "with_allotment": 5,
-    "with_bankers": 5,
-    "with_gmp": 2,
-    "with_listing": 5,
-    "with_lot": 5,
-    "with_sector": 5,
-    "with_size": 5,
-    "with_subscription": 5
+    "note": "kept previous data: HTTP 521",
+    "ok": false
   },
   "listings": {
     "awaiting_price": [],
@@ -131,7 +117,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2188,
+      "failures": 2189,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
