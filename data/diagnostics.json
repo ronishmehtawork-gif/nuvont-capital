@@ -30,7 +30,8 @@
   "flows": {
     "asof": "2026-12-29",
     "days": 24,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -62,7 +63,7 @@
     "tracked": 29
   },
   "market": {
-    "asof": "2026-12-29",
+    "asof": "2026-12-30",
     "bars_per_date": {
       "2026-12-23": 496,
       "2026-12-24": 496,
@@ -87,7 +88,7 @@
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "gaps": [],
-    "live": false,
+    "live": true,
     "note": "saved",
     "ok": true,
     "priced": 494,
@@ -134,7 +135,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2153,
+      "failures": 2154,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
