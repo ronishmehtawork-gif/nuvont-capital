@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-30T17:48:23+05:30"
+  "home_at": "2026-12-30T18:19:21+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 2201,
+   "failures": 2202,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "30 Dec 2026, 05:48 PM IST"
+  "updated": "30 Dec 2026, 06:19 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -35130,6 +35130,20 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/pp-books-ipo/4874"
    }
   },
+  "pan gulf technologies|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Pan Gulf Technologies Ltd.",
+   "event": "drhp_filed",
+   "exchange": "",
+   "filed_on": "",
+   "first_seen": "2026-12-30T18:19:21+05:30",
+   "official_url": "",
+   "segment": "unknown",
+   "sources": {
+    "chittorgarh": "https://www.chittorgarh.com/news-detail/ipo/upcoming-ipo/pan-gulf-technologies-ipo/33674/"
+   }
+  },
   "panchratan steels|drhp_filed": {
    "alerted": false,
    "baseline": true,
@@ -41510,15 +41524,16 @@
   "straive|drhp_filed": {
    "alerted": true,
    "baseline": false,
-   "company": "Straive Ltd.",
+   "company": "Straive Limited",
    "event": "drhp_filed",
    "exchange": "SEBI",
-   "filed_on": "",
+   "filed_on": "2026-12-30",
    "first_seen": "2026-12-25T19:22:42+05:30",
-   "official_url": "",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/straive-limited-drhp_106545.html",
    "segment": "mainboard",
    "sources": {
-    "chittorgarh": "https://www.chittorgarh.com/news-detail/ipo/upcoming-ipo/straive-ipo/33400/"
+    "chittorgarh": "https://www.chittorgarh.com/news-detail/ipo/upcoming-ipo/straive-ipo/33400/",
+    "sebi": "https://www.sebi.gov.in/filings/public-issues/dec-2026/straive-limited-drhp_106545.html"
    }
   },
   "streebo solutions|drhp_filed": {

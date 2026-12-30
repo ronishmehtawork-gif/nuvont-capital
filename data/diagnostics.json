@@ -24,12 +24,12 @@
     "all_caps_names": 0,
     "companies": 632,
     "duplicate_names": 0,
-    "no_official_link": 56,
+    "no_official_link": 55,
     "no_venue": 78
   },
   "flows": {
-    "asof": "2026-12-29",
-    "days": 24,
+    "asof": "2026-12-30",
+    "days": 25,
     "ok": true
   },
   "ipo_pipeline": {
@@ -132,7 +132,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2201,
+      "failures": 2202,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
