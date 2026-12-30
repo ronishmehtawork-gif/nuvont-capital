@@ -59,7 +59,7 @@
     "note": "saved",
     "official": 10,
     "ok": true,
-    "priced": 25,
+    "priced": 26,
     "tracked": 29
   },
   "market": {
@@ -135,7 +135,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2154,
+      "failures": 2155,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
