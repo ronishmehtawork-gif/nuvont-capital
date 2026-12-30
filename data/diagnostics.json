@@ -34,8 +34,24 @@
     "skipped": true
   },
   "ipo_pipeline": {
-    "note": "kept previous data: HTTP 521",
-    "ok": false
+    "date_conflicts": 0,
+    "detail_fetched": 0,
+    "detail_skipped": 0,
+    "note": "saved",
+    "ok": true,
+    "rows": 5,
+    "shown": 5,
+    "subscription_conflicts": 0,
+    "subscription_read": 4,
+    "subscription_unreadable": 0,
+    "with_allotment": 5,
+    "with_bankers": 5,
+    "with_gmp": 2,
+    "with_listing": 5,
+    "with_lot": 5,
+    "with_sector": 5,
+    "with_size": 5,
+    "with_subscription": 5
   },
   "listings": {
     "awaiting_price": [],
@@ -117,7 +133,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2189,
+      "failures": 2190,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
