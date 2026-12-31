@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-31T19:51:53+05:30"
+  "home_at": "2026-12-31T20:22:37+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 2287,
+   "failures": 2288,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "31 Dec 2026, 07:51 PM IST"
+  "updated": "31 Dec 2026, 08:22 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -14765,7 +14765,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-31T17:17:31+05:30",
+   "ch_checked": "2026-12-31T20:22:37+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -14790,7 +14790,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-31T17:17:31+05:30",
+   "ch_checked": "2026-12-31T20:22:37+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -15364,7 +15364,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-31T17:17:31+05:30",
+   "ch_checked": "2026-12-31T20:22:37+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -15389,7 +15389,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-31T17:17:31+05:30",
+   "ch_checked": "2026-12-31T20:22:37+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -32021,7 +32021,7 @@
   "maharaja polyfab|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-31T17:17:31+05:30",
+   "ch_checked": "2026-12-31T20:22:37+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -32048,7 +32048,7 @@
   "maharaja polyfab|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-31T17:17:31+05:30",
+   "ch_checked": "2026-12-31T20:22:37+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -32856,7 +32856,7 @@
   "meta tech ventures|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-31T17:17:31+05:30",
+   "ch_checked": "2026-12-31T20:22:37+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -32883,7 +32883,7 @@
   "meta tech ventures|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-31T17:17:31+05:30",
+   "ch_checked": "2026-12-31T20:22:37+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
