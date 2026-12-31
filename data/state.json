@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2026-12-31T16:46:46+05:30"
+  "home_at": "2026-12-31T17:17:31+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -16,14 +16,14 @@
    "empty_streak": 0,
    "ever_parsed": true,
    "failures": 0,
-   "last_note": "sme: 286 read by the layout-free reader (the cards changed shape); mainboard: 238 read by the layout-free reader (the cards changed shape)",
+   "last_note": "sme: 287 read by the layout-free reader (the cards changed shape); mainboard: 238 read by the layout-free reader (the cards changed shape)",
    "last_ok": "2026-12-31"
   },
   "rss_ipocentral": {
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 2281,
+   "failures": 2282,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "31 Dec 2026, 04:46 PM IST"
+  "updated": "31 Dec 2026, 05:17 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -14765,7 +14765,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-31T14:09:14+05:30",
+   "ch_checked": "2026-12-31T17:17:31+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -14790,7 +14790,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-31T14:09:14+05:30",
+   "ch_checked": "2026-12-31T17:17:31+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -15364,7 +15364,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-31T14:09:14+05:30",
+   "ch_checked": "2026-12-31T17:17:31+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -15389,7 +15389,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2026-12-31T14:09:14+05:30",
+   "ch_checked": "2026-12-31T17:17:31+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -17142,6 +17142,29 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/oravel-stays-ipo/4581"
+   }
+  },
+  "detailed review orbit pharma laboratories|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Orbit Pharma Laboratories Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.in/emerge/corporates/content/Registration_31122026161411_DRHP.zip"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "NSE Emerge",
+   "filed_on": "2026-12-31",
+   "first_seen": "2026-12-31T17:17:31+05:30",
+   "info": {
+    "bankers": "Chiranjiv Capital Services..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/orbit-pharma-laboratories-ipo/4975"
    }
   },
   "detailed review oremet alloys and castings|drhp_filed": {
@@ -31998,7 +32021,7 @@
   "maharaja polyfab|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-31T14:09:14+05:30",
+   "ch_checked": "2026-12-31T17:17:31+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -32025,7 +32048,7 @@
   "maharaja polyfab|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-31T14:09:14+05:30",
+   "ch_checked": "2026-12-31T17:17:31+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -32833,7 +32856,7 @@
   "meta tech ventures|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-31T14:09:14+05:30",
+   "ch_checked": "2026-12-31T17:17:31+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -32860,7 +32883,7 @@
   "meta tech ventures|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2026-12-31T14:09:14+05:30",
+   "ch_checked": "2026-12-31T17:17:31+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
