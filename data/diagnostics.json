@@ -59,7 +59,7 @@
     ],
     "day1_missing": [],
     "note": "saved",
-    "official": 14,
+    "official": 13,
     "ok": true,
     "priced": 24,
     "tracked": 26
@@ -136,7 +136,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2233,
+      "failures": 2234,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
