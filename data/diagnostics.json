@@ -55,31 +55,24 @@
   },
   "listings": {
     "awaiting_price": [
+      "NDR InvIT Trust",
       "Maharaja Polyfab"
     ],
     "day1_missing": [],
     "note": "saved",
-    "official": 21,
+    "official": 19,
     "ok": true,
-    "priced": 24,
-    "tracked": 26
+    "priced": 22,
+    "tracked": 24
   },
   "market": {
-    "asof": "2026-12-31",
+    "asof_kept": "2026-12-31",
     "bars_per_date": {
+      "2026-12-23": 496,
       "2026-12-24": 496,
       "2026-12-28": 496,
       "2026-12-29": 496,
-      "2026-12-30": 496,
-      "2026-12-31": 496
-    },
-    "dropped": {
-      "no_data": 0,
-      "outlier": [
-        "VEDL"
-      ],
-      "short": 0,
-      "stale": 0
+      "2026-12-30": 496
     },
     "fetch_failures": {},
     "fetched": 496,
@@ -88,22 +81,18 @@
       "stocks": 222
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
-    "gaps": [],
-    "live": false,
-    "note": "saved",
-    "ok": true,
-    "priced": 495,
+    "note": "kept previous data: new data (2026-12-30) is older than the saved data (2026-12-31)",
+    "ok": false,
     "repair": {
       "repaired": {},
       "unfilled": []
     },
     "stock_last_sessions": [
+      "2026-12-28",
       "2026-12-29",
-      "2026-12-30",
-      "2026-12-31"
+      "2026-12-30"
     ],
     "stocks_with_prices": 496,
-    "universe": 496,
     "universe_note": "universe fetched from nsearchives.nseindia.com"
   },
   "sector_indices": {
