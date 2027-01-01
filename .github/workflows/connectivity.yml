@@ -48,6 +48,25 @@ jobs:
           probe "Circulars mirror feed.xml" "https://rhnvrm.github.io/stock-market-circulars/feed.xml"
           probe "Circulars mirror sitemap" "https://rhnvrm.github.io/stock-market-circulars/sitemap.xml"
 
+      - name: Probe BSE SME files on the main BSE host (status code, type and size only)
+        run: |
+          UA="Mozilla/5.0 (compatible; sme-drhp-radar/0.1; personal research tool)"
+          probe() { # label url
+            printf '%s -> ' "$1"
+            curl -sS -m 30 -A "$UA" -r 0-1023 -o /tmp/b -D /tmp/h -w 'HTTP %{http_code}, %{size_download} bytes, %{time_total}s' "$2" 2>&1 | tail -1 || true
+            printf ', %s, starts %s\n' "$(grep -i '^content-type' /tmp/h 2>/dev/null | head -1 | tr -d '\r')" "$(head -c 4 /tmp/b 2>/dev/null | tr -d '\n\r' | cat -v)"
+          }
+          for spec in "347841|SME_IPO%20InPrinciple|DRHPAccessComputech_20260924125830.zip" \
+                      "320312|SME_IPO%20InPrinciple|DraftProspectusAccess05092025_20250905214828.pdf" \
+                      "308837|SME_IPO%20InPrinciple|DRHP_ADVANTAL_20260325203318.pdf"; do
+            IFS='|' read -r id folder file <<<"$spec"
+            echo "=== file $id"
+            probe "bsesme.com (control)" "https://www.bsesme.com/download/$id/$folder/$file"
+            probe "bseindia.com /corporates/download, same folder" "https://www.bseindia.com/corporates/download/$id/$folder/$file"
+            probe "bseindia.com /corporates/download, IPO Prior folder" "https://www.bseindia.com/corporates/download/$id/IPO%20Prior/$file"
+            probe "bseindia.com /download, same folder" "https://www.bseindia.com/download/$id/$folder/$file"
+          done
+
       - name: Probe FII and DII flow sources (prints table text only)
         run: |
           UA="Mozilla/5.0 (compatible; sme-drhp-radar/0.1; personal research tool)"
