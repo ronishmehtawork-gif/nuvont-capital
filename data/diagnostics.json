@@ -30,7 +30,8 @@
   "flows": {
     "asof": "2026-12-31",
     "days": 26,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -65,13 +66,21 @@
     "tracked": 24
   },
   "market": {
-    "asof_kept": "2026-12-31",
+    "asof": "2026-12-31",
     "bars_per_date": {
-      "2026-12-23": 496,
       "2026-12-24": 496,
       "2026-12-28": 496,
       "2026-12-29": 496,
-      "2026-12-30": 496
+      "2026-12-30": 496,
+      "2026-12-31": 496
+    },
+    "dropped": {
+      "no_data": 0,
+      "outlier": [
+        "VEDL"
+      ],
+      "short": 0,
+      "stale": 0
     },
     "fetch_failures": {},
     "fetched": 496,
@@ -80,18 +89,24 @@
       "stocks": 222
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
-    "note": "kept previous data: new data (2026-12-30) is older than the saved data (2026-12-31)",
-    "ok": false,
+    "gaps": [],
+    "live": false,
+    "note": "saved",
+    "ok": true,
+    "priced": 495,
     "repair": {
-      "repaired": {},
+      "repaired": {
+        "2026-12-31": 193
+      },
       "unfilled": []
     },
     "stock_last_sessions": [
-      "2026-12-28",
       "2026-12-29",
-      "2026-12-30"
+      "2026-12-30",
+      "2026-12-31"
     ],
     "stocks_with_prices": 496,
+    "universe": 496,
     "universe_note": "universe fetched from nsearchives.nseindia.com"
   },
   "sector_indices": {
@@ -122,7 +137,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2312,
+      "failures": 2313,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
