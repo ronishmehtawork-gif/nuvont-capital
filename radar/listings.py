@@ -53,14 +53,41 @@ MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "No
 SRC_RANK = {"agg": 1, "yh": 2, "nse": 3}
 
 
+def _plain(name: str) -> str:
+    """Lower-case name without a trailing 'IPO' (one feed calls a company 'Hotel Polo Towers IPO', another 'Hotel Polo Towers')."""
+    return re.sub(r"\s+ipo\s*$", "", (name or "").lower().strip())
+
+
 def _key(name: str) -> str:
-    s = re.sub(r"\b(limited|ltd|pvt|private|india|industries)\b", "", (name or "").lower())
+    s = re.sub(r"\b(limited|ltd|pvt|private|india|industries)\b", "", _plain(name))
     return re.sub(r"[^a-z0-9]+", "", s)
 
 
 def _strict_key(name: str) -> str:
-    s = re.sub(r"\b(limited|ltd|pvt|private)\b", "", (name or "").lower())
+    s = re.sub(r"\b(limited|ltd|pvt|private)\b", "", _plain(name))
     return re.sub(r"[^a-z0-9]+", "", s)
+
+
+_FILLER = {"limited", "ltd", "pvt", "private", "the", "ipo", "india", "industries", "industry", "ind", "co", "company", "corp", "corporation"}
+
+
+def _name_tokens(name: str) -> list[str]:
+    return [t for t in re.sub(r"[^a-z0-9]+", " ", _plain(name)).split() if t not in _FILLER]
+
+
+def _names_match(a: str, b: str) -> bool:
+    """Two company names that are the same company. Whole words only: the words of one are the words of the other, or its
+    opening words (six letters or more), so 'EMS Limited' is never found inside 'Ecofuel Systems' nor 'ITI' inside
+    'Govindah Nutrition'. Spacing is ignored ('Eco Fuel' = 'Ecofuel')."""
+    if _strict_key(a) and _strict_key(a) == _strict_key(b):
+        return True
+    ta, tb = _name_tokens(a), _name_tokens(b)
+    if not ta or not tb:
+        return False
+    if "".join(ta) == "".join(tb):
+        return True
+    short, long_ = (ta, tb) if len(ta) <= len(tb) else (tb, ta)
+    return long_[:len(short)] == short and len("".join(short)) >= 6
 
 
 def _read_json(path: str) -> dict | None:
@@ -105,9 +132,10 @@ def _parse_nse_csv(text: str, segment: str) -> list[dict]:
     return rows
 
 
-def _load_nse_master(fetcher, cache_path: str, today_iso: str) -> list[dict]:
+def _load_nse_master(fetcher, cache_path: str, today_iso: str, force: bool = False, stamp: str = "") -> list[dict]:
     """Main and SME symbol lists, each cached on its own for the day. A list that comes back as a stub is not cached and
-    does not replace the last good one, so one bad file never empties the other segment."""
+    does not replace the last good one, so one bad file never empties the other segment. `force` reads them again even
+    when today's copy is cached (a company that listed this morning is in NSE's file only once the file is republished)."""
     cache = _read_json(cache_path) or {}
     seg_cache = dict(cache.get("seg")) if isinstance(cache.get("seg"), dict) else {}
     if not seg_cache and isinstance(cache.get("rows"), list):  # older flat cache: keep it as a stale fallback
@@ -116,7 +144,7 @@ def _load_nse_master(fetcher, cache_path: str, today_iso: str) -> list[dict]:
     changed = False
     for seg, urls, floor in (("M", (NSE_MAIN_CSV,), MIN_MAIN_ROWS), ("S", NSE_SME_CSVS, MIN_SME_ROWS)):
         cur = seg_cache.get(seg) or {}
-        if cur.get("fetched") == today_iso and len(cur.get("rows") or []) >= floor:
+        if not force and cur.get("fetched") == today_iso and len(cur.get("rows") or []) >= floor:
             continue
         for url in urls:
             res = fetcher.get(f"nse_master_{seg}", url)
@@ -124,12 +152,34 @@ def _load_nse_master(fetcher, cache_path: str, today_iso: str) -> list[dict]:
                 continue
             rows = _parse_nse_csv(res.text, seg)
             if len(rows) >= floor:
-                seg_cache[seg] = {"fetched": today_iso, "rows": rows}
+                seg_cache[seg] = {"fetched": today_iso, "rows": rows, "at": stamp}
                 changed = True
                 break
     if changed:
         _write_json(cache_path, {"fetched": today_iso, "seg": seg_cache})
     return [r for seg in ("M", "S") for r in (seg_cache.get(seg) or {}).get("rows", [])]
+
+
+MASTER_RECHECK_MINUTES = 90   # an unmatched debut makes the symbol lists be read again, at most this often
+
+
+def _master_is_old(cache_path: str, now: datetime) -> bool:
+    cache = _read_json(cache_path) or {}
+    stamps = [(v or {}).get("at") for v in (cache.get("seg") or {}).values() if isinstance(v, dict)]
+    try:
+        newest = max(datetime.fromisoformat(x) for x in stamps if x)
+    except ValueError:
+        return True
+    return (now - newest) >= timedelta(minutes=MASTER_RECHECK_MINUTES)
+
+
+def _older_than_debut(nsym: str, ls_iso: str, nse_rows: list[dict]) -> bool:
+    """True when NSE's own list gives this symbol a listing date far from the IPO's: a stock that has traded for years."""
+    for row in nse_rows:
+        if row["s"] == nsym and row.get("ls"):
+            gap = _days_apart(row["ls"], ls_iso)
+            return gap is not None and gap > DEBUT_WINDOW_DAYS
+    return False
 
 
 # --------------------------------------------------------------------------------------------------- Yahoo feeds
@@ -181,6 +231,16 @@ def _parse_ohlcv(text: str) -> list[dict]:
     return [by[d] for d in sorted(by)]
 
 
+def _traded_long_before(text: str, ls_date: date) -> bool:
+    """True when the chart says the symbol's first trade was more than a few days before the listing date, so it is an old
+    stock and cannot be this debut. Says False when the feed does not tell."""
+    try:
+        first = json.loads(text)["chart"]["result"][0]["meta"].get("firstTradeDate")
+        return isinstance(first, (int, float)) and first > 0 and (ls_date - datetime.fromtimestamp(first, IST).date()).days > DEBUT_WINDOW_DAYS
+    except (ValueError, KeyError, IndexError, TypeError):
+        return False
+
+
 def _fetch_symbol(fetcher, symbol: str, ls_date: date, issue_price: float | None, strict: bool = True):
     """(daily by date, 15-minute bars) for one Yahoo symbol, or None when it is not this company's debut. A symbol
     already tracked, or named in the overrides, skips the 'starts near the listing date' test because its window may
@@ -189,6 +249,7 @@ def _fetch_symbol(fetcher, symbol: str, ls_date: date, issue_price: float | None
     daily: dict[date, dict] = {}
     m15: list[dict] = []
     res = fetcher.get("listing_chart", YAHOO_CHART.format(symbol=enc))
+    res_chart_text = res.text if res.ok else ""
     if res.ok:
         try:
             daily = _aggregate(_parse_bars(res.text))
@@ -200,6 +261,8 @@ def _fetch_symbol(fetcher, symbol: str, ls_date: date, issue_price: float | None
             m15 = _parse_bars(res.text)
         except (ValueError, KeyError, IndexError, TypeError):
             m15 = []
+    if _traded_long_before(res_chart_text, ls_date):
+        return None
     daily = {d: v for d, v in daily.items() if d >= ls_date}
     m15 = [b for b in m15 if b["dt"].date() >= ls_date]
     days = sorted(set(daily) | {b["dt"].date() for b in m15})
@@ -212,6 +275,21 @@ def _fetch_symbol(fetcher, symbol: str, ls_date: date, issue_price: float | None
     if issue_price and ref and not (0.2 <= ref / issue_price <= 5.0):
         return None
     return daily, m15
+
+
+PRICE_TOLERANCE = 0.12   # the first official session's previous close is the issue price; a gap wider than this is another company
+
+
+def _debut_consistent(sess: list[dict], ip) -> bool:
+    """False when the first official session's previous close is nowhere near the issue price, the sign of a wrong ticker.
+    True when it matches or cannot be told yet (no official session, no issue price)."""
+    if not ip:
+        return True
+    for s in sess or []:
+        pc = s.get("pc")
+        if s.get("src") == "nse" and isinstance(pc, (int, float)) and pc > 0:
+            return abs(pc - ip) / ip <= PRICE_TOLERANCE
+    return True
 
 
 def _fresh_from_feed(daily: dict[date, dict], m15: list[dict]) -> tuple[list[dict], list[list]]:
@@ -237,17 +315,30 @@ def _fresh_from_feed(daily: dict[date, dict], m15: list[dict]) -> tuple[list[dic
 # ------------------------------------------------------------------------------------------------ symbol matching
 
 
-def _match_rows(name: str, ls_iso: str, nse_rows: list[dict]) -> list[dict]:
-    """NSE master rows that are this company, rows listed on its listing date first. Rights-entitlement and similar
-    ancillary lines (IEML-RE1, ...) are never the equity."""
-    sk, lk = _strict_key(name), _key(name)
+DEBUT_WINDOW_DAYS = 7   # a debut's row in the NSE master carries a listing date within days of the IPO's own
+
+
+def _days_apart(a: str, b: str) -> int | None:
+    try:
+        return abs((date.fromisoformat(a) - date.fromisoformat(b)).days)
+    except (TypeError, ValueError):
+        return None
+
+
+def _match_rows(name: str, ls_iso: str, nse_rows: list[dict], skip: set[str] | None = None) -> list[dict]:
+    """NSE master rows that are this company and were listed around its listing date, the row listed on that very date first.
+    A company of the same or a similar name that has traded for years is not the debut. Rights-entitlement and similar
+    ancillary lines (IEML-RE1, ...) are never the equity. `skip` holds symbols already shown to be the wrong company."""
     hits = []
     for row in nse_rows:
-        if re.search(r"-(RE|PP|W)\d*$", row["s"]):
+        if re.search(r"-(RE|PP|W)\d*$", row["s"]) or (skip and row["s"] in skip):
             continue
-        rsk, rlk = _strict_key(row["n"]), _key(row["n"])
-        if sk == rsk or (lk and len(lk) >= 5 and (lk == rlk or lk in rsk or rsk in sk)):
-            hits.append((0 if row.get("ls") == ls_iso else 1, row))
+        if not _names_match(name, row["n"]):
+            continue
+        gap = _days_apart(row.get("ls") or "", ls_iso)
+        if row.get("ls") and gap is not None and gap > DEBUT_WINDOW_DAYS:
+            continue
+        hits.append((gap if gap is not None else DEBUT_WINDOW_DAYS + 1, row))
     hits.sort(key=lambda t: t[0])
     return [r for _, r in hits]
 
@@ -269,7 +360,8 @@ def _yahoo_symbols(rows: list[dict], seg: str, name: str, fetcher) -> list[str]:
                 quotes = []
             for q in quotes:
                 sym = (q.get("symbol") or "").upper()
-                if sym.endswith((".NS", ".BO")) and sym not in out:
+                called = q.get("longname") or q.get("shortname") or ""
+                if sym.endswith((".NS", ".BO")) and sym not in out and _names_match(name, called):   # a search hit for another company is no hit
                     out.append(sym)
     return out[:5]
 
@@ -594,22 +686,24 @@ def refresh(fetcher, path: str, now: datetime, ledger_path: str = "data/bankers_
         return bands_cache[d]
 
     try:
-        nse_rows = _load_nse_master(fetcher, symbols_path, today_iso)
+        nse_rows = _load_nse_master(fetcher, symbols_path, today_iso, stamp=ist.isoformat(timespec="seconds"))
+        if any(b["ls"] <= today_iso and not _match_rows(b["n"], b["ls"], nse_rows) for b in cands.values()) and _master_is_old(symbols_path, ist):
+            nse_rows = _load_nse_master(fetcher, symbols_path, today_iso, force=True, stamp=ist.isoformat(timespec="seconds"))
         items: list[dict] = []
         priced, awaiting, no_day1 = 0, [], []
-        for k, base in cands.items():
-            prev = prev_by.get(k) or {}
-            if prev.get("gmp") is not None and base.get("gmp") is None:
-                base["gmp"], base["gmp_pct"] = prev.get("gmp"), prev.get("gmp_pct")
+        rejected = 0
+
+        def resolve(base: dict, prev: dict, bad: set[str], k: str) -> dict:
+            """One debut's symbol, sessions and 15-minute points, from the stored debut (`prev`) and the feeds. `bad` holds
+            symbols already shown to be another company: they are never tried again."""
             ls_date = date.fromisoformat(base["ls"])
             of_miss = dict(prev.get("of_miss") or {})
             prev_sess = prev.get("sess") or []
             done = (len(prev_sess) >= MAX_SESSIONS and prev.get("status") == "completed"
                     and all(s.get("src") == "nse" for s in prev_sess))
-
             sym, feed = "", None
             nsym = prev.get("nsym") or ""
-            rows = _match_rows(base["n"], base["ls"], nse_rows)
+            rows = _match_rows(base["n"], base["ls"], nse_rows, skip=bad)
             if rows and not nsym:
                 nsym = rows[0]["s"]
             if not done:
@@ -624,7 +718,7 @@ def refresh(fetcher, path: str, now: datetime, ledger_path: str = "data/bankers_
                         break
                 if feed is None:
                     for cand_sym in _yahoo_symbols(rows, base["sg"], base["n"], fetcher):
-                        if cand_sym in trusted:
+                        if cand_sym in trusted or cand_sym in bad or _nse_symbol(cand_sym) in bad:
                             continue
                         feed = _fetch_symbol(fetcher, cand_sym, ls_date, base.get("ip"))
                         if feed:
@@ -632,13 +726,36 @@ def refresh(fetcher, path: str, now: datetime, ledger_path: str = "data/bankers_
                             break
             sym = sym or prev.get("sym", "")
             nsym = nsym or _nse_symbol(sym)
-
             fresh_sess, fresh_pts = _fresh_from_feed(*feed) if feed else ([], [])
             by = _merge_sessions(prev_sess, fresh_sess, today_iso)
             if not done:
                 _overlay_official(by, nsym, ls_date, base.get("ip"), now, of_miss, day_rows)
             sess, d1 = _finalize(by, ls_date, _holidays(of_miss, today))
             pts = _merge_pts(prev.get("pts"), fresh_pts, ls_date)
+            return {"sym": sym, "nsym": nsym, "sess": sess, "d1": d1, "pts": pts, "of_miss": of_miss}
+
+        for k, base in cands.items():
+            prev = prev_by.get(k) or {}
+            if prev.get("gmp") is not None and base.get("gmp") is None:
+                base["gmp"], base["gmp_pct"] = prev.get("gmp"), prev.get("gmp_pct")
+            bad = {x for x in (prev.get("bad") or []) if isinstance(x, str)}
+            # a stored debut that belongs to another company (an old stock, or a first-day previous close that is not the
+            # issue price) is forgotten with its symbol, so a wrong ticker is never kept for good
+            stored = {x for x in (prev.get("nsym"), prev.get("sym"), _nse_symbol(prev.get("sym") or "")) if x}
+            if prev and (not _debut_consistent(prev.get("sess") or [], base.get("ip"))
+                         or (prev.get("nsym") and _older_than_debut(prev["nsym"], base["ls"], nse_rows))):
+                bad |= stored
+                rejected += 1
+                prev = {f: prev[f] for f in ("sc", "x") if prev.get(f)}
+            res = resolve(base, prev, bad, k)
+            if not _debut_consistent(res["sess"], base.get("ip")):   # the feeds just showed it: try the next candidate once
+                bad |= {x for x in (res["nsym"], res["sym"], _nse_symbol(res["sym"])) if x}
+                rejected += 1
+                res = resolve(base, {f: prev[f] for f in ("sc", "x") if prev.get(f)}, bad, k)
+                if not _debut_consistent(res["sess"], base.get("ip")):
+                    bad |= {x for x in (res["nsym"], res["sym"], _nse_symbol(res["sym"])) if x}
+                    res = {"sym": "", "nsym": "", "sess": [], "d1": False, "pts": [], "of_miss": {}}
+            sym, nsym, sess, d1, pts, of_miss = res["sym"], res["nsym"], res["sess"], res["d1"], res["pts"], res["of_miss"]
 
             band, band_d = prev.get("bd"), prev.get("bd_d")
             if sess and nsym and band_d != sess[-1]["d"]:
@@ -648,7 +765,9 @@ def refresh(fetcher, path: str, now: datetime, ledger_path: str = "data/bankers_
             use_band = band if (sess and band_d == sess[-1]["d"]) else None  # a band is only valid for its own session
             entry = _build_entry(base, sym, nsym, sess, pts, d1, use_band, now)
             entry["of_miss"] = of_miss
-            if band_d:
+            if bad:
+                entry["bad"] = sorted(bad)
+            if band_d and sess:
                 entry["bd"], entry["bd_d"] = band, band_d
             for fld in ("sc", "x"):
                 entry[fld] = entry.get(fld) or prev.get(fld) or ""
@@ -663,7 +782,8 @@ def refresh(fetcher, path: str, now: datetime, ledger_path: str = "data/bankers_
         payload = {"updated": ist.isoformat(timespec="seconds"), "items": items}
         _write_json(path, payload)
         info = {"ok": True, "tracked": len(items), "priced": priced, "note": "saved",
-                "official": sum(1 for i in items if i.get("off")), "awaiting_price": awaiting, "day1_missing": no_day1}
+                "official": sum(1 for i in items if i.get("off")), "awaiting_price": awaiting, "day1_missing": no_day1,
+                "wrong_symbols_dropped": rejected}
         return payload, info
     except Exception as e:  # noqa: BLE001
         return previous, {"ok": False, "note": f"kept previous data: {type(e).__name__}: {str(e)[:120]}"}

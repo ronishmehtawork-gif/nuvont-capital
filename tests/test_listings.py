@@ -292,3 +292,82 @@ def test_a_listing_is_not_measured_against_a_grey_market_premium_of_exactly_zero
     assert entry(0.0)["lg_pct"] == 50.0 and entry(0.0)["gmp_diff"] is None
     assert entry(None)["gmp_diff"] == 45.0, "a quote worked out from the rupee premium is still measured"
     assert entry(8.0)["gmp_diff"] == 42.0
+
+
+# ---- wrong tickers: the 1 Jan 2027 audit found five debuts tracking another company's price (EMS Ltd for Ecofuel Systems, ITI Ltd
+# for Harit Industries and Govindah Nutrition, Aptech for Paptech Corp, T T Ltd for NDR InvIT Trust) ----
+
+def test_a_short_name_is_never_found_inside_a_longer_one():
+    for ipo, nse in (("Ecofuel Systems", "EMS Limited"), ("Govindah Nutrition", "ITI Limited"), ("Harit Industries", "ITI Limited"),
+                     ("Paptech Corp", "Aptech Limited"), ("NDR InvIT Trust", "T T Limited")):
+        assert not listings._names_match(ipo, nse), (ipo, nse)
+    for ipo, nse in (("Eco Fuel Systems (India) Limited", "Ecofuel Systems"), ("Hotel Polo Towers IPO", "Hotel Polo Towers Limited"),
+                     ("Harit Industries", "Harit Industries Limited"), ("Anjali Labtech", "Anjali LabTech Limited")):
+        assert listings._names_match(ipo, nse), (ipo, nse)
+
+
+def test_a_stock_that_has_traded_for_years_is_not_the_debut_even_with_a_similar_name():
+    rows = [{"s": "ITI", "n": "ITI Limited", "sg": "M", "ls": "2003-09-15", "se": "EQ"},
+            {"s": "HARITIND", "n": "Harit Industries Limited", "sg": "S", "ls": "2026-12-24", "se": "ST"},
+            {"s": "HARITOLD", "n": "Harit Industries Limited", "sg": "M", "ls": "2011-05-02", "se": "EQ"}]
+    assert [r["s"] for r in listings._match_rows("Harit Industries", "2026-12-24", rows)] == ["HARITIND"]
+    assert listings._match_rows("Harit Industries", "2026-12-24", rows[:1]) == []
+    assert [r["s"] for r in listings._match_rows("Harit Industries", "2026-12-24", rows, skip={"HARITIND"})] == []
+
+
+def test_a_company_named_with_and_without_ipo_is_one_debut(tmp_path):
+    assert listings._strict_key("Hotel Polo Towers IPO") == listings._strict_key("Hotel Polo Towers Limited")
+    assert listings._strict_key("IPO Trading Limited") != listings._strict_key("Trading Limited")   # only a trailing IPO is dropped
+
+
+def test_a_symbol_first_traded_years_ago_is_refused_by_the_chart_itself():
+    old = json.dumps({"chart": {"result": [{"meta": {"firstTradeDate": epoch(2003, 9, 15, 9, 15)}}]}})
+    new = json.dumps({"chart": {"result": [{"meta": {"firstTradeDate": epoch(2026, 11, 27, 9, 15)}}]}})
+    assert listings._traded_long_before(old, date(2026, 11, 27)) is True
+    assert listings._traded_long_before(new, date(2026, 11, 27)) is False
+    assert listings._traded_long_before("not json", date(2026, 11, 27)) is False      # a feed that does not say is not an accusation
+
+
+def test_the_first_official_previous_close_must_be_the_issue_price():
+    ok = [{"d": "2026-11-27", "src": "nse", "pc": 136.0}]
+    assert listings._debut_consistent(ok, 136.0) and listings._debut_consistent(ok, 140.0)        # a price set a little under the band is fine
+    assert not listings._debut_consistent([{"d": "2026-11-27", "src": "nse", "pc": 176.43}], 136.0)
+    assert listings._debut_consistent([{"d": "2026-11-27", "src": "yh"}], 136.0)                   # a feed session has no previous close: cannot be told
+    assert listings._debut_consistent([], 136.0) and listings._debut_consistent(ok, None)
+
+
+def test_a_wrong_ticker_kept_from_an_earlier_run_is_dropped_and_the_right_one_found(tmp_path):
+    kw = setup(tmp_path)
+    wrong = {"n": "Mahanadi Coalfields Limited", "sg": "M", "ls": "2026-11-27", "ip": 136.0, "sym": "20MICRONS.NS", "nsym": "20MICRONS",
+             "sc": "Coal", "x": "NSE", "status": "live",
+             "sess": [{"d": "2026-11-27", "o": 176.0, "h": 180.0, "l": 176.0, "c": 178.83, "v": 28814, "src": "nse", "pc": 176.43, "n": 1, "t": 0.5}]}
+    (tmp_path / "listings.json").write_text(json.dumps({"updated": "x", "items": [wrong]}))
+    fri = quarter_hours(2026, 11, 27, [134.0, 133.0, 132.5], vol=1_000_000)
+    net = Net(m15={"MAHACOAL.NS": yahoo(fri)}, daily={"MAHACOAL.NS": yahoo([(epoch(2026, 11, 27, 15, 29), 134.0, 137.0, 130.0, 132.5, 3_000_000)])})
+    payload, info = run(net, kw, ist(2026, 11, 27, 16, 0))
+    item = payload["items"][0]
+    assert item["nsym"] == "MAHACOAL" and item["sym"] == "MAHACOAL.NS"
+    assert item["sess"][0]["c"] == 132.5 and item["sess"][0]["src"] != "nse"        # the other company's official session is gone
+    assert "20MICRONS" in item["bad"] and "20MICRONS.NS" in item["bad"]
+    assert item["sc"] == "Coal"                                                       # what the debut kept about itself survives
+    assert info["wrong_symbols_dropped"] == 1
+
+
+def test_a_debut_with_no_trustworthy_ticker_shows_awaiting_not_another_price(tmp_path):
+    kw = setup(tmp_path, name="Govindah Nutrition Limited", seg="S", ip=178.0)
+    net = Net(daily={"ITI.NS": yahoo([(epoch(2026, 11, 27, 15, 29), 247.0, 250.0, 245.0, 248.0, 900_000)])})
+    payload, info = run(net, kw, ist(2026, 11, 27, 16, 0))
+    item = payload["items"][0]
+    assert item["sess"] == [] and item["status"] == "awaiting" and not item.get("ltp")
+    assert info["priced"] == 0
+
+
+def test_an_unmatched_debut_makes_the_symbol_lists_be_read_again_but_not_every_run(tmp_path):
+    kw = setup(tmp_path, name="Brand New Listing Limited", ip=100.0)
+    net = Net()
+    run(net, kw, ist(2026, 11, 27, 9, 0))
+    first = sum(1 for u in net.calls if "EQUITY_L" in u)
+    run(net, kw, ist(2026, 11, 27, 9, 30))            # 30 minutes later: the lists were read a moment ago
+    assert sum(1 for u in net.calls if "EQUITY_L" in u) == first
+    run(net, kw, ist(2026, 11, 27, 11, 0))            # two hours later: read again, in case the company is in the file by now
+    assert sum(1 for u in net.calls if "EQUITY_L" in u) > first
