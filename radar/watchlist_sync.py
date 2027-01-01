@@ -68,6 +68,9 @@ RETENTION_DAYS = 180           # news and AI summaries
 ANNOUNCEMENT_DAYS = 365        # exchange announcements are kept for a year, so the page can show older filings
 FILINGS_BACKFILL_DAYS = 360
 MARKET_DAYS_DAILY = 4   # days of all-company NSE announcements read by the daily run (a regular run reads today only)
+MARKET_LOOKBACK = 45    # the daily run also looks this many days back for weekdays whose whole-market read is missing...
+MARKET_THIN = 100       # ...a weekday with fewer filings stored than this has not had it (an ordinary one has several hundred)
+MARKET_CATCHUP_MAX = 14 # at most this many such days are read in one run, newest first, so a long gap closes over a few days
 CHART_MIN_AGE_H = 20           # a stock's price history is reloaded about once a day
 MISSING_STREAK = 25            # this many "no such company" answers in a row means Screener is not serving pages
 NSE_HOST = "www.nseindia.com"
@@ -866,8 +869,10 @@ class Sync:
         if not tickers:
             return
         stored = failed = 0
-        for back in range(MARKET_DAYS_DAILY if self.plan.daily else 1):
-            day = self.today - timedelta(days=back)
+        days = [self.today - timedelta(days=back) for back in range(MARKET_DAYS_DAILY if self.plan.daily else 1)]
+        if self.plan.daily:
+            days += self._thin_days()
+        for day in days:
             for index in ("equities", "sme"):
                 if NSE_HOST in self.net.refused:
                     failed += 1
@@ -880,6 +885,20 @@ class Sync:
         self.note("filings_market", stored)
         if failed:
             self.note("filings_market_failed", failed)
+
+    def _thin_days(self) -> list[date]:
+        """Weekdays before the daily window whose stored filings are too few to be a whole-market read, newest first (at most
+        MARKET_CATCHUP_MAX). It closes the gap after an outage by itself; a market holiday is asked again each day, which costs two requests."""
+        since = (self.now - timedelta(days=MARKET_LOOKBACK + 1)).astimezone(timezone.utc).isoformat(timespec="seconds")
+        per: Counter = Counter()
+        for r in self.store.select("announcements", {"select": "published_at", "published_at": f"gte.{since}"}):
+            try:
+                per[datetime.fromisoformat(str(r["published_at"]).replace("Z", "+00:00")).astimezone(IST).date()] += 1
+            except (KeyError, ValueError):
+                continue
+        out = [d for d in (self.today - timedelta(days=b) for b in range(MARKET_DAYS_DAILY, MARKET_LOOKBACK + 1))
+               if d.weekday() < 5 and per[d] < MARKET_THIN]
+        return out[:MARKET_CATCHUP_MAX]
 
     def probe_profile(self) -> None:
         """The company profile figures are stored only when the database has their columns (sql/watchlist_profile.sql); until then the

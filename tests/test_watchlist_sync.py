@@ -908,3 +908,19 @@ def test_the_nse_switch_also_turns_off_the_market_wide_read():
     code, web = run(db, Web(routes(**{"corporate-announcements": by_index})), env={"WATCHLIST_NSE_ANNOUNCEMENTS": "off"})
     assert code == 0 and not any("corporate-announcements" in u for u, _ in web.calls)
     assert not {"OTHERCO", "TINYSME"} & {a["ticker"] for a in db.rows("announcements")}
+
+
+def test_the_daily_run_also_reads_weekdays_before_its_window_that_never_got_the_whole_market(monkeypatch, tmp_path):
+    f = tmp_path / "symbols.json"
+    f.write_text(json.dumps({"seg": {"M": {"rows": []}, "S": {"rows": []}}}))
+    monkeypatch.setattr(sync, "SYMBOLS", f)
+    db = market_world()
+    full = [{"source_hash": f"h{i}", "ticker": "OTHERCO", "published_at": "2026-11-23T08:00:00+00:00", "title": "t", "source": "nse"} for i in range(150)]
+    db.t["announcements"] = {r["source_hash"]: r for r in full}       # Monday 23 Nov already holds a whole day; the other weekdays do not
+    code, web = run(db, Web(routes(**{"corporate-announcements": by_index})), argv=["--daily"])
+    asked = {re.search(r"from_date=(\S+?)&", u).group(1) for u, _ in web.calls if "corporate-announcements" in u}
+    assert code == 0 and "23-11-2026" not in asked, "a day that holds a whole market read is not asked again"
+    assert {"20-11-2026", "19-11-2026", "27-11-2026"} <= asked, "thin weekdays just before the four-day window are read"
+    assert "21-11-2026" not in asked and "22-11-2026" not in asked, "Saturdays and Sundays before the window are not asked for"
+    assert len({d for d in asked if d not in ("01-12-2026", "30-11-2026", "29-11-2026", "28-11-2026")}) == sync.MARKET_CATCHUP_MAX, "and no more than the cap in one run"
+    assert any("index=sme" in u and "from_date=27-11-2026" in u for u, _ in web.calls)
