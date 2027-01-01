@@ -54,14 +54,15 @@
   },
   "listings": {
     "awaiting_price": [
-      "NDR InvIT Trust",
       "Maharaja Polyfab"
     ],
-    "day1_missing": [],
+    "day1_missing": [
+      "NDR InvIT Trust"
+    ],
     "note": "saved",
-    "official": 14,
+    "official": 20,
     "ok": true,
-    "priced": 22,
+    "priced": 23,
     "tracked": 24
   },
   "market": {
@@ -134,7 +135,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2364,
+      "failures": 2365,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
