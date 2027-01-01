@@ -371,3 +371,16 @@ def test_an_unmatched_debut_makes_the_symbol_lists_be_read_again_but_not_every_r
     assert sum(1 for u in net.calls if "EQUITY_L" in u) == first
     run(net, kw, ist(2026, 11, 27, 11, 0))            # two hours later: read again, in case the company is in the file by now
     assert sum(1 for u in net.calls if "EQUITY_L" in u) > first
+
+
+def test_a_missing_issue_price_is_taken_from_the_exchanges_day_one_base_price(tmp_path):
+    kw = setup(tmp_path, ip=None)
+    fri = quarter_hours(2026, 11, 27, [134.0, 133.0, 132.5], vol=1_000_000)
+    net = Net(m15={"MAHACOAL.NS": yahoo(fri)}, bhav_days={"27112026": BHAV_27}, bands={"27112026": BANDS})
+    payload, _ = run(net, kw, ist(2026, 11, 27, 19, 10))
+    item = payload["items"][0]
+    assert item["ip"] == 136.0 and item["lg_pct"] == round((134.0 / 136.0 - 1) * 100, 2)      # the listing gain can be measured now
+    # with no official session there is nothing to take it from: it stays unknown, never guessed
+    net2 = Net(m15={"MAHACOAL.NS": yahoo(fri)})
+    again, _ = run(net2, setup(tmp_path / "x" if (tmp_path / "x").mkdir() is None else tmp_path, ip=None), ist(2026, 11, 27, 11, 0))
+    assert again["items"][0]["ip"] is None

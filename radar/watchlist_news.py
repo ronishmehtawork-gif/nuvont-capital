@@ -21,10 +21,10 @@ from .watchlist_filings import clean_text
 from .watchlist_net import Net
 
 GOOGLE = "https://news.google.com/rss/search?q={q}&hl=en-IN&gl=IN&ceid=IN:en"
+# Business Standard was taken out on 2 Jan 2027: its feed answered HTTP 403 to GitHub's servers on every run.
 OUTLETS = (
     ("Mint", "https://www.livemint.com/rss/markets"),
     ("Economic Times", "https://economictimes.indiatimes.com/markets/stocks/rssfeeds/2146842.cms"),
-    ("Business Standard", "https://www.business-standard.com/rss/markets-106.rss"),
     ("BusinessLine", "https://www.thehindubusinessline.com/markets/feeder/default.rss"),
 )
 GOOGLE_GAP = 1.5

@@ -15,7 +15,7 @@ the dashboard. Runs free on GitHub Actions, day and night (every 8 minutes while
 | SEBI "Red Herring Documents filed with ROC" | Official. The RHP (and its addenda) filed just before an issue opens. Shown on the Filings tab with the RHP PDF; never flagged as an alert |
 | IPO Platform "DRHP filed" lists (SME and mainboard) | Reads company, exchange (BSE SME / NSE Emerge), filing date, status and the exchange-hosted DRHP file link. Covers NSE Emerge and BSE SME. A status change to "approved" is flagged as an approval update |
 | Chittorgarh IPO news | News trigger only. The wording shown is written by this tool and links to the source |
-| IPOCentral RSS | News trigger |
+| Any RSS feed named in `RADAR_FEEDS` | News trigger. None is set by default: IPOCentral, the one used before, refused GitHub's servers (HTTP 403) from 26 Nov 2026 and was removed |
 | NSE Emerge page and BSE notices API | Not used. Both refuse GitHub's servers (HTTP 403 / no answer) and this tool does not work around blocks. The NSE adapter stays off unless `RADAR_ENABLE_NSE=1` |
 
 A company seen first in news and later in an official source keeps one entry, and the official link is added to it.

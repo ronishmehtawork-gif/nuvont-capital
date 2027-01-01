@@ -396,7 +396,9 @@ def test_the_nse_step_asks_the_sme_feed_as_well_as_the_main_board_feed():
     db = world_with_sme()
     _, web = run(db, Web(routes()), env={"GEMINI_API_KEY": ""})
     feeds = [u for u, _h in web.calls if "corporate-announcements" in u]
-    assert len(feeds) == 2 and "index=equities" in feeds[0] and "index=sme" in feeds[1]
+    assert len(feeds) == 4, "the watched stocks' two questions, then the whole market's two for today"
+    assert "index=equities" in feeds[0] and "index=sme" in feeds[1] and "index=equities" in feeds[2] and "index=sme" in feeds[3]
+    assert "from_date=29-11-2026" in feeds[0] and "from_date=01-12-2026&to_date=01-12-2026" in feeds[2] and "from_date=01-12-2026&to_date=01-12-2026" in feeds[3]
 
 
 def world_with_sme():

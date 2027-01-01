@@ -67,6 +67,7 @@ SYMBOLS = Path(__file__).resolve().parent.parent / "data" / "nse_symbols.json"
 RETENTION_DAYS = 180           # news and AI summaries
 ANNOUNCEMENT_DAYS = 365        # exchange announcements are kept for a year, so the page can show older filings
 FILINGS_BACKFILL_DAYS = 360
+MARKET_DAYS_DAILY = 4   # days of all-company NSE announcements read by the daily run (a regular run reads today only)
 CHART_MIN_AGE_H = 20           # a stock's price history is reloaded about once a day
 MISSING_STREAK = 25            # this many "no such company" answers in a row means Screener is not serving pages
 NSE_HOST = "www.nseindia.com"
@@ -850,6 +851,36 @@ class Sync:
         self.note("nse_answered" if answered else "nse_unavailable")
         self.note("filings_nse", self.put("announcements", rows, "source_hash", ignore=True))
 
+    def nse_market(self) -> None:
+        """Every company's announcements, not only the watched ones. The whole-market feed (about 450 to 900 filings a day) came from the
+        one-off backfill and stopped growing when it ended; NSE answers one dated question for all companies, so today (and, on the daily
+        run, the three days before it) is two requests per day, main board and SME, filtered to the stocks the database knows. A line
+        already stored has the same hash and is ignored, so repeating this is harmless. Only counts are noted, never tickers."""
+        if not self.nse_on:
+            return
+        if NSE_HOST in self.net.refused:
+            self.note("filings_market_failed")     # NSE said no to an earlier question in this run: not asked again
+            return
+        tickers = {x["ticker"] for x in self.store.select("stocks", {"select": "ticker,exchange"})
+                   if isinstance(x.get("ticker"), str) and x.get("exchange") != "BENCH"}      # the indices and commodities are not companies
+        if not tickers:
+            return
+        stored = failed = 0
+        for back in range(MARKET_DAYS_DAILY if self.plan.daily else 1):
+            day = self.today - timedelta(days=back)
+            for index in ("equities", "sme"):
+                if NSE_HOST in self.net.refused:
+                    failed += 1
+                    continue
+                rows, answered = wh.fetch_nse_day(self.net, self.now, day, tickers, index)
+                if not answered:
+                    failed += 1
+                    continue
+                stored += self.put("announcements", rows, "source_hash", ignore=True)
+        self.note("filings_market", stored)
+        if failed:
+            self.note("filings_market_failed", failed)
+
     def probe_profile(self) -> None:
         """The company profile figures are stored only when the database has their columns (sql/watchlist_profile.sql); until then the
         sync carries on exactly as before."""
@@ -1444,6 +1475,7 @@ class Sync:
         if stocks:
             for name, fn in (("quotes", self.quotes), ("activity", self.activity), ("nse", self.nse), ("screener", self.screener), ("news", self.news), ("briefs", self.briefs)):
                 self.step(name, fn, stocks)
+        self.step("nse_market", self.nse_market)
         self.step("blocks", self.blocks)
         self.step("bulk", self.bulk)
         if self.plan.daily:

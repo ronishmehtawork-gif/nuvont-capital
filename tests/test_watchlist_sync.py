@@ -847,3 +847,64 @@ def test_the_workflow_files_never_pass_the_secret_to_the_scrapers():
         if p.name in ("watchlist_store.py", "watchlist_sync.py"):
             continue
         assert "SUPABASE_SECRET_KEY" not in text and "sb_secret_" not in text.replace("sb_secret_...", ""), p.name
+
+
+# ------------------------------------------------------------------------------ the whole market's filings, not only the watched ----
+
+def market_world():
+    db = world()
+    db.stock("OTHERCO", "Other Company Limited", "M").stock("TINYSME", "Tiny Sme Limited", "S")    # known to the database, on nobody's watchlist
+    return db
+
+
+def by_index(url, headers=None):
+    sym = "TINYSME" if "index=sme" in url else "OTHERCO"
+    day = re.search(r"from_date=(\d\d)-(\d\d)-(\d{4})", url)
+    when = f"{day.group(3)}-{day.group(2)}-{day.group(1)} 10:00:00"
+    return FakeResp(200, json.dumps([nse_row(sym, f"{sym}{day.group(0)}", when=when), nse_row("NEVERHEARD", "z", when=when)]))
+
+
+def test_the_regular_run_also_stores_today_s_filings_of_stocks_nobody_watches():
+    db = market_world()
+    code, web = run(db, Web(routes(**{"corporate-announcements": by_index})))
+    asked = [u for u, _ in web.calls if "corporate-announcements" in u and "from_date=01-12-2026&to_date=01-12-2026" in u]
+    assert code == 0 and sum("index=sme" in u for u in asked) == 1 and sum("index=sme" not in u for u in asked) >= 1
+    anns = db.rows("announcements")
+    assert {"OTHERCO", "TINYSME"} <= {a["ticker"] for a in anns} and "NEVERHEARD" not in {a["ticker"] for a in anns}, "only stocks the database knows"
+    assert all(a["source"] == "nse" for a in anns if a["ticker"] in ("OTHERCO", "TINYSME"))
+
+
+def test_the_daily_run_reads_four_days_of_the_whole_market_in_both_indexes(monkeypatch, tmp_path):
+    f = tmp_path / "symbols.json"
+    f.write_text(json.dumps({"seg": {"M": {"rows": []}, "S": {"rows": []}}}))
+    monkeypatch.setattr(sync, "SYMBOLS", f)
+    db = market_world()
+    code, web = run(db, Web(routes(**{"corporate-announcements": by_index})), argv=["--daily"])
+    urls = [u for u, _ in web.calls if "corporate-announcements" in u]
+    for d in ("01-12-2026", "30-11-2026", "29-11-2026", "28-11-2026"):
+        for idx in ("index=equities", "index=sme"):
+            assert any(f"from_date={d}&to_date={d}" in u and idx in u for u in urls), (d, idx)
+    assert code == 0 and len({a["ticker"] for a in db.rows("announcements")} & {"OTHERCO", "TINYSME"}) == 2
+
+
+def test_a_repeat_of_the_market_wide_read_adds_nothing_new():
+    db = market_world()
+    run(db, Web(routes(**{"corporate-announcements": by_index})))
+    first = len(db.rows("announcements"))
+    run(db, Web(routes(**{"corporate-announcements": by_index})))
+    assert len(db.rows("announcements")) == first
+
+
+def test_nse_refusing_the_market_wide_read_does_not_fail_the_run(capsys):
+    db = market_world()
+    code, web = run(db, Web(routes(**{"corporate-announcements": FakeResp(403, "denied")})))
+    out = capsys.readouterr().out
+    assert code == 0 and "filings_market_failed" in out and "nse_unavailable=1" in out
+    assert len([u for u, _ in web.calls if "corporate-announcements" in u]) == 1, "a refused host is not asked again"
+
+
+def test_the_nse_switch_also_turns_off_the_market_wide_read():
+    db = market_world()
+    code, web = run(db, Web(routes(**{"corporate-announcements": by_index})), env={"WATCHLIST_NSE_ANNOUNCEMENTS": "off"})
+    assert code == 0 and not any("corporate-announcements" in u for u, _ in web.calls)
+    assert not {"OTHERCO", "TINYSME"} & {a["ticker"] for a in db.rows("announcements")}

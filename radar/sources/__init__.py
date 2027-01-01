@@ -5,7 +5,9 @@ import os
 
 from . import bse_sme, chittorgarh, ipoplatform, nse_emerge, rss, sebi, sebi_rhp
 
-DEFAULT_FEEDS = {"rss_ipocentral": "https://ipocentral.in/category/ipo-news/feed/"}
+# No news feed is read by default: IPOCentral, the only one, answered HTTP 403 to GitHub's servers on every run from 26 Nov 2026 to 2 Jan 2027, so it
+# was taken out. Set RADAR_FEEDS (name=url, comma separated) to add one.
+DEFAULT_FEEDS: dict = {}
 
 
 def feeds_from_env() -> dict:

@@ -763,6 +763,9 @@ def refresh(fetcher, path: str, now: datetime, ledger_path: str = "data/bankers_
                 if got and nsym in got:
                     band, band_d = got[nsym], sess[-1]["d"]
             use_band = band if (sess and band_d == sess[-1]["d"]) else None  # a band is only valid for its own session
+            if not base.get("ip") and sess and sess[0].get("src") == "nse" and sess[0]["d"] == base["ls"] and (sess[0].get("pc") or 0) > 0:
+                # no source gave the issue price, but the exchange's base price on the listing day is the issue price
+                base = {**base, "ip": sess[0]["pc"]}
             entry = _build_entry(base, sym, nsym, sess, pts, d1, use_band, now)
             entry["of_miss"] = of_miss
             if bad:
