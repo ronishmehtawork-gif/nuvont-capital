@@ -60,13 +60,13 @@
     ],
     "day1_missing": [],
     "note": "saved",
-    "official": 17,
+    "official": 14,
     "ok": true,
     "priced": 22,
     "tracked": 24
   },
   "market": {
-    "asof": "2026-12-31",
+    "asof": "2027-01-01",
     "bars_per_date": {
       "2026-12-28": 496,
       "2026-12-29": 496,
@@ -90,7 +90,7 @@
     },
     "fno_note": "F&O list fetched from nsearchives.nseindia.com",
     "gaps": [],
-    "live": false,
+    "live": true,
     "note": "saved",
     "ok": true,
     "priced": 495,
@@ -137,7 +137,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2317,
+      "failures": 2318,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
