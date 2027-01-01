@@ -1013,3 +1013,17 @@ def test_a_parked_download_is_tried_again_only_when_asked(pdf, monkeypatch, tmp_
         store.rows["test-company-0-limited"] = {"slug": "test-company-0-limited", "source_hash": None, "source": dict(src)}
         report, store, net, calls = go(tmp_path, pdf, monkeypatch, store=store, env={"RESEARCH_RETRY_DOWNLOADS": retry})
         assert report.parked == parked and net.opened == opened
+
+
+def test_a_bse_sme_link_is_read_from_bses_main_site_which_github_can_reach(pdf):
+    sme = "https://www.bsesme.com/download/347841/SME_IPO%20InPrinciple/DRHP_Alpha.zip"
+    main = "https://www.bseindia.com/corporates/download/347841/SME_IPO%20InPrinciple/DRHP_Alpha.zip"
+    assert w.reachable_url(sme) == main
+    assert w.reachable_url(sme.replace("https://www.", "http://")) == main
+    assert w.reachable_url("https://bsesme.com/download/9/x/y.pdf") == "https://www.bseindia.com/corporates/download/9/x/y.pdf"
+    for other in ("https://nsearchives.nseindia.com/a.zip", "https://www.sebi.gov.in/filings/x_1.html", "https://www.bsesme.com/about/us.html", "", "https://www.bseindia.com/corporates/download/9/x/y.pdf"):
+        assert w.reachable_url(other) == other
+    z = _zip_of({"drhp.pdf": pdf})
+    session = _Routes({main: _Resp(chunks=(z,))})
+    net = w.PdfNet(session=session, sleep=lambda s: None)
+    assert net.get_document(sme) == pdf and session.calls == [main], "the file is asked for on the main site; the SME host is never called"

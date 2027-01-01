@@ -292,8 +292,9 @@ def test_the_research_drain_runs_by_itself_every_few_hours_sharing_the_backfills
     (holder,) = [s for s in job["steps"] if "env" in s]
     assert holder["run"] == "python -m radar.research_worker"
     env = holder["env"]
-    assert set(env) == {"SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL", "RESEARCH_MAX_NEW", "RESEARCH_BUDGET_MINUTES", "RESEARCH_SKIP_HOSTS", "OPENAI_API_KEY", "OPENAI_MODEL", "RESEARCH_OPENAI_MAX_CALLS"}
-    assert env["RESEARCH_SKIP_HOSTS"] == "www.bsesme.com", "GitHub's servers never reach the BSE SME site: those files are read by research-bse.yml"
+    assert set(env) == {"SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL", "RESEARCH_MAX_NEW", "RESEARCH_BUDGET_MINUTES", "RESEARCH_RETRY_DOWNLOADS", "OPENAI_API_KEY", "OPENAI_MODEL", "RESEARCH_OPENAI_MAX_CALLS"}
+    assert "RESEARCH_SKIP_HOSTS" not in env, "BSE SME files are read on GitHub's servers now, from BSE's main site"
+    assert env["RESEARCH_RETRY_DOWNLOADS"] == "${{ inputs.retry_downloads && '1' || '' }}" and on["workflow_dispatch"]["inputs"]["retry_downloads"]["default"] is False
     assert env["RESEARCH_MAX_NEW"] == "${{ inputs.max_new || '25' }}" and 1 <= int(on["workflow_dispatch"]["inputs"]["max_new"]["default"]) <= rw.CEILING_NEW
     assert int(env["RESEARCH_BUDGET_MINUTES"]) <= rw.CEILING_MINUTES and job["timeout-minutes"] > int(env["RESEARCH_BUDGET_MINUTES"]) + 15 and job["timeout-minutes"] <= 360
     assert "inputs." not in holder["run"] and "git push" not in text and "set -x" not in text
@@ -318,13 +319,13 @@ def test_the_radar_starts_the_research_drain_when_due_and_reads_no_secrets():
     assert "radar.cadence research" in step["run"] and "gh workflow run research-drain.yml" in step["run"] and "research-backfill.yml" in step["run"]
 
 
-def test_the_bse_sme_reader_runs_only_on_the_self_hosted_runner_only_by_hand_and_only_for_bse_sme_files():
+def test_the_spare_bse_sme_reader_runs_only_on_the_self_hosted_runner_only_by_hand_and_only_for_bse_sme_files():
     from radar import research_worker as rw
     text = (WF / "research-bse.yml").read_text(encoding="utf-8")
     wf = load("research-bse.yml")
     (job,) = wf["jobs"].values()
     on = wf.get(True) or wf.get("on")
-    assert set(on) == {"schedule", "workflow_dispatch"}, "never started by a push or a pull request: a public repository must not run others' code on the runner"
+    assert set(on) == {"workflow_dispatch"}, "by hand only: never a schedule (an offline computer would queue runs for ever), a push or a pull request"
     assert job["runs-on"] == ["self-hosted", "nuvont-india"]
     assert wf["concurrency"] == {"group": "research-bse", "cancel-in-progress": False}, "its own queue: an offline computer never holds up the drain"
     assert wf["permissions"] == {"contents": "read"} and job["if"] == "vars.SUPABASE_URL != ''"

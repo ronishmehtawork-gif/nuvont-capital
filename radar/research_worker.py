@@ -282,6 +282,7 @@ class PdfNet(Net):
 
     def get_document(self, url: str) -> bytes | None:
         """The PDF behind a filing link, in memory: a direct PDF, the largest PDF inside an exchange ZIP, or the PDF a SEBI filing page links to."""
+        url = reachable_url(url)
         kind = doc_kind(url)
         if kind == "pdf":
             return self.get_pdf(url)
@@ -293,6 +294,16 @@ class PdfNet(Net):
             link = pdf_link(r.text, url) if r.ok else None
             return self.get_pdf(link) if link else None
         return None
+
+
+BSE_SME_FILES = re.compile(r"^https?://(?:www\.)?bsesme\.com/download/", re.I)
+
+
+def reachable_url(url: str) -> str:
+    """Where to read a file from. The BSE SME site (bsesme.com) never answers GitHub's servers, but BSE's main site serves the very same
+    files under /corporates/download/ (same number, same folder, same file name; probed from a GitHub runner on 1 Jan 2027: PDF and ZIP
+    both answered), so a BSE SME link is read from there. Any other address is returned as it is."""
+    return BSE_SME_FILES.sub("https://www.bseindia.com/corporates/download/", url or "", count=1)
 
 
 def pdf_from_zip(blob: bytes) -> bytes | None:

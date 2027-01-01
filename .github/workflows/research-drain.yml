@@ -14,6 +14,10 @@ on:
         description: "Documents to scan in this run (1 to 60)"
         type: number
         default: 25
+      retry_downloads:
+        description: "Try again the documents whose download failed before (after a fix to where they are read from)"
+        type: boolean
+        default: false
 
 concurrency:
   group: research-backfill      # one research run at a time, shared with the manual backfill
@@ -50,4 +54,4 @@ jobs:
           RESEARCH_OPENAI_MAX_CALLS: ${{ vars.RESEARCH_OPENAI_MAX_CALLS }}
           RESEARCH_MAX_NEW: ${{ inputs.max_new || '25' }}
           RESEARCH_BUDGET_MINUTES: "300"
-          RESEARCH_SKIP_HOSTS: "www.bsesme.com"      # the BSE SME site never answers GitHub's servers; research-bse.yml reads those files from a computer in India
+          RESEARCH_RETRY_DOWNLOADS: ${{ inputs.retry_downloads && '1' || '' }}   # BSE SME files are read from BSE's main site (research_worker.reachable_url), which GitHub's servers can reach
