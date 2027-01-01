@@ -63,7 +63,7 @@
     "ok": true,
     "priced": 19,
     "tracked": 20,
-    "wrong_symbols_dropped": 4
+    "wrong_symbols_dropped": 0
   },
   "market": {
     "asof_kept": "2027-01-01",
@@ -121,12 +121,6 @@
       "last_ok": "2027-01-02",
       "note": "sme: 287 read by the layout-free reader (the cards changed shape); mainboard: 238 read by the layout-free reader (the cards changed shape)",
       "ok": true
-    },
-    "rss_ipocentral": {
-      "failures": 2381,
-      "last_ok": "2026-11-26",
-      "note": "HTTP 403",
-      "ok": false
     },
     "sebi": {
       "failures": 0,
