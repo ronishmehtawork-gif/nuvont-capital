@@ -30,7 +30,8 @@
   "flows": {
     "asof": "2026-12-31",
     "days": 26,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -70,7 +71,7 @@
       "2026-12-28": 496,
       "2026-12-29": 496,
       "2026-12-30": 496,
-      "2026-12-31": 303,
+      "2026-12-31": 496,
       "2027-01-01": 496
     },
     "dropped": {
@@ -87,34 +88,24 @@
       "listed": 224,
       "stocks": 222
     },
-    "fno_note": "F&O list from cache dated 2027-01-01 (nsearchives.nseindia.com: HTTP 403; archives.nseindia.com: HTTP 403)",
-    "gaps": [
-      "2026-12-31"
-    ],
+    "fno_note": "F&O list fetched from nsearchives.nseindia.com",
+    "gaps": [],
     "live": true,
-    "missing_prev_examples": [
-      "AIAENG: no bar on 2026-12-31, last bars 2026-12-29, 2026-12-30, 2027-01-01",
-      "AADHARHFC: no bar on 2026-12-31, last bars 2026-12-29, 2026-12-30, 2027-01-01",
-      "AAVAS: no bar on 2026-12-31, last bars 2026-12-29, 2026-12-30, 2027-01-01",
-      "AARTIIND: no bar on 2026-12-31, last bars 2026-12-29, 2026-12-30, 2027-01-01"
-    ],
     "note": "saved",
     "ok": true,
     "priced": 495,
     "repair": {
       "repaired": {},
-      "unfilled": [
-        "2026-12-31"
-      ]
+      "unfilled": []
     },
     "stock_last_sessions": [
-      "2026-12-29",
       "2026-12-30",
+      "2026-12-31",
       "2027-01-01"
     ],
     "stocks_with_prices": 496,
     "universe": 496,
-    "universe_note": "universe from cache dated 2027-01-01 (nsearchives.nseindia.com: HTTP 403; archives.nseindia.com: HTTP 403; niftyindices.com: HTTP 403)"
+    "universe_note": "universe fetched from nsearchives.nseindia.com"
   },
   "sector_indices": {
     "answered": 21,
@@ -144,7 +135,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2348,
+      "failures": 2349,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
