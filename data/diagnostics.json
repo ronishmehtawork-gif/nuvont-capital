@@ -30,11 +30,12 @@
   "flows": {
     "asof": "2027-01-01",
     "days": 27,
-    "ok": true
+    "ok": true,
+    "skipped": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 5,
+    "detail_fetched": 0,
     "detail_skipped": 0,
     "note": "saved",
     "ok": true,
@@ -56,14 +57,13 @@
     "awaiting_price": [
       "Maharaja Polyfab"
     ],
-    "day1_missing": [
-      "NDR InvIT Trust"
-    ],
+    "day1_missing": [],
     "note": "saved",
-    "official": 17,
+    "official": 14,
     "ok": true,
-    "priced": 20,
-    "tracked": 21
+    "priced": 19,
+    "tracked": 20,
+    "wrong_symbols_dropped": 4
   },
   "market": {
     "asof_kept": "2027-01-01",
@@ -123,7 +123,7 @@
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2380,
+      "failures": 2381,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
