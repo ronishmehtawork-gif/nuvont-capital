@@ -30,12 +30,11 @@
   "flows": {
     "asof": "2027-01-01",
     "days": 27,
-    "ok": true,
-    "skipped": true
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
+    "detail_fetched": 5,
     "detail_skipped": 0,
     "note": "saved",
     "ok": true,
@@ -113,31 +112,31 @@
   "sources": {
     "chittorgarh": {
       "failures": 0,
-      "last_ok": "2027-01-01",
+      "last_ok": "2027-01-02",
       "note": "12 headlines matched",
       "ok": true
     },
     "ipoplatform": {
       "failures": 0,
-      "last_ok": "2027-01-01",
+      "last_ok": "2027-01-02",
       "note": "sme: 287 read by the layout-free reader (the cards changed shape); mainboard: 238 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "rss_ipocentral": {
-      "failures": 2379,
+      "failures": 2380,
       "last_ok": "2026-11-26",
       "note": "HTTP 403",
       "ok": false
     },
     "sebi": {
       "failures": 0,
-      "last_ok": "2027-01-01",
+      "last_ok": "2027-01-02",
       "note": "25 entries parsed",
       "ok": true
     },
     "sebi_rhp": {
       "failures": 0,
-      "last_ok": "2027-01-01",
+      "last_ok": "2027-01-02",
       "note": "21 entries parsed",
       "ok": true
     }
