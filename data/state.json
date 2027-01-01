@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2027-01-01T15:51:33+05:30"
+  "home_at": "2027-01-01T16:48:24+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -23,7 +23,7 @@
    "down_alerted": true,
    "empty_streak": 926,
    "ever_parsed": true,
-   "failures": 2363,
+   "failures": 2364,
    "last_note": "HTTP 403",
    "last_ok": "2026-11-26"
   },
@@ -340,7 +340,7 @@
     }
    ]
   },
-  "updated": "01 Jan 2027, 04:17 PM IST"
+  "updated": "01 Jan 2027, 04:48 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -1002,6 +1002,31 @@
    "segment": "unknown",
    "sources": {
     "chittorgarh": "https://www.chittorgarh.com/news-detail/ipo/upcoming-ipo/aggcon-equipments-international-ipo/33698/"
+   }
+  },
+  "aggcon equipments|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Aggcon Equipments Limited",
+   "documents": [
+    {
+     "label": "DRHP (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/jan-2027/1798801117167.pdf"
+    },
+    {
+     "label": "Document (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/commondocs/jan-2027/Aggcon%20Equipments%20Limited-p_p.pdf"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "SEBI",
+   "filed_on": "2027-01-01",
+   "first_seen": "2027-01-01T16:48:24+05:30",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/jan-2027/aggcon-equipments-limited-drhp_106613.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi": "https://www.sebi.gov.in/filings/public-issues/jan-2027/aggcon-equipments-limited-drhp_106613.html"
    }
   },
   "agricon nutritech|drhp_filed": {
@@ -44922,6 +44947,27 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/zebion-infotech-ipo/4602"
+   }
+  },
+  "zepto|addendum": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Zepto Limited",
+   "documents": [
+    {
+     "label": "Zepto Limited-Addendum to UDRHP-I (PDF)",
+     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/jan-2027/1798800523792.pdf"
+    }
+   ],
+   "event": "addendum",
+   "exchange": "SEBI",
+   "filed_on": "2027-01-01",
+   "first_seen": "2027-01-01T16:48:24+05:30",
+   "official_url": "https://www.sebi.gov.in/filings/public-issues/jan-2027/zepto-limited-addendum-to-udrhp-i_106611.html",
+   "sebi_checked": true,
+   "segment": "mainboard",
+   "sources": {
+    "sebi": "https://www.sebi.gov.in/filings/public-issues/jan-2027/zepto-limited-addendum-to-udrhp-i_106611.html"
    }
   },
   "zepto|approval": {
