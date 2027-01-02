@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2027-01-02T22:47:35+05:30"
+  "home_at": "2027-01-02T23:48:17+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -332,7 +332,7 @@
     }
    ]
   },
-  "updated": "02 Jan 2027, 10:47 PM IST"
+  "updated": "02 Jan 2027, 11:48 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -14916,7 +14916,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2027-01-02T20:45:18+05:30",
+   "ch_checked": "2027-01-02T23:48:17+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -14941,7 +14941,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2027-01-02T20:45:18+05:30",
+   "ch_checked": "2027-01-02T23:48:17+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -15515,7 +15515,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2027-01-02T20:45:18+05:30",
+   "ch_checked": "2027-01-02T23:48:17+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -15540,7 +15540,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2027-01-02T20:45:18+05:30",
+   "ch_checked": "2027-01-02T23:48:17+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -32352,7 +32352,7 @@
   "maharaja polyfab|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2027-01-02T20:45:18+05:30",
+   "ch_checked": "2027-01-02T23:48:17+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -32379,7 +32379,7 @@
   "maharaja polyfab|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2027-01-02T20:45:18+05:30",
+   "ch_checked": "2027-01-02T23:48:17+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -33187,7 +33187,7 @@
   "meta tech ventures|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2027-01-02T20:45:18+05:30",
+   "ch_checked": "2027-01-02T23:48:17+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -33214,7 +33214,7 @@
   "meta tech ventures|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2027-01-02T20:45:18+05:30",
+   "ch_checked": "2027-01-02T23:48:17+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
