@@ -17,7 +17,8 @@
       "A": 874,
       "M": 119,
       "S": 112
-    }
+    },
+    "skipped": true
   },
   "filings_quality": {
     "all_caps_names": 0,
