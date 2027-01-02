@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2027-01-02T13:38:24+05:30"
+  "home_at": "2027-01-02T14:39:03+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -16,7 +16,7 @@
    "empty_streak": 0,
    "ever_parsed": true,
    "failures": 0,
-   "last_note": "sme: 287 read by the layout-free reader (the cards changed shape); mainboard: 238 read by the layout-free reader (the cards changed shape)",
+   "last_note": "sme: 291 read by the layout-free reader (the cards changed shape); mainboard: 238 read by the layout-free reader (the cards changed shape)",
    "last_ok": "2027-01-02"
   },
   "sebi": {
@@ -332,7 +332,7 @@
     }
    ]
   },
-  "updated": "02 Jan 2027, 01:48 PM IST"
+  "updated": "02 Jan 2027, 02:39 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -5681,6 +5681,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/ace-furnaces-ipo/4924"
+   }
+  },
+  "detailed review achiievers finance india|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Achiievers Finance India Limited",
+   "documents": [
+    {
+     "label": "DRHP file on BSE",
+     "url": "https://www.bsesme.com/download/12171/SME_IPO%20InPrinciple/AFIL_DRHP_20261231212608.pdf"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "BSE SME",
+   "filed_on": "2026-12-31",
+   "first_seen": "2027-01-02T14:39:03+05:30",
+   "info": {
+    "bankers": "Galactico Corporate Servic..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/achiievers-finance-india-ipo/4976"
    }
   },
   "detailed review acko technology and services|drhp_filed": {
@@ -11582,6 +11605,29 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/hcin-networks-ipo/3781"
    }
   },
+  "detailed review hdl foods india|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review HDL Foods India Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on BSE",
+     "url": "https://www.bsesme.com/download/326406/SME_IPO%20InPrinciple/DRHP_HDLFOODSINDIALIMITED_20261231165722.zip"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "BSE SME",
+   "filed_on": "2026-12-31",
+   "first_seen": "2027-01-02T14:39:03+05:30",
+   "info": {
+    "bankers": "Stepone Capital Advisors P..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/hdl-foods-india-ipo/4978"
+   }
+  },
   "detailed review hero fincorp|approval": {
    "alerted": false,
    "backfill": true,
@@ -14824,7 +14870,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2027-01-02T11:37:07+05:30",
+   "ch_checked": "2027-01-02T14:39:03+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -14849,7 +14895,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2027-01-02T11:37:07+05:30",
+   "ch_checked": "2027-01-02T14:39:03+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -15423,7 +15469,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2027-01-02T11:37:07+05:30",
+   "ch_checked": "2027-01-02T14:39:03+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -15448,7 +15494,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2027-01-02T11:37:07+05:30",
+   "ch_checked": "2027-01-02T14:39:03+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -19067,6 +19113,29 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/rac-extrusions-ipo/4703"
    }
   },
+  "detailed review radiaant unify|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Radiaant Unify Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on BSE",
+     "url": "https://www.bsesme.com/download/321097/SME_IPO%20InPrinciple/DRHP_Radiant_20270101180628.zip"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "BSE SME",
+   "filed_on": "2026-12-31",
+   "first_seen": "2027-01-02T14:39:03+05:30",
+   "info": {
+    "bankers": "Stepone Capital Advisors P..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/radiaant-unify-ipo/4977"
+   }
+  },
   "detailed review radiant innovative manufacturing|approval": {
    "alerted": false,
    "backfill": true,
@@ -21422,6 +21491,29 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/shree-balajee-tapes-and-packaging-ipo/4787"
    }
   },
+  "detailed review shree mamta milkdairy|drhp_filed": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Shree Mamta Milkdairy Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on BSE",
+     "url": "https://www.bsesme.com/download/313654/SME_IPO%20InPrinciple/SMML_DRHP_20261231164608.zip"
+    }
+   ],
+   "event": "drhp_filed",
+   "exchange": "BSE SME",
+   "filed_on": "2026-12-31",
+   "first_seen": "2027-01-02T14:39:03+05:30",
+   "info": {
+    "bankers": "Expert Global Consultants..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/shree-mamta-milkdairy-ipo/4979"
+   }
+  },
   "detailed review shreejikrupa project|drhp_filed": {
    "alerted": false,
    "backfill": true,
@@ -22522,6 +22614,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/ssg-furnishing-solutions-ipo/4298"
+   }
+  },
+  "detailed review sssmehta industries|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review SSSMehta Industries Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.com/emerge/corporates/content/SSSMehta.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE Emerge",
+   "filed_on": "2026-09-21",
+   "first_seen": "2027-01-02T14:39:03+05:30",
+   "info": {
+    "bankers": "GYR Capital Advisors Priva..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/sssmehta-industries-ipo/4826"
    }
   },
   "detailed review sssmehta industries|drhp_filed": {
@@ -23695,6 +23810,29 @@
    "segment": "mainboard",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/tenty-ipo/3761"
+   }
+  },
+  "detailed review tgtmc supply chain|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review TGTMC Supply Chain Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.com/emerge/corporates/content/Registration_02092026230557_DRHP_TGTMC_NSE_02092026.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE Emerge",
+   "filed_on": "2026-09-02",
+   "first_seen": "2027-01-02T14:39:03+05:30",
+   "info": {
+    "bankers": "Finshore Management Servic..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/tgtmc-supply-chain-ipo/4800"
    }
   },
   "detailed review tgtmc supply chain|drhp_filed": {
@@ -32122,7 +32260,7 @@
   "maharaja polyfab|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2027-01-02T11:37:07+05:30",
+   "ch_checked": "2027-01-02T14:39:03+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -32149,7 +32287,7 @@
   "maharaja polyfab|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2027-01-02T11:37:07+05:30",
+   "ch_checked": "2027-01-02T14:39:03+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -32957,7 +33095,7 @@
   "meta tech ventures|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2027-01-02T11:37:07+05:30",
+   "ch_checked": "2027-01-02T14:39:03+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -32984,7 +33122,7 @@
   "meta tech ventures|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2027-01-02T11:37:07+05:30",
+   "ch_checked": "2027-01-02T14:39:03+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {

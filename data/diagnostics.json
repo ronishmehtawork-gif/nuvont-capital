@@ -24,14 +24,14 @@
     "all_caps_names": 0,
     "companies": 641,
     "duplicate_names": 0,
-    "no_official_link": 63,
-    "no_venue": 85
+    "no_official_link": 59,
+    "no_venue": 81
   },
   "flows": {
     "asof": "2027-01-01",
     "days": 27,
-    "ok": true,
-    "skipped": true
+    "note": "kept previous data: ReadTimeout",
+    "ok": false
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
@@ -119,7 +119,7 @@
     "ipoplatform": {
       "failures": 0,
       "last_ok": "2027-01-02",
-      "note": "sme: 287 read by the layout-free reader (the cards changed shape); mainboard: 238 read by the layout-free reader (the cards changed shape)",
+      "note": "sme: 291 read by the layout-free reader (the cards changed shape); mainboard: 238 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "sebi": {
