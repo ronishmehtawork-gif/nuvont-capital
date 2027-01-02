@@ -34,7 +34,7 @@
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
-    "detail_fetched": 0,
+    "detail_fetched": 5,
     "detail_skipped": 0,
     "note": "saved",
     "ok": true,
@@ -111,25 +111,25 @@
   "sources": {
     "chittorgarh": {
       "failures": 0,
-      "last_ok": "2027-01-02",
+      "last_ok": "2027-01-03",
       "note": "12 headlines matched",
       "ok": true
     },
     "ipoplatform": {
       "failures": 0,
-      "last_ok": "2027-01-02",
+      "last_ok": "2027-01-03",
       "note": "sme: 291 read by the layout-free reader (the cards changed shape); mainboard: 238 read by the layout-free reader (the cards changed shape)",
       "ok": true
     },
     "sebi": {
       "failures": 0,
-      "last_ok": "2027-01-02",
+      "last_ok": "2027-01-03",
       "note": "25 entries parsed",
       "ok": true
     },
     "sebi_rhp": {
       "failures": 0,
-      "last_ok": "2027-01-02",
+      "last_ok": "2027-01-03",
       "note": "21 entries parsed",
       "ok": true
     }
