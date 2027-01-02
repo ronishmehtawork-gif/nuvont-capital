@@ -30,8 +30,7 @@
   "flows": {
     "asof": "2027-01-01",
     "days": 27,
-    "note": "kept previous data: ReadTimeout",
-    "ok": false
+    "ok": true
   },
   "ipo_pipeline": {
     "date_conflicts": 0,
