@@ -1,6 +1,6 @@
 {
  "ch_rhp": {
-  "home_at": "2027-01-02T16:41:29+05:30"
+  "home_at": "2027-01-02T17:42:21+05:30"
  },
  "health": {
   "chittorgarh": {
@@ -332,7 +332,7 @@
     }
    ]
   },
-  "updated": "02 Jan 2027, 04:41 PM IST"
+  "updated": "02 Jan 2027, 05:42 PM IST"
  },
  "seen": {
   "aarish outdoors|drhp_filed": {
@@ -7651,6 +7651,29 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/best-cast-it-ipo/4851"
    }
   },
+  "detailed review best engineering aids and consultancies|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Best Engineering Aids & Consultancies Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on BSE",
+     "url": "https://www.bsesme.com/download/363986/SME_IPO%20InPrinciple/DRHP_BEACON_20261001113845.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "BSE SME",
+   "filed_on": "2026-09-30",
+   "first_seen": "2027-01-02T17:42:21+05:30",
+   "info": {
+    "bankers": "Hem Securities Limited"
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/best-engineering-aids-and-consultancies-ipo/4901"
+   }
+  },
   "detailed review best engineering aids and consultancies|drhp_filed": {
    "alerted": false,
    "backfill": true,
@@ -11029,6 +11052,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/geosys-india-infrastructures-ipo/3912"
+   }
+  },
+  "detailed review gleaming apparels|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Gleaming Apparels Limited",
+   "documents": [
+    {
+     "label": "DRHP file on BSE",
+     "url": "https://www.bsesme.com/download/330432/SME_IPO%20InPrinciple/Gleaming_DRHP_20260929220626.pdf"
+    }
+   ],
+   "event": "approval",
+   "exchange": "BSE SME",
+   "filed_on": "2026-09-29",
+   "first_seen": "2027-01-02T17:42:21+05:30",
+   "info": {
+    "bankers": "GYR Capital Advisors Priva..."
+   },
+   "official_url": "",
+   "segment": "sme",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/gleaming-apparels-ipo/4868"
    }
   },
   "detailed review gleaming apparels|drhp_filed": {
@@ -14870,7 +14916,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2027-01-02T14:39:03+05:30",
+   "ch_checked": "2027-01-02T17:42:21+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -14895,7 +14941,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2027-01-02T14:39:03+05:30",
+   "ch_checked": "2027-01-02T17:42:21+05:30",
    "company": "Detailed Review Maharaja Polyfab Limited",
    "documents": [
     {
@@ -15469,7 +15515,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2027-01-02T14:39:03+05:30",
+   "ch_checked": "2027-01-02T17:42:21+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -15494,7 +15540,7 @@
    "alerted": false,
    "backfill": true,
    "baseline": false,
-   "ch_checked": "2027-01-02T14:39:03+05:30",
+   "ch_checked": "2027-01-02T17:42:21+05:30",
    "company": "Detailed Review Meta Tech Ventures Limited",
    "documents": [
     {
@@ -20024,6 +20070,29 @@
     "ipoplatform": "https://www.ipoplatform.com/ipo/rotomag-enertec-ipo/4380"
    }
   },
+  "detailed review royal chain|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Royal Chain Limited",
+   "documents": [
+    {
+     "label": "DRHP file on NSE",
+     "url": "https://nsearchives.nseindia.com/corporate/Registration_29092026034643_DRHPFilingVersion.pdf"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE",
+   "filed_on": "2026-09-28",
+   "first_seen": "2027-01-02T17:42:21+05:30",
+   "info": {
+    "bankers": "Jm Financial Limited, 360..."
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/royal-chain-ipo/4846"
+   }
+  },
   "detailed review royal chain|drhp_filed": {
    "alerted": false,
    "backfill": true,
@@ -21512,6 +21581,29 @@
    "segment": "sme",
    "sources": {
     "ipoplatform": "https://www.ipoplatform.com/ipo/shree-mamta-milkdairy-ipo/4979"
+   }
+  },
+  "detailed review shreejikrupa project|approval": {
+   "alerted": true,
+   "baseline": false,
+   "company": "Detailed Review Shreejikrupa Project Limited",
+   "documents": [
+    {
+     "label": "DRHP ZIP on NSE",
+     "url": "https://nsearchives.nseindia.com/corporate/AD_IPO_7792_29092026225136.zip"
+    }
+   ],
+   "event": "approval",
+   "exchange": "NSE",
+   "filed_on": "2026-09-29",
+   "first_seen": "2027-01-02T17:42:21+05:30",
+   "info": {
+    "bankers": "Intensive Fiscal Services..."
+   },
+   "official_url": "",
+   "segment": "mainboard",
+   "sources": {
+    "ipoplatform": "https://www.ipoplatform.com/ipo/shreejikrupa-project-ipo/4913"
    }
   },
   "detailed review shreejikrupa project|drhp_filed": {
@@ -32260,7 +32352,7 @@
   "maharaja polyfab|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2027-01-02T14:39:03+05:30",
+   "ch_checked": "2027-01-02T17:42:21+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -32287,7 +32379,7 @@
   "maharaja polyfab|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2027-01-02T14:39:03+05:30",
+   "ch_checked": "2027-01-02T17:42:21+05:30",
    "company": "Maharaja Polyfab Limited",
    "documents": [
     {
@@ -33095,7 +33187,7 @@
   "meta tech ventures|approval": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2027-01-02T14:39:03+05:30",
+   "ch_checked": "2027-01-02T17:42:21+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
@@ -33122,7 +33214,7 @@
   "meta tech ventures|drhp_filed": {
    "alerted": false,
    "baseline": true,
-   "ch_checked": "2027-01-02T14:39:03+05:30",
+   "ch_checked": "2027-01-02T17:42:21+05:30",
    "company": "Meta Tech Ventures Limited",
    "documents": [
     {
